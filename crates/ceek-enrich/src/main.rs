@@ -19,6 +19,7 @@ mod door_access;
 mod fit;
 mod full_install;
 mod gather;
+mod guide;
 mod init;
 mod invalidated;
 mod kept;
@@ -67,6 +68,12 @@ pub(crate) const ARCHIVED_VOCABULARY: &str = "atlas-ontology.json";
 
 const USAGE: &str = "usage: ceek-enrich <verb> [args]
 
+  guide [--json] [--models <file>]            where this machine stands on the way to a first
+                                              answer, and the next command (also: no verb)
+  ask <record> <question...> [--json] [--query <typed query JSON>] [--models <file>]
+                [--query-model <id> --query-base-url <url>]
+                                              ask an installed record from the shell; the
+                                              query model is the flags or the models file's [query]
   validate <recipe.toml> [--param k=v]... [--param-env k=VAR]...
                                               check a recipe offline; exit 1 on errors
   install <id | recipe.toml> [--embed-model <stem>] [--embed-base-url <url>]
@@ -130,7 +137,7 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                                               check and changed as MCP tools over Streamable HTTP
                                               (default 127.0.0.1:8790/mcp) or stdio; a request
                                               not from this machine needs the token file's token;
-                                              `research` with --research-model/--research-base-url
+                                              `research` with --research-model/--research-base-url or [research]
   research <corpus> --question <text> --model <id> --base-url <url> [--embed-base-url <url>] [--max-rounds n] [--search n] [--fetch n] [--json]
                                               an open question worked through by the deep-research
                                               system (`dr`, beside this binary or CEEK_DR_BIN):
@@ -186,9 +193,10 @@ async fn main() -> ExitCode {
         .init();
 
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // No verb: the guide, which says where this machine stands and the next
+    // command; `--help` is every verb.
     let Some((verb, rest)) = args.split_first() else {
-        eprintln!("{USAGE}");
-        return ExitCode::from(2);
+        return ExitCode::from(guide::run(&[]).await as u8);
     };
     tracing::debug!(verb, data_root = %paths::data_root().display(), "ceek-enrich: dispatch");
     let code = match verb.as_str() {
@@ -209,6 +217,8 @@ async fn main() -> ExitCode {
         "keep" => kept::run_keep(rest),
         "kept" => kept::run_kept(rest),
         "mcp" => mcp::run(rest).await,
+        "ask" => mcp::ask_cli(rest).await,
+        "guide" => guide::run(rest).await,
         "research" => research::cli(rest).await,
         "disagreements" => disagreements::run(rest),
         "atlas" => atlas_json::run(rest),

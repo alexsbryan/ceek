@@ -58,6 +58,8 @@ sha2 = { workspace = true }
 # the ported dispatcher and its HTTP framing, served with axum, which the
 # workspace already builds for ceek-serve.
 host-kit = { workspace = true, features = ["http"] }
+# `guide` asks each configured model server what it serves (/v1/models).
+reqwest = { workspace = true }
 oicp-types = { workspace = true }
 # `research` aligns the DR report's quotes against the record as ceek-serve's
 # /oicp/v1/align does (docs/UI_LAYER_SPEC.md §6).

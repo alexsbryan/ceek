@@ -39,50 +39,43 @@ or offline from [demo/film](demo/film/index.html).
 
 ## Try it
 
-You need Rust (pinned in `rust-toolchain.toml`), `protoc`, the bzip2
-development headers, and an OpenAI-compatible model server, such as
-llama.cpp's `llama-server`, running an embedding model and a chat model. We
-use Qwen3-Embedding-0.6B and Qwen4-35B-A3B.
+Download ceek for your computer from
+[Releases](https://github.com/alexsbryan/ceek/releases): Linux (x86-64),
+macOS (Apple silicon) or Windows (x86-64). Unpack it and run it with no
+arguments:
 
 ```sh
-git clone https://github.com/alexsbryan/ceek.git ceek
-cd ceek
-cargo build -p ceek-enrich
+./ceek-enrich
 ```
 
-Say where your models are, in `~/.config/ceek-enrich/models.toml`. ceek
-never picks a model for you; if one is missing, it says which.
+It looks at your machine and prints the next step as a command to copy:
+which models it needs and whether they answer, a first record to read (the
+sample is twenty short documents about one coin hoard), and a first
+question. Run it again after each step.
 
-```toml
-[embed]
-model = "qwen3-embedding-0.6b"
-base_url = "http://127.0.0.1:8081"
+ceek works with models you run or name: any server that speaks the OpenAI
+API, such as llama.cpp's `llama-server`, LM Studio, vLLM or a hosted
+service. It never picks one for you. We use Qwen3-Embedding-0.6B and
+Qwen4-35B-A3B on `llama-server`.
 
-[reader]
-model = "qwen4-35b-a3b"
-base_url = "http://127.0.0.1:8080"
-```
-
-Read the sample record, twenty short documents about one coin hoard (about
-ten minutes with Qwen4-35B-A3B; a rerun picks up where it stopped), then
-open the door, ceek's local endpoint for chat apps:
+**From a script or an agent**, everything is a command with plain or JSON
+output:
 
 ```sh
-target/debug/ceek-enrich install wessex-hoard-doc
-target/debug/ceek-enrich mcp --query-model qwen4-35b-a3b --query-base-url http://127.0.0.1:8080
+ceek-enrich guide --json                                    # where things stand, as data
+ceek-enrich install wessex-hoard-doc                        # read the sample
+ceek-enrich ask wessex-hoard-doc "Which coins are made of gold?" --json
 ```
 
-In Open WebUI, or any app that speaks the OpenAI API, add
-`http://127.0.0.1:8790/v1`, pick **ceek: wessex-hoard-doc**, and ask
-"Which coins are made of gold?". Or from a terminal:
+**From a chat app**, `ceek-enrich mcp` serves every record over MCP and the
+OpenAI API: [Connect a chat app](docs/CONNECT_A_CHAT_APP.md). With a research model,
+and a web search service you name (SearXNG, Brave, Tavily or DuckDuckGo), it also
+runs deep research over a record or the web. To read your
+own documents, write a [recipe](docs/RECIPES.md): a short TOML file that
+says where they are.
 
-```sh
-curl -s http://127.0.0.1:8790/v1/chat/completions -H 'content-type: application/json' \
-  -d '{"model": "ceek/wessex-hoard-doc", "messages": [{"role": "user", "content": "Which coins are made of gold?"}]}'
-```
-
-To read your own documents, write a [recipe](docs/RECIPES.md): a short TOML
-file that says where they are and how to split them.
+To build from source: Rust (pinned in `rust-toolchain.toml`) and `protoc`,
+then `cargo build --release -p ceek-enrich`.
 
 ## How it works
 

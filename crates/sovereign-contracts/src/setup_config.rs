@@ -156,6 +156,11 @@ pub struct SearchSection {
     /// preference is inert — DuckDuckGo serves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_key: Option<String>,
+    /// The address of a provider the operator runs or names, for one read
+    /// by its address rather than a key (`provider = "searxng"`). `None`
+    /// for the keyed providers. Added in ceek (2026-12-16).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_url: Option<String>,
 }
 
 /// `[retrieval]` — what a keyed daemon's callers may retrieve from.

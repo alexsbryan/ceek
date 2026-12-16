@@ -96,7 +96,10 @@ thiserror = "2"
 tokio = { version = "1", features = ["full"] }
 async-trait = "0.1"
 futures = "0.3"
-reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+# rustls only: reqwest's default native-tls links the system OpenSSL on Linux,
+# so a release built on one distribution would not start on one with another
+# OpenSSL (Fedora 45 ships libssl.so.4). The rest are reqwest's other defaults.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "charset", "http2", "macos-system-configuration"] }
 tracing = "0.1"
 # Dev-only in the lifted crates so far (the yield-gate tests render real
 # tracing events through a real subscriber rather than assert on strings the

@@ -51,7 +51,7 @@ use crate::receipts::Receipts;
 const USAGE: &str = "usage: ceek-enrich mcp [--listen <addr:port> [--token-file <path>] | --stdio] [--corpus <id>[,<id>]]... [--result-budget <tokens>] [--name-match exact|loose] \
 [--query-model <model> --query-base-url <url> [--query-consent personal|peer|public-web]] \
 [--research-model <model> --research-base-url <url> [--research-embed-base-url <url>]] \
-[--embed-model <model> --embed-base-url <url>] [--notebook <file>]...";
+[--embed-model <model> --embed-base-url <url>] [--notebook <file>]... [--models <file>]\n  the query and research models are the flags, else [query] and [research] in the config file";
 /// The query writer's output cap and attempts: upstream's planner
 /// (`atom_enum_typed.rs@4b029d3d0`, QUERY_MAX_TOKENS and its one retry).
 const QUERY_MAX_TOKENS: u32 = 400;
@@ -553,6 +553,15 @@ impl Door {
         self.result_budget
     }
 
+    /// Whether this door runs deep research, and whether it can search the
+    /// web for it.
+    pub(crate) fn researches(&self) -> (bool, bool) {
+        match &self.research {
+            Some((_, s)) => (true, s.web.is_some()),
+            None => (false, false),
+        }
+    }
+
     /// The served corpora that hold an evidence graph, sorted.
     pub(crate) fn served_graphs(&self) -> Result<Vec<String>, String> {
         let indexes = paths::indexes_dir();
@@ -576,7 +585,7 @@ impl Door {
     fn research(&self, args: &Value, ctx: &McpRequestContext) -> ToolOutcome {
         let Some((tasks, settings)) = &self.research else {
             return ToolOutcome::refusal(
-                "this door has no research model (start it with --research-model and --research-base-url), so it cannot run deep research",
+                "this door has no research model (start it with --research-model and --research-base-url, or set [research] in the config file), so it cannot run deep research",
             );
         };
         let budget = args["budget"].as_u64().unwrap_or(self.result_budget);
@@ -608,6 +617,17 @@ impl Door {
             );
         };
         let mut settings = settings.clone();
+        if let Some(s) = args["source"].as_str() {
+            match crate::research::Source::parse(s) {
+                Ok(crate::research::Source::Web) if settings.web.is_none() => {
+                    return ToolOutcome::refusal(
+                        "this door has no web search service ([search] in the config file), so it cannot research the web",
+                    );
+                }
+                Ok(source) => settings.source = source,
+                Err(e) => return ToolOutcome::refusal(e),
+            }
+        }
         if let Some(n) = args["max_calls"].as_u64() {
             settings.max_calls = Some(n.clamp(1, u32::MAX as u64) as u32);
         }
@@ -744,7 +764,8 @@ fn tools() -> Value {
                     "question": { "type": "string", "description": "The open question, to start a run." },
                     "task": { "type": "string", "description": "A task id a previous `research` call returned, to collect its result." },
                     "budget": { "type": "integer", "minimum": 1, "description": "Optional: the most tokens of result you can take; the report is cut to fit, the cut named. Default: the door's." },
-                    "max_calls": { "type": "integer", "minimum": 1, "description": "Optional, to start a run: the most model calls it may make. Past it the run's check of its claims stops, and the report says how many were not checked. Default: no cap." }
+                    "max_calls": { "type": "integer", "minimum": 1, "description": "Optional, to start a run: the most model calls it may make. Past it the run's check of its claims stops, and the report says how many were not checked. Default: no cap." },
+                    "source": { "type": "string", "enum": ["record", "web"], "description": "Optional, to start a run: what it searches. `record` (the default unless the door is set otherwise) searches the record; `web` searches the web through the door's search service, so the run's search queries leave this machine for it. Refused when the door has none." }
                 }
             },
             "annotations": { "readOnlyHint": true }
@@ -1686,6 +1707,174 @@ fn query_writer(model: &str, base: &str, consent: Option<&str>) -> Result<QueryW
 }
 
 /// `ceek-enrich mcp`.
+/// The usage of `ceek-enrich ask`.
+pub const ASK_USAGE: &str = "usage: ceek-enrich ask <record> <question...> [--json]\n\
+       ceek-enrich ask <record> --query '<typed query JSON>' [--json]\n\
+  options: [--models <file>] [--query-model <id> --query-base-url <url> [--query-consent <custody>]] [--name-match exact|loose]";
+
+/// `ceek-enrich ask`: one question to one installed record, from a shell or
+/// an agent with no chat app, answered by the door's own `ask` (the engine
+/// writes the query with the query model, from the flags or the models
+/// file's `[query]`, or runs the one given with `--query`). The receipt text
+/// a chat app would show is printed; `--json` prints the structured result.
+/// Exit 1 when the engine refuses, 2 on a usage error.
+pub async fn ask_cli(args: &[String]) -> i32 {
+    let mut json_out = false;
+    let mut words: Vec<String> = Vec::new();
+    let mut query: Option<String> = None;
+    let mut models: Option<String> = None;
+    let (mut query_model, mut query_base, mut query_consent) = (None, None, None);
+    let mut name_match = understanding_atlas::atlas_traversal::typed::NameMatch::default();
+    let mut i = 0;
+    while i < args.len() {
+        let value = args.get(i + 1).cloned();
+        match (args[i].as_str(), value) {
+            ("--json", _) => json_out = true,
+            ("--query", Some(v)) => {
+                query = Some(v);
+                i += 1;
+            }
+            ("--models", Some(v)) => {
+                models = Some(v);
+                i += 1;
+            }
+            ("--query-model", Some(v)) => {
+                query_model = Some(v);
+                i += 1;
+            }
+            ("--query-base-url", Some(v)) => {
+                query_base = Some(v);
+                i += 1;
+            }
+            ("--query-consent", Some(v)) => {
+                query_consent = Some(v);
+                i += 1;
+            }
+            ("--name-match", Some(v)) => {
+                match crate::ontology_query::name_match(&v) {
+                    Ok(m) => name_match = m,
+                    Err(e) => {
+                        eprintln!("error: {e}");
+                        return 2;
+                    }
+                }
+                i += 1;
+            }
+            (flag, _) if flag.starts_with("--") => {
+                eprintln!("error: `{flag}` is not an ask option, or needs a value\n{ASK_USAGE}");
+                return 2;
+            }
+            (word, _) => words.push(word.to_string()),
+        }
+        i += 1;
+    }
+    let Some((corpus, question)) = words.split_first() else {
+        eprintln!("{ASK_USAGE}");
+        return 2;
+    };
+    let question = question.join(" ");
+    if question.is_empty() == query.is_none() {
+        eprintln!("error: give a question or --query, one of the two\n{ASK_USAGE}");
+        return 2;
+    }
+    if !has_graph(&paths::index_root(corpus)) {
+        eprintln!(
+            "error: no record `{corpus}` with a graph is installed under {} \
+             (`ceek-enrich guide` lists the installed ones and says how to add one)",
+            paths::indexes_dir().display()
+        );
+        return 1;
+    }
+    let mut args = json!({ "corpus": corpus, "budget": u64::MAX });
+    let mut writer = None;
+    if let Some(q) = &query {
+        match serde_json::from_str::<Value>(q) {
+            Ok(v) => args["query"] = v,
+            Err(e) => {
+                eprintln!("error: --query is not JSON: {e}");
+                return 2;
+            }
+        }
+    } else {
+        args["question"] = json!(question);
+        let (model, base) = match (query_model, query_base) {
+            (Some(m), Some(b)) => (m, b),
+            (None, None) => {
+                let view = match crate::full_install::models_view(models.as_deref()) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        eprintln!("error: {e}");
+                        return 2;
+                    }
+                };
+                match view.query {
+                    (Some(m), Some(b)) => (m, b),
+                    _ => {
+                        let file = view.path.map_or_else(
+                            || "a models file".to_string(),
+                            |p| p.display().to_string(),
+                        );
+                        eprintln!(
+                            "error: no query model to turn the question into a query: set `model` and \
+                             `base_url` under [query] in {file}, pass --query-model and --query-base-url, \
+                             or give the typed query with --query"
+                        );
+                        return 2;
+                    }
+                }
+            }
+            // Half a writer is not a writer: neither is defaulted (rule 8).
+            _ => {
+                eprintln!("error: --query-model and --query-base-url go together\n{ASK_USAGE}");
+                return 2;
+            }
+        };
+        match query_writer(&model, &base, query_consent.as_deref()) {
+            Ok(w) => writer = Some(Arc::new(w)),
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 2;
+            }
+        }
+    }
+    let door = Door {
+        only: Some(vec![corpus.clone()]),
+        writer,
+        result_budget: DEFAULT_RESULT_BUDGET,
+        name_match,
+        receipts: None,
+        research: None,
+        meaning: None,
+        notebook: Vec::new(),
+    };
+    match door.call("ask", &args, &McpRequestContext::default()).await {
+        None => {
+            eprintln!("error: the door has no `ask`");
+            1
+        }
+        Some(o) if o.is_error => {
+            eprintln!("refused: {}", o.text);
+            1
+        }
+        Some(o) => {
+            match (&o.structured, json_out) {
+                (Some(out), true) => println!(
+                    "{}",
+                    serde_json::to_string_pretty(out).unwrap_or_else(|_| out.to_string())
+                ),
+                (Some(out), false) => {
+                    println!(
+                        "{}",
+                        crate::turns::receipt_text(out, crate::turns::Reader::Person)
+                    )
+                }
+                (None, _) => println!("{}", o.text),
+            }
+            0
+        }
+    }
+}
+
 pub async fn run(args: &[String]) -> i32 {
     let mut listen = DEFAULT_LISTEN.to_string();
     let mut stdio = false;
@@ -1698,10 +1887,15 @@ pub async fn run(args: &[String]) -> i32 {
     let mut research_embed: Option<String> = None;
     let (mut embed_model, mut embed_base): (Option<String>, Option<String>) = (None, None);
     let mut notebook: Vec<std::path::PathBuf> = Vec::new();
+    let mut models: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
         match (args[i].as_str(), args.get(i + 1)) {
             ("--stdio", _) => stdio = true,
+            ("--models", Some(v)) => {
+                models = Some(v.clone());
+                i += 1;
+            }
             ("--research-model", Some(v)) => {
                 research_model = Some(v.clone());
                 i += 1;
@@ -1793,6 +1987,19 @@ pub async fn run(args: &[String]) -> i32 {
             return 1;
         }
     }
+    // The config file supplies what no flag gives: [query], [research] and
+    // [search]. A flag outranks its section.
+    let view = match crate::full_install::models_view(models.as_deref()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return 2;
+        }
+    };
+    let (query_model, query_base) = match (query_model, query_base) {
+        (None, None) => view.query.clone(),
+        given => given,
+    };
     let writer = match (query_model, query_base) {
         (None, None) => None,
         (Some(model), Some(base)) => match query_writer(&model, &base, query_consent.as_deref()) {
@@ -1828,30 +2035,31 @@ pub async fn run(args: &[String]) -> i32 {
         );
         return 2;
     }
-    let research = match (research_model, research_base) {
-        (None, None) => None,
-        (Some(model), Some(base_url)) => match crate::research::dr_bin() {
-            Ok(dr_bin) => Some((
-                Arc::new(crate::research::Tasks::default()),
-                crate::research::Settings {
-                    model,
-                    base_url,
-                    embed_base_url: research_embed.clone(),
-                    dr_bin,
-                    max_rounds: crate::research::DEFAULT_MAX_ROUNDS,
-                    search: crate::research::DEFAULT_SEARCH,
-                    fetch: crate::research::DEFAULT_FETCH,
-                    max_calls: None,
-                },
-            )),
-            Err(e) => {
-                eprintln!("error: {e}");
-                return 2;
-            }
-        },
-        _ => {
-            eprintln!("error: --research-model and --research-base-url go together\n{USAGE}");
+    let research_flags = research_model.is_some() || research_base.is_some();
+    if research_model.is_some() != research_base.is_some() {
+        eprintln!("error: --research-model and --research-base-url go together\n{USAGE}");
+        return 2;
+    }
+    let research = match crate::research::settings_from(
+        &view,
+        research_model,
+        research_base,
+        research_embed.clone(),
+        None,
+    ) {
+        Ok(Some(settings)) => Some((Arc::new(crate::research::Tasks::default()), settings)),
+        Ok(None) => None,
+        Err(e) if research_flags => {
+            eprintln!("error: {e}");
             return 2;
+        }
+        // Research is the door's one optional tool: a config section that
+        // cannot be used is named, and the door serves without it.
+        Err(e) => {
+            eprintln!(
+                "ceek-enrich mcp: research is off: the config file's [research] cannot be used: {e}"
+            );
+            None
         }
     };
     // A receipt link names this machine's loopback even when the door listens on

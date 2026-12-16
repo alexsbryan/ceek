@@ -307,9 +307,10 @@ impl ResearchPort for LiveResearchPort {
             "duckduckgo" => "duckduckgo",
             "brave" => "brave",
             "tavily" => "tavily",
+            "searxng" => "searxng",
             other => {
                 return Err(format!(
-                    "unknown web backend `{other}` (closed set: duckduckgo, brave, tavily)"
+                    "unknown web backend `{other}` (closed set: duckduckgo, brave, tavily, searxng)"
                 ))
             }
         };

@@ -37,13 +37,42 @@ use sovereign_enrichment_catalog::paths;
 /// The environment variable naming the models file.
 pub(crate) const MODELS_ENV: &str = "CEEK_MODELS";
 
-/// The models file: `[embed]` and `[reader]`, each a `model` and a
-/// `base_url`.
+/// The models file: `[embed]`, `[reader]`, `[query]` and `[research]`, each
+/// a `model` and a `base_url`. `[query]` is the model the engine writes a
+/// typed query with (`ask`, the door); `[research]` is the deep-research
+/// system's model (`research`, the door), which may also name the
+/// `embed_base_url` its searches embed with (else `[embed]`'s) and the
+/// `source` it searches by default (`record` or `web`). `[search]` is the
+/// web search service a web run uses: `provider` (duckduckgo, brave, tavily,
+/// searxng), its `api_key` or `api_key_env` (the variable holding it), and a
+/// searxng instance's `base_url`. Install reads only `[embed]` and
+/// `[reader]`.
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ModelsFile {
     embed: Option<Endpoint>,
     reader: Option<Endpoint>,
+    query: Option<Endpoint>,
+    research: Option<ResearchEndpoint>,
+    search: Option<SearchService>,
+}
+
+#[derive(Debug, Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ResearchEndpoint {
+    model: Option<String>,
+    base_url: Option<String>,
+    embed_base_url: Option<String>,
+    source: Option<String>,
+}
+
+#[derive(Debug, Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SearchService {
+    provider: Option<String>,
+    api_key: Option<String>,
+    api_key_env: Option<String>,
+    base_url: Option<String>,
 }
 
 #[derive(Debug, Default, serde::Deserialize)]
@@ -123,13 +152,81 @@ fn load_models_file(at: Option<&(PathBuf, bool)>) -> Result<ModelsFile, String> 
         Ok(text) => toml::from_str(&text).map_err(|e| {
             format!(
                 "the models file {} does not read: {e}\n\
-                 it holds [embed] and [reader], each with `model` and `base_url`",
+                 it holds [embed], [reader], [query] and [research], each with `model` and `base_url`",
                 path.display()
             )
         }),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound && !named => Ok(ModelsFile::default()),
         Err(e) => Err(format!("the models file {}: {e}", path.display())),
     }
+}
+
+/// What the models file says, for `guide` and `ask`: where it is (none when
+/// neither a flag, `$CEEK_MODELS` nor a home folder names a place), whether
+/// it exists, and each section's `model` and `base_url` as written.
+#[derive(Debug, Default)]
+pub(crate) struct ModelsView {
+    pub path: Option<PathBuf>,
+    pub exists: bool,
+    pub embed: (Option<String>, Option<String>),
+    pub reader: (Option<String>, Option<String>),
+    pub query: (Option<String>, Option<String>),
+    /// `[research]`'s model and URL, and the URL its searches embed with:
+    /// its own `embed_base_url`, else `[embed]`'s `base_url`.
+    pub research: (Option<String>, Option<String>, Option<String>),
+    /// `[research]`'s `source`, checked: record unless it says web.
+    pub research_source: crate::research::Source,
+    /// `[search]`, checked: `None` when absent; `Some(Err)` names what is
+    /// wrong with it (a provider without its key, a key variable unset).
+    pub search: Option<Result<crate::research::WebSearch, String>>,
+}
+
+pub(crate) fn models_view(flag: Option<&str>) -> Result<ModelsView, String> {
+    let at = models_path(flag);
+    let file = load_models_file(at.as_ref())?;
+    let pair = |e: Option<Endpoint>| e.map_or((None, None), |e| (e.model, e.base_url));
+    let embed = pair(file.embed);
+    let research_source = match file.research.as_ref().and_then(|r| r.source.as_deref()) {
+        Some(s) => {
+            crate::research::Source::parse(s).map_err(|e| format!("[research] source: {e}"))?
+        }
+        None => crate::research::Source::Record,
+    };
+    let research = file.research.map_or((None, None, None), |r| {
+        (
+            r.model,
+            r.base_url,
+            r.embed_base_url.or_else(|| embed.1.clone()),
+        )
+    });
+    let search = file.search.map(|s| {
+        let key = match (s.api_key, s.api_key_env) {
+            (Some(k), _) => Some(k),
+            (None, Some(var)) => match std::env::var(&var) {
+                Ok(k) if !k.is_empty() => Some(k),
+                _ => {
+                    return Err(format!(
+                        "[search] api_key_env names {var}, which is not set"
+                    ));
+                }
+            },
+            (None, None) => None,
+        };
+        let provider = s
+            .provider
+            .ok_or_else(|| "[search] needs a `provider`".to_string())?;
+        crate::research::WebSearch::new(&provider, key, s.base_url)
+    });
+    Ok(ModelsView {
+        exists: at.as_ref().is_some_and(|(p, _)| p.is_file()),
+        path: at.map(|(p, _)| p),
+        embed,
+        reader: pair(file.reader),
+        query: pair(file.query),
+        research,
+        research_source,
+        search,
+    })
 }
 
 /// The models for an install, from the flags first and the models file

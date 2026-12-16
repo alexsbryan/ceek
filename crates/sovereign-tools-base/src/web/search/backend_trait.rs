@@ -243,6 +243,95 @@ impl WebSearchBackend for DuckDuckGoBackendImpl {
     }
 }
 
+/// A SearXNG instance the operator names by its address (self-hosted, or one
+/// they trust), read through its JSON API: `GET <base>/search?q=..&format=json`,
+/// which the instance must allow (`search.formats` includes `json` in its
+/// settings.yml). No key. Its queries go to the instance and from it to the
+/// engines it is set to ask. Added in ceek (2026-12-16), not ported.
+#[derive(Debug)]
+pub struct SearxngBackendImpl {
+    base_url: String,
+}
+
+impl SearxngBackendImpl {
+    pub fn new(base_url: String) -> Self {
+        Self {
+            base_url: base_url.trim_end_matches('/').to_string(),
+        }
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct SearxngResponse {
+    #[serde(default)]
+    results: Vec<SearxngResult>,
+}
+
+#[derive(serde::Deserialize)]
+struct SearxngResult {
+    url: String,
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    content: String,
+}
+
+#[async_trait]
+impl WebSearchBackend for SearxngBackendImpl {
+    async fn search(
+        &self,
+        client: &reqwest::Client,
+        query: &str,
+        max_results: usize,
+    ) -> Result<Vec<SearchResult>, Error> {
+        let url = format!("{}/search", self.base_url);
+        let response = client
+            .get(&url)
+            .query(&[("q", query), ("format", "json")])
+            .header("Accept", "application/json")
+            .send()
+            .await
+            .map_err(|e| Error::Execution(format!("SearXNG search at {url} failed: {e}")))?;
+        let status = response.status();
+        if !status.is_success() {
+            // 403 is the instance refusing the JSON format.
+            let hint = if status == reqwest::StatusCode::FORBIDDEN {
+                " (allow the json format under search.formats in its settings.yml)"
+            } else {
+                ""
+            };
+            return Err(Error::Execution(format!(
+                "SearXNG at {url} returned {status}{hint}"
+            )));
+        }
+        let body: SearxngResponse = response.json().await.map_err(|e| {
+            Error::Execution(format!("SearXNG at {url} did not answer its JSON: {e}"))
+        })?;
+        Ok(body
+            .results
+            .into_iter()
+            .take(max_results)
+            .map(|r| SearchResult {
+                title: r.title,
+                url: r.url,
+                snippet: r.content,
+            })
+            .collect())
+    }
+
+    fn id(&self) -> &'static str {
+        "searxng"
+    }
+    fn privacy(&self) -> SearchPrivacy {
+        SearchPrivacy::External {
+            provider: "searxng",
+        }
+    }
+    fn cost_estimate(&self) -> Option<SearchCost> {
+        None
+    }
+}
+
 /// Brave Search API. Requires `api_key`. ~$5/1k queries.
 pub struct BraveBackendImpl {
     api_key: String,

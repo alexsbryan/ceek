@@ -61,26 +61,51 @@ pub fn routes(door: Door) -> axum::Router {
 }
 
 /// One model per served graph. A corpus with no graph is not a model: there
-/// is nothing a turn could ask of it.
+/// is nothing a turn could ask of it. A door that runs deep research also
+/// serves `ceek/<corpus>/research` for each, and with a web search service
+/// `ceek/<corpus>/research-web`.
 async fn models(State(door): State<Door>) -> Response {
+    let (research, web) = door.researches();
     let ids = tokio::task::spawn_blocking(move || door.served_graphs())
         .await
         .unwrap_or_else(|e| Err(e.to_string()));
     match ids {
-        Ok(ids) => Json(json!({
-            "object": "list",
-            "data": ids.iter().map(|id| json!({
-                "id": format!("{MODEL_PREFIX}{id}"),
-                "object": "model",
-                "created": 0,
-                "owned_by": "ceek-enrich",
-                "name": format!("ceek: {id}"),
-            })).collect::<Vec<_>>(),
-        }))
-        .into_response(),
+        Ok(ids) => {
+            let mut data = Vec::new();
+            for id in &ids {
+                data.push(model_entry(
+                    &format!("{MODEL_PREFIX}{id}"),
+                    &format!("ceek: {id}"),
+                ));
+                if research {
+                    data.push(model_entry(
+                        &format!("{MODEL_PREFIX}{id}{RESEARCH_SUFFIX}"),
+                        &format!("ceek research: {id}"),
+                    ));
+                }
+                if web {
+                    data.push(model_entry(
+                        &format!("{MODEL_PREFIX}{id}{RESEARCH_WEB_SUFFIX}"),
+                        &format!("ceek web research: {id}"),
+                    ));
+                }
+            }
+            Json(json!({ "object": "list", "data": data })).into_response()
+        }
         Err(why) => error(StatusCode::INTERNAL_SERVER_ERROR, "server_error", &why),
     }
 }
+
+fn model_entry(id: &str, name: &str) -> Value {
+    json!({ "id": id, "object": "model", "created": 0, "owned_by": "ceek-enrich", "name": name })
+}
+
+/// A research model's suffix: the turn runs deep research over the record.
+const RESEARCH_SUFFIX: &str = "/research";
+/// The web research model's suffix: the run searches the web.
+const RESEARCH_WEB_SUFFIX: &str = "/research-web";
+/// How often a research turn looks at its run.
+const RESEARCH_POLL: std::time::Duration = std::time::Duration::from_secs(2);
 
 async fn chat(State(door): State<Door>, Json(req): Json<Value>) -> Response {
     let model = req["model"].as_str().unwrap_or_default();
@@ -93,6 +118,18 @@ async fn chat(State(door): State<Door>, Json(req): Json<Value>) -> Response {
             ),
         );
     };
+    for (suffix, source) in [(RESEARCH_WEB_SUFFIX, "web"), (RESEARCH_SUFFIX, "record")] {
+        if let Some(corpus) = corpus.strip_suffix(suffix) {
+            let Some(question) = last_user_text(&req["messages"]) else {
+                return error(
+                    StatusCode::BAD_REQUEST,
+                    "invalid_request_error",
+                    "the turn has no user message with text to research",
+                );
+            };
+            return research_turn(door, req.clone(), corpus.to_string(), question, source).await;
+        }
+    }
     let messages = &req["messages"];
     let Some(question) = last_user_text(messages) else {
         return error(
@@ -186,6 +223,132 @@ fn reply(req: &Value, model: &str, content: String) -> Response {
         "usage": { "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0 },
     }))
     .into_response()
+}
+
+/// One SSE event from a stream frame.
+fn event(header: &ChunkHeader, frame: StreamFrame) -> Result<Event, Infallible> {
+    Ok(match sse_item(header, frame) {
+        SseItem::Data(d) => Event::default().data(d),
+        SseItem::Comment(c) => Event::default().comment(c),
+    })
+}
+
+/// A research model's turn: start a deep-research run on the question over
+/// `corpus` (searching `source`, record or web) and collect it. A run takes
+/// minutes, so a streamed turn says what it is doing as it goes, each new
+/// progress line as it comes, then the report; an unstreamed one waits for
+/// the report. The reply is research grade, as the report itself says:
+/// never the graph's answer.
+async fn research_turn(
+    door: Door,
+    req: Value,
+    corpus: String,
+    question: String,
+    source: &'static str,
+) -> Response {
+    let model = req["model"].as_str().unwrap_or_default().to_string();
+    let ctx = McpRequestContext::default();
+    let started = door
+        .call(
+            "research",
+            &json!({ "corpus": corpus, "question": question, "source": source }),
+            &ctx,
+        )
+        .await;
+    let task = match started {
+        Some(o) if o.is_error => return reply(&req, &model, format!("**refused**: {}", o.text)),
+        Some(o) => o
+            .structured
+            .as_ref()
+            .and_then(|s| s["task"].as_str().map(String::from)),
+        None => None,
+    };
+    let Some(task) = task else {
+        return reply(
+            &req,
+            &model,
+            "**refused**: this door runs no deep research".to_string(),
+        );
+    };
+    let opening = format!(
+        "Researching {} (task {task}). This takes minutes.\n\n",
+        if source == "web" {
+            format!("the web for a question about {corpus}")
+        } else {
+            corpus.clone()
+        }
+    );
+    if req["stream"].as_bool() != Some(true) {
+        let (report, _) = collect(&door, &task, &ctx, &mut |_| true).await;
+        return reply(&req, &model, format!("{opening}{report}"));
+    }
+    let header = ChunkHeader::new(Some(model));
+    let (tx, rx) = futures::channel::mpsc::unbounded::<Result<Event, Infallible>>();
+    tokio::spawn(async move {
+        let send = |text: String| {
+            tx.unbounded_send(event(&header, StreamFrame::Token(text)))
+                .is_ok()
+        };
+        if !send(opening) {
+            return;
+        }
+        let (report, open) =
+            collect(&door, &task, &ctx, &mut |line| send(format!("> {line}\n"))).await;
+        if open {
+            send(format!("\n{report}"));
+            let _ = tx.unbounded_send(event(
+                &header,
+                StreamFrame::Finish {
+                    reason: FinishReason::Stop,
+                    usage: None,
+                },
+            ));
+            let _ = tx.unbounded_send(Ok(Event::default().data(DONE)));
+        }
+    });
+    Sse::new(rx)
+        .keep_alive(axum::response::sse::KeepAlive::default())
+        .into_response()
+}
+
+/// Wait on research `task` until it ends, handing `progress` each new last
+/// line while it runs; `progress` returning false (the chat app went away)
+/// stops the wait, and the run goes on in the door. The report, or the
+/// refusal, and whether the wait ran to the end.
+async fn collect(
+    door: &Door,
+    task: &str,
+    ctx: &McpRequestContext,
+    progress: &mut (dyn FnMut(&str) -> bool + Send),
+) -> (String, bool) {
+    let mut last = String::new();
+    loop {
+        tokio::time::sleep(RESEARCH_POLL).await;
+        match door.call("research", &json!({ "task": task }), ctx).await {
+            None => return ("**refused**: this door runs no deep research".into(), true),
+            Some(o) if o.is_error => return (format!("**refused**: {}", o.text), true),
+            Some(o) => {
+                let state = o.structured.as_ref().map(|s| s["state"].clone());
+                if state.as_ref().and_then(Value::as_str) == Some("running") {
+                    let line = o
+                        .structured
+                        .as_ref()
+                        .and_then(|s| s["last"].as_str())
+                        .unwrap_or_default()
+                        .trim()
+                        .to_string();
+                    if !line.is_empty() && line != last {
+                        if !progress(&line) {
+                            return (String::new(), false);
+                        }
+                        last = line;
+                    }
+                    continue;
+                }
+                return (o.text, true);
+            }
+        }
+    }
 }
 
 /// The text of each user message, oldest first.

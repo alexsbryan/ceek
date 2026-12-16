@@ -4,6 +4,12 @@ ceek's door is `ceek-enrich mcp`. It serves the records installed on this machin
 speaks MCP (tools) or the OpenAI wire (models), and nothing is installed into the app. What it is and why:
 `docs/UI_LAYER_SPEC.md`.
 
+With no chat app, or from a script or an agent that runs commands, `ceek-enrich ask` asks the same `ask`
+from the shell: `ceek-enrich ask <record> "<question>"` prints the receipt a chat app would show, and
+`--json` the structured result. The query model is `--query-model` and `--query-base-url`, else `[query]`
+in the models file (`ceek-enrich guide` says where that is and whether its server answers); `--query
+'<typed query JSON>'` needs no model.
+
 ## Start the door
 
 ```sh
@@ -28,6 +34,31 @@ does not serve it (a llama-server started without `--embeddings`), name the one 
 `grammar` itself. A model on another machine is refused unless `--query-consent` names the custody you accept
 for what leaves.
 
+**The config file** (`ceek-enrich guide` says where it is) holds the same, so the door needs no flags; a flag
+outranks its section:
+
+```toml
+[query]                     # writes the typed query (the OpenAI face, `ask`)
+model = "<chat model>"
+base_url = "http://127.0.0.1:8080"
+
+[research]                  # the deep-research model (on this machine)
+model = "<chat model>"
+base_url = "http://127.0.0.1:8080"
+# embed_base_url = "..."    # what its searches embed with; else [embed]'s base_url
+# source = "web"            # search the web by default, not the record
+
+[search]                    # the web search service a web run uses
+provider = "searxng"        # or duckduckgo (no key), brave, tavily
+base_url = "http://127.0.0.1:8888"   # searxng: your instance, with `json` in its search.formats
+# api_key_env = "BRAVE_API_KEY"      # brave, tavily: the variable holding the key (or api_key = "...")
+```
+
+A `[research]` the door cannot use (no `dr`, a `[search]` that does not check) is named when the door starts and
+the door serves without research; the same given as flags stops it. A web run's search queries, formed from the
+question, go to the `[search]` service: the run carries a personal consent grant for them, recorded in its
+manifest, and only a web run does.
+
 ## Two ways in
 
 **As models (OpenAI): the default.** Start here. Add `http://127.0.0.1:8790/v1` as an OpenAI-compatible
@@ -37,6 +68,12 @@ no model writes the reply, which is the receipt itself (the answer word, each ro
 what was searched, the link). So there is nothing to switch on, and nothing can answer from a model's memory:
 there is no model in the reply to remember anything. A follow-up is read with the earlier questions of the
 chat; reply **more** to see the rows a reply did not show.
+
+A door with a research model also serves `ceek/<record>/research` ("ceek research: <record>"): a message there
+starts a deep-research run over the record, the reply streams what the run is doing while it works (minutes),
+then the report, research grade (below). With a `[search]` service there is also
+`ceek/<record>/research-web`, whose run searches the web instead. A chat app that does not stream waits for the
+report, and may give up first: turn streaming on.
 
 - Open WebUI (0.12.5): Admin → Settings → Connections → OpenAI API, add `http://127.0.0.1:8790/v1` (no key on
   this machine). The records appear in the model menu as "ceek: <record>". Checked on 2026-12-06 in its
@@ -186,8 +223,9 @@ can use the door.
   and what it is doing). Only the report's quotes are checked: each is aligned against the record's own text,
   an aligned quote carries a `[cite:...]` token when a pinned claim of the graph stands at that place (the same
   token `check` reopens), and a quote the record does not hold is marked UNALIGNED. The report's other sentences
-  are the model's. The same run from a terminal: `ceek-enrich research <record> --question "..." --model <model>
-  --base-url <url>`.
+  are the model's. `source: "web"` searches the web through the door's `[search]` service instead of the
+  record. The same run from a terminal: `ceek-enrich research <record> --question "..."` (the model from
+  `[research]`, or `--model` and `--base-url`; `--source web` for the web).
 - **Gathering** (`documents`, `read`) reaches the record's own documents with no model in the way: filters on
   their fields (`where`), exact whole-word matches in their text (`text_any`, `text_all`, `text_none`, and
   `text_groups` for any of these AND any of those; a trailing `*` matches any ending), counts, groups, a `join`

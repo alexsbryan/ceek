@@ -15,7 +15,8 @@ use std::sync::Arc;
 use sovereign_contracts::setup_config::{SearchSection, SetupConfig};
 
 use super::backend_trait::{
-    BraveBackendImpl, DuckDuckGoBackendImpl, TavilyBackendImpl, WebSearchRegistry,
+    BraveBackendImpl, DuckDuckGoBackendImpl, SearxngBackendImpl, TavilyBackendImpl,
+    WebSearchRegistry,
 };
 use super::orchestrator::SearchOrchestrator;
 
@@ -101,6 +102,14 @@ pub fn configured_search(cfg: &SearchSection, env_api_key: Option<&str>) -> Conf
             registry.register(Arc::new(TavilyBackendImpl::new(k.to_string())));
             Some("tavily")
         }
+        // Read by its address, with no key.
+        ("searxng", _) => match cfg.base_url.as_deref().filter(|u| !u.is_empty()) {
+            Some(url) => {
+                registry.register(Arc::new(SearxngBackendImpl::new(url.to_string())));
+                Some("searxng")
+            }
+            None => None,
+        },
         _ => None,
     };
 
@@ -118,7 +127,16 @@ mod tests {
         SearchSection {
             provider: provider.to_string(),
             api_key: api_key.map(str::to_string),
+            base_url: None,
         }
+    }
+
+    #[test]
+    fn searxng_is_chosen_by_its_address_and_inert_without_one() {
+        let mut s = section("searxng", None);
+        assert_eq!(configured_search(&s, None).preferred, FALLBACK_BACKEND);
+        s.base_url = Some("http://127.0.0.1:8888".into());
+        assert_eq!(configured_search(&s, None).preferred, "searxng");
     }
 
     #[test]

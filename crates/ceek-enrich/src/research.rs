@@ -77,6 +77,167 @@ pub struct Settings {
     /// this many calls its audit judges no further claim, and the report
     /// names the cut. None, no cap.
     pub max_calls: Option<u32>,
+    /// What the run searches: the record (the default) or the web.
+    pub source: Source,
+    /// The web search service, from the config file's `[search]`: required
+    /// for a web run, never defaulted (rule 8).
+    pub web: Option<WebSearch>,
+}
+
+/// What a research run searches. The DR searches one source per run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Source {
+    /// The installed record's own index; nothing leaves the machine but the
+    /// model calls.
+    #[default]
+    Record,
+    /// The web, through the `[search]` service: the run's search queries,
+    /// formed from the question, go to that service.
+    Web,
+}
+
+impl Source {
+    pub fn parse(s: &str) -> Result<Source, String> {
+        match s {
+            "record" => Ok(Source::Record),
+            "web" => Ok(Source::Web),
+            other => Err(format!("`{other}` is not a research source: record or web")),
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Source::Record => "record",
+            Source::Web => "web",
+        }
+    }
+}
+
+/// A web search service for the DR: `provider` is duckduckgo (no key),
+/// brave or tavily (`api_key`), or searxng (`base_url`, a SearXNG instance
+/// with its JSON format on).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WebSearch {
+    pub provider: String,
+    pub api_key: Option<String>,
+    pub base_url: Option<String>,
+}
+
+/// The providers the DR can search with.
+pub const PROVIDERS: [&str; 4] = ["duckduckgo", "brave", "tavily", "searxng"];
+
+impl WebSearch {
+    /// Checked as the DR will need it: a known provider, with its key or
+    /// address.
+    pub fn new(
+        provider: &str,
+        api_key: Option<String>,
+        base_url: Option<String>,
+    ) -> Result<WebSearch, String> {
+        let needs = match provider {
+            "duckduckgo" => None,
+            "brave" | "tavily" => api_key.is_none().then_some("an `api_key`"),
+            "searxng" => base_url
+                .is_none()
+                .then_some("a `base_url` (your SearXNG instance)"),
+            other => {
+                return Err(format!(
+                    "`{other}` is not a search provider: {}",
+                    PROVIDERS.join(", ")
+                ));
+            }
+        };
+        if let Some(what) = needs {
+            return Err(format!("search provider {provider} needs {what}"));
+        }
+        Ok(WebSearch {
+            provider: provider.to_string(),
+            api_key,
+            base_url,
+        })
+    }
+
+    /// The DR config's `[search]` section.
+    fn toml(&self) -> String {
+        let q = |s: &str| toml::Value::String(s.to_string()).to_string();
+        let mut t = format!("[search]\nprovider = {}\n", q(&self.provider));
+        if let Some(k) = &self.api_key {
+            t.push_str(&format!("api_key = {}\n", q(k)));
+        }
+        if let Some(u) = &self.base_url {
+            t.push_str(&format!("base_url = {}\n", q(u)));
+        }
+        t
+    }
+}
+
+/// The research settings from the flags first, else the config file's
+/// `[research]` and `[search]`, with the default budget. `Ok(None)`: neither
+/// names a research model. A half-given model, a web source with no search
+/// service, a `[search]` that does not check, or no `dr` binary is an error
+/// naming it, never a run another way.
+pub(crate) fn settings_from(
+    view: &crate::full_install::ModelsView,
+    model: Option<String>,
+    base_url: Option<String>,
+    embed_base_url: Option<String>,
+    source: Option<Source>,
+) -> Result<Option<Settings>, String> {
+    let (model, base_url) = match (model, base_url) {
+        (Some(m), Some(b)) => (m, b),
+        (None, None) => match (&view.research.0, &view.research.1) {
+            (Some(m), Some(b)) => (m.clone(), b.clone()),
+            (None, None) => return Ok(None),
+            _ => return Err("[research] needs both `model` and `base_url`".into()),
+        },
+        _ => return Err("the research model and its base URL go together".into()),
+    };
+    let source = source.unwrap_or(view.research_source);
+    let web = match &view.search {
+        Some(Ok(w)) => Some(w.clone()),
+        Some(Err(e)) => return Err(e.clone()),
+        None => None,
+    };
+    if source == Source::Web && web.is_none() {
+        return Err(
+            "web research needs a search service: set `provider` under [search] in the config \
+             file (duckduckgo, brave, tavily or searxng)"
+                .into(),
+        );
+    }
+    Ok(Some(Settings {
+        model,
+        base_url,
+        embed_base_url: embed_base_url.or_else(|| view.research.2.clone()),
+        dr_bin: dr_bin()?,
+        max_rounds: DEFAULT_MAX_ROUNDS,
+        search: DEFAULT_SEARCH,
+        fetch: DEFAULT_FETCH,
+        max_calls: None,
+        source,
+        web,
+    }))
+}
+
+/// Link the installed index into a run's data root: a symlink where the
+/// system has them for any user; on Windows a directory symlink, which
+/// needs Developer Mode or an administrator, and says so when refused.
+fn link_dir(target: &Path, link: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(target, link)
+    }
+    #[cfg(windows)]
+    {
+        std::os::windows::fs::symlink_dir(target, link).map_err(|e| {
+            std::io::Error::new(
+                e.kind(),
+                format!(
+                    "{e} (Windows allows the link with Developer Mode on, or as administrator)"
+                ),
+            )
+        })
+    }
 }
 
 /// The smallest budget the DR's flags allow a useful run: one round, two
@@ -92,7 +253,7 @@ pub fn dr_bin() -> Result<PathBuf, String> {
         Some(p) => PathBuf::from(p),
         None => std::env::current_exe()
             .map_err(|e| format!("this binary's path: {e}"))?
-            .with_file_name("dr"),
+            .with_file_name(format!("dr{}", std::env::consts::EXE_SUFFIX)),
     };
     if path.is_file() {
         Ok(path)
@@ -146,7 +307,7 @@ pub async fn run(
     std::fs::create_dir_all(&runs).map_err(|e| e.to_string())?;
     let link = data.join("indexes").join(corpus);
     if !link.exists() {
-        std::os::unix::fs::symlink(&index, &link)
+        link_dir(&index, &link)
             .map_err(|e| format!("linking {} into the run's data root: {e}", index.display()))?;
     }
     let daemon = settings
@@ -158,11 +319,23 @@ pub async fn run(
         .rsplit_once(':')
         .and_then(|(_, p)| p.parse::<u16>().ok())
         .ok_or_else(|| format!("the model base url {} names no port", settings.base_url))?;
-    // The DR names its models by file stem (launch.rs `daemon_targets`).
+    let web = match (settings.source, &settings.web) {
+        (Source::Web, Some(w)) => w.toml(),
+        (Source::Web, None) => {
+            return Err(
+                "a web run needs a search service: set `provider` under [search] in the config \
+                 file (duckduckgo, brave, tavily or searxng)"
+                    .into(),
+            );
+        }
+        (Source::Record, _) => String::new(),
+    };
+    // The DR names its models by file stem (launch.rs `daemon_targets`), and
+    // reads its web search service from `[search]`.
     std::fs::write(
         data.join("config.toml"),
         format!(
-            "mcp_servers = []\n\n[models]\nprimary = \"/research/{}.gguf\"\nembed = \"/research/{embed}.gguf\"\n\n[daemon]\nloopback = \"owner\"\nclient_port = {port}\n",
+            "mcp_servers = []\n\n[models]\nprimary = \"/research/{}.gguf\"\nembed = \"/research/{embed}.gguf\"\n\n[daemon]\nloopback = \"owner\"\nclient_port = {port}\n\n{web}",
             settings.model
         ),
     )
@@ -172,7 +345,23 @@ pub async fn run(
     let mut cmd = tokio::process::Command::new(&settings.dr_bin);
     cmd.arg("deep-research")
         .arg(question)
-        .args(["--search-source", "corpus", "--corpora", corpus])
+        .args([
+            "--search-source",
+            match settings.source {
+                Source::Record => "corpus",
+                Source::Web => "web",
+            },
+        ])
+        .args(["--corpora", corpus])
+        // A web run's queries leave for the search service. The DR marks them
+        // personal (formed from the question), and only a personal grant
+        // releases those (dr-core egress `release`); the person who named the
+        // service in [search] and asked for a web run gave it, and the DR
+        // records the grant in the run's manifest.
+        .args(match settings.source {
+            Source::Web => vec!["--consent", "personal"],
+            Source::Record => vec![],
+        })
         .arg("--run-dir")
         .arg(&runs)
         .args(["--max-rounds", &settings.max_rounds.to_string()])
@@ -643,8 +832,10 @@ impl Tasks {
     }
 }
 
-const USAGE: &str = "usage: ceek-enrich research <corpus> --question <text> --model <id> --base-url <url> \
-[--embed-base-url <url>] [--max-rounds <n>] [--search <n>] [--fetch <n>] [--max-calls <n>] [--json]";
+const USAGE: &str = "usage: ceek-enrich research <corpus> --question <text> [--source record|web] \
+[--model <id> --base-url <url>] [--embed-base-url <url>] [--models <file>] \
+[--max-rounds <n>] [--search <n>] [--fetch <n>] [--max-calls <n>] [--json]\n\
+  the model is the flags, else [research] in the config file; a web run searches with its [search]";
 
 /// `ceek-enrich research`: one run, waited on, its progress on stderr.
 pub async fn cli(args: &[String]) -> i32 {
@@ -654,11 +845,25 @@ pub async fn cli(args: &[String]) -> i32 {
     let mut as_json = false;
     let mut embed_base = None;
     let mut max_calls = None;
+    let mut source = None;
+    let mut models = None;
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1);
         match (args[i].as_str(), v) {
-            ("--json", _) => as_json = true,
+            ("--json", _) => {
+                as_json = true;
+                i += 1;
+                continue;
+            }
+            ("--source", Some(v)) => match Source::parse(v) {
+                Ok(s) => source = Some(s),
+                Err(e) => {
+                    eprintln!("error: {e}\n{USAGE}");
+                    return 2;
+                }
+            },
+            ("--models", Some(v)) => models = Some(v.clone()),
             ("--question", Some(v)) => question = Some(v.clone()),
             ("--model", Some(v)) => model = Some(v.clone()),
             ("--base-url", Some(v)) => base = Some(v.clone()),
@@ -693,28 +898,45 @@ pub async fn cli(args: &[String]) -> i32 {
         }
         i += 2;
     }
-    let (Some(corpus), Some(question), Some(model), Some(base)) = (corpus, question, model, base)
-    else {
+    let (Some(corpus), Some(question)) = (corpus, question) else {
         eprintln!("{USAGE}");
         return 2;
     };
-    let dr = match dr_bin() {
-        Ok(p) => p,
+    let view = match crate::full_install::models_view(models.as_deref()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return 2;
+        }
+    };
+    let mut settings = match settings_from(&view, model, base, embed_base, source) {
+        Ok(Some(s)) => s,
+        Ok(None) => {
+            eprintln!(
+                "error: no research model: pass --model and --base-url, or set `model` and `base_url` \
+                 under [research] in {}\n{USAGE}",
+                view.path.map_or_else(
+                    || "the config file".to_string(),
+                    |p| p.display().to_string()
+                )
+            );
+            return 2;
+        }
         Err(e) => {
             eprintln!("error: {e}");
             return 1;
         }
     };
-    let settings = Settings {
-        model,
-        base_url: base,
-        embed_base_url: embed_base,
-        dr_bin: dr,
-        max_rounds: rounds,
-        max_calls,
-        search,
-        fetch,
-    };
+    settings.max_rounds = rounds;
+    settings.max_calls = max_calls;
+    settings.search = search;
+    settings.fetch = fetch;
+    if let (Source::Web, Some(w)) = (settings.source, &settings.web) {
+        eprintln!(
+            "research: searching the web with {}: the run's search queries, formed from the question, go to it",
+            w.provider
+        );
+    }
     let id = crate::door_access::random_hex(8).unwrap_or_else(|_| "cli".into());
     let work = paths::data_root().join("research").join(id);
     eprintln!("research: {corpus}: running the DR in {}", work.display());
