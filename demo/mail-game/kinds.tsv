@@ -1,0 +1,13 @@
+kind	what the owner asks	a right answer	the traps it must keep
+asked-me	Who asked me to do something (from a person, or in a window), and what?	each request, who asked, when, and whether the mail shows it done	a request quoted in a reply counted twice; a broadcast "please" that asked no one; the owner's own asks
+i-promised	What did I promise (a person, or in a window)?	each commitment, to whom, when, and whether it was delivered	a request read as a promise; a promise someone else made in the thread
+they-promised	What did <person> promise me?	each of that person's commitments to the owner and its outcome	a namesake; a promise made to someone else in the same thread
+catch-up	Catch me up on <topic or thread>: who, what was decided, what is open	the people, the decisions with dates, the open items	a thread whose subject changed; copies of one message in several folders
+decision	What was decided about <X>, by whom, when?	the decision, its maker, its date, its words	a proposal read as a decision; a later reversal missed
+find	Find the email where <paraphrase, not the mail's words>	the message (sender, date, subject) and its words	a near-miss with the same words in another sense
+window	What did I send / get on <day or week>?	every message in the window, grouped sensibly	a quoted older message read as sent in the window; time zones at the day's edge
+people	Who do I work with most, and on what? / Who is <person> to me?	ranked people with what they work on, broadcasts set apart	one person under two names or addresses; list mailings inflating counts
+open-loops	What did people ask me that I never answered?	the unanswered requests, each with its date and asker	an answer in another thread or another folder; a request answered by someone else
+numbers	What <figure> appears in my mail, from whom, when?	each figure with its source and date	the same figure counted from copies; a forecast read as an actual
+absence	Did <person> ever <do X>?	no (when so), with what was searched	a namesake who did; a mention that is not the act
+schedule	When was <meeting or event>, and who was in it?	the time, the place, the attendees, from calendar or mail	a moved meeting's old time; an invitation read as attendance

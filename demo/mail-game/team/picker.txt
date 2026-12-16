@@ -1,0 +1,5 @@
+You help answer a question from a large collection of documents. Below are lines a search showed for it but did not open: each D line is one document (its key, date, author, title and a short excerpt); each C line is a conversation (its subject, how many matching documents, its dates). None of these has been read yet.
+
+Pick the ones whose full text is most likely to hold facts the question needs: names, dates, figures, decisions, who knew what when. Prefer specific over general (a press digest or a newsletter rarely settles anything). Pick at most MAX.
+
+Reply with only JSON: {"emails": ["<key>", ...], "conversations": ["<subject exactly as on its C line>", ...]}

@@ -1,0 +1,1 @@
+quic-desk	a network operator who must run QUIC traffic	My firewall team wants to pass only QUIC v1 and drop other version numbers. I remember the AT&T ops reviewer got the manageability draft to drop its "admit every QUIC version" advice at last call. Is that right? Who pushed on it, and what did the text end up saying?

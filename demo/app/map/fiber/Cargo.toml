@@ -1,0 +1,12 @@
+[package]
+name = "fiber"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "AGPL-3.0-or-later"
+
+# Its own workspace: an instrument for BARS.md, not a crate of the system.
+[workspace]
+
+[dependencies]
+serde_json = "1"

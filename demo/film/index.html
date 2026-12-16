@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Living Archive</title>
+<link rel="stylesheet" href="vendor/fonts.css">
+<style>
+/* VOICE an investor pitch with a wink of noir: case labels, pinned cards, plain claims
+   IDEA a detective's evening: a still room of files, then four cases, each record giving up more than the last
+   PICTURE left stage under blind-slatted light: the working group's map, a timeline that breaks an alibi, Congress's trades, the city's evidence board with red string
+   COLOUR near-black ground, warm paper ink, sodium amber for answers, string red for the connections and warnings, sage for what held
+   TYPE Inter Tight titles + Inter text
+   LAYOUT laptop: picture left under the case title, the file card right, cases along the bottom; phone: title, picture, card, cases */
+:root{color-scheme:dark;--bg:#0d0b0a;--plate:#15120f;--ink:#efe6d6;--soft:#b3a893;--line:#332c24;--gold:#f0b04a;--red:#d6453a;--sage:#9cc7a4;--doc:#a39a8b;--chip:#211c17;--paper:#e9dfcb;--paperink:#1c1712}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 410px;grid-template-rows:minmax(0,1fr) auto;height:100%;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.stage{position:relative;overflow:hidden;background:var(--bg)}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(120% 90% at 30% 20%,transparent 40%,rgba(0,0,0,.3) 100%)}
+#map,#pic{position:absolute;inset:0;transition:opacity .6s}
+#pic{width:100%;height:100%}
+#pic text{font-family:Inter,sans-serif;fill:var(--soft);font-size:13px}
+#pic .big{font:600 15px Inter,sans-serif;fill:var(--ink)}
+#pic .tw{font-family:Inter,sans-serif;fill:var(--paperink)}
+.pop{animation:pop .5s both}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.draw{stroke-dasharray:1200;animation:draw 1.4s both}
+@keyframes draw{from{stroke-dashoffset:1200}to{stroke-dashoffset:0}}
+.head{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 26px) 32px 0;pointer-events:none;z-index:2}
+.case{font:500 15px Inter,sans-serif;color:var(--gold)}
+.case b{font:600 18px Inter,sans-serif;color:var(--ink);letter-spacing:-.02em;margin-right:10px}
+h1{margin:10px 0 8px;font:600 clamp(28px,3.2vw,46px)/1.06 'Inter Tight',Inter,sans-serif;letter-spacing:-.02em;max-width:20ch}
+.cap{margin:0;max-width:52ch;color:var(--soft);font-size:17px}
+.figs{display:flex;flex-wrap:wrap;gap:6px 28px;margin:14px 0 0}
+.figs div{display:flex;flex-direction:column}
+.figs dt{font-size:13px;color:var(--soft)}
+.figs dd{margin:0;font:600 clamp(24px,2.4vw,34px)/1.1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.card{border-left:1px solid var(--line);background:var(--plate);padding:28px 26px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.card h2{margin:0;font:600 13.5px Inter,sans-serif;color:var(--gold)}
+.card p{margin:0}
+.say{font:500 clamp(21px,1.9vw,25px)/1.3 'Inter Tight',Inter,sans-serif;letter-spacing:-.01em}
+.q{font-size:15px;line-height:1.5;color:var(--soft);border:1px solid var(--line);border-radius:4px;padding:12px 14px}
+.ans{font:500 17px/1.45 Inter,sans-serif}
+.quote{border-radius:4px;background:var(--chip);padding:12px 14px;display:flex;flex-direction:column;gap:6px;border-left:3px solid var(--gold)}
+.quote blockquote{margin:0;font-size:15px;line-height:1.5}
+.quote small{color:var(--soft);font-size:13px}
+.meta{font-size:13.5px;color:var(--soft)}
+.row{display:grid;grid-template-columns:5em minmax(0,1fr);gap:10px;align-items:start;font-size:14.5px;line-height:1.45}
+.tag{font:600 12.5px Inter,sans-serif;border-radius:3px;padding:2px 0;text-align:center}
+.held{background:rgba(156,199,164,.15);color:var(--sage)}
+.flag{background:rgba(214,69,58,.18);color:#f08a80}
+.note{border-left:3px solid var(--red);padding:2px 0 2px 12px;font-size:14.5px;line-height:1.5}
+.big{font:600 clamp(40px,4vw,54px)/1 'Inter Tight',Inter,sans-serif;letter-spacing:-.02em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:#1b1713;color:var(--soft);border-radius:3px;padding:5px 10px;font:13.5px Inter,sans-serif}
+.diff{font:14px/1.6 ui-monospace,Menlo,monospace;background:var(--chip);border-radius:4px;padding:12px 14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.diff del{color:var(--soft)}
+.diff ins{color:var(--red);text-decoration:none}
+.diff b{color:var(--gold);font-weight:500}
+.bar{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:12px 24px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)}
+.play{flex:none;width:48px;height:48px;border-radius:50%;border:none;background:var(--gold);color:#1c1309;cursor:pointer;display:grid;place-items:center}
+.play:focus-visible,.chapters button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.chapters{flex:1;display:flex;gap:8px}
+.chapters button{min-height:44px;border:none;background:none;color:var(--soft);font:13.5px Inter,sans-serif;cursor:pointer;display:flex;flex-direction:column;gap:7px;padding:6px 0 0;text-align:left;white-space:nowrap;overflow:hidden}
+.chapters button i{display:flex;gap:2px;height:4px}
+.chapters button i b{flex:1;border-radius:2px;background:var(--line);overflow:hidden;display:block}
+.chapters button i b s{display:block;height:100%;width:0;background:var(--gold)}
+.chapters button[aria-current=true]{color:var(--ink)}
+@media(min-width:901px){.chapters button{min-width:6.4em}}
+.clock{flex:none;font:500 14px Inter,sans-serif;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.load[hidden]{display:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);z-index:3;padding:24px;text-align:center;font-family:Inter,sans-serif}
+@media(prefers-reduced-motion:reduce){.pop,.draw{animation:none}}
+@media(max-width:900px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;height:auto}
+.stage{height:68svh;min-height:440px}
+.card{border-left:none;border-top:1px solid var(--line);padding:22px max(16px,5vw)}
+.head{padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,5vw) 0}
+.cap{font-size:15px}
+.bar{position:sticky;bottom:0;gap:10px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.chapters button{font-size:0;gap:0}
+.clock{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <section class="stage" aria-label="The evidence being shown">
+    <div id="map"></div>
+    <svg id="pic" aria-hidden="true"></svg>
+    <div class="head">
+      <div class="case"><b>ceek</b><span id="case">a living archive</span></div>
+      <h1 id="title">Everyone has all this data. Almost none of it is living and breathing.</h1>
+      <p class="cap" id="cap">Mailboxes, drives, minutes, filings: kept for years, and silent.</p>
+      <dl class="figs" id="figs"></dl>
+    </div>
+    <div class="load" id="load">Opening the files</div>
+  </section>
+  <aside class="card" id="card" aria-live="polite"></aside>
+  <nav class="bar" aria-label="Film controls">
+    <button class="play" id="play" type="button" aria-label="Pause"></button>
+    <div class="chapters" id="chapters"></div>
+    <span class="clock" id="clock"></span>
+  </nav>
+</div>
+
+<script src="vendor/deck.gl-9.1.14.min.js"></script>
+<script src="data/map.js"></script>
+<script src="data/congress.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fmt = n => n.toLocaleString('en-GB');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const day = s => Date.parse(s) / 864e5;
+const RGB = {base: [163, 154, 139], grey: [92, 84, 74], gold: [240, 176, 74], red: [214, 69, 58], pale: [239, 230, 214], sage: [156, 199, 164]};
+const ICON_PLAY = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3l10 6-10 6z" fill="currentColor"/></svg>';
+const ICON_PAUSE = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 3h3.5v12H4zM10.5 3H14v12h-3.5z" fill="currentColor"/></svg>';
+const clockOf = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+
+// Every figure and quotation is a system's own output, its audit, or the public record it read.
+// Case 1: run hl1's answer to quic-q24 (Claude Haiku), its check and notebook; the live map of 15 Dec 2026.
+// Case 2: llama.cpp at d0a6dfeb (April 2026): README line 440, common/common.h line 237, commit b80cf3b (#6127); evidence ledger row 42.
+// Case 3: the ceek door over the 119th Congress record, queried 15 Dec 2026; scores from its audit of 10 Dec 2026.
+// Case 4: cityhall's San Francisco page and its numbered facts, 14 Nov 2026.
+const ARRIVED = ['49c480e3f4cef5ad', '59901fa254a354a2', 'dd2fd2df7b12cf98', '9bbe4115ab059afa', '551b6fbfd4ff0ba8', '5f5ae038057fefac'];
+const CHANGED = '0499a598e6da4fed';
+const ISSUER = {APPLE: 'Apple', ALPHABET: 'Alphabet (Google)', NVIDIA: 'NVIDIA', BROADCOM: 'Broadcom', TESLA: 'Tesla'};
+const SCORE = [['Which members traded NVIDIA?', 'right'], ['Who made the most trades?', 'right'], ['Which trades were over $1 million?', 'right'], ['Did Khanna speak about a company he traded?', 'right'], ['Who criticised an industry they traded?', 'close'], ['What has Carter said about drug prices?', 'right'], ['Which bills did Chip Roy oppose?', 'close'], ['Which companies did Khanna’s spouse sell?', 'partial'], ['Who traded Alphabet, and when?', 'close'], ['What has Pelosi said about Medicaid?', 'right']];
+const SF = [['Board of Supervisors', 1160], ['SFMTA Board', 99], ['Planning Commission', 112], ['Board of Appeals', 68], ['Police Commission', 64], ['Rent Board', 54], ['Lobbyist contacts', 7913], ['Campaign contributions', 12087], ['Planning applications', 2238]];
+
+const CHAPTERS = [
+  {id: 'open', label: 'Intro'},
+  {id: 'c1', label: '1 A decision', name: 'Case 1: a forgotten decision'},
+  {id: 'c2', label: '2 Docs vs code', name: 'Case 2: the manual and the code'},
+  {id: 'c3', label: '3 Congress', name: 'Case 3: what Congress says and trades'},
+  {id: 'c4', label: '4 City hall', name: 'Case 4: who lobbies city hall'},
+  {id: 'coda', label: 'Always current', name: 'Always up to date'}
+];
+const SCENES = [
+  {ch: 'open', id: 'rest', d: 8, stage: 'map', title: 'Everyone has all this data. Almost none of it is living and breathing.',
+   cap: 'It sits in mailboxes, drives and files. We took four public records and brought them to life.'},
+  {ch: 'c1', id: 'read', d: 9, stage: 'map', title: 'It reads everything',
+   cap: 'Ten years of emails and meeting notes from the group that built QUIC, an internet standard.'},
+  {ch: 'c1', id: 'ask', d: 13, stage: 'map', title: 'Ask a question. Get an answer with its sources.',
+   cap: 'Gold marks the documents the answer came from, spread over months.'},
+  {ch: 'c1', id: 'cold', d: 9, stage: 'map', title: 'It checks its own work',
+   cap: 'Every sentence is checked against its source. Anything it can’t back up is flagged.'},
+  {ch: 'c2', id: 'l-record', d: 8, stage: 'pic', title: 'Does the manual match the code?',
+   cap: 'llama.cpp, a widely used AI project: its issues, discussions, code and history, read together.'},
+  {ch: 'c2', id: 'l-alibi', d: 13, stage: 'pic', title: 'The manual and the code disagree',
+   cap: 'In March 2024 the code changed a default setting. Two years later, the manual still lists the old one.'},
+  {ch: 'c2', id: 'l-exact', d: 8, stage: 'pic', title: '1,000 questions. 1,000 right answers.',
+   cap: 'Questions like who changed what, and which fix closed which issue. Each square is one question.'},
+  {ch: 'c3', id: 'c-record', d: 7, stage: 'pic', title: 'What Congress says, next to what it trades',
+   cap: 'House members’ stock trades from 2025 and 2026, and the same members’ floor speeches, in one place.'},
+  {ch: 'c3', id: 'c-ask', d: 13, stage: 'pic', title: 'A speech, next to the trades',
+   cap: 'Gold: the speech. Each tick: a day with a trade in one of the companies he named.'},
+  {ch: 'c3', id: 'c-absent', d: 7, stage: 'pic', title: 'It also tells you what isn’t there',
+   cap: 'What has Rep. Buddy Carter said about drug prices? Each square is one of his speeches.'},
+  {ch: 'c3', id: 'c-score', d: 7, stage: 'pic', title: 'Checked against an independent audit',
+   cap: 'Ten questions, answered without seeing the audit.'},
+  {ch: 'c4', id: 'h-night', d: 7, stage: 'pic', title: 'Every night, a city’s decisions in one place',
+   cap: 'San Francisco: meetings, votes, lobbying, campaign money and building plans, from nine public sources.'},
+  {ch: 'c4', id: 'h-board', d: 14, stage: 'pic', title: '42 lobbying contacts about one bill',
+   cap: 'In April, two hotel groups lobbied on a bill about hotel cleaning rules. In November, it was on the city’s agenda.'},
+  {ch: 'c4', id: 'h-money', d: 12, stage: 'pic', title: 'The same group, lobbying and funding',
+   cap: 'The Chamber of Commerce shows up in both the lobbying records and the campaign money, the same season.'},
+  {ch: 'coda', id: 'watch', d: 9, stage: 'map', title: 'It stays up to date',
+   cap: 'New records are added as they arrive. If a source changes, every answer based on it is flagged.'},
+  {ch: 'coda', id: 'close', d: 9, stage: 'map', title: 'Now the records talk back',
+   cap: 'Every answer sourced and checked. It runs on your own computer, with the AI model you choose.'}
+];
+let at = 0; SCENES.forEach(s => { s.t0 = at; at += s.d; s.t1 = at; });
+const TOTAL = at;
+CHAPTERS.forEach(c => { const ss = SCENES.filter(s => s.ch === c.id); c.t0 = ss[0].t0; c.t1 = ss[ss.length - 1].t1; c.scenes = ss; });
+
+let D, G, C, deckgl, t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, scene = -1, last = 0;
+let LIT = {pts: new Set(), groups: new Set(), color: RGB.gold}, RINGS = [], RINGS2 = [], view = null, want = null, mix = 1, grey = 0;
+
+/* ---------- case 1: the working group's map ---------- */
+function layout(D) {
+  const recs = D.records, Gs = [], items = [], keyAt = new Map(), meridians = [];
+  let top = 0;
+  recs.forEach(r => {
+    r.base = Gs.length;
+    r.groups.forEach(([label, n]) => Gs.push({label, n, first: Infinity, last: -Infinity, y: 0, kind: r.kind}));
+    r.t.forEach((tt, i) => { const g = Gs[r.base + r.g[i]]; g.first = Math.min(g.first, tt); g.last = Math.max(g.last, tt); });
+  });
+  recs.forEach(r => {
+    if (r.kind !== 'stream') return;
+    const gs = r.groups.map((_, j) => r.base + j).filter(i => Gs[i].first < Infinity).sort((a, b) => Gs[a].first - Gs[b].first);
+    const ends = [];
+    for (const i of gs) { let k = ends.findIndex(e => e < Gs[i].first - 5); if (k < 0) { k = ends.length; ends.push(0); } ends[k] = Gs[i].last; Gs[i].lane = k; }
+    const half = Math.ceil(ends.length / 2), mid = top + half + 1;
+    for (const i of gs) { const k = Gs[i].lane; Gs[i].y = mid + (k % 2 ? -1 : 1) * Math.ceil(k / 2); }
+    top = mid + half + 2;
+  });
+  recs.forEach(r => r.t.forEach((tt, i) => {
+    const gi = r.base + r.g[i];
+    if (r.kind === 'stream') { keyAt.set(r.corpus + ' ' + r.keys[i], items.length); items.push({t: tt, y: Gs[gi].y, g: gi}); }
+  }));
+  Gs.forEach((g, gi) => { if (g.kind === 'events' && g.first < Infinity) meridians.push({x: g.first, g: gi}); });
+  let x0 = Infinity, x1 = -Infinity; items.forEach(i => { x0 = Math.min(x0, i.t); x1 = Math.max(x1, i.t); });
+  const N = items.length, pos = new Float32Array(N * 2), heap = new Float32Array(N * 2);
+  let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  items.forEach((it, k) => {
+    pos[2 * k] = it.t; pos[2 * k + 1] = it.y;
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd());
+    heap[2 * k] = (x0 + x1) / 2 + Math.cos(a) * r * (x1 - x0) * 0.32; heap[2 * k + 1] = top / 2 + Math.sin(a) * r * top * 0.42;
+  });
+  return {recs, Gs, items, keyAt, meridians, pos, heap, cur: new Float32Array(N * 2), x0, x1, ybot: top, t0: Date.parse(D.t0) / 864e5};
+}
+function lit(m, color) {
+  const pts = new Set(), groups = new Set();
+  if (m) for (const [corpus, rows] of Object.entries(m.cited || {})) {
+    const r = G.recs.find(x => x.corpus === corpus); if (!r) continue;
+    rows.forEach(([key, g]) => { groups.add(r.base + g); const k = G.keyAt.get(corpus + ' ' + key); if (k != null) pts.add(k); });
+  }
+  return {pts, groups, color};
+}
+function colors() {
+  const N = G.items.length, c = new Uint8Array(N * 4), any = LIT.pts.size > 0;
+  const base = RGB.base.map((v, j) => Math.round(v + (RGB.grey[j] - v) * grey));
+  for (let k = 0; k < N; k++) {
+    const on = LIT.pts.has(k), col = on ? LIT.color : base;
+    c[4 * k] = col[0]; c[4 * k + 1] = col[1]; c[4 * k + 2] = col[2];
+    c[4 * k + 3] = on ? 255 : any ? 40 : Math.round(140 - 50 * grey);
+  }
+  return c;
+}
+function headRoom(H) { return Math.min(0.62, ($('.head').offsetHeight + 34) / H); }
+function frameFor(x0, x1) {
+  const box = $('#map'), W = box.clientWidth, H = box.clientHeight;
+  const padTop = headRoom(H), padBot = 0.05, yr = G.ybot;
+  const zy = Math.log2(H * (1 - padTop - padBot) / yr), zx = Math.log2(W * 0.9 / Math.max(x1 - x0, 1));
+  const cy = yr / 2 - (H * (padTop - padBot) / 2) / 2 ** zy;
+  return {target: [(x0 + x1) / 2, cy, 0], zoom: [zx, zy]};
+}
+function layers(now) {
+  const pulse = 1 + 0.35 * Math.sin(now / 260), placed = mix > 0.98;
+  const years = []; for (let y = 2017; y <= 2026; y++) years.push({x: Date.UTC(y, 0, 1) / 864e5 - G.t0, y});
+  const threads = [...LIT.groups].filter(g => G.Gs[g].kind === 'stream' && G.Gs[g].first < Infinity);
+  const P = k => [G.pos[2 * k], G.pos[2 * k + 1]];
+  return [
+    new deck.SolidPolygonLayer({id: 'plate', data: [[[-1e5, -1e4], [1e5, -1e4], [1e5, 1e4], [-1e5, 1e4]]], getPolygon: d => d, getFillColor: [13, 11, 10, 255]}),
+    new deck.LineLayer({id: 'years', data: placed ? years : [], getSourcePosition: d => [d.x, -1], getTargetPosition: d => [d.x, G.ybot], getColor: [51, 44, 36, 255], getWidth: 1}),
+    new deck.LineLayer({id: 'meet', data: placed ? G.meridians : [], getSourcePosition: d => [d.x, 0], getTargetPosition: d => [d.x, G.ybot],
+      getWidth: d => LIT.groups.has(d.g) ? 2.5 : 1, getColor: d => LIT.groups.has(d.g) ? [...LIT.color, 230] : [163, 154, 139, 50], updateTriggers: {getColor: scene, getWidth: scene}}),
+    new deck.LineLayer({id: 'thr', data: placed ? threads : [], getSourcePosition: g => [G.Gs[g].first, G.Gs[g].y], getTargetPosition: g => [Math.max(G.Gs[g].last, G.Gs[g].first + 2), G.Gs[g].y], getColor: [...LIT.color, 150], getWidth: 2}),
+    new deck.ScatterplotLayer({id: 'halo', data: placed ? [...LIT.pts] : [], getPosition: P, getRadius: 7, radiusUnits: 'pixels', getFillColor: [...LIT.color, 40], updateTriggers: {getFillColor: scene}}),
+    new deck.ScatterplotLayer({id: 'docs', data: {length: G.items.length, attributes: {getPosition: {value: G.cur, size: 2}, getFillColor: {value: G.col, size: 4, normalized: true}}},
+      getRadius: 2.1, radiusUnits: 'pixels', radiusMinPixels: 1.6}),
+    new deck.ScatterplotLayer({id: 'rings', data: RINGS, getPosition: P, filled: false, stroked: true, radiusUnits: 'pixels', lineWidthUnits: 'pixels',
+      getRadius: 9 * pulse, getLineWidth: 2, getLineColor: [...RGB.pale, 255], updateTriggers: {getRadius: now}}),
+    new deck.ScatterplotLayer({id: 'rings2', data: RINGS2, getPosition: P, filled: false, stroked: true, radiusUnits: 'pixels', lineWidthUnits: 'pixels',
+      getRadius: 11 * pulse, getLineWidth: 2.5, getLineColor: [...RGB.red, 255], updateTriggers: {getRadius: now}}),
+    new deck.TextLayer({id: 'ylab', data: placed ? years : [], getPosition: d => [d.x + 182, -1], getText: d => String(d.y), getSize: 12,
+      getColor: [179, 168, 147, 170], fontFamily: 'Inter, sans-serif', getTextAnchor: 'middle', getAlignmentBaseline: 'bottom'})
+  ];
+}
+
+/* ---------- drawn evidence for cases 2, 3 and 4 ---------- */
+function box() { const s = $('#pic'), W = s.clientWidth, H = s.clientHeight, top = Math.round(H * headRoom(H)); return {W, top, L: W < 600 ? 16 : 32, R: W < 600 ? 16 : 32, B: H - 28}; }
+function weekly(rows, d0, d1) { const n = Math.ceil((d1 - d0) / 7), b = new Array(n).fill(0); rows.forEach(([d, c]) => { const k = Math.floor((day(d) - d0) / 7); if (k >= 0 && k < n) b[k] += c; }); return b; }
+function wrap(s, n) { const out = []; let cur = ''; s.split(' ').forEach(x => { if ((cur + ' ' + x).trim().length > n) { out.push(cur.trim()); cur = x; } else cur += ' ' + x; }); if (cur.trim()) out.push(cur.trim()); return out; }
+// A pinned index card: lines of typewriter text on paper, a pin at its top.
+function pinned(x, y, w, lines, delay, tilt, hot) {
+  // A record card: a plain panel, its name first; the key card edged in gold. (tilt is kept in the signature but no longer drawn.)
+  const h = 18 + lines.length * 18;
+  return `<g class="pop" style="animation-delay:${delay}ms"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#1c1814" stroke="${hot ? 'var(--gold)' : '#4a4036'}" stroke-width="${hot ? 1.5 : 1}"/>${lines.map((l, i) => `<text x="${x + 12}" y="${y + 23 + i * 18}" style="fill:${i === 0 ? 'var(--ink)' : 'var(--soft)'};font-size:${i === 0 ? 14 : 13}px;font-weight:${i === 0 ? 600 : 400}">${esc(l)}</text>`).join('')}<circle cx="${x + w / 2}" cy="${y}" r="3.5" fill="var(--red)"/></g>`;
+}
+function string(x1, y1, x2, y2, delay) { return `<path class="draw" style="animation-delay:${delay}ms" d="M${x1} ${y1} Q${(x1 + x2) / 2} ${Math.max(y1, y2) + 24} ${x2} ${y2}" fill="none" stroke="var(--red)" stroke-opacity=".75" stroke-width="1.5"/>`; }
+function picture(id) {
+  const {W, top, L, R, B} = box(), w = W - L - R, narrow = W < 600; let o = '';
+  const d0 = day('2025-01-01'), d1 = day('2026-12-08'), X = d => L + (day(d) - d0) / (d1 - d0) * w;
+  const month = d => new Date(d).toLocaleDateString('en-GB', {month: 'short', year: 'numeric', timeZone: 'UTC'});
+  if (id === 'l-record') {
+    const parts = [['Issues', 10024], ['Comments', 50691], ['Changes merged', 11419], ['Pieces of code', 25313], ['Commits', 8683]], tot = parts.reduce((a, p) => a + p[1], 0);
+    let y = top + 10; const hh = (B - top - 20) / parts.length;
+    parts.forEach(([k, n], i) => { const bw = Math.max(4, n / 50691 * (w - (narrow ? 120 : 170))); o += `<g class="pop" style="animation-delay:${i * 160}ms"><text x="${L}" y="${y + hh / 2 + 5}" style="fill:var(--ink)">${k}</text><rect x="${L + (narrow ? 112 : 150)}" y="${y + hh * 0.2}" width="${bw}" height="${hh * 0.6}" fill="${i < 3 ? 'var(--doc)' : 'var(--gold)'}" opacity="${i < 3 ? .8 : .9}"/><text x="${L + (narrow ? 112 : 150) + bw + 8}" y="${y + hh / 2 + 5}" style="fill:var(--ink);font-weight:600">${fmt(n)}</text></g>`; y += hh; });
+  }
+  if (id === 'l-alibi') {
+    const a0 = day('2023-03-01'), a1 = day('2026-06-01'), Xa = d => L + (day(d) - a0) / (a1 - a0) * w, sw = Xa('2024-03-19'), snap = Xa('2026-04-06');
+    const yC = top + (B - top) * 0.3, yD = top + (B - top) * 0.66;
+    o += ['2024-01-01', '2025-01-01', '2026-01-01'].map(d => `<line x1="${Xa(d)}" x2="${Xa(d)}" y1="${top}" y2="${B - 16}" stroke="var(--line)"/><text x="${Xa(d) + 5}" y="${B}">${d.slice(0, 4)}</text>`).join('');
+    o += `<text class="big" x="${L}" y="${yC - 34}">What the code does</text><text class="big" x="${L}" y="${yD - 34}">What the manual says</text>`;
+    o += `<line class="pop" x1="${L}" x2="${sw}" y1="${yC}" y2="${yC}" stroke="var(--doc)" stroke-width="10"/><text x="${L + 6}" y="${yC + 26}">setting: 1.1</text>`;
+    o += `<line class="pop" style="animation-delay:500ms" x1="${sw}" x2="${snap}" y1="${yC}" y2="${yC}" stroke="var(--gold)" stroke-width="10"/><text x="${sw + 8}" y="${yC + 26}" style="fill:var(--gold)">1.0 (off)</text>`;
+    o += `<line class="pop" style="animation-delay:900ms" x1="${sw}" x2="${snap}" y1="${yD}" y2="${yD}" stroke="var(--doc)" stroke-width="10"/><text x="${snap}" y="${yD + 26}" text-anchor="end">April 2026: “Default: 1.1”</text>`;
+    o += `<rect class="pop" style="animation-delay:1600ms" x="${sw}" y="${yC - 14}" width="${snap - sw}" height="${yD - yC + 28}" fill="var(--red)" opacity=".13"/>`;
+    o += `<line class="pop" style="animation-delay:1200ms" x1="${sw}" x2="${sw}" y1="${yC - 22}" y2="${yD + 14}" stroke="var(--red)" stroke-width="2"/><circle cx="${sw}" cy="${yC - 22}" r="5" fill="var(--red)"/>`;
+    o += `<text class="pop" style="animation-delay:1200ms;fill:#f08a80" x="${sw + 8}" y="${yC - 48}">19 March 2024:</text><text class="pop" style="animation-delay:1200ms;fill:#f08a80" x="${sw + 8}" y="${yC - 32}">the code changes the default</text>`;
+    o += `<text class="pop big" style="animation-delay:1900ms;fill:#f08a80" x="${(sw + snap) / 2}" y="${(yC + yD) / 2 + 6}" text-anchor="middle">two years apart</text>`;
+  }
+  if (id === 'l-exact') {
+    const half = narrow ? w : (w - 40) / 2, hh = narrow ? (B - top - 60) / 2 : B - top - 40;
+    const grid = (x, y, ww, h, n, on, col) => { const cols = Math.ceil(Math.sqrt(n * ww / h)), s = Math.min(ww / cols, h / Math.ceil(n / cols)); let g = ''; for (let i = 0; i < n; i++) g += `<rect x="${x + (i % cols) * s}" y="${y + Math.floor(i / cols) * s}" width="${Math.max(1, s - 1.5)}" height="${Math.max(1, s - 1.5)}" fill="${i < on ? col : 'none'}" stroke="${i < on ? 'none' : 'var(--red)'}"/>`; return g; };
+    const y1 = top + 26, x2 = narrow ? L : L + half + 40, y2 = narrow ? top + hh + 70 : top + 26;
+    o += `<text class="big" x="${L}" y="${y1 - 10}">ceek: 1,000 of 1,000 right</text>` + `<g class="pop">${grid(L, y1, half, hh, 1000, 1000, 'var(--gold)')}</g>`;
+    o += `<text class="big" x="${x2}" y="${y2 - 10}">Claude Opus alone: 83 of 100</text>` + `<g class="pop" style="animation-delay:700ms">${grid(x2, y2, half, Math.min(hh, half), 100, 83, 'var(--doc)')}</g>`;
+  }
+  if (id === 'c-record') {
+    const tw = weekly(C.trades, d0, d1), sw = weekly(C.speeches, d0, d1), mid = top + 26 + (B - top - 60) * 0.62, bw = w / tw.length;
+    const mt = Math.max(...tw), ms = Math.max(...sw), up = mid - top - 30, dn = B - mid - 40;
+    o += ['2025-01-01', '2025-07-01', '2026-01-01', '2026-07-01'].map(d => `<line x1="${X(d)}" x2="${X(d)}" y1="${top + 18}" y2="${B - 14}" stroke="var(--line)"/><text x="${X(d) + 5}" y="${B}">${month(d)}</text>`).join('');
+    o += tw.map((v, i) => `<rect class="pop" style="animation-delay:${i * 6}ms" x="${L + i * bw}" y="${mid - v / mt * up}" width="${Math.max(1, bw - 1)}" height="${v / mt * up}" fill="var(--doc)"/>`).join('');
+    o += sw.map((v, i) => `<rect class="pop" style="animation-delay:${i * 6}ms" x="${L + i * bw}" y="${mid + 2}" width="${Math.max(1, bw - 1)}" height="${v / ms * dn}" fill="var(--gold)"/>`).join('');
+    o += `<text class="big" x="${L}" y="${top + 8}">Stock trades, by week</text><text class="big" x="${L}" y="${B - 20}" style="fill:var(--gold)">Floor speeches, by week</text>`;
+  }
+  if (id === 'c-ask') {
+    const order = Object.keys(ISSUER), rows = C.khanna.slice().sort((a, b) => order.indexOf(a.issuer) - order.indexOf(b.issuer));
+    const lab = narrow ? 0 : 160, x0 = L + lab, ww = w - lab, Xr = d => x0 + (day(d) - d0) / (d1 - d0) * ww;
+    const y0 = top + 34, rh = Math.min(64, (B - y0 - 26) / rows.length);
+    o += ['2025-01-01', '2026-01-01'].map(d => `<line x1="${Xr(d)}" x2="${Xr(d)}" y1="${y0 - 10}" y2="${y0 + rh * rows.length}" stroke="var(--line)"/><text x="${Xr(d) + 5}" y="${y0 + rh * rows.length + 18}">${d.slice(0, 4)}</text>`).join('');
+    rows.forEach((r, i) => {
+      const y = y0 + i * rh + rh / 2;
+      o += `<line x1="${x0}" x2="${x0 + ww}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;
+      o += `<text class="big" x="${lab ? L : x0}" y="${lab ? y + 5 : y - rh * 0.3 - 4}">${esc(ISSUER[r.issuer])}</text>`;
+      o += r.dates.map((d, k) => `<line class="pop" style="animation-delay:${600 + i * 250 + k * 40}ms" x1="${Xr(d)}" x2="${Xr(d)}" y1="${y - rh * 0.26}" y2="${y + rh * 0.26}" stroke="var(--doc)" stroke-width="3" stroke-linecap="round"/>`).join('');
+    });
+    const sx = Xr('2025-06-10');
+    o += `<line class="pop" x1="${sx}" x2="${sx}" y1="${y0 - 16}" y2="${y0 + rh * rows.length}" stroke="var(--gold)" stroke-width="3"/><text x="${sx + 8}" y="${y0 - 6}" style="fill:var(--gold)">Floor speech, 10 June 2025</text>`;
+  }
+  if (id === 'c-absent') {
+    const hh = B - top - 20, cols = Math.max(10, Math.ceil(Math.sqrt(419 * w / hh))), rowsN = Math.ceil(419 / cols), s = Math.min(w / cols, hh / rowsN), g = Math.max(1.5, s * 0.2);
+    for (let i = 0; i < 419; i++) o += `<rect class="pop" style="animation-delay:${i * 3}ms" x="${L + (i % cols) * s}" y="${top + 10 + Math.floor(i / cols) * s}" width="${s - g}" height="${s - g}" fill="none" stroke="var(--doc)" stroke-opacity=".6"/>`;
+  }
+  if (id === 'c-score') {
+    const rh = Math.min(42, (B - top - 10) / SCORE.length), col = {right: 'var(--sage)', close: 'var(--gold)', partial: '#f08a80'};
+    SCORE.forEach(([q, v], i) => {
+      const y = top + 10 + i * rh + rh / 2;
+      o += `<g class="pop" style="animation-delay:${i * 180}ms"><rect x="${L}" y="${y - 11}" width="68" height="22" rx="3" fill="${col[v]}" fill-opacity=".16"/><text x="${L + 34}" y="${y + 4}" text-anchor="middle" style="fill:${col[v]};font-family:Inter,sans-serif">${v}</text><text x="${L + 82}" y="${y + 5}" style="fill:var(--ink);font-size:${narrow ? 13 : 15}px">${esc(q)}</text></g>`;
+    });
+  }
+  if (id === 'h-night') {
+    const max = Math.max(...SF.map(r => r[1])), lab = narrow ? 136 : 200, rh = Math.min(46, (B - top - 6) / SF.length);
+    SF.forEach(([name, n], i) => {
+      const y = top + 6 + i * rh + rh / 2, bw = Math.max(3, Math.sqrt(n / max) * (w - lab - 60));
+      o += `<g class="pop" style="animation-delay:${i * 120}ms"><text x="${L}" y="${y + 5}" style="fill:var(--ink)">${esc(name)}</text><rect x="${L + lab}" y="${y - rh * 0.28}" width="${bw}" height="${rh * 0.56}" fill="${/Lobby|Campaign/.test(name) ? 'var(--red)' : 'var(--doc)'}"/><text x="${L + lab + bw + 8}" y="${y + 5}" style="fill:var(--ink);font-weight:600">${fmt(n)}</text></g>`;
+    });
+  }
+  if (id === 'h-board') {
+    const cw = narrow ? (w - 12) / 2 : Math.min(250, w / 3.4), H2 = B - top;
+    const fx = L + (w - cw) / 2, fy = top + H2 * 0.3;
+    const c1 = [L, top + 8], c2 = [narrow ? L + cw + 12 : L, narrow ? top + 8 : top + H2 * 0.48], bx = [narrow ? L + (w - cw) / 2 : L + w - cw, narrow ? top + H2 * 0.56 : top + 14];
+    const offs = narrow ? [] : ['Lurie, Daniel', 'Dorsey, Matt', 'Chen, Chayanne', 'Mahmood, Bilal', 'Chan, Connie'];
+    o += string(c1[0] + cw / 2, c1[1] + 4, fx + cw / 2, fy + 4, 300) + string(c2[0] + cw / 2, c2[1] + 4, fx + cw / 2, fy + 4, 600) + string(fx + cw / 2, fy + 4, bx[0] + cw / 2, bx[1] + 4, 1500);
+    const oy = B - 46, ow = offs.length ? (w - 10 * (offs.length - 1)) / offs.length : 0;
+    // Who each client's filings name (cityhall facts 91 and 92): the Association reached Lurie, Dorsey, Chen and Mahmood; the Council Lurie, Dorsey, Chen and Chan.
+    const reached = [[1, 1], [1, 1], [1, 1], [1, 0], [0, 1]];
+    offs.forEach((n, i) => { const ox = L + i * (ow + 10); if (reached[i][0]) o += string(c1[0] + cw / 2, c1[1] + 4, ox + ow / 2, oy + 4, 1000 + i * 120); if (reached[i][1]) o += string(c2[0] + cw / 2, c2[1] + 4, ox + ow / 2, oy + 4, 1060 + i * 120); });
+    o += pinned(c1[0], c1[1], cw, ['Calif. Hotel & Lodging Assn', '29 contacts', '10 to 28 April 2026'], 0, -2);
+    o += pinned(c2[0], c2[1], cw, ['Hotel Council of SF', '13 contacts', '13 to 21 April 2026'], 250, 1.5);
+    o += pinned(fx, fy, cw, ['Bill 241212', 'Hotel workers’ right to', 'sue over cleaning rules'], 700, 1, true);
+    o += pinned(bx[0], bx[1], cw, ['Board of Supervisors', 'Tuesday 17 November', 'on the agenda'], 1500, -1.5);
+    offs.forEach((n, i) => { o += pinned(L + i * (ow + 10), oy, ow, [n], 1000 + i * 120, (i % 2 ? 1.5 : -1.5)); });
+  }
+  if (id === 'h-money') {
+    const cw = narrow ? (w - 12) / 2 : Math.min(240, w / 3.6), H2 = B - top, cx = L + (w - cw) / 2, cy = top + H2 * 0.38;
+    const lob1 = [L, top + 6], lob2 = [L, top + H2 * 0.62], mon1 = [L + w - cw, top + 6], mon2 = [L + w - cw, top + H2 * 0.62];
+    if (narrow) { lob2[1] = top + H2 * 0.7; mon2[1] = top + H2 * 0.7; }
+    const cxm = cx + cw / 2;
+    o += string(cxm, cy + 4, lob1[0] + cw / 2, lob1[1] + 4, 400) + string(cxm, cy + 4, lob2[0] + cw / 2, lob2[1] + 4, 700) + string(cxm, cy + 4, mon1[0] + cw / 2, mon1[1] + 4, 1100) + string(mon1[0] + cw / 2, mon1[1] + 4, mon2[0] + cw / 2, mon2[1] + 4, 1500);
+    o += pinned(cx, cy, cw, ['SF Chamber of Commerce', 'in both records'], 0, 1, true);
+    o += pinned(lob1[0], lob1[1], cw, ['Lobbying: self-checkout', '4 contacts, Sep to Oct', 'bill 261103, 19 Nov*'], 400, -2);
+    o += pinned(lob2[0], lob2[1], cw, ['Lobbying: grocery act', '4 contacts, June', 'bill 261149, 16 Nov*'], 700, 1.5);
+    o += pinned(mon1[0], mon1[1], cw, ['SF Forward, sponsored', 'by the Chamber, gave', '$350,000 in 4 gifts'], 1100, 2);
+    o += pinned(mon2[0], mon2[1], cw, ['Yes on C, No on I', 'campaign it co-sponsors', 'raised $1.69 million'], 1500, -1.5);
+    o += `<text x="${L}" y="${B + 14}">* linked to the bill by a word in the filing. Money: 16 October to 14 November.</text>`;
+  }
+  $('#pic').innerHTML = o;
+}
+
+/* ---------- the file card for each scene ---------- */
+function figs(list) { const f = $('#figs'); f.replaceChildren(); list.forEach(([k, v]) => { const w = el('div'); w.append(el('dt', null, k), el('dd', null, v)); f.append(w); }); }
+function chips(words) { const c = el('div', 'chips'); words.forEach(w => c.append(el('span', null, w))); return c; }
+function quote(q, src) { const b = el('div', 'quote'); b.append(el('blockquote', null, '“' + q + '”'), el('small', null, src)); return b; }
+function row(k, txt) { const r = el('div', 'row'); r.append(el('span', 'tag ' + (k === 'held' ? 'held' : 'flag'), k), el('span', null, txt)); return r; }
+function diff(parts) { const d = el('p', 'diff'); parts.forEach(p => d.append(typeof p === 'string' ? p : el(p[0], null, p[1]))); return d; }
+
+function show(i) {
+  scene = i; const s = SCENES[i], c = $('#card'), ch = CHAPTERS.find(x => x.id === s.ch); c.replaceChildren();
+  $('#title').textContent = s.title; $('#cap').textContent = s.cap; $('#case').textContent = ch.name || 'a living archive';
+  document.querySelectorAll('#chapters button').forEach(b => b.setAttribute('aria-current', String(b.dataset.ch === s.ch)));
+  LIT = lit(null, RGB.gold); RINGS = []; RINGS2 = []; figs([]); grey = 0; mix = 1; want = [G.x0, G.x1];
+  $('#map').style.opacity = s.stage === 'map' ? 1 : 0; $('#pic').style.opacity = s.stage === 'pic' ? 1 : 0;
+  const M = D.matters, q24 = M.find(m => m.questions.some(q => q.id === 'quic-q24'));
+  const stale = M.find(m => (m.cited['quic-mail'] || []).some(r => r[0] === CHANGED));
+  const span = m => { const ts = Object.values(m.cited).flat().map(r => r[2]).filter(x => x != null); return [Math.min(...ts), Math.max(...ts)]; };
+  if (s.id === 'rest') {
+    grey = 1; mix = 0;
+    c.append(el('h2', null, 'What most teams have'), chips(['Email', 'Shared drives', 'PDFs and scans', 'Meeting notes', 'Spreadsheets', 'Chat exports']),
+      el('p', 'say', 'None of it tells you what happened, who decided, or what changed.'));
+  }
+  if (s.id === 'read') {
+    mix = 0; grey = 1;
+    c.append(el('h2', null, 'Read in full'), el('p', 'big', fmt(D.records.reduce((a, r) => a + r.documents + r.copies, 0))),
+      el('p', 'meta', 'documents, including older emails quoted inside replies. Every word kept.'),
+      el('h2', null, 'Organised'), el('p', 'meta', 'Sorted into conversations, people and meetings.'));
+  }
+  if (s.id === 'ask' || s.id === 'cold') { LIT = lit(q24, RGB.gold); const [a, b] = span(q24); want = [a - 40, b + 40]; }
+  if (s.id === 'ask') {
+    const q = el('p', 'q', ''); q.dataset.full = 'Which decisions from the Seoul meeting were left to be confirmed by email, and when were they confirmed?';
+    const ans = el('p', 'ans', 'Three. The byte-order decision was confirmed 36 days later; the other two after 8 days.');
+    const q1 = quote('In room decision to use Big endian. To be confirmed on list.', 'Seoul meeting notes, 15 Nov 2016');
+    const q2 = quote('nobody disagreed with this during the consensus call, so the editors will make this change.', 'Lars Eggert, email, 11 Jan 2017');
+    [ans, q1, q2].forEach(e => { e.style.opacity = 0; e.style.transition = CAPTURE ? 'none' : 'opacity .6s'; e.dataset.fade = 1; });
+    c.append(el('h2', null, 'The question'), q, ans, q1, q2, el('p', 'meta', 'Answered by Claude Haiku in under a minute.'));
+  }
+  if (s.id === 'cold') {
+    c.append(el('h2', null, 'Checked'),
+      row('held', 'On 11 January 2017 he reported that nobody had disagreed, so the editors would make the change.'),
+      row('flagged', 'No one objected. (A quote can’t prove that.)'),
+      el('p', 'meta', 'In all: 7 sentences confirmed, 29 flagged for review.'),
+      el('h2', null, 'Not found'), el('p', 'note', 'No objection found in 93 matching emails. Only 10 were shown in full, so it says it can’t rule one out.'));
+  }
+  if (s.id === 'l-record') {
+    c.append(el('h2', null, 'The record'), el('p', 'say', '72,134 issues, comments and changes. 25,313 pieces of code. 8,683 updates over three years.'),
+      el('p', 'meta', 'Too much for a person, or an AI model, to read at once.'));
+  }
+  if (s.id === 'l-alibi') {
+    c.append(el('h2', null, 'The manual says'), diff(['repeat_penalty … Default: ', ['ins', '1.1']]),
+      el('h2', null, 'The code says'), diff(['penalty_repeat = ', ['b', '1.00f'], '  // 1.0 = disabled']),
+      el('p', 'meta', 'Changed on 19 March 2024. Two other settings have the same problem.'),
+      el('p', 'note', 'Found and verified by us. Not yet reported to the project.'));
+  }
+  if (s.id === 'l-exact') {
+    c.append(el('h2', null, 'A test with a hidden answer key'), el('p', 'big', '1,000 / 1,000'), el('p', 'meta', 'No AI model is needed to answer these, so they cost nothing.'),
+      el('p', 'say', 'Claude Opus alone, searching the same files: 83 of 100.'));
+  }
+  if (s.id === 'c-record') {
+    figs([['Trades', '17,967'], ['Members trading', '137'], ['Speeches', '4,906']]);
+    c.append(el('h2', null, 'The record'), el('p', 'say', 'Two public records that are never shown together.'),
+      el('p', 'meta', '6,842 trades were read from scanned paper forms. Each one links to its official filing.'));
+  }
+  if (s.id === 'c-ask') {
+    c.append(el('h2', null, 'He said'), quote('There are five trillion-dollar companies in my district: Apple, Google, Invidia, Broadcom, and Tesla. I am saying: Let’s raise taxes on them.', 'Rep. Ro Khanna, House floor, 10 June 2025'),
+      el('h2', null, 'His filings show'), el('p', 'ans', '110 trades in those five companies, nearly all held by his child or his spouse.'),
+      el('p', 'note', 'It doesn’t guess at motives. The speech was about taxing these companies, not trading them.'));
+  }
+  if (s.id === 'c-absent') {
+    c.append(el('h2', null, 'Not found'), el('p', 'big', '0 of 419'),
+      el('p', 'meta', 'of his speeches mention drug prices. The answer lists the words it searched for, and the closest things he did say.'));
+  }
+  if (s.id === 'c-score') {
+    c.append(el('h2', null, 'Against the audit'), el('p', 'big', '6 of 10 right'), el('p', 'meta', '3 close, 1 partly right, none wrong. About 15 minutes for all ten.'));
+  }
+  if (s.id === 'h-night') {
+    figs([['Sources', '9'], ['Records', '23,795']]);
+    c.append(el('h2', null, 'San Francisco, 14 November 2026'), el('p', 'say', 'What’s about to be decided, who’s lobbying, and who’s paying. Every line links to its source.'),
+      el('p', 'meta', 'Each bill is summarised in plain words. 549 of 550 summaries passed their checks.'));
+  }
+  if (s.id === 'h-board') {
+    c.append(el('h2', null, 'Lobbying filings'), el('p', 'ans', 'The California Hotel & Lodging Association (29 contacts) and the Hotel Council of San Francisco (13), including contacts with the Mayor.'),
+      el('h2', null, 'City agenda'), el('p', 'ans', 'The bill was on the Board of Supervisors’ agenda for 17 November.'),
+      el('p', 'note', 'Two public records, linked by the bill’s number. No motive is suggested.'));
+  }
+  if (s.id === 'h-money') {
+    c.append(el('h2', null, 'Lobbying'), el('p', 'meta', 'On self-checkout rules and a grocery bill, both before city committees that week.'),
+      el('h2', null, 'Campaign money'), el('p', 'meta', '$350,000 from a group it sponsors, to a ballot campaign it co-sponsors. That campaign raised $1.69 million in a month.'),
+      el('p', 'say', 'No wrongdoing is suggested. Now you can see both at once.'));
+  }
+  if (s.id === 'watch') {
+    RINGS = ARRIVED.map(k => G.keyAt.get('quic-mail ' + k)).filter(k => k != null);
+    const k = G.keyAt.get('quic-mail ' + CHANGED); RINGS2 = k != null ? [k] : []; LIT = lit(stale, RGB.red);
+    c.append(el('h2', null, 'New this week'), el('p', 'meta', 'Six new emails (white rings), each added to its conversation.'),
+      el('h2', null, 'A source changed'), diff(['Thu, Mar 1, is the final ', ['del', 'choice'], ' ', ['ins', 'date'], '.']),
+      el('p', 'note', 'We changed one word in a 2018 email. Only the one topic that relied on it was flagged.'),
+      el('p', 'meta', 'It learns as it goes: every answer leaves notes for the next question, and a correction is remembered.'));
+  }
+  if (s.id === 'close') {
+    c.append(el('p', 'meta', 'Everything shown here comes from public records. ceek also reads email, court cases, company filings, laws, scanned documents and chat histories.'),
+      el('p', 'say', 'Your records next.'));
+  }
+  G.col = colors(); if (!view) view = want.slice();
+  if (s.stage === 'pic') picture(s.id);
+}
+
+/* ---------- the clock ---------- */
+function tick(now) {
+  const dt = last ? Math.min(now - last, 100) / 1000 : 0; last = now;
+  if (playing) t = Math.min(TOTAL, t + dt);
+  if (t >= TOTAL) playing = false;
+  step(dt, now);
+  requestAnimationFrame(tick);
+}
+// Capture mode (?capture, used by record.mjs): no clock of its own; renderAt(t, dt)
+// draws the film at time t, with CSS animations held at their place in the scene,
+// so every video frame is exact however slowly it renders.
+const CAPTURE = new URLSearchParams(location.search).has('capture');
+window.renderAt = async (tt, dt) => {
+  t = Math.min(TOTAL, tt); playing = true;
+  step(dt, t * 1000);
+  const t0 = SCENES[scene].t0;
+  document.getAnimations().forEach(a => { a.pause(); a.currentTime = Math.max(0, (t - t0) * 1000); });
+  deckgl.redraw('capture');
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return {scene: SCENES[scene].id, total: TOTAL};
+};
+function step(dt, now) {
+  const i = SCENES.findIndex(s => t < s.t1), si = i < 0 ? SCENES.length - 1 : i;
+  if (si !== scene) show(si);
+  const s = SCENES[si], p = (t - s.t0) / s.d;
+  if (s.id === 'read') {
+    mix = ease(p / 0.7); grey = 1 - ease(p / 0.5); G.col = colors();
+    figs([['Messages placed', fmt(Math.round(G.items.length * mix))], ['Conversations', fmt(Math.round(D.records[0].groups.length * mix))], ['Meetings', fmt(Math.round((D.records[1] ? D.records[1].groups.length : 0) * mix))]]);
+  }
+  if (s.id === 'ask') {
+    const q = $('#card .q'); if (q) q.textContent = q.dataset.full.slice(0, Math.floor(q.dataset.full.length * Math.min(1, p / 0.3)));
+    document.querySelectorAll('#card [data-fade]').forEach((e, k) => { if (p > 0.36 + k * 0.12) e.style.opacity = 1; });
+  }
+  if (s.stage === 'map') {
+    for (let k = 0; k < G.cur.length; k++) G.cur[k] = G.heap[k] + (G.pos[k] - G.heap[k]) * mix;
+    const e = 1 - Math.pow(0.002, dt);
+    view = [view[0] + (want[0] - view[0]) * e, view[1] + (want[1] - view[1]) * e];
+    deckgl.setProps({viewState: frameFor(view[0], view[1]), layers: layers(now)});
+  }
+  document.querySelectorAll('#chapters button').forEach(b => { const c = CHAPTERS.find(x => x.id === b.dataset.ch); b.querySelectorAll('s').forEach((x, k) => { const S = c.scenes[k]; x.style.width = (Math.max(0, Math.min(1, (t - S.t0) / S.d)) * 100) + '%'; }); });
+  $('#clock').textContent = clockOf(t) + ' / ' + clockOf(TOTAL);
+  $('#play').innerHTML = playing ? ICON_PAUSE : ICON_PLAY; $('#play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+}
+
+// The data comes as script files (data/*.js, made by build.sh), so the page opens from disk.
+function load(name, label) {
+  if (!window[name]) throw new Error(label + ' are missing: run build.sh');
+  return window[name];
+}
+async function start() {
+  if (!window.deck) throw new Error('deck.gl is missing: run vendor.sh once');
+  C = load('CONGRESS', 'the Congress files');
+  D = load('MAP', 'the working group’s files');
+  G = layout(D); G.col = colors();
+  CHAPTERS.forEach(c => {
+    const b = el('button'); b.type = 'button'; b.dataset.ch = c.id; b.setAttribute('aria-label', c.name || c.label);
+    b.style.flex = String(c.t1 - c.t0);
+    const bar = el('i'); c.scenes.forEach(() => { const x = el('b'); x.append(el('s')); bar.append(x); }); b.append(bar, c.label);
+    b.onclick = () => { t = c.t0 + 0.01; scene = -1; playing = true; }; $('#chapters').append(b);
+  });
+  $('#play').onclick = () => { if (t >= TOTAL) { t = 0; scene = -1; } playing = !playing; };
+  deckgl = new deck.Deck({parent: $('#map'), views: new deck.OrthographicView({flipY: true}), controller: false, viewState: {target: [0, 0, 0], zoom: [0, 0]}, layers: [],
+    onError: e => { $('#load').hidden = false; $('#load').textContent = 'The map could not be drawn: ' + e.message; }});
+  const ro = new ResizeObserver(() => { const s = SCENES[scene]; if (s && s.stage === 'pic') picture(s.id); }); ro.observe($('#pic'));
+  $('#load').hidden = true;
+  if (CAPTURE) { window.READY = true; return; }
+  if (!playing) t = 0.01;
+  requestAnimationFrame(tick);
+}
+start().catch(e => { $('#load').hidden = false; $('#load').textContent = 'The film could not start: ' + e.message; });
+}
+</script>
+
+</body>
+</html>

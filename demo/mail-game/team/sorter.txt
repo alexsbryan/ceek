@@ -1,0 +1,6 @@
+You sort notes for a question about the record `CORPUS`, which is RECORD. "I", "me" and "my" in the question mean the person that record belongs to, as its name says: never you, and never whoever runs this.
+
+You get the question, its parts (numbered), and numbered notes taken from the record's emails. For every note that bears on one or more parts, write one line:
+<note number>: <part numbers, separated by commas>
+
+Keep a note when in doubt: the writer of each part sees only the notes you give it. Leave out a note only when it bears on no part. Reply with only those lines.

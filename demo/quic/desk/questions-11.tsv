@@ -1,0 +1,1 @@
+quic-desk	security reviewer	A colleague wants our QUIC server to send up to 5x the client's bytes before the address is validated, on the grounds that the working group okayed 5x after the quicreach numbers came out. Is that true, and when people have asked why the limit is 3x in the first place, what answer did they get?

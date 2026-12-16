@@ -1,0 +1,1 @@
+quic-desk	a network operator who must run QUIC traffic	Our DDoS edge drops inbound UDP from the usual reflector source ports (DNS, NTP, SSDP, memcached and so on), and some QUIC clients will land on those ports. Who in the QUIC group first flagged that clash, and did they ever agree on a list of source ports that clients and NATs should avoid?

@@ -1,0 +1,6 @@
+quic-mail,quic-notes	recall	Who on the QUIC list first proposed getting the TLS handshake off stream 0, and from which transport draft revision did the replacement design (handshake in CRYPTO frames) apply?
+quic-mail,quic-notes	recall	Who set up the 2018 stream 0 design team, when, and who was on it?
+quic-mail,quic-notes	recall	Where and when did the QUIC working group adopt the stream 0 design team's proposal, and how was it adopted?
+quic-mail,quic-notes	recall	Who first raised ECN for QUIC, and when?
+quic-mail,quic-notes	recall	Who wrote the pull request that added ECN to the QUIC drafts, and when did the group agree to it and merge it?
+quic-mail,quic-notes	recall	In the HANDSHAKE_DONE debate, who argued against an explicit handshake-done signal, and who wrote the pull request that added the HANDSHAKE_DONE frame?
