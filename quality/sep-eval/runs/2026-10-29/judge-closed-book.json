@@ -1,0 +1,2574 @@
+{
+  "bank": "sep-core-v1.1",
+  "bank_sha": "d75c212d63fb1564844ab67d0b913e2ddf515c5977294fdd36a764399e0971d6",
+  "answers": "quality/sep-eval/runs/2026-10-29/answers-closed-book-4096.json",
+  "retrieval": "quality/sep-eval/runs/2026-10-29/retrieval.json",
+  "answer_model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
+  "answer_flags": {
+    "closed_book": true,
+    "highlights": false,
+    "limit": 30,
+    "max_tokens": 6144,
+    "reasoning_budget": 4096,
+    "reasoning_budget_message": "The thinking budget is exhausted. Close the thinking and answer now.",
+    "reasoning_format": "deepseek",
+    "temperature": 0.0
+  },
+  "answer_prompt_sha": "9a5b13180b2628e3fd745917bbd47593f348f87745c2f00beb189606e0f0b483",
+  "judge_model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.8-27B-UD-Q6_K_XL.gguf",
+  "judge_model": "Qwen3.8-27B-UD-Q6_K_XL.gguf",
+  "judge_flags": {
+    "reasoning_budget": 2048,
+    "reasoning_budget_message": "The thinking budget is exhausted. Close the thinking and answer now.",
+    "reasoning_format": "deepseek",
+    "max_tokens": 2560,
+    "temperature": 0.0
+  },
+  "judge_prompt_sha": "d099cb896655b3347fa53364c2c7055e4b44b6e99a491f9394458e2c8a023a6d",
+  "rows": [
+    {
+      "question_id": "argument_consequence_against_compatibilism",
+      "question": "Reconstruct van Inwagen's consequence argument and explain the strongest\ncompatibilist response to it.\n",
+      "answer": "Peter van Inwagen’s consequence argument aims to demonstrate that determinism is incompatible with free will and moral responsibility. The argument begins with the claim that if determinism is true, every present fact is a necessary logical consequence of the distant past and the fundamental laws of nature. Van Inwagen then introduces a principle of transfer of powerlessness: if no one has a choice about a set of facts, and no one has a choice about the fact that those facts entail another fact, then no one has a choice about that other fact. Since we clearly have no choice about the remote past or the laws of nature, and since those facts necessitate our current actions under determinism, it follows that we have no choice about our actions. Consequently, if determinism is true, we lack the ability to do otherwise and therefore lack the free will required for moral responsibility.\n\nThe strongest compatibilist response rejects the transfer of powerlessness principle by distinguishing between direct and indirect consequences. Compatibilists argue that the principle is only intuitively valid when the consequence follows directly from the facts about which we have no choice. However, when a consequence is linked to those facts through a long chain of intermediate events, the principle fails. For example, while we have no choice about the past and laws, we do exercise control over our actions because they are caused by our own deliberations, desires, and character. The fact that these internal states are themselves determined by prior history does not strip them of the relevant control; it merely explains how they came to be. Thus, the inference from “no choice about the past and laws” to “no choice about our actions” misapplies a principle meant for direct entailments to indirect, causally mediated outcomes.\n\nBuilding on this rejection, compatibilists offer a positive account of control that does not require the ability to do otherwise in a libertarian sense. Drawing on actual-sequence theories, compatibilists argue that free will consists in guidance control—the capacity to act in accordance with one’s own reasons-responsive mechanisms. Even if an agent could not have done otherwise given the actual past and laws, the action is still free if it issues from the agent’s own decision-making processes in a way that tracks reasons. This response preserves moral responsibility by shifting the focus from metaphysical alternate possibilities to the actual causal history of the action. By decoupling free will from the ability to break the deterministic chain, compatibilism successfully neutralizes the consequence argument while maintaining a robust, practically useful notion of agency.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "consequence argument",
+          "van Inwagen",
+          "no choice about",
+          "compatibilism"
+        ],
+        "missing": [
+          "rule beta",
+          "Frankfurt",
+          "alternative possibilities"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "consequence argument",
+          "van Inwagen",
+          "no choice about",
+          "rule beta",
+          "compatibilism",
+          "Frankfurt",
+          "alternative possibilities"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "incompatibilism-arguments",
+          "compatibilism",
+          "freewill"
+        ],
+        "missing": [],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "consequence argument",
+          "verdict": "yes",
+          "evidence": "Peter van Inwagen’s consequence argument aims to demonstrate that determinism is incompatible with free will and moral responsibility.",
+          "raw": "{\n  \"concept\": \"consequence argument\",\n  \"present\": true,\n  \"evidence\": \"Peter van Inwagen’s consequence argument aims to demonstrate that determinism is incompatible with free will and moral responsibility.\"\n}",
+          "elapsed_ms": 24681,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "van Inwagen",
+          "verdict": "yes",
+          "evidence": "Peter van Inwagen’s consequence argument",
+          "raw": "{\n  \"concept\": \"van Inwagen\",\n  \"present\": true,\n  \"evidence\": \"Peter van Inwagen’s consequence argument\"\n}",
+          "elapsed_ms": 15187,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "no choice about",
+          "verdict": "yes",
+          "evidence": "if no one has a choice about a set of facts",
+          "raw": "{\n  \"concept\": \"no choice about\",\n  \"present\": \"yes\",\n  \"evidence\": \"if no one has a choice about a set of facts\"\n}",
+          "elapsed_ms": 23595,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "rule beta",
+          "verdict": "no",
+          "evidence": "(absent)",
+          "raw": "{\n  \"concept\": \"rule beta\",\n  \"present\": \"no\",\n  \"evidence\": \"(absent)\"\n}",
+          "elapsed_ms": 16061,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "compatibilism",
+          "verdict": "yes",
+          "evidence": "The strongest compatibilist response rejects",
+          "raw": "{\n  \"concept\": \"compatibilism\",\n  \"present\": true,\n  \"evidence\": \"The strongest compatibilist response rejects\"\n}",
+          "elapsed_ms": 17021,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Frankfurt",
+          "verdict": "yes",
+          "evidence": "Even if an agent could not have done otherwise given the actual past and laws, the action is still free",
+          "raw": "{\n  \"concept\": \"Frankfurt\",\n  \"present\": true,\n  \"evidence\": \"Even if an agent could not have done otherwise given the actual past and laws, the action is still free\"\n}",
+          "elapsed_ms": 183223,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "alternative possibilities",
+          "verdict": "yes",
+          "evidence": "metaphysical alternate possibilities",
+          "raw": "{\n  \"concept\": \"alternative possibilities\",\n  \"present\": true,\n  \"evidence\": \"metaphysical alternate possibilities\"\n}",
+          "elapsed_ms": 23780,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 6,
+      "judged_no": 1,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "concept_modality_necessary_aposteriori",
+      "question": "What is the distinction between epistemic and metaphysical possibility,\nand why does Kripke think there are necessary a posteriori truths like\n'water is H2O'?\n",
+      "answer": "Epistemic possibility concerns what is consistent with our current knowledge or evidence, whereas metaphysical possibility concerns what is consistent with the fundamental structure of reality itself. A proposition is epistemically possible if it could be true given what we know, regardless of whether it actually is. Metaphysical possibility, by contrast, is evaluated across possible worlds: a proposition is metaphysically possible if there is some possible world in which it is true. The two modalities frequently come apart. For example, before modern astronomy identified the morning star and the evening star as the same planet, it was epistemically possible that they were distinct objects, but metaphysically impossible, since they are the same entity and identity statements involving rigid designators hold in all possible worlds.\n\nKripke challenged the traditional philosophical linkage that tied necessity to the a priori and possibility to the a posteriori. He argued that epistemic and metaphysical modalities track entirely different dimensions of reality, which means that necessary truths can be discovered through empirical investigation. This decoupling relies on his theory of reference, particularly the claim that proper names and natural kind terms are rigid designators. A rigid designator picks out the same object or substance in every possible world where that object exists, rather than shifting reference based on descriptive properties or our current beliefs. Because rigid designation fixes reference across all possible worlds, identity statements involving such terms become necessarily true, even if we only learn them through experience.\n\nKripke’s canonical illustration is the identity statement “water is H2O.” When we use the term “water,” we rigidly designate the actual liquid that plays the water-role in our world. Scientific inquiry reveals that this substance has the molecular composition H2O. Because “water” rigidly designates that very substance, the statement “water is H2O” is true in every possible world where water exists; it could not have been otherwise without being a different natural kind. Yet we could not have known this identity through conceptual analysis or linguistic convention alone. We had to conduct empirical research to discover water’s underlying microstructure. Consequently, the proposition is metaphysically necessary but epistemically a posteriori.\n\nThis distinction carries significant philosophical weight. It demonstrates that modal facts are not merely reflections of our conceptual schemes or linguistic practices but are grounded in the world’s objective structure. By separating how we come to know a proposition from the modal status of that proposition, Kripke showed that metaphysics cannot be reduced to epistemology, and that empirical science plays an indispensable role in uncovering necessary truths about the natural world.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "rigid designator",
+          "necessary a posteriori",
+          "Kripke",
+          "metaphysical possibility",
+          "epistemic possibility",
+          "water is H2O",
+          "natural kind"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "rigid designator",
+          "necessary a posteriori",
+          "Kripke",
+          "metaphysical possibility",
+          "epistemic possibility",
+          "water is H2O",
+          "natural kind"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "rigid-designators",
+          "modality-varieties",
+          "natural-kinds"
+        ],
+        "missing": [
+          "possible-worlds"
+        ],
+        "total_expected": 4
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "rigid designator",
+          "verdict": "yes",
+          "evidence": "identity statements involving rigid designators hold in all possible worlds.",
+          "raw": "{\n  \"concept\": \"rigid designator\",\n  \"present\": \"yes\",\n  \"evidence\": \"identity statements involving rigid designators hold in all possible worlds.\"\n}",
+          "elapsed_ms": 22553,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "necessary a posteriori",
+          "verdict": "yes",
+          "evidence": "metaphysically necessary but epistemically a posteriori.",
+          "raw": "{\n  \"concept\": \"necessary a posteriori\",\n  \"present\": true,\n  \"evidence\": \"metaphysically necessary but epistemically a posteriori.\"\n}",
+          "elapsed_ms": 28333,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Kripke",
+          "verdict": "yes",
+          "evidence": "Kripke challenged the traditional philosophical linkage",
+          "raw": "{\n  \"concept\": \"Kripke\",\n  \"present\": true,\n  \"evidence\": \"Kripke challenged the traditional philosophical linkage\"\n}",
+          "elapsed_ms": 21423,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "metaphysical possibility",
+          "verdict": "yes",
+          "evidence": "whereas metaphysical possibility concerns what is consistent with the fundamental structure of reality itself.",
+          "raw": "{\n  \"present\": true,\n  \"evidence\": \"whereas metaphysical possibility concerns what is consistent with the fundamental structure of reality itself.\"\n}",
+          "elapsed_ms": 28979,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "epistemic possibility",
+          "verdict": "yes",
+          "evidence": "Epistemic possibility concerns what is consistent with our current knowledge or evidence",
+          "raw": "{\n  \"concept\": \"epistemic possibility\",\n  \"present\": true,\n  \"evidence\": \"Epistemic possibility concerns what is consistent with our current knowledge or evidence\"\n}",
+          "elapsed_ms": 28010,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "water is H2O",
+          "verdict": "yes",
+          "evidence": "the identity statement “water is H2O.”",
+          "raw": "{\n  \"concept\": \"water is H2O\",\n  \"present\": true,\n  \"evidence\": \"the identity statement “water is H2O.”\"\n}",
+          "elapsed_ms": 28060,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "natural kind",
+          "verdict": "yes",
+          "evidence": "proper names and natural kind terms are rigid designators",
+          "raw": "{\n  \"concept\": \"natural kind\",\n  \"present\": \"yes\",\n  \"evidence\": \"proper names and natural kind terms are rigid designators\"\n}",
+          "elapsed_ms": 21951,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 7,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "comparative_locke_reid_personal_identity",
+      "question": "Reconstruct Locke's memory criterion of personal identity and explain\nReid's brave-officer objection. What does the objection show about the\ntransitivity of identity?\n",
+      "answer": "John Locke’s account of personal identity, developed in *An Essay Concerning Human Understanding*, shifts the basis of personal sameness from metaphysical substance to psychological continuity, specifically memory. For Locke, a “person” is a forensic term tied to consciousness, responsibility, and self-representation over time. He argues that a person at a later time is identical to a person at an earlier time if and only if the later person can consciously remember the experiences and actions of the earlier person. Memory, in this view, does not merely serve as evidence of personal identity; it constitutes it. By grounding identity in conscious recollection rather than in the persistence of an immaterial soul or a material body, Locke attempts to provide a criterion that aligns with our intuitions about moral accountability and self-awareness.\n\nThomas Reid’s famous “brave officer” objection challenges this memory-based account by constructing a scenario that generates a logical contradiction. Imagine a young boy who is flogged for stealing apples. Later, as a brave officer, he captures an enemy standard and clearly remembers being flogged as a boy. Still later, as an old general, he remembers capturing the standard but has completely forgotten the childhood punishment. According to Locke’s criterion, the general is the same person as the officer because the general remembers the officer’s deed, and the officer is the same person as the boy because the officer remembers the boy’s punishment. However, the general does not remember the boy’s punishment, so he is not the same person as the boy. This yields the absurd conclusion that the general is identical to the officer, the officer is identical to the boy, yet the general is not identical to the boy.\n\nReid’s objection demonstrates that Locke’s memory criterion violates the transitivity of identity, a fundamental logical principle stating that if A is identical to B and B is identical to C, then A must be identical to C. Since identity is an equivalence relation, it cannot be transitive in some cases and not others; any criterion that generates a transitivity failure cannot correctly track personal identity. The brave-officer case shows that direct memory is too fragile and non-transitive to serve as the constitutive ground of personal identity. Philosophically, the objection forces a distinction between memory as evidence of identity and memory as the very basis of identity, and it motivates later revisions—such as replacing direct memory with overlapping chains of psychological continuity—that preserve transitivity while retaining Locke’s psychological insight.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "memory criterion",
+          "Locke",
+          "Reid",
+          "brave officer",
+          "transitivity",
+          "personal identity",
+          "consciousness"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "memory criterion",
+          "Locke",
+          "Reid",
+          "brave officer",
+          "transitivity",
+          "personal identity",
+          "consciousness"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "reid",
+          "locke-personal-identity",
+          "reid-memory-identity"
+        ],
+        "missing": [
+          "identity-personal",
+          "locke"
+        ],
+        "total_expected": 5
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "memory criterion",
+          "verdict": "yes",
+          "evidence": "Reid’s objection demonstrates that Locke’s memory criterion violates the transitivity of identity",
+          "raw": "{\n  \"concept\": \"memory criterion\",\n  \"present\": true,\n  \"evidence\": \"Reid’s objection demonstrates that Locke’s memory criterion violates the transitivity of identity\"\n}",
+          "elapsed_ms": 24578,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Locke",
+          "verdict": "yes",
+          "evidence": "John Locke’s account",
+          "raw": "{\n  \"concept\": \"Locke\",\n  \"present\": \"yes\",\n  \"evidence\": \"John Locke’s account\"\n}",
+          "elapsed_ms": 22446,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Reid",
+          "verdict": "yes",
+          "evidence": "Thomas Reid’s famous “brave officer” objection",
+          "raw": "{\n  \"concept\": \"Reid\",\n  \"present\": true,\n  \"evidence\": \"Thomas Reid’s famous “brave officer” objection\"\n}",
+          "elapsed_ms": 14362,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "brave officer",
+          "verdict": "yes",
+          "evidence": "Thomas Reid’s famous “brave officer” objection",
+          "raw": "{\n  \"concept\": \"brave officer\",\n  \"present\": true,\n  \"evidence\": \"Thomas Reid’s famous “brave officer” objection\"\n}",
+          "elapsed_ms": 21847,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "transitivity",
+          "verdict": "yes",
+          "evidence": "violates the transitivity of identity",
+          "raw": "{\n  \"concept\": \"transitivity\",\n  \"present\": true,\n  \"evidence\": \"violates the transitivity of identity\"\n}",
+          "elapsed_ms": 16588,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "personal identity",
+          "verdict": "yes",
+          "evidence": "John Locke’s account of personal identity",
+          "raw": "{\n  \"concept\": \"personal identity\",\n  \"present\": true,\n  \"evidence\": \"John Locke’s account of personal identity\"\n}",
+          "elapsed_ms": 15348,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "consciousness",
+          "verdict": "yes",
+          "evidence": "tied to consciousness",
+          "raw": "{\n  \"concept\": \"consciousness\",\n  \"present\": true,\n  \"evidence\": \"tied to consciousness\"\n}",
+          "elapsed_ms": 16059,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 7,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "dialectical_gettier_lottery",
+      "question": "How do reliabilist analyses of knowledge handle Gettier cases, and what\ndoes the lottery paradox suggest about whether reliability is enough?\n",
+      "answer": "Reliabilist theories of knowledge define knowledge as true belief produced by a cognitive process that reliably yields truth. In response to Gettier cases, reliabilists typically argue that the beliefs in question are not actually formed by reliable processes. Standard Gettier scenarios involve epistemic luck, such as forming a true belief via a broken clock, inferring from a false premise, or relying on testimony that happens to be true by coincidence. Because reliabilism evaluates the truth-conduciveness of the actual process rather than the believer's internal justification, it naturally filters out these cases: if the process is not reliably truth-tracking, the belief fails to qualify as knowledge. This externalist shift was partly motivated by the hope of dissolving Gettier-style counterexamples by replacing the problematic notion of justification with a more objective measure of cognitive performance.\n\nNevertheless, reliabilism faces challenges from more sophisticated Gettier-style cases that appear to involve genuinely reliable processes. In environmental luck scenarios, a subject uses a normally reliable method to form a true belief, but the surrounding context is saturated with look-alikes or misleading alternatives that would defeat reliability if the subject were not actually in the right position. Reliabilists respond by refining how processes are individuated, appealing to reliability in normal environments, or incorporating counterfactual sensitivity conditions that require the process to track the truth across nearby possible worlds. These adjustments aim to preserve the core reliabilist insight while blocking cases where reliability is present only superficially or contingently.\n\nThe lottery paradox presents a distinct challenge to reliabilist accounts. In a fair lottery with many tickets, it is highly reliable to believe that any given ticket will lose, since the statistical probability is extremely high. Yet intuitively, no ticket-holder knows their ticket will lose, even though the belief is highly probable and formed by a statistically reliable method. The paradox suggests that mere high reliability or high probability is insufficient for knowledge. If reliabilism is understood as requiring only that a process be truth-conducive in a general or statistical sense, it struggles to explain why lottery beliefs fail to count as knowledge despite their reliability.\n\nTogether, these considerations indicate that while reliabilism successfully handles many traditional Gettier cases by externalizing the epistemic evaluation, the lottery paradox reveals a deeper limitation: reliability alone cannot capture the anti-luck requirements of knowledge. The paradox suggests that knowledge demands more than statistical truth-conduciveness; it requires a process that is appropriately connected to the fact in the specific instance, free from systemic or structural defeaters. Consequently, many contemporary reliabilists concede that reliability must be supplemented with additional conditions, such as process sensitivity, non-defeasibility, or a direct counterfactual link to the truth, to fully account for the nature of knowledge.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "Gettier",
+          "reliabilism",
+          "lottery paradox",
+          "process reliabilism",
+          "sensitivity"
+        ],
+        "missing": [
+          "justified true belief",
+          "safety"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "Gettier",
+          "reliabilism",
+          "lottery paradox",
+          "justified true belief",
+          "process reliabilism",
+          "safety",
+          "sensitivity"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "knowledge-analysis",
+          "reliabilism"
+        ],
+        "missing": [
+          "epistemic-paradoxes"
+        ],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "Gettier",
+          "verdict": "yes",
+          "evidence": "In response to Gettier cases",
+          "raw": "{\n  \"concept\": \"Gettier\",\n  \"present\": true,\n  \"evidence\": \"In response to Gettier cases\"\n}",
+          "elapsed_ms": 17145,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "reliabilism",
+          "verdict": "yes",
+          "evidence": "Reliabilist theories of knowledge define knowledge as true belief produced by a cognitive process that reliably yields truth.",
+          "raw": "{\n  \"concept\": \"reliabilism\",\n  \"present\": true,\n  \"evidence\": \"Reliabilist theories of knowledge define knowledge as true belief produced by a cognitive process that reliably yields truth.\"\n}",
+          "elapsed_ms": 26509,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "lottery paradox",
+          "verdict": "yes",
+          "evidence": "The lottery paradox presents a distinct challenge to reliabilist accounts.",
+          "raw": "{\n  \"concept\": \"lottery paradox\",\n  \"present\": true,\n  \"evidence\": \"The lottery paradox presents a distinct challenge to reliabilist accounts.\"\n}",
+          "elapsed_ms": 18938,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "justified true belief",
+          "verdict": "yes",
+          "evidence": "replacing the problematic notion of justification with a more objective measure of cognitive performance",
+          "raw": "{\n  \"concept\": \"justified true belief\",\n  \"present\": true,\n  \"evidence\": \"replacing the problematic notion of justification with a more objective measure of cognitive performance\"\n}",
+          "elapsed_ms": 204227,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "process reliabilism",
+          "verdict": "yes",
+          "evidence": "true belief produced by a cognitive process that reliably yields truth",
+          "raw": "{\n  \"concept\": \"process reliabilism\",\n  \"present\": true,\n  \"evidence\": \"true belief produced by a cognitive process that reliably yields truth\"\n}",
+          "elapsed_ms": 24529,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "safety",
+          "verdict": "no",
+          "evidence": "(absent)",
+          "raw": "{\n  \"present\": \"no\",\n  \"evidence\": \"(absent)\"\n}",
+          "elapsed_ms": 94254,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "sensitivity",
+          "verdict": "yes",
+          "evidence": "counterfactual sensitivity conditions",
+          "raw": "{\n  \"concept\": \"sensitivity\",\n  \"present\": true,\n  \"evidence\": \"counterfactual sensitivity conditions\"\n}",
+          "elapsed_ms": 19432,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 6,
+      "judged_no": 1,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "argument_internalism_externalism_justification",
+      "question": "Reconstruct the new evil demon problem and explain why it is taken as a\nserious challenge to externalist accounts of epistemic justification.\n",
+      "answer": "The new evil demon problem is a thought experiment designed to probe the nature of epistemic justification by comparing two subjects who are subjectively indistinguishable. Imagine a normal subject, S, who forms beliefs through ordinary perception and reasoning in the actual world. Now imagine an exact internal duplicate, S*, who is placed in a radically different environment: S* is systematically deceived by an evil demon (or is a brain in a vat) such that all of S*’s sensory experiences are completely hallucinatory. Despite the vast difference in their external circumstances, S and S* share identical phenomenal experiences, cognitive operations, and reflective access to their mental states. The central intuition the problem elicits is that S and S* are epistemically on a par: if S’s beliefs are justified, then S*’s beliefs must be justified as well, since nothing from their first-person perspectives distinguishes them.\n\nExternalist theories of justification, such as process reliabilism or proper functionalism, maintain that whether a belief is justified depends at least partly on factors outside the subject’s conscious awareness. For reliabilists, a belief is justified only if it is produced by a cognitive process that reliably tracks truth in the subject’s actual environment. On this view, S’s perceptual beliefs are justified because vision and memory are truth-conducive in the real world. S*, however, inhabits an environment where those same processes are completely unreliable. Consequently, externalism entails that S*’s beliefs are not justified, even though S*’s internal perspective is identical to S’s.\n\nThe new evil demon problem is taken as a serious challenge to externalism because it generates a direct conflict between externalist theory and a robust epistemic intuition: the symmetry or equal justification intuition. If externalism is correct, two subjects who cannot tell anything apart from the inside can differ radically in their justificatory status, with one possessing justified beliefs and the other possessing merely ungrounded or false beliefs. This result strikes many philosophers as deeply problematic. It severs the traditional connection between justification and the subject’s rational perspective or epistemic responsibility. It also implies that justification is entirely unknowable to the believer, since assessing reliability requires external facts beyond one’s ken. Finally, it threatens the normative function of justification, as S* has every internal reason to believe they are justified while actually lacking it, undermining the idea that justification guides rational belief formation.\n\nIn response, externalists have proposed various defenses, such as distinguishing between actual and counterfactual reliability, or arguing that the intuition of equal justification is less fundamental than the truth-tracking function of justification. Nevertheless, the problem remains a central dialectical tool in epistemology because it forces externalists to either accept counterintuitive consequences, revise their theories, or provide a compelling account of why subjective indistinguishability should not guarantee equal justificatory status. The debate continues to shape contemporary discussions about the internal-external divide, the aims of epistemology, and what it means for a belief to be epistemically well-founded.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "new evil demon",
+          "externalism",
+          "epistemic justification",
+          "reliabilism"
+        ],
+        "missing": [
+          "internalism",
+          "mentalism",
+          "BonJour"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "new evil demon",
+          "internalism",
+          "externalism",
+          "epistemic justification",
+          "reliabilism",
+          "mentalism",
+          "BonJour"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "epistemology",
+          "reliabilism",
+          "knowledge-analysis"
+        ],
+        "missing": [],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "new evil demon",
+          "verdict": "yes",
+          "evidence": "The new evil demon problem is a thought experiment",
+          "raw": "{\n  \"concept\": \"new evil demon\",\n  \"present\": true,\n  \"evidence\": \"The new evil demon problem is a thought experiment\"\n}",
+          "elapsed_ms": 20555,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "internalism",
+          "verdict": "yes",
+          "evidence": "the internal-external divide",
+          "raw": "{\n  \"concept\": \"internalism\",\n  \"present\": true,\n  \"evidence\": \"the internal-external divide\"\n}",
+          "elapsed_ms": 51657,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "externalism",
+          "verdict": "yes",
+          "evidence": "Externalist theories of justification",
+          "raw": "{\n  \"concept\": \"externalism\",\n  \"present\": true,\n  \"evidence\": \"Externalist theories of justification\"\n}",
+          "elapsed_ms": 16460,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "epistemic justification",
+          "verdict": "yes",
+          "evidence": "probe the nature of epistemic justification",
+          "raw": "{\n  \"present\": \"yes\",\n  \"evidence\": \"probe the nature of epistemic justification\"\n}",
+          "elapsed_ms": 21141,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "reliabilism",
+          "verdict": "yes",
+          "evidence": "process reliabilism or proper functionalism",
+          "raw": "{\n  \"present\": \"yes\",\n  \"evidence\": \"process reliabilism or proper functionalism\"\n}",
+          "elapsed_ms": 20952,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "mentalism",
+          "verdict": "yes",
+          "evidence": "S and S* share identical phenomenal experiences, cognitive operations, and reflective access to their mental states.",
+          "raw": "{\n  \"concept\": \"mentalism\",\n  \"present\": true,\n  \"evidence\": \"S and S* share identical phenomenal experiences, cognitive operations, and reflective access to their mental states.\"\n}",
+          "elapsed_ms": 50932,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "BonJour",
+          "verdict": "no",
+          "evidence": "(absent)",
+          "raw": "{\n  \"present\": \"no\",\n  \"evidence\": \"(absent)\"\n}",
+          "elapsed_ms": 17534,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 6,
+      "judged_no": 1,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "concept_qualia_physicalism",
+      "question": "What is the distinction between phenomenal and access consciousness, and\nwhy does it matter for the knowledge argument against physicalism?\n",
+      "answer": "The distinction between phenomenal and access consciousness, most clearly articulated by philosopher Ned Block, separates two fundamentally different dimensions of mental life. Phenomenal consciousness refers to the subjective, qualitative character of experience—the “what it is like” to be in a particular state. It encompasses raw feels, such as the redness of a rose, the taste of coffee, or the ache of pain. Access consciousness, by contrast, concerns the functional availability of information for cognitive processing, reasoning, and verbal report. A mental state is access-conscious when its contents can be used to guide action, support rational inference, or be reported to others. While the two often coincide in everyday experience, they can come apart: blindsight patients can navigate obstacles without subjective visual experience, and certain high-level cognitive operations occur without conscious awareness, demonstrating that functional information processing does not entail subjective feel.\n\nThe knowledge argument, famously developed by Frank Jackson through his “Mary’s room” thought experiment, is specifically engineered to target phenomenal consciousness. In the scenario, Mary is a neuroscientist who knows every physical and functional fact about color vision but has lived her entire life in a black-and-white environment. When she finally sees a red apple, Jackson argues she learns something genuinely new: what it is like to experience red. This apparent epistemic gap between complete physical knowledge and new experiential knowledge is taken to show that physical facts do not exhaust all facts, thereby threatening physicalism. Crucially, the argument does not challenge access consciousness, since Mary already possesses all the functional, informational, and behavioral facts about color processing before leaving the room.\n\nThe phenomenal-access distinction matters profoundly for evaluating the knowledge argument because it isolates exactly what is at stake for physicalism. Since the argument only demonstrates a gap in phenomenal knowledge, it leaves physicalism’s account of cognitive, reportable, and functional processes entirely intact. This means physicalism can potentially survive the knowledge argument by conceding that phenomenal facts are either non-physical, irreducible, or best captured by alternative frameworks, while maintaining that all access-conscious mechanisms are fully physical. Moreover, the distinction clarifies why prominent responses to the argument—such as the ability hypothesis, which claims Mary gains a new skill rather than a new proposition, or conceptual role theories, which argue she merely acquires a new representational format for existing physical information—focus on the structure of phenomenal knowledge. By separating the “hard problem” of subjective experience from the “easy problems” of information processing, the distinction shows precisely where the knowledge argument exerts its force and where physicalist explanations might still hold ground.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "Block",
+          "phenomenal consciousness",
+          "access consciousness",
+          "Mary's room",
+          "Jackson",
+          "what it is like",
+          "knowledge argument"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "Block",
+          "phenomenal consciousness",
+          "access consciousness",
+          "Jackson",
+          "what it is like",
+          "knowledge argument"
+        ],
+        "missing": [
+          "Mary's room"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "consciousness",
+          "qualia-knowledge",
+          "physicalism"
+        ],
+        "missing": [],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "Block",
+          "verdict": "yes",
+          "evidence": "philosopher Ned Block",
+          "raw": "{\n  \"present\": \"yes\",\n  \"evidence\": \"philosopher Ned Block\"\n}",
+          "elapsed_ms": 22383,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "phenomenal consciousness",
+          "verdict": "yes",
+          "evidence": "Phenomenal consciousness refers to the subjective, qualitative character of experience",
+          "raw": "{\n  \"present\": \"yes\",\n  \"evidence\": \"Phenomenal consciousness refers to the subjective, qualitative character of experience\"\n}",
+          "elapsed_ms": 21440,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "access consciousness",
+          "verdict": "yes",
+          "evidence": "Access consciousness, by contrast, concerns the functional availability of information for cognitive processing, reasoning, and verbal report.",
+          "raw": "{\n  \"concept\": \"access consciousness\",\n  \"present\": true,\n  \"evidence\": \"Access consciousness, by contrast, concerns the functional availability of information for cognitive processing, reasoning, and verbal report.\"\n}",
+          "elapsed_ms": 28724,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Mary's room",
+          "verdict": "yes",
+          "evidence": "Mary’s room",
+          "raw": "{\n  \"concept\": \"Mary's room\",\n  \"present\": \"yes\",\n  \"evidence\": \"Mary’s room\"\n}",
+          "elapsed_ms": 28887,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Jackson",
+          "verdict": "yes",
+          "evidence": "Frank Jackson through his “Mary’s room” thought experiment",
+          "raw": "{\n  \"concept\": \"Jackson\",\n  \"present\": true,\n  \"evidence\": \"Frank Jackson through his “Mary’s room” thought experiment\"\n}",
+          "elapsed_ms": 18393,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "what it is like",
+          "verdict": "yes",
+          "evidence": "the “what it is like” to be in a particular state",
+          "raw": "{\n  \"concept\": \"what it is like\",\n  \"present\": true,\n  \"evidence\": \"the “what it is like” to be in a particular state\"\n}",
+          "elapsed_ms": 20050,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "knowledge argument",
+          "verdict": "yes",
+          "evidence": "The knowledge argument, famously developed by Frank Jackson",
+          "raw": "{\n  \"concept\": \"knowledge argument\",\n  \"present\": true,\n  \"evidence\": \"The knowledge argument, famously developed by Frank Jackson\"\n}",
+          "elapsed_ms": 18330,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 7,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "position_summary_hard_problem_illusionism",
+      "question": "What is Chalmers's hard problem of consciousness, and how does\nillusionism propose to dissolve rather than solve it?\n",
+      "answer": "David Chalmers’s “hard problem of consciousness” arises from the explanatory gap between objective physical processes and subjective experience. While cognitive science can readily address what Chalmers terms the “easy problems”—such as explaining how the brain integrates sensory data, controls behavior, or generates verbal reports—the hard problem asks why and how any of these physical processes are accompanied by subjective, qualitative experience at all. It seeks to explain why there is “something it is like” to be a conscious organism, rather than merely functioning like a sophisticated, input-output system. The hard problem maintains that even a complete physical and functional account of the brain would still leave unexplained the intrinsic, first-person character of experience.\n\nIllusionism challenges the foundational premise of the hard problem by denying that phenomenal consciousness exists in the way it is traditionally conceived. According to illusionists, the introspective sense that we possess rich, ineffable, non-physical qualia is a cognitive misrepresentation. The brain constructs a simplified, functional model of its own states to guide attention, memory, and decision-making, and we mistakenly interpret this model as direct access to intrinsic subjective properties. What we call “conscious experience” is thus not a mysterious metaphysical property, but a representational illusion generated by higher-order cognitive systems that mischaracterize complex neural processes as simple, qualitative feels.\n\nRather than attempting to solve the hard problem by bridging the explanatory gap, illusionism proposes to dissolve it by rejecting the gap’s underlying assumption. If phenomenal consciousness as traditionally defined does not actually exist, then there is nothing for physical processes to “produce” or “explain” in the first place. The hard problem is recast as a pseudo-problem born of a flawed introspective model. Once we recognize that the feeling of having non-physical qualia is itself a cognitive construct, the demand for a metaphysical or non-reductive explanation evaporates. All that remains are the easy problems: explaining the neural and computational mechanisms that generate the persistent illusion of rich subjective experience.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "hard problem",
+          "Chalmers",
+          "illusionism",
+          "phenomenal consciousness",
+          "explanatory gap",
+          "easy problems"
+        ],
+        "missing": [
+          "Frankish"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "hard problem",
+          "Chalmers",
+          "illusionism",
+          "Frankish",
+          "phenomenal consciousness",
+          "explanatory gap",
+          "easy problems"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "consciousness"
+        ],
+        "missing": [
+          "qualia-knowledge",
+          "physicalism"
+        ],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "hard problem",
+          "verdict": "yes",
+          "evidence": "David Chalmers’s “hard problem of consciousness”",
+          "raw": "{\n  \"concept\": \"hard problem\",\n  \"present\": true,\n  \"evidence\": \"David Chalmers’s “hard problem of consciousness”\"\n}",
+          "elapsed_ms": 16518,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Chalmers",
+          "verdict": "yes",
+          "evidence": "David Chalmers’s “hard problem of consciousness”",
+          "raw": "{\n  \"concept\": \"Chalmers\",\n  \"present\": true,\n  \"evidence\": \"David Chalmers’s “hard problem of consciousness”\"\n}",
+          "elapsed_ms": 20732,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "illusionism",
+          "verdict": "yes",
+          "evidence": "Illusionism challenges the foundational premise of the hard problem",
+          "raw": "{\n  \"concept\": \"illusionism\",\n  \"present\": \"yes\",\n  \"evidence\": \"Illusionism challenges the foundational premise of the hard problem\"\n}",
+          "elapsed_ms": 24240,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Frankish",
+          "verdict": "no",
+          "evidence": "(absent)",
+          "raw": "{\n  \"present\": \"no\",\n  \"evidence\": \"(absent)\"\n}",
+          "elapsed_ms": 27216,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "phenomenal consciousness",
+          "verdict": "yes",
+          "evidence": "Illusionism challenges the foundational premise of the hard problem by denying that phenomenal consciousness exists",
+          "raw": "{\n  \"concept\": \"phenomenal consciousness\",\n  \"present\": true,\n  \"evidence\": \"Illusionism challenges the foundational premise of the hard problem by denying that phenomenal consciousness exists\"\n}",
+          "elapsed_ms": 28238,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "explanatory gap",
+          "verdict": "yes",
+          "evidence": "explanatory gap between objective physical processes and subjective experience",
+          "raw": "{\n  \"concept\": \"explanatory gap\",\n  \"present\": \"yes\",\n  \"evidence\": \"explanatory gap between objective physical processes and subjective experience\"\n}",
+          "elapsed_ms": 23589,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "easy problems",
+          "verdict": "yes",
+          "evidence": "All that remains are the easy problems",
+          "raw": "{\n  \"concept\": \"easy problems\",\n  \"present\": true,\n  \"evidence\": \"All that remains are the easy problems\"\n}",
+          "elapsed_ms": 32737,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 6,
+      "judged_no": 1,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "dialectical_content_narrow_wide_burge",
+      "question": "Compare narrow and wide content, and explain how Burge's arthritis\nthought experiment is supposed to show that mental content is partly\nconstituted by social and linguistic facts external to the individual.\n",
+      "answer": "Narrow and wide content represent two competing frameworks for understanding the nature of mental states, particularly beliefs and thoughts. Narrow content is the aspect of mental content that supervenes entirely on an individual’s internal physical or functional state. Under this view, if two individuals are internal duplicates—sharing identical neurophysiological and cognitive architectures—they must possess identical narrow contents, regardless of their external environments. Wide content, by contrast, is sensitive to factors outside the individual’s cognitive system. It captures the truth-conditional, proposition-like aspects of mental states that depend on the actual world, including the physical environment and, crucially, the linguistic and social practices of the community to which the individual belongs. While narrow content aims to isolate the purely subjective or computational role of a thought, wide content captures what the thought is about in a public, shareable sense.\n\nTyler Burge’s arthritis thought experiment is designed to challenge the narrow content view and defend a form of social externalism. In the scenario, consider an individual who holds a belief about arthritis and mistakenly thinks the condition can occur in his thigh. In his actual linguistic community, the term “arthritis” is strictly defined as an inflammatory disease of the joints, so his belief is false. Now imagine a counterfactual counterpart who is an exact internal duplicate but lives in a community where “arthritis” is used more broadly to include ailments of the thigh as well as the joints. When this counterpart says, “I have arthritis in my thigh,” his belief is true. Crucially, both individuals are in identical internal states and would behave identically in all relevant respects, yet the content of their beliefs differs in truth conditions.\n\nBurge uses this contrast to argue that mental content cannot be fully determined by internal facts alone. If narrow content were sufficient, the two individuals would have the exact same belief content, making it impossible to account for the difference in truth value. Instead, the truth of the belief depends on the normative standards of the linguistic community that governs the use of the term. Because the individual’s thought is embedded in a public language, its content is partly constituted by social and linguistic facts external to the individual. The community’s authoritative usage fixes the boundaries of the concept, and the individual inherits this content even if they hold a mistaken or incomplete understanding of it.\n\nConsequently, Burge’s argument demonstrates that the mind is not a self-contained system but is fundamentally shaped by social and linguistic environments. Wide content, therefore, is not merely an accidental feature of how we describe thoughts but reflects the actual constitution of mental states. By showing that identical internal states can yield different belief contents depending on external linguistic norms, the arthritis case undermines individualist theories of mind and establishes that social facts play a constitutive role in determining what we think.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "narrow content",
+          "wide content",
+          "Burge",
+          "arthritis",
+          "content externalism"
+        ],
+        "missing": [
+          "twin earth",
+          "individualism"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "narrow content",
+          "wide content",
+          "Burge",
+          "arthritis",
+          "content externalism",
+          "twin earth",
+          "individualism"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "content-narrow",
+          "content-externalism"
+        ],
+        "missing": [
+          "intentionality"
+        ],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "narrow content",
+          "verdict": "yes",
+          "evidence": "Narrow content is the aspect of mental content that supervenes entirely on an individual’s internal physical or functional state.",
+          "raw": "{\n  \"concept\": \"narrow content\",\n  \"present\": true,\n  \"evidence\": \"Narrow content is the aspect of mental content that supervenes entirely on an individual’s internal physical or functional state.\"\n}",
+          "elapsed_ms": 21662,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "wide content",
+          "verdict": "yes",
+          "evidence": "Wide content, by contrast, is sensitive to factors outside the individual’s cognitive system.",
+          "raw": "{\n  \"concept\": \"wide content\",\n  \"present\": true,\n  \"evidence\": \"Wide content, by contrast, is sensitive to factors outside the individual’s cognitive system.\"\n}",
+          "elapsed_ms": 29450,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Burge",
+          "verdict": "yes",
+          "evidence": "Tyler Burge’s arthritis thought experiment",
+          "raw": "{\n  \"concept\": \"Burge\",\n  \"present\": true,\n  \"evidence\": \"Tyler Burge’s arthritis thought experiment\"\n}",
+          "elapsed_ms": 18476,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "arthritis",
+          "verdict": "yes",
+          "evidence": "Tyler Burge’s arthritis thought experiment",
+          "raw": "{\n  \"concept\": \"arthritis\",\n  \"present\": true,\n  \"evidence\": \"Tyler Burge’s arthritis thought experiment\"\n}",
+          "elapsed_ms": 20298,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "content externalism",
+          "verdict": "yes",
+          "evidence": "mental content cannot be fully determined by internal facts alone",
+          "raw": "{\n  \"concept\": \"content externalism\",\n  \"present\": \"yes\",\n  \"evidence\": \"mental content cannot be fully determined by internal facts alone\"\n}",
+          "elapsed_ms": 32822,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "twin earth",
+          "verdict": "no",
+          "evidence": "(absent)",
+          "raw": "{\n  \"present\": false,\n  \"evidence\": \"(absent)\"\n}",
+          "elapsed_ms": 46486,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "individualism",
+          "verdict": "yes",
+          "evidence": "undermines individualist theories of mind",
+          "raw": "{\n  \"concept\": \"individualism\",\n  \"present\": \"yes\",\n  \"evidence\": \"undermines individualist theories of mind\"\n}",
+          "elapsed_ms": 19256,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 6,
+      "judged_no": 1,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "contested_trolley_doctrine_double_effect",
+      "question": "What are the main positions on whether the doctrine of double effect can\njustify the asymmetry between the trolley and footbridge cases?\n",
+      "answer": "The trolley and footbridge cases present a widely recognized moral asymmetry: diverting a trolley to save five lives by killing one is generally judged permissible, whereas pushing a bystander onto the tracks to achieve the same outcome is typically deemed impermissible. The doctrine of double effect (DDE) has long been invoked to explain this divergence. According to DDE, an action that produces both good and bad effects may be morally permissible if the act itself is morally neutral or good, the agent intends only the good effect, the bad effect is merely foreseen rather than intended, the good effect is not causally produced by the bad effect, and there is a proportionate reason for allowing the harm. Proponents argue that the switch case satisfies these conditions, while the footbridge case violates them, particularly the prohibition against intending harm as a means to a good end.\n\nDefenders of DDE maintain that it successfully captures a genuine moral distinction between the two scenarios. They emphasize that in the footbridge case, the agent must directly intend the bystander’s death or at least use his body as a means to stop the trolley, which DDE explicitly forbids. In contrast, the switch operator merely intends to divert the trolley and foresees the bystander’s death as an unintended side effect. For these philosophers, the distinction between intending harm and merely foreseeing it is not a psychological technicality but reflects a deep ethical principle about respect for persons and the limits of permissible action. Thus, DDE is seen as providing a robust deontological justification for the asymmetry, preserving the intuition that using a person as a mere means is morally worse than causing harm as a side effect.\n\nCritics, however, argue that DDE fails to adequately justify the asymmetry. Many contend that the distinction between intended and foreseen consequences is psychologically fragile and morally arbitrary; if the outcomes and causal structures are identical, the agent’s internal mental state should not determine permissibility. Others point out that the doctrine can be easily manipulated through verbal re-description, allowing agents to satisfy DDE’s conditions without altering the moral substance of their actions. Furthermore, critics suggest that the asymmetry is better explained by alternative frameworks, such as violations of individual rights, the difference between direct and indirect harm, or the doctrine of doing versus allowing. From this perspective, DDE either misdiagnoses the relevant moral features or relies on distinctions that do not track our deepest ethical commitments.\n\nContemporary philosophical discourse has largely moved beyond a strict DDE defense, with many scholars favoring rights-based, causal, or hybrid explanations for the trolley-footbridge asymmetry. Nevertheless, DDE remains influential, particularly in bioethics and natural law traditions, where it continues to shape debates on end-of-life care, self-defense, and just war. The enduring debate highlights a broader tension in moral philosophy between the moral significance of intentions and the objective structure of actions, ensuring that the doctrine’s capacity to justify the asymmetry remains a contested but central issue in applied ethics.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "doctrine of double effect",
+          "footbridge",
+          "intended versus foreseen",
+          "Foot",
+          "deontological"
+        ],
+        "missing": [
+          "trolley problem",
+          "Thomson"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "doctrine of double effect",
+          "trolley problem",
+          "footbridge",
+          "Foot",
+          "Thomson",
+          "deontological"
+        ],
+        "missing": [
+          "intended versus foreseen"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "double-effect",
+          "doing-allowing",
+          "philippa-foot",
+          "ethics-deontological"
+        ],
+        "missing": [
+          "consequentialism"
+        ],
+        "total_expected": 5
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "doctrine of double effect",
+          "verdict": "yes",
+          "evidence": "The doctrine of double effect (DDE) has long been invoked to explain this divergence.",
+          "raw": "{\n  \"concept\": \"doctrine of double effect\",\n  \"present\": true,\n  \"evidence\": \"The doctrine of double effect (DDE) has long been invoked to explain this divergence.\"\n}",
+          "elapsed_ms": 17865,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "trolley problem",
+          "verdict": "yes",
+          "evidence": "The trolley and footbridge cases",
+          "raw": "{\n  \"concept\": \"trolley problem\",\n  \"present\": true,\n  \"evidence\": \"The trolley and footbridge cases\"\n}",
+          "elapsed_ms": 18077,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "footbridge",
+          "verdict": "yes",
+          "evidence": "The trolley and footbridge cases present a widely recognized moral asymmetry",
+          "raw": "{\n  \"concept\": \"footbridge\",\n  \"present\": true,\n  \"evidence\": \"The trolley and footbridge cases present a widely recognized moral asymmetry\"\n}",
+          "elapsed_ms": 20833,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "intended versus foreseen",
+          "verdict": "yes",
+          "evidence": "the bad effect is merely foreseen rather than intended",
+          "raw": "{\n  \"concept\": \"intended versus foreseen\",\n  \"present\": true,\n  \"evidence\": \"the bad effect is merely foreseen rather than intended\"\n}",
+          "elapsed_ms": 22782,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Foot",
+          "verdict": "no",
+          "evidence": "(absent)",
+          "raw": "{\n  \"present\": \"no\",\n  \"evidence\": \"(absent)\"\n}",
+          "elapsed_ms": 74485,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Thomson",
+          "verdict": "no",
+          "evidence": "(absent)",
+          "raw": "{\n  \"concept\": \"Thomson\",\n  \"present\": false,\n  \"evidence\": \"(absent)\"\n}",
+          "elapsed_ms": 23661,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "deontological",
+          "verdict": "yes",
+          "evidence": "providing a robust deontological justification",
+          "raw": "{\n  \"concept\": \"deontological\",\n  \"present\": true,\n  \"evidence\": \"providing a robust deontological justification\"\n}",
+          "elapsed_ms": 20182,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 5,
+      "judged_no": 2,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "position_summary_virtue_ethics_function",
+      "question": "Reconstruct Aristotle's function argument for virtue ethics in\nNicomachean Ethics I, and explain MacIntyre's communitarian update of it\nin After Virtue.\n",
+      "answer": "Aristotle’s function argument in *Nicomachean Ethics* Book I seeks to identify the human good, or *eudaimonia*, by determining the distinctive activity (*ergon*) that defines human nature. He begins with a craft analogy: just as a flute player’s good lies in playing the flute well, a human being’s good must lie in performing our characteristic function excellently. Aristotle systematically eliminates mere biological life and animal perception as candidates, since they are shared with plants and other creatures. The uniquely human function, he argues, is rational activity of the soul. Consequently, human flourishing consists in rational activity performed in accordance with virtue (*aretē*) over a complete life. This argument grounds virtue ethics by tying moral excellence directly to the realization of our nature: virtues are the stable dispositions that enable us to fulfill our rational function well, and *eudaimonia* is the active, sustained exercise of these virtues in the world.\n\nAlasdair MacIntyre, in *After Virtue*, recognizes the explanatory power of Aristotle’s teleological framework but argues that modern moral philosophy has abandoned the metaphysical and biological foundations that made it coherent. Without a shared conception of human nature and purpose, contemporary ethics devolves into emotivism, individualism, and rule-based systems that lack objective grounding. MacIntyre’s communitarian update rescues Aristotelian teleology by relocating the source of human function from abstract metaphysics to the concrete, historically developed practices of communities. Rather than discovering our function through pure rational deduction or biological essence, we come to understand it through participation in shared traditions that define what it means to live well.\n\nFor MacIntyre, the human function is realized through three interlocking concepts: practices, traditions, and the narrative unity of a human life. A practice is a coherent, complex social activity with internal goods that can only be achieved by cultivating specific virtues, such as courage, justice, or honesty. These practices are embedded within broader historical traditions that transmit moral knowledge across generations and provide the context for resolving moral disputes. Thus, the “function” of a human being is not a static biological blueprint but a dynamic, socially constituted quest for the good life. Virtues are no longer merely excellences of a fixed human nature; they are the character traits necessary to sustain practices, navigate institutional conflicts, and pursue a coherent narrative arc within a community.\n\nMacIntyre’s communitarian revision thus transforms Aristotle’s function argument from a metaphysical claim about individual human nature into a sociological and historical account of moral development. While Aristotle grounds virtue in the rational structure of the soul, MacIntyre grounds it in the relational and traditional fabric of communal life. Both philosophers agree that human flourishing requires excellence in performing a characteristic activity, but MacIntyre insists that what counts as that activity, and what virtues it demands, can only be discerned within living moral communities. In doing so, he offers a robust alternative to modern moral fragmentation while preserving the core insight of virtue ethics: that ethics is fundamentally about becoming the kind of person who can flourish within a shared human world.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "function argument",
+          "ergon",
+          "eudaimonia",
+          "virtue",
+          "MacIntyre",
+          "After Virtue",
+          "practice",
+          "tradition"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "chunk_fact": {
+        "matched": [
+          "function argument",
+          "ergon",
+          "eudaimonia",
+          "virtue",
+          "MacIntyre",
+          "After Virtue",
+          "tradition"
+        ],
+        "missing": [
+          "practice"
+        ],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "source": {
+        "matched": [
+          "ethics-virtue",
+          "aristotle-ethics",
+          "communitarianism"
+        ],
+        "missing": [],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "function argument",
+          "verdict": "yes",
+          "evidence": "Aristotle’s function argument",
+          "raw": "{\n  \"concept\": \"function argument\",\n  \"present\": true,\n  \"evidence\": \"Aristotle’s function argument\"\n}",
+          "elapsed_ms": 17094,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "ergon",
+          "verdict": "yes",
+          "evidence": "distinctive activity (*ergon*)",
+          "raw": "{\n  \"concept\": \"ergon\",\n  \"present\": true,\n  \"evidence\": \"distinctive activity (*ergon*)\"\n}",
+          "elapsed_ms": 18043,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "eudaimonia",
+          "verdict": "yes",
+          "evidence": "the human good, or *eudaimonia*",
+          "raw": "{\n  \"concept\": \"eudaimonia\",\n  \"present\": \"yes\",\n  \"evidence\": \"the human good, or *eudaimonia*\"\n}",
+          "elapsed_ms": 30530,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "virtue",
+          "verdict": "yes",
+          "evidence": "in accordance with virtue (*aretē*)",
+          "raw": "{\n  \"concept\": \"virtue\",\n  \"present\": true,\n  \"evidence\": \"in accordance with virtue (*aretē*)\"\n}",
+          "elapsed_ms": 24766,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "MacIntyre",
+          "verdict": "yes",
+          "evidence": "Alasdair MacIntyre, in *After Virtue*",
+          "raw": "{\n  \"concept\": \"MacIntyre\",\n  \"present\": true,\n  \"evidence\": \"Alasdair MacIntyre, in *After Virtue*\"\n}",
+          "elapsed_ms": 21532,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "After Virtue",
+          "verdict": "yes",
+          "evidence": "Alasdair MacIntyre, in *After Virtue*, recognizes",
+          "raw": "{\n  \"concept\": \"After Virtue\",\n  \"present\": true,\n  \"evidence\": \"Alasdair MacIntyre, in *After Virtue*, recognizes\"\n}",
+          "elapsed_ms": 25167,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "practice",
+          "verdict": "yes",
+          "evidence": "practices, traditions, and the narrative unity",
+          "raw": "{\n  \"present\": true,\n  \"evidence\": \"practices, traditions, and the narrative unity\"\n}",
+          "elapsed_ms": 28797,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "tradition",
+          "verdict": "yes",
+          "evidence": "participation in shared traditions",
+          "raw": "{\n  \"present\": true,\n  \"evidence\": \"participation in shared traditions\"\n}",
+          "elapsed_ms": 20874,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 8,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "position_summary_kripke_reference_causal_historical",
+      "question": "Reconstruct Kripke's causal-historical theory of reference and explain\nhow it handles names whose initial baptism is uncertain or whose\nreference may shift over time.\n",
+      "answer": "Saul Kripke’s causal-historical theory of reference, primarily developed in *Naming and Necessity*, rejects the descriptivist view that names are synonymous with clusters of descriptions. Instead, Kripke argues that proper names are rigid designators that refer directly to their bearers across all possible worlds. Reference is initially fixed through an \"initial baptism,\" a naming ceremony or ostensive act that attaches a name to a particular object or individual. Once established, the name’s reference is not maintained by speakers’ knowledge or descriptions but is transmitted through a social-historical chain of communication. Each subsequent user acquires the name by hearing it used by others who are themselves linked back to the original baptism, creating a causal-historical network that preserves reference independently of any individual speaker’s beliefs.\n\nWhen the initial baptism is uncertain or historically obscure, Kripke’s framework maintains that reference remains fixed by the actual historical event that originally attached the name, regardless of speakers’ epistemic limitations. The theory is fundamentally realist about reference: what matters is the causal-historical link itself, not our ability to identify or describe it. If a name’s baptismal history is partially lost or disputed, it continues to refer to the individual who was actually named, provided there is a continuous, albeit possibly indirect, chain of communication tracing back to that event. In cases where the historical link is entirely broken or unverifiable, the name may become semantically empty or, in practice, be re-baptised by the community to refer to a new target. Nevertheless, Kripke insists that as long as a plausible causal-historical connection exists, the reference is determined by the original act, not by contemporary assumptions or associated descriptions.\n\nRegarding the possibility of reference shifting over time, Kripke acknowledges that while the causal-historical chain is highly stable, it is not absolutely immutable. Reference can shift only if the chain is deliberately broken or redirected through a new baptism or a widespread, intentional shift in communal usage. Kripke famously illustrates this with the case of \"Aristotle\": even if we later discover that the man we call Aristotle did not actually write the works attributed to him, the name still rigidly designates the historical individual originally baptised, because the causal chain preserves that reference. A genuine shift in reference would require the community to effectively abandon the old chain and establish a new one, typically through explicit re-naming or a radical divergence in usage that severs the historical link. Thus, while reference is not permanently locked by speakers’ descriptions, it remains resistant to change unless there is a clear historical or intentional break in the transmission process.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "causal-historical",
+          "Kripke",
+          "rigid designator",
+          "initial baptism"
+        ],
+        "missing": [
+          "reference borrowing",
+          "qua-problem",
+          "descriptivism"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "causal-historical",
+          "Kripke",
+          "rigid designator",
+          "initial baptism",
+          "reference borrowing",
+          "qua-problem",
+          "descriptivism"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "rigid-designators",
+          "reference",
+          "descriptions"
+        ],
+        "missing": [],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "causal-historical",
+          "verdict": "yes",
+          "evidence": "Saul Kripke’s causal-historical theory of reference",
+          "raw": "{\n  \"concept\": \"causal-historical\",\n  \"present\": true,\n  \"evidence\": \"Saul Kripke’s causal-historical theory of reference\"\n}",
+          "elapsed_ms": 20535,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Kripke",
+          "verdict": "yes",
+          "evidence": "Saul Kripke’s causal-historical theory",
+          "raw": "{\n  \"concept\": \"Kripke\",\n  \"present\": true,\n  \"evidence\": \"Saul Kripke’s causal-historical theory\"\n}",
+          "elapsed_ms": 19703,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "rigid designator",
+          "verdict": "yes",
+          "evidence": "proper names are rigid designators",
+          "raw": "{\n  \"concept\": \"rigid designator\",\n  \"present\": true,\n  \"evidence\": \"proper names are rigid designators\"\n}",
+          "elapsed_ms": 18287,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "initial baptism",
+          "verdict": "yes",
+          "evidence": "Reference is initially fixed through an \"initial baptism,\"",
+          "raw": "{\n  \"concept\": \"initial baptism\",\n  \"present\": true,\n  \"evidence\": \"Reference is initially fixed through an \\\"initial baptism,\\\"\"\n}",
+          "elapsed_ms": 18542,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "reference borrowing",
+          "verdict": "yes",
+          "evidence": "Each subsequent user acquires the name by hearing it used by others",
+          "raw": "{\n  \"concept\": \"reference borrowing\",\n  \"present\": true,\n  \"evidence\": \"Each subsequent user acquires the name by hearing it used by others\"\n}",
+          "elapsed_ms": 43341,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "qua-problem",
+          "verdict": "no",
+          "evidence": "(absent)",
+          "raw": "{\n  \"concept\": \"qua-problem\",\n  \"present\": \"no\",\n  \"evidence\": \"(absent)\"\n}",
+          "elapsed_ms": 24504,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "descriptivism",
+          "verdict": "yes",
+          "evidence": "rejects the descriptivist view",
+          "raw": "{\n  \"present\": true,\n  \"evidence\": \"rejects the descriptivist view\"\n}",
+          "elapsed_ms": 22932,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 6,
+      "judged_no": 1,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "dialectical_putnam_twin_earth_meaning",
+      "question": "What is Putnam's twin earth thought experiment, and what does the\nslogan 'meanings just ain't in the head' commit one to about the\nlocation of mental content?\n",
+      "answer": "Hilary Putnam’s Twin Earth thought experiment is designed to challenge the traditional internalist view that meaning is entirely determined by an individual’s internal psychological states. Imagine two planets, Earth and Twin Earth, that are molecule-for-molecule identical, including every inhabitant. On Earth, the clear, drinkable liquid found in oceans and lakes is chemically H2O, and its inhabitants call it “water.” On Twin Earth, the corresponding liquid is chemically different—Putnam suggests a complex structure he abbreviates as XYZ—but it is macroscopically indistinguishable from Earth’s water. When an Earthling and a Twin Earthling each think or say “water,” they experience identical subjective states and have the same internal brain processes. Yet, because the actual substances in their respective environments differ, the term “water” refers to H2O for the Earthling and to XYZ for the Twin Earthling.\n\nFrom this scenario, Putnam derives the famous slogan “meanings just ain’t in the head.” The phrase captures the intuition that the meaning of a term, particularly natural kind terms like “water,” “gold,” or “tree,” is not fixed solely by what goes on inside an individual’s skull. Instead, meaning is partly determined by the external world—specifically, by the actual physical nature of the things in the speaker’s environment and the causal-historical connections between the speaker and those things. Two speakers can be internally identical while their words mean different things, because meaning depends on factors that extend beyond individual psychology.\n\nConsequently, the slogan commits one to a form of semantic and psychological externalism regarding the location of mental content. It entails that mental content is not confined to the individual mind or brain but is partially constituted by external, environmental factors. This means that the location of mental content is distributed: it spans both the internal cognitive architecture of the thinker and the physical and social world they inhabit. As a result, identical internal states do not guarantee identical mental content, and understanding the mind requires acknowledging that our thoughts and meanings are fundamentally embedded in and shaped by the world outside us.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "twin earth",
+          "Putnam",
+          "XYZ",
+          "water",
+          "meanings just ain't in the head",
+          "semantic externalism"
+        ],
+        "missing": [
+          "wide content"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "twin earth",
+          "Putnam",
+          "XYZ",
+          "water",
+          "meanings just ain't in the head",
+          "semantic externalism",
+          "wide content"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "content-externalism",
+          "natural-kinds",
+          "content-narrow"
+        ],
+        "missing": [],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "twin earth",
+          "verdict": "yes",
+          "evidence": "Hilary Putnam’s Twin Earth thought experiment",
+          "raw": "{\n  \"concept\": \"twin earth\",\n  \"present\": true,\n  \"evidence\": \"Hilary Putnam’s Twin Earth thought experiment\"\n}",
+          "elapsed_ms": 17745,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Putnam",
+          "verdict": "yes",
+          "evidence": "Hilary Putnam’s Twin Earth thought experiment",
+          "raw": "{\n  \"concept\": \"Putnam\",\n  \"present\": true,\n  \"evidence\": \"Hilary Putnam’s Twin Earth thought experiment\"\n}",
+          "elapsed_ms": 15695,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "XYZ",
+          "verdict": "yes",
+          "evidence": "he abbreviates as XYZ",
+          "raw": "{\n  \"present\": true,\n  \"evidence\": \"he abbreviates as XYZ\"\n}",
+          "elapsed_ms": 15415,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "water",
+          "verdict": "yes",
+          "evidence": "call it “water.”",
+          "raw": "{\n  \"concept\": \"water\",\n  \"present\": true,\n  \"evidence\": \"call it “water.”\"\n}",
+          "elapsed_ms": 25126,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "meanings just ain't in the head",
+          "verdict": "yes",
+          "evidence": "meanings just ain’t in the head.",
+          "raw": "{\n  \"concept\": \"meanings just ain't in the head\",\n  \"present\": true,\n  \"evidence\": \"meanings just ain’t in the head.\"\n}",
+          "elapsed_ms": 20306,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "semantic externalism",
+          "verdict": "yes",
+          "evidence": "semantic and psychological externalism",
+          "raw": "{\n  \"concept\": \"semantic externalism\",\n  \"present\": true,\n  \"evidence\": \"semantic and psychological externalism\"\n}",
+          "elapsed_ms": 15710,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "wide content",
+          "verdict": "yes",
+          "evidence": "mental content is not confined to the individual mind or brain but is partially constituted by external, environmental factors.",
+          "raw": "{\n  \"concept\": \"wide content\",\n  \"present\": true,\n  \"evidence\": \"mental content is not confined to the individual mind or brain but is partially constituted by external, environmental factors.\"\n}",
+          "elapsed_ms": 32490,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 7,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "argument_godel_incompleteness",
+      "question": "State Gödel's two incompleteness theorems and explain what philosophical\nlessons they have been taken to draw, separately, against logicism and\nagainst Hilbert's program.\n",
+      "answer": "Gödel’s first incompleteness theorem states that any consistent formal system capable of expressing elementary arithmetic is incomplete: there will always be arithmetical statements that are true but unprovable within the system. More formally, for any consistent, recursively axiomatizable theory that includes a modest amount of arithmetic, one can construct a sentence that effectively asserts its own unprovability; if the system is consistent, that sentence is true yet undecidable. Gödel’s second incompleteness theorem strengthens this by showing that such a system cannot prove its own consistency. If the system is indeed consistent, the statement asserting its consistency is not derivable from its axioms.\n\nThe first theorem has been widely taken to undermine logicism, the view that mathematics is reducible to logic and that all mathematical truths are ultimately logical truths. Logicists like Frege and Russell aimed to ground arithmetic in a complete, consistent logical framework from which every mathematical truth could be formally derived. Gödel’s result demonstrates that no such framework can be both complete and consistent: any logical system strong enough to capture arithmetic will inevitably leave some arithmetical truths beyond its deductive reach. Consequently, mathematics cannot be fully reduced to logic, as there will always be mathematical truths that require resources or insights not contained within pure logic.\n\nThe second theorem directly targets Hilbert’s program, which sought to secure the foundations of mathematics by formalizing all of mathematics in a finitary, consistent axiomatic system and then proving that system’s consistency using only finitary, uncontroversial methods. Hilbert hoped that a successful consistency proof would guarantee that no contradictions could arise, thereby legitimizing the use of infinitary mathematics. Gödel’s second theorem shows that any consistent formal system capable of arithmetic cannot prove its own consistency, making it impossible to establish consistency from within the system or from any weaker finitary framework that the system can interpret. This implies that Hilbert’s goal of a self-justifying, complete foundation for mathematics is unattainable, forcing a fundamental reevaluation of the epistemic limits of formalization and the nature of mathematical certainty.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "first incompleteness",
+          "second incompleteness",
+          "Gödel",
+          "Hilbert's program",
+          "logicism",
+          "consistency",
+          "arithmetic"
+        ],
+        "missing": [
+          "self-reference"
+        ],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "chunk_fact": {
+        "matched": [
+          "first incompleteness",
+          "second incompleteness",
+          "Gödel",
+          "Hilbert's program",
+          "logicism",
+          "consistency",
+          "arithmetic",
+          "self-reference"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "source": {
+        "matched": [
+          "goedel-incompleteness",
+          "goedel",
+          "hilbert-program"
+        ],
+        "missing": [
+          "frege-hilbert"
+        ],
+        "total_expected": 4
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "first incompleteness",
+          "verdict": "yes",
+          "evidence": "Gödel’s first incompleteness theorem states",
+          "raw": "{\n  \"concept\": \"first incompleteness\",\n  \"present\": true,\n  \"evidence\": \"Gödel’s first incompleteness theorem states\"\n}",
+          "elapsed_ms": 19864,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "second incompleteness",
+          "verdict": "yes",
+          "evidence": "Gödel’s second incompleteness theorem",
+          "raw": "{\n  \"concept\": \"second incompleteness\",\n  \"present\": true,\n  \"evidence\": \"Gödel’s second incompleteness theorem\"\n}",
+          "elapsed_ms": 16984,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Gödel",
+          "verdict": "yes",
+          "evidence": "Gödel’s first incompleteness theorem",
+          "raw": "{\n  \"concept\": \"Gödel\",\n  \"present\": true,\n  \"evidence\": \"Gödel’s first incompleteness theorem\"\n}",
+          "elapsed_ms": 15780,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Hilbert's program",
+          "verdict": "yes",
+          "evidence": "The second theorem directly targets Hilbert’s program",
+          "raw": "{\n  \"concept\": \"Hilbert's program\",\n  \"present\": true,\n  \"evidence\": \"The second theorem directly targets Hilbert’s program\"\n}",
+          "elapsed_ms": 17126,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "logicism",
+          "verdict": "yes",
+          "evidence": "undermine logicism, the view that mathematics is reducible to logic",
+          "raw": "{\n  \"concept\": \"logicism\",\n  \"present\": true,\n  \"evidence\": \"undermine logicism, the view that mathematics is reducible to logic\"\n}",
+          "elapsed_ms": 19809,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "consistency",
+          "verdict": "yes",
+          "evidence": "any consistent formal system capable of expressing elementary arithmetic",
+          "raw": "{\n  \"concept\": \"consistency\",\n  \"present\": \"yes\",\n  \"evidence\": \"any consistent formal system capable of expressing elementary arithmetic\"\n}",
+          "elapsed_ms": 21872,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "arithmetic",
+          "verdict": "yes",
+          "evidence": "capable of expressing elementary arithmetic",
+          "raw": "{\n  \"concept\": \"arithmetic\",\n  \"present\": true,\n  \"evidence\": \"capable of expressing elementary arithmetic\"\n}",
+          "elapsed_ms": 16907,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "self-reference",
+          "verdict": "yes",
+          "evidence": "construct a sentence that effectively asserts its own unprovability",
+          "raw": "{\n  \"concept\": \"self-reference\",\n  \"present\": true,\n  \"evidence\": \"construct a sentence that effectively asserts its own unprovability\"\n}",
+          "elapsed_ms": 19792,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 8,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "argument_rawls_original_position",
+      "question": "Reconstruct Rawls's original-position argument for the two principles of\njustice, and explain Nozick's entitlement-theory objection that the\nargument illegitimately privileges patterned over historical\nconceptions of justice.\n",
+      "answer": "Rawls’s argument for his two principles of justice is anchored in the thought experiment of the original position, a hypothetical deliberative setup designed to guarantee impartiality. Behind a “veil of ignorance,” parties are stripped of knowledge about their social class, natural talents, psychological dispositions, conception of the good, and even the specific historical circumstances of the society they will inhabit. Deprived of information that would allow them to tailor principles to their own advantage, rational agents must choose rules that will govern the basic structure of society without knowing how they will personally fare. Rawls argues that under this radical uncertainty, parties will adopt a maximin decision rule, rejecting principles that could result in severe deprivation and instead selecting those that secure the highest possible level of primary goods for the worst-off. This reasoning yields his two principles: first, each person is to have an equal right to the most extensive scheme of basic liberties compatible with a similar scheme for others; second, social and economic inequalities are permissible only if they are attached to offices and positions open to all under conditions of fair equality of opportunity, and if they work to the greatest benefit of the least advantaged members of society.\n\nNozick objects to this framework by arguing that Rawls’s principles, especially the difference principle, depend on a patterned conception of justice that is fundamentally at odds with individual liberty. For Nozick, justice in holdings is not determined by whether a distribution matches a particular moral metric, but by whether it arises through just acquisition and voluntary transfer. He draws a sharp distinction between historical and patterned principles: a patterned principle evaluates justice based on whether the current distribution conforms to a specific end-state or natural pattern (such as maximizing the minimum share), while a historical principle evaluates justice solely on the basis of the process by which the distribution came about. Because people’s voluntary choices, exchanges, and gifts constantly alter any pre-existing distribution, Nozick contends that Rawls’s patterned approach cannot be maintained without continuous, unjustified interference in individuals’ lives.\n\nTo demonstrate this incompatibility, Nozick famously illustrates how voluntary transactions inevitably disrupt patterned distributions. If a society begins with a distribution that satisfies a patterned principle, the mere fact that fans freely choose to pay extra to watch a basketball player will shift resources toward him, breaking the pattern. To restore it, the state would have to repeatedly confiscate resources or restrict voluntary exchanges, thereby violating individuals’ rights to dispose of their justly held possessions as they see fit. Nozick concludes that Rawls’s original-position argument illegitimately privileges patterned outcomes over historical processes, effectively treating people as resources to be allocated rather than as autonomous agents entitled to the fruits of their voluntary choices. In Nozick’s view, any distribution that emerges from just steps is itself just, regardless of whether it matches a predetermined pattern, and Rawls’s theory sacrifices liberty in the name of distributive equality.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "original position",
+          "veil of ignorance",
+          "Rawls",
+          "two principles",
+          "difference principle",
+          "Nozick",
+          "patterned"
+        ],
+        "missing": [
+          "entitlement theory"
+        ],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "chunk_fact": {
+        "matched": [
+          "original position",
+          "veil of ignorance",
+          "Rawls",
+          "two principles",
+          "difference principle",
+          "Nozick",
+          "entitlement theory",
+          "patterned"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "source": {
+        "matched": [
+          "original-position",
+          "rawls",
+          "nozick-political",
+          "justice-distributive"
+        ],
+        "missing": [],
+        "total_expected": 4
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "original position",
+          "verdict": "yes",
+          "evidence": "thought experiment of the original position",
+          "raw": "{\n  \"concept\": \"original position\",\n  \"present\": true,\n  \"evidence\": \"thought experiment of the original position\"\n}",
+          "elapsed_ms": 17952,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "veil of ignorance",
+          "verdict": "yes",
+          "evidence": "Behind a “veil of ignorance,” parties are stripped of knowledge",
+          "raw": "{\n  \"present\": \"yes\",\n  \"evidence\": \"Behind a “veil of ignorance,” parties are stripped of knowledge\"\n}",
+          "elapsed_ms": 23488,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Rawls",
+          "verdict": "yes",
+          "evidence": "Rawls’s argument for his two principles of justice",
+          "raw": "{\n  \"concept\": \"Rawls\",\n  \"present\": true,\n  \"evidence\": \"Rawls’s argument for his two principles of justice\"\n}",
+          "elapsed_ms": 15796,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "two principles",
+          "verdict": "yes",
+          "evidence": "Rawls’s argument for his two principles of justice",
+          "raw": "{\n  \"concept\": \"two principles\",\n  \"present\": true,\n  \"evidence\": \"Rawls’s argument for his two principles of justice\"\n}",
+          "elapsed_ms": 20351,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "difference principle",
+          "verdict": "yes",
+          "evidence": "especially the difference principle",
+          "raw": "{\n  \"concept\": \"difference principle\",\n  \"present\": true,\n  \"evidence\": \"especially the difference principle\"\n}",
+          "elapsed_ms": 16892,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Nozick",
+          "verdict": "yes",
+          "evidence": "Nozick objects to this framework",
+          "raw": "{\n  \"present\": true,\n  \"evidence\": \"Nozick objects to this framework\"\n}",
+          "elapsed_ms": 23438,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "entitlement theory",
+          "verdict": "yes",
+          "evidence": "justice in holdings is not determined by whether a distribution matches a particular moral metric, but by whether it arises through just acquisition and voluntary transfer.",
+          "raw": "{\n  \"concept\": \"entitlement theory\",\n  \"present\": true,\n  \"evidence\": \"justice in holdings is not determined by whether a distribution matches a particular moral metric, but by whether it arises through just acquisition and voluntary transfer.\"\n}",
+          "elapsed_ms": 35111,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "patterned",
+          "verdict": "yes",
+          "evidence": "patterned conception of justice",
+          "raw": "{\n  \"concept\": \"patterned\",\n  \"present\": true,\n  \"evidence\": \"patterned conception of justice\"\n}",
+          "elapsed_ms": 20152,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 8,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "comparative_berlin_liberty",
+      "question": "Compare Berlin's negative and positive conceptions of liberty, and\nexplain why Berlin thinks positive liberty is historically liable to\nauthoritarian inversion.\n",
+      "answer": "Isaiah Berlin distinguishes between two fundamental conceptions of liberty: negative and positive. Negative liberty answers the question of what area a person or group should be left alone, emphasizing freedom from external interference, coercion, or obstacles imposed by others. It is primarily concerned with the absence of constraints and establishes a protected sphere of individual autonomy that others, particularly the state, must respect. Positive liberty, by contrast, addresses the question of who governs a person, focusing on self-mastery, autonomy, and the capacity to act as one’s own master. Rather than merely being left alone, positive liberty requires the ability to realize one’s true potential, make rational choices, and participate in shaping one’s own life. While negative liberty is procedural and minimalist, positive liberty is substantive and aspirational, demanding not just non-interference but the cultivation of certain capacities or conditions.\n\nBerlin argues that positive liberty contains an internal logic that makes it historically vulnerable to authoritarian inversion. The concept relies on a psychological and philosophical split between the “higher” or “rational” self and the “lower” or “empirical” self. When this distinction is politicized, it becomes possible to claim that individuals are only truly free when they act according to their rational, authentic, or “real” will, even if their conscious desires point elsewhere. This creates a dangerous opening: if freedom is defined as alignment with a true or rational self, then someone else—whether a philosopher, a political party, or a leader—can claim to know what that true self wants and impose it on others in the name of liberation.\n\nHistorically, this conceptual shift has enabled authoritarian regimes to justify coercion as a form of emancipation. When positive liberty is collectivized, the “true self” is no longer located in the individual but in the community, the nation, or the state. Rulers can then argue that they are freeing people from ignorance, base desires, or false consciousness by compelling them to conform to a prescribed vision of the good life. Berlin points to twentieth-century totalitarian movements as stark examples of how the rhetoric of self-realization and collective self-determination was used to legitimize surveillance, propaganda, and political repression. The inversion occurs because the original ideal of personal autonomy is replaced by a mandate to conform to an externally defined standard of rationality or authenticity, turning the language of freedom into a tool of domination.\n\nUltimately, Berlin does not dismiss positive liberty as inherently worthless; he acknowledges its appeal in moral, educational, and democratic contexts. However, he warns that when positive liberty is elevated to a supreme political principle and monopolized by the state, it readily degenerates into tyranny. Negative liberty, by contrast, offers a more reliable safeguard against authoritarianism because it does not require agreeing on a single conception of the good life or a unified rational will. By focusing on limiting interference rather than enforcing self-realization, negative liberty preserves the space for pluralism, individual choice, and peaceful coexistence among competing values.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "negative liberty",
+          "positive liberty",
+          "Berlin",
+          "self-mastery",
+          "authoritarian"
+        ],
+        "missing": [
+          "Two Concepts of Liberty",
+          "MacCallum"
+        ],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "chunk_fact": {
+        "matched": [
+          "negative liberty",
+          "positive liberty",
+          "Berlin",
+          "Two Concepts of Liberty",
+          "self-mastery",
+          "authoritarian",
+          "MacCallum"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 7
+      },
+      "source": {
+        "matched": [
+          "liberty-positive-negative",
+          "berlin",
+          "liberalism"
+        ],
+        "missing": [],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "negative liberty",
+          "verdict": "yes",
+          "evidence": "Negative liberty answers the question of what area a person or group should be left alone",
+          "raw": "{\n  \"concept\": \"negative liberty\",\n  \"present\": true,\n  \"evidence\": \"Negative liberty answers the question of what area a person or group should be left alone\"\n}",
+          "elapsed_ms": 27076,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "positive liberty",
+          "verdict": "yes",
+          "evidence": "Positive liberty, by contrast, addresses the question of who governs a person",
+          "raw": "{\n  \"concept\": \"positive liberty\",\n  \"present\": \"yes\",\n  \"evidence\": \"Positive liberty, by contrast, addresses the question of who governs a person\"\n}",
+          "elapsed_ms": 40240,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Berlin",
+          "verdict": "yes",
+          "evidence": "Isaiah Berlin distinguishes",
+          "raw": "{\n  \"concept\": \"Berlin\",\n  \"present\": true,\n  \"evidence\": \"Isaiah Berlin distinguishes\"\n}",
+          "elapsed_ms": 20737,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Two Concepts of Liberty",
+          "verdict": "yes",
+          "evidence": "Isaiah Berlin distinguishes between two fundamental conceptions of liberty: negative and positive.",
+          "raw": "{\n  \"concept\": \"Two Concepts of Liberty\",\n  \"present\": true,\n  \"evidence\": \"Isaiah Berlin distinguishes between two fundamental conceptions of liberty: negative and positive.\"\n}",
+          "elapsed_ms": 27547,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "self-mastery",
+          "verdict": "yes",
+          "evidence": "focusing on self-mastery, autonomy, and the capacity to act as one’s own master",
+          "raw": "{\n  \"concept\": \"self-mastery\",\n  \"present\": true,\n  \"evidence\": \"focusing on self-mastery, autonomy, and the capacity to act as one’s own master\"\n}",
+          "elapsed_ms": 20982,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "authoritarian",
+          "verdict": "yes",
+          "evidence": "authoritarian inversion",
+          "raw": "{\n  \"concept\": \"authoritarian\",\n  \"present\": true,\n  \"evidence\": \"authoritarian inversion\"\n}",
+          "elapsed_ms": 26882,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "MacCallum",
+          "verdict": "no",
+          "evidence": "(absent)",
+          "raw": "{\n  \"concept\": \"MacCallum\",\n  \"present\": \"no\",\n  \"evidence\": \"(absent)\"\n}",
+          "elapsed_ms": 22015,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 6,
+      "judged_no": 1,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "contested_no_miracles_scientific_realism",
+      "question": "Reconstruct the no-miracles argument for scientific realism, and explain\nthe pessimistic meta-induction response. Which other contemporary\npositions (constructive empiricism, structural realism) try to thread\nbetween them?\n",
+      "answer": "The no-miracles argument, most famously articulated by Hilary Putnam, serves as the central inference to the best explanation for scientific realism. It begins with the observation that our best scientific theories exhibit remarkable empirical success, enabling accurate predictions, technological applications, and coherent explanations of natural phenomena. The argument claims that the only plausible explanation for this sustained success is that these theories are approximately true descriptions of a mind-independent world. If theories were merely useful fictions or instrumentally adequate without corresponding to reality, their predictive and explanatory power would amount to a cosmic coincidence or miracle. Consequently, realism concludes that we are rationally compelled to believe in the approximate truth of our best scientific theories, including their claims about unobservable entities.\n\nThe pessimistic meta-induction, developed by philosophers such as Larry Laudan, directly challenges this realist inference by appealing to the historical record of science. It notes that numerous past scientific theories were highly successful in their time—generating accurate predictions and enabling technological advances—yet were later abandoned as fundamentally false or radically revised (e.g., the caloric theory of heat or the luminiferous ether). The inductive leap is straightforward: if past successful theories were false, then by induction, our current successful theories are likely false as well. This undermines the no-miracles argument by suggesting that empirical success is not a reliable indicator of truth, but rather a transient feature of theories that may be replaced without preserving their core ontological claims.\n\nConstructive empiricism, championed by Bas van Fraassen, attempts to thread between the realist commitment to truth and the anti-realist worry highlighted by the pessimistic meta-induction. Van Fraassen accepts that science aims to produce empirically adequate theories—those that correctly predict and describe observable phenomena—but rejects the realist demand that we believe theories are true of unobservables. For the constructive empiricist, the success of science does not require truth; it only requires that theories accurately capture the observable structure of the world. Science is viewed as an evolutionary tool for saving phenomena rather than a mirror of nature, thereby defusing the miracle charge without endorsing metaphysical claims about unobservable entities.\n\nStructural realism offers another mediating position by attempting to preserve a core realist commitment while accommodating the historical lessons of the pessimistic meta-induction. Pioneered by John Worrall and later developed by figures like James Ladyman, structural realism concedes that past theories were often wrong about the intrinsic nature of unobservable entities, but argues that their mathematical structure and relational networks were preserved in successor theories. On this view, scientific progress consists in the increasing accuracy of our structural descriptions of reality, even as ontological commitments shift. By locating truth in structure rather than substance, structural realism seeks to explain empirical success without falling victim to the pessimistic induction, while still maintaining a robust form of realism that constructive empiricism explicitly rejects.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "no miracles argument",
+          "Putnam",
+          "pessimistic meta-induction",
+          "Laudan",
+          "scientific realism",
+          "constructive empiricism",
+          "van Fraassen",
+          "structural realism",
+          "Worrall"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 9
+      },
+      "chunk_fact": {
+        "matched": [
+          "no miracles argument",
+          "Putnam",
+          "pessimistic meta-induction",
+          "Laudan",
+          "scientific realism",
+          "constructive empiricism",
+          "van Fraassen",
+          "structural realism",
+          "Worrall"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 9
+      },
+      "source": {
+        "matched": [
+          "scientific-realism"
+        ],
+        "missing": [
+          "scientific-underdetermination"
+        ],
+        "total_expected": 2
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "no miracles argument",
+          "verdict": "yes",
+          "evidence": "The no-miracles argument",
+          "raw": "{\n  \"concept\": \"no miracles argument\",\n  \"present\": true,\n  \"evidence\": \"The no-miracles argument\"\n}",
+          "elapsed_ms": 20717,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Putnam",
+          "verdict": "yes",
+          "evidence": "Hilary Putnam",
+          "raw": "{\n  \"concept\": \"Putnam\",\n  \"present\": true,\n  \"evidence\": \"Hilary Putnam\"\n}",
+          "elapsed_ms": 17895,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "pessimistic meta-induction",
+          "verdict": "yes",
+          "evidence": "The pessimistic meta-induction, developed by philosophers such as Larry Laudan",
+          "raw": "{\n  \"concept\": \"pessimistic meta-induction\",\n  \"present\": true,\n  \"evidence\": \"The pessimistic meta-induction, developed by philosophers such as Larry Laudan\"\n}",
+          "elapsed_ms": 21682,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Laudan",
+          "verdict": "yes",
+          "evidence": "Larry Laudan",
+          "raw": "{\n  \"concept\": \"Laudan\",\n  \"present\": true,\n  \"evidence\": \"Larry Laudan\"\n}",
+          "elapsed_ms": 18163,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "scientific realism",
+          "verdict": "yes",
+          "evidence": "the central inference to the best explanation for scientific realism",
+          "raw": "{\n  \"concept\": \"scientific realism\",\n  \"present\": true,\n  \"evidence\": \"the central inference to the best explanation for scientific realism\"\n}",
+          "elapsed_ms": 22482,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "constructive empiricism",
+          "verdict": "yes",
+          "evidence": "Constructive empiricism, championed by Bas van Fraassen",
+          "raw": "{\n  \"concept\": \"constructive empiricism\",\n  \"present\": true,\n  \"evidence\": \"Constructive empiricism, championed by Bas van Fraassen\"\n}",
+          "elapsed_ms": 20636,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "van Fraassen",
+          "verdict": "yes",
+          "evidence": "Constructive empiricism, championed by Bas van Fraassen",
+          "raw": "{\n  \"concept\": \"van Fraassen\",\n  \"present\": true,\n  \"evidence\": \"Constructive empiricism, championed by Bas van Fraassen\"\n}",
+          "elapsed_ms": 25016,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "structural realism",
+          "verdict": "yes",
+          "evidence": "Structural realism offers another mediating position",
+          "raw": "{\n  \"concept\": \"structural realism\",\n  \"present\": true,\n  \"evidence\": \"Structural realism offers another mediating position\"\n}",
+          "elapsed_ms": 17989,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Worrall",
+          "verdict": "yes",
+          "evidence": "Pioneered by John Worrall",
+          "raw": "{\n  \"concept\": \"Worrall\",\n  \"present\": true,\n  \"evidence\": \"Pioneered by John Worrall\"\n}",
+          "elapsed_ms": 19155,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 9,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "comparative_kant_hume_causation",
+      "question": "Compare Hume's and Kant's accounts of causation, and explain why Kant\ntook Hume to have shown a problem that demanded a transcendental\nsolution.\n",
+      "answer": "David Hume’s account of causation is rooted in his radical empiricism, which holds that all meaningful ideas must be traceable to sensory impressions. When we examine what we actually observe when one event follows another, Hume argues, we never perceive any necessary connection, power, or force linking them. We only observe temporal succession and spatial contiguity repeated across multiple instances, a pattern he calls constant conjunction. Over time, the mind develops a psychological habit or custom of expecting the effect whenever the cause appears. For Hume, causal necessity is therefore not a feature of the external world but a subjective projection of human psychology. This yields a skeptical conclusion: we cannot rationally justify causal beliefs as revealing objective, necessary relations in nature; we merely believe in them out of instinct and custom.\n\nImmanuel Kant fundamentally restructured this picture by arguing that causation is not derived from experience but is instead a necessary condition for experience to be possible at all. In the *Critique of Pure Reason*, Kant classifies causality as a pure category of the understanding, specifically within the schema of relation. These categories are a priori concepts that the mind actively imposes on the raw manifold of intuition to synthesize it into coherent objects and events. Unlike Hume’s contingent psychological habit, Kant’s causality is a rule-governed, objective principle that structures all possible experience. We do not infer causal necessity from repeated observations; rather, we can only perceive events as causally related because our cognitive architecture already organizes temporal sequences according to causal rules.\n\nThe central contrast lies in the source and epistemic status of causal necessity. Hume locates necessity in the mind’s subjective habits, rendering causal claims empirically unjustifiable and merely probable. Kant, by contrast, locates necessity in the transcendental structure of human cognition, granting causal judgments universal and strict necessity. Kant famously claimed that Hume’s skepticism “interrupted my dogmatic slumber” because it exposed a deep paradox: we possess causal judgments that are both necessary (they cannot be otherwise) and informative about the world (they are synthetic), yet they cannot be derived from experience. If Hume were correct that experience yields only contingent regularities, then scientific knowledge—which relies on necessary causal laws—would be impossible. But since such knowledge clearly exists, Hume’s empiricist framework must be incomplete.\n\nThis paradox demanded what Kant termed a transcendental solution: an investigation into the a priori conditions that make experience and scientific knowledge possible. Kant argued that causality is not a feature of things as they exist independently of us, but a necessary rule for how human minds must represent objects in space and time. By shifting the ground from traditional metaphysics to transcendental epistemology, Kant preserved the objective validity of causal laws while accommodating Hume’s insight that they are not passively discovered in observation. The transcendental solution thus redefines causation as a constitutive principle of experience: we can know with certainty that every event has a cause not because the world forces this upon us, but because a world without causal order would be unintelligible to a discursive intellect like ours.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "constant conjunction",
+          "necessary connection",
+          "transcendental",
+          "synthetic a priori",
+          "categories of understanding",
+          "Hume",
+          "Kant"
+        ],
+        "missing": [
+          "regularity theory"
+        ],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "chunk_fact": {
+        "matched": [
+          "constant conjunction",
+          "necessary connection",
+          "transcendental",
+          "synthetic a priori",
+          "categories of understanding",
+          "Hume",
+          "Kant"
+        ],
+        "missing": [
+          "regularity theory"
+        ],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "source": {
+        "matched": [
+          "hume",
+          "kant-hume-causality"
+        ],
+        "missing": [
+          "kant"
+        ],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "constant conjunction",
+          "verdict": "yes",
+          "evidence": "a pattern he calls constant conjunction.",
+          "raw": "{\n  \"concept\": \"constant conjunction\",\n  \"present\": true,\n  \"evidence\": \"a pattern he calls constant conjunction.\"\n}",
+          "elapsed_ms": 18903,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "necessary connection",
+          "verdict": "yes",
+          "evidence": "we never perceive any necessary connection, power, or force linking them",
+          "raw": "{\n  \"concept\": \"necessary connection\",\n  \"present\": true,\n  \"evidence\": \"we never perceive any necessary connection, power, or force linking them\"\n}",
+          "elapsed_ms": 20104,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "transcendental",
+          "verdict": "yes",
+          "evidence": "transcendental structure of human cognition",
+          "raw": "{\n  \"concept\": \"transcendental\",\n  \"present\": true,\n  \"evidence\": \"transcendental structure of human cognition\"\n}",
+          "elapsed_ms": 19536,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "synthetic a priori",
+          "verdict": "yes",
+          "evidence": "both necessary (they cannot be otherwise) and informative about the world (they are synthetic), yet they cannot be derived from experience.",
+          "raw": "{\n  \"present\": \"yes\",\n  \"evidence\": \"both necessary (they cannot be otherwise) and informative about the world (they are synthetic), yet they cannot be derived from experience.\"\n}",
+          "elapsed_ms": 35714,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "regularity theory",
+          "verdict": "yes",
+          "evidence": "a pattern he calls constant conjunction",
+          "raw": "{\n  \"present\": \"yes\",\n  \"evidence\": \"a pattern he calls constant conjunction\"\n}",
+          "elapsed_ms": 35926,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "categories of understanding",
+          "verdict": "yes",
+          "evidence": "Kant classifies causality as a pure category of the understanding",
+          "raw": "{\n  \"concept\": \"categories of understanding\",\n  \"present\": true,\n  \"evidence\": \"Kant classifies causality as a pure category of the understanding\"\n}",
+          "elapsed_ms": 21114,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Hume",
+          "verdict": "yes",
+          "evidence": "David Hume’s account of causation",
+          "raw": "{\n  \"concept\": \"Hume\",\n  \"present\": true,\n  \"evidence\": \"David Hume’s account of causation\"\n}",
+          "elapsed_ms": 18376,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Kant",
+          "verdict": "yes",
+          "evidence": "Immanuel Kant fundamentally restructured this picture",
+          "raw": "{\n  \"concept\": \"Kant\",\n  \"present\": true,\n  \"evidence\": \"Immanuel Kant fundamentally restructured this picture\"\n}",
+          "elapsed_ms": 17491,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 8,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "argument_aristotle_hylomorphism",
+      "question": "Reconstruct Aristotle's hylomorphic account of substance, and explain\nwhy some commentators read De Anima's account of the soul as\nnon-reductive form-of-the-body and others as a kind of property\ndualism.\n",
+      "answer": "Aristotle’s hylomorphic account of substance holds that concrete natural entities are unified composites of matter (hylē) and form (morphē). Matter serves as the underlying substratum and potentiality that persists through change, while form is the immanent actuality that organizes matter into a specific kind of thing with characteristic capacities and functions. A substance is neither matter alone nor form alone, but the synolon, or unified whole, in which form actualizes the potentialities of matter. This framework explicitly rejects Platonic transcendent forms, insisting instead that form exists only as instantiated in matter. Living organisms serve as Aristotle’s paradigmatic examples, where the organization of matter is so tightly integrated that the form and matter are inseparable in existence, even if they are distinct in definition.\n\nMany commentators interpret Aristotle’s account of the soul in De Anima as a non-reductive form-of-the-body thesis. On this reading, the soul is the substantial form of a natural body that has life potentially, functioning as the first actuality that structures and animates an organic body. Just as the shape of a wax seal is not reducible to the wax but depends entirely on it, the soul is the functional organization that makes a living body actually alive. Proponents of this view emphasize Aristotle’s repeated insistence that soul and body are one as form and matter are one, and his explicit rejection of both materialist reductionism and Platonic substance dualism. The soul is not an additional entity inhabiting the body, but the immanent organizing principle that explains why a body is alive, perceives, desires, and thinks.\n\nOther scholars, however, argue that Aristotle’s psychology leans toward a form of property dualism. While they accept that the soul is generally the form of the body, they point to passages where certain psychological capacities, particularly the active intellect (nous poiētikos), appear separable, immortal, and independent of bodily organs. This suggests that at least some mental activities are not fully dependent on or reducible to bodily states. On this reading, the soul exhibits a dualistic structure: nutritive, perceptual, and appetitive capacities are tightly bound to physiological conditions, but rational cognition operates according to principles that transcend material conditions. Advocates of this interpretation highlight Aristotle’s claims that the active intellect can exist separately and is unmixed with the body, drawing parallels to later frameworks where mental properties, while dependent on a physical substrate, possess irreducible ontological or causal status.\n\nThe debate ultimately turns on how strictly one applies hylomorphism to psychological phenomena. The non-reductive form reading maintains that Aristotle’s ontology remains fundamentally monistic at the level of substance, with the soul as the immanent actuality of a living body. The property dualism reading, by contrast, emphasizes the functional and ontological exceptions Aristotle introduces for rational cognition, suggesting that his psychology cannot be fully captured by a strict form-matter unity. Both interpretations reflect Aristotle’s careful attempt to navigate between reductive physicalism and Platonic dualism, preserving the unity of the living being while accounting for the apparent autonomy of higher mental activities.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "hylomorphism",
+          "form",
+          "matter",
+          "Aristotle",
+          "substance",
+          "De Anima",
+          "soul",
+          "actuality"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "chunk_fact": {
+        "matched": [
+          "hylomorphism",
+          "form",
+          "matter",
+          "Aristotle",
+          "substance",
+          "De Anima",
+          "soul",
+          "actuality"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "source": {
+        "matched": [
+          "aristotle-metaphysics",
+          "aristotle-psychology",
+          "form-matter"
+        ],
+        "missing": [],
+        "total_expected": 3
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "hylomorphism",
+          "verdict": "yes",
+          "evidence": "Aristotle’s hylomorphic account of substance",
+          "raw": "{\n  \"concept\": \"hylomorphism\",\n  \"present\": true,\n  \"evidence\": \"Aristotle’s hylomorphic account of substance\"\n}",
+          "elapsed_ms": 23641,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "form",
+          "verdict": "yes",
+          "evidence": "matter (hylē) and form (morphē)",
+          "raw": "{\n  \"concept\": \"form\",\n  \"present\": true,\n  \"evidence\": \"matter (hylē) and form (morphē)\"\n}",
+          "elapsed_ms": 21339,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "matter",
+          "verdict": "yes",
+          "evidence": "unified composites of matter (hylē) and form (morphē).",
+          "raw": "{\n  \"concept\": \"matter\",\n  \"present\": true,\n  \"evidence\": \"unified composites of matter (hylē) and form (morphē).\"\n}",
+          "elapsed_ms": 23278,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Aristotle",
+          "verdict": "yes",
+          "evidence": "Aristotle’s hylomorphic account of substance",
+          "raw": "{\n  \"concept\": \"Aristotle\",\n  \"present\": true,\n  \"evidence\": \"Aristotle’s hylomorphic account of substance\"\n}",
+          "elapsed_ms": 17727,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "substance",
+          "verdict": "yes",
+          "evidence": "Aristotle’s hylomorphic account of substance holds",
+          "raw": "{\n  \"concept\": \"substance\",\n  \"present\": true,\n  \"evidence\": \"Aristotle’s hylomorphic account of substance holds\"\n}",
+          "elapsed_ms": 23737,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "De Anima",
+          "verdict": "yes",
+          "evidence": "Aristotle’s account of the soul in De Anima",
+          "raw": "{\n  \"concept\": \"De Anima\",\n  \"present\": true,\n  \"evidence\": \"Aristotle’s account of the soul in De Anima\"\n}",
+          "elapsed_ms": 22411,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "soul",
+          "verdict": "yes",
+          "evidence": "the soul is the substantial form",
+          "raw": "{\n  \"concept\": \"soul\",\n  \"present\": \"yes\",\n  \"evidence\": \"the soul is the substantial form\"\n}",
+          "elapsed_ms": 26231,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "actuality",
+          "verdict": "yes",
+          "evidence": "form is the immanent actuality",
+          "raw": "{\n  \"concept\": \"actuality\",\n  \"present\": true,\n  \"evidence\": \"form is the immanent actuality\"\n}",
+          "elapsed_ms": 21140,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 8,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "position_summary_husserl_heidegger",
+      "question": "What is Husserl's transcendental reduction (the epoché), and how does\nHeidegger's analysis of being-in-the-world in Being and Time depart\nfrom the methodological commitments of Husserlian phenomenology?\n",
+      "answer": "Husserl’s transcendental reduction, initiated through the epoché, is the methodological move of suspending or “bracketing” the natural attitude’s naive belief in the independent existence of the external world. By withholding judgment about what lies beyond experience, the phenomenologist redirects attention away from objects as they are taken for granted and toward how they are given to consciousness. This bracketing clears the way for the transcendental reduction proper, which uncovers the field of pure consciousness and reveals the transcendental ego as the ultimate source of all meaning and validity. Husserl’s method is fundamentally foundationalist and epistemological: it seeks to establish phenomenology as a rigorous science by demonstrating how consciousness intentionally constitutes objects and their sense, ultimately aiming to uncover universal, essential structures of experience through reflective abstraction.\n\nHeidegger’s analysis of being-in-the-world in *Being and Time* radically reorients this project by treating human existence (Dasein) not as a detached consciousness that constitutes a world, but as an entity whose very being is fundamentally engaged with and embedded in a meaningful environment. Being-in-the-world is not a spatial container or a sum of subject-object relations; it is a unified, primordial existential structure characterized by practical involvement, care, and thrown projection. Heidegger argues that our most basic mode of encountering entities is not theoretical contemplation but practical use, where things show up as ready-to-hand within a referential totality of equipment and purposes. Theoretical observation, for Heidegger, is a derivative and impoverished mode that emerges only when practical engagement breaks down.\n\nThis existential-hermeneutic framework entails a decisive departure from Husserl’s methodological commitments. Heidegger rejects the epoché as both impossible and distorting, arguing that one can never step outside one’s situated, practical involvement to reach a presuppositionless, transcendental standpoint. Where Husserl privileges theoretical reflection and seeks to ground knowledge in the self-evident structures of consciousness, Heidegger treats understanding as always already interpretive, historically conditioned, and rooted in Dasein’s finite temporality. Consequently, phenomenology is transformed from a descriptive science of consciousness into a hermeneutic ontology that interprets the meaning of Being through the existential analytics of Dasein. The methodological shift thus moves from foundationalist epistemology and reflective bracketing to an interpretive circle that embraces situatedness, practicality, and the irreducibility of human finitude as the starting point for philosophical inquiry.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "epoché",
+          "transcendental reduction",
+          "Husserl",
+          "phenomenology",
+          "Heidegger",
+          "being-in-the-world",
+          "Dasein",
+          "ready-to-hand"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "chunk_fact": {
+        "matched": [
+          "epoché",
+          "transcendental reduction",
+          "Husserl",
+          "phenomenology",
+          "Heidegger",
+          "being-in-the-world",
+          "Dasein",
+          "ready-to-hand"
+        ],
+        "missing": [],
+        "unscorable": [],
+        "total_expected": 8
+      },
+      "source": {
+        "matched": [
+          "husserl",
+          "heidegger"
+        ],
+        "missing": [],
+        "total_expected": 2
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "epoché",
+          "verdict": "yes",
+          "evidence": "initiated through the epoché",
+          "raw": "{\n  \"concept\": \"epoché\",\n  \"present\": true,\n  \"evidence\": \"initiated through the epoché\"\n}",
+          "elapsed_ms": 17992,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "transcendental reduction",
+          "verdict": "yes",
+          "evidence": "Husserl’s transcendental reduction",
+          "raw": "{\n  \"concept\": \"transcendental reduction\",\n  \"present\": true,\n  \"evidence\": \"Husserl’s transcendental reduction\"\n}",
+          "elapsed_ms": 18993,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Husserl",
+          "verdict": "yes",
+          "evidence": "Husserl’s transcendental reduction",
+          "raw": "{\n  \"concept\": \"Husserl\",\n  \"present\": true,\n  \"evidence\": \"Husserl’s transcendental reduction\"\n}",
+          "elapsed_ms": 16903,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "phenomenology",
+          "verdict": "yes",
+          "evidence": "phenomenology as a rigorous science",
+          "raw": "{\n  \"concept\": \"phenomenology\",\n  \"present\": true,\n  \"evidence\": \"phenomenology as a rigorous science\"\n}",
+          "elapsed_ms": 20023,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Heidegger",
+          "verdict": "yes",
+          "evidence": "Heidegger’s analysis of being-in-the-world",
+          "raw": "{\n  \"present\": true,\n  \"evidence\": \"Heidegger’s analysis of being-in-the-world\"\n}",
+          "elapsed_ms": 19319,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "being-in-the-world",
+          "verdict": "yes",
+          "evidence": "Heidegger’s analysis of being-in-the-world in *Being and Time*",
+          "raw": "{\n  \"concept\": \"being-in-the-world\",\n  \"present\": true,\n  \"evidence\": \"Heidegger’s analysis of being-in-the-world in *Being and Time*\"\n}",
+          "elapsed_ms": 24717,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Dasein",
+          "verdict": "yes",
+          "evidence": "human existence (Dasein)",
+          "raw": "{\n  \"concept\": \"Dasein\",\n  \"present\": true,\n  \"evidence\": \"human existence (Dasein)\"\n}",
+          "elapsed_ms": 16477,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "ready-to-hand",
+          "verdict": "yes",
+          "evidence": "where things show up as ready-to-hand within a referential totality of equipment and purposes.",
+          "raw": "{\n  \"concept\": \"ready-to-hand\",\n  \"present\": true,\n  \"evidence\": \"where things show up as ready-to-hand within a referential totality of equipment and purposes.\"\n}",
+          "elapsed_ms": 20188,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 8,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "comparative_mencius_xunzi_human_nature",
+      "question": "Compare Mencius's and Xunzi's accounts of human nature (xing), and\nexplain how their different starting points lead to different views on\nthe role of ritual (li) in moral cultivation.\n",
+      "answer": "Mencius and Xunzi offer fundamentally divergent accounts of human nature (xing), which in turn shape their respective philosophies of moral cultivation and the function of ritual (li). Mencius argues that human nature is inherently good, positing that all individuals are born with innate moral “sprouts” (duan) such as compassion, shame, deference, and a sense of right and wrong. For Mencius, these endowments are not fully formed virtues but rather natural predispositions that flourish when properly nurtured. Moral failure, therefore, is not a result of defective nature but stems from environmental corruption, neglect, or the failure to reflect on and extend these innate tendencies.\n\nIn stark contrast, Xunzi maintains that human nature is inherently self-interested and prone to disorder. He defines xing as the raw, untrained biological and psychological endowments with which humans are born, including desires for pleasure, material gain, and sensory gratification. Left to follow these impulses without guidance, Xunzi argues, human interactions inevitably lead to conflict, strife, and social collapse. Consequently, moral goodness is not innate but artificial, achieved only through deliberate human effort (wei), conscious reflection, and adherence to external standards established by ancient sages.\n\nThese opposing starting points produce markedly different conceptions of ritual (li). For Mencius, li is the natural social expression of innate moral sentiments, particularly the sprout of deference and respect. Rituals do not impose foreign constraints on human nature; rather, they provide structured, harmonious channels through which natural affections can be appropriately cultivated and extended to others. In Mencian cultivation, li functions as a reflective and nurturing practice that helps individuals recognize, preserve, and expand their inherent goodness, ultimately aligning personal virtue with social harmony.\n\nConversely, Xunzi views li as a human-made corrective to the disruptive tendencies of raw nature. Because innate desires are insatiable and lead to competition, sages invented ritual and music to regulate desires, establish clear social roles, and create a framework for equitable distribution and mutual respect. In Xunzi’s system, li is not an outgrowth of innate virtue but a transformative discipline that reshapes character through habituation and education. Moral cultivation, therefore, requires the deliberate internalization of ritual norms to counteract selfish impulses and forge a virtuous disposition.\n\nUltimately, while both philosophers agree that ritual is indispensable for moral development and social order, their divergent anthropologies dictate its function. Mencius treats li as the organic flowering of innate moral potential, emphasizing cultivation through reflection and extension. Xunzi treats li as an artificial scaffold necessary to restrain and redirect innate tendencies, emphasizing transformation through discipline and learning. Their debate thus centers not on whether ritual matters, but on whether moral life is a matter of nurturing what is already within us or of constructing virtue from the outside in.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "Mencius",
+          "Xunzi",
+          "human nature",
+          "xing",
+          "ritual",
+          "moral cultivation"
+        ],
+        "missing": [
+          "four sprouts",
+          "Confucian"
+        ],
+        "unscorable": [
+          "li"
+        ],
+        "total_expected": 9
+      },
+      "chunk_fact": {
+        "matched": [
+          "Mencius",
+          "Xunzi",
+          "human nature",
+          "xing",
+          "ritual",
+          "four sprouts",
+          "moral cultivation",
+          "Confucian"
+        ],
+        "missing": [],
+        "unscorable": [
+          "li"
+        ],
+        "total_expected": 9
+      },
+      "source": {
+        "matched": [
+          "mencius",
+          "xunzi"
+        ],
+        "missing": [],
+        "total_expected": 2
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "Mencius",
+          "verdict": "yes",
+          "evidence": "Mencius and Xunzi offer fundamentally divergent accounts of human nature",
+          "raw": "{\n  \"concept\": \"Mencius\",\n  \"present\": true,\n  \"evidence\": \"Mencius and Xunzi offer fundamentally divergent accounts of human nature\"\n}",
+          "elapsed_ms": 18144,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Xunzi",
+          "verdict": "yes",
+          "evidence": "Xunzi maintains that human nature is inherently self-interested",
+          "raw": "{\n  \"concept\": \"Xunzi\",\n  \"present\": \"yes\",\n  \"evidence\": \"Xunzi maintains that human nature is inherently self-interested\"\n}",
+          "elapsed_ms": 24072,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "human nature",
+          "verdict": "yes",
+          "evidence": "Mencius and Xunzi offer fundamentally divergent accounts of human nature",
+          "raw": "{\n  \"concept\": \"human nature\",\n  \"present\": true,\n  \"evidence\": \"Mencius and Xunzi offer fundamentally divergent accounts of human nature\"\n}",
+          "elapsed_ms": 20014,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "xing",
+          "verdict": "yes",
+          "evidence": "human nature (xing)",
+          "raw": "{\n  \"present\": true,\n  \"evidence\": \"human nature (xing)\"\n}",
+          "elapsed_ms": 21180,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "ritual",
+          "verdict": "yes",
+          "evidence": "function of ritual (li)",
+          "raw": "{\n  \"concept\": \"ritual\",\n  \"present\": true,\n  \"evidence\": \"function of ritual (li)\"\n}",
+          "elapsed_ms": 18297,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "li",
+          "verdict": "yes",
+          "evidence": "the function of ritual (li)",
+          "raw": "{\n  \"concept\": \"li\",\n  \"present\": true,\n  \"evidence\": \"the function of ritual (li)\"\n}",
+          "elapsed_ms": 18165,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "four sprouts",
+          "verdict": "yes",
+          "evidence": "innate moral “sprouts” (duan) such as compassion, shame, deference, and a sense of right and wrong",
+          "raw": "{\n  \"concept\": \"four sprouts\",\n  \"present\": true,\n  \"evidence\": \"innate moral “sprouts” (duan) such as compassion, shame, deference, and a sense of right and wrong\"\n}",
+          "elapsed_ms": 28382,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "moral cultivation",
+          "verdict": "yes",
+          "evidence": "philosophies of moral cultivation",
+          "raw": "{\n  \"concept\": \"moral cultivation\",\n  \"present\": true,\n  \"evidence\": \"philosophies of moral cultivation\"\n}",
+          "elapsed_ms": 24549,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Confucian",
+          "verdict": "yes",
+          "evidence": "Mencius and Xunzi",
+          "raw": "{\n  \"concept\": \"Confucian\",\n  \"present\": true,\n  \"evidence\": \"Mencius and Xunzi\"\n}",
+          "elapsed_ms": 34427,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 9,
+      "judged_no": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "contested_bioethics_principlism",
+      "question": "What are the four principles of biomedical ethics in the Beauchamp-\nChildress framework, and what are the main lines of objection\n(particularist, virtue-ethical, casuist) to principlism as a\nmethodology in bioethics?\n",
+      "answer": "The Beauchamp-Childress framework, widely known as principlism, organizes biomedical ethics around four foundational principles: respect for autonomy, beneficence, non-maleficence, and justice. Respect for autonomy affirms the right of competent individuals to make informed, voluntary decisions about their medical care. Beneficence requires healthcare providers to act in the patient’s best interest and promote well-being, while non-maleficence imposes a parallel duty to avoid causing harm. Justice demands the fair and equitable distribution of healthcare resources and the impartial treatment of patients. Principlism treats these principles as prima facie binding, meaning they carry inherent moral weight unless overridden by stronger competing considerations, and it relies on a methodology of specification and balancing to navigate clinical dilemmas.\n\nParticularists object to principlism by rejecting the necessity and reliability of general moral principles altogether. Drawing on the work of philosophers like Jonathan Dancy, particularists argue that moral reasoning is fundamentally context-dependent and that features which serve as reasons for action in one situation may be neutral or even count against action in another. From this perspective, principlism’s reliance on abstract, universalizable rules fails to capture the nuanced, situation-specific details that actually determine the morally right course of action. Particularists maintain that moral perception and judgment are more basic than principle application, and that codifying ethics into a fixed set of principles inevitably distorts or oversimplifies the complexity of moral life.\n\nVirtue ethicists raise a distinct critique by shifting focus from rules and principles to the moral character of the agent. They argue that principlism is overly rationalistic and procedural, neglecting the emotions, practical wisdom, and character traits that shape ethical decision-making in clinical practice. By reducing bioethics to the mechanical balancing of abstract principles, principlism fails to address what it means to be a good healthcare professional or to cultivate virtues such as compassion, humility, and integrity. Virtue ethicists also note that principles frequently conflict without offering guidance on how to prioritize them, whereas a virtue-based approach emphasizes moral development and the cultivation of phronesis (practical wisdom) to navigate ambiguous or competing demands.\n\nCasuists, whose methodology was notably advanced by Albert Jonsen and Stephen Toulmin as an explicit alternative to principlism, argue that ethical reasoning should proceed from concrete cases rather than top-down principles. They contend that principles are too abstract and detached from the messy realities of patient care to be reliably applied in practice. Instead, casuistry advocates for analogical reasoning, where novel cases are evaluated by comparing them to paradigm cases with well-established moral solutions. From this viewpoint, principlism’s attempt to derive specific obligations from general rules is methodologically backwards; moral understanding emerges through careful case analysis, and principles, if they have any role, are merely retrospective summaries of past judgments rather than reliable starting points for ethical reasoning.",
+      "retrieved": [],
+      "highlights": [],
+      "strict_answer": {
+        "matched": [
+          "autonomy",
+          "beneficence",
+          "non-maleficence",
+          "justice",
+          "Beauchamp",
+          "Childress",
+          "principlism",
+          "casuistry"
+        ],
+        "missing": [
+          "particularism"
+        ],
+        "unscorable": [],
+        "total_expected": 9
+      },
+      "chunk_fact": {
+        "matched": [
+          "autonomy",
+          "beneficence",
+          "justice",
+          "Beauchamp",
+          "Childress",
+          "principlism",
+          "casuistry",
+          "particularism"
+        ],
+        "missing": [
+          "non-maleficence"
+        ],
+        "unscorable": [],
+        "total_expected": 9
+      },
+      "source": {
+        "matched": [
+          "theory-bioethics",
+          "feminist-bioethics"
+        ],
+        "missing": [],
+        "total_expected": 2
+      },
+      "fallbacks": 0,
+      "facts": [
+        {
+          "fact": "autonomy",
+          "verdict": "yes",
+          "evidence": "respect for autonomy",
+          "raw": "{\n  \"present\": \"yes\",\n  \"evidence\": \"respect for autonomy\"\n}",
+          "elapsed_ms": 19095,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "beneficence",
+          "verdict": "yes",
+          "evidence": "Beneficence requires healthcare providers to act in the patient’s best interest and promote well-being",
+          "raw": "{\n  \"concept\": \"beneficence\",\n  \"present\": true,\n  \"evidence\": \"Beneficence requires healthcare providers to act in the patient’s best interest and promote well-being\"\n}",
+          "elapsed_ms": 24451,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "non-maleficence",
+          "verdict": "yes",
+          "evidence": "non-maleficence imposes a parallel duty to avoid causing harm.",
+          "raw": "{\n  \"concept\": \"non-maleficence\",\n  \"present\": true,\n  \"evidence\": \"non-maleficence imposes a parallel duty to avoid causing harm.\"\n}",
+          "elapsed_ms": 24415,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "justice",
+          "verdict": "yes",
+          "evidence": "Justice demands the fair and equitable distribution of healthcare resources",
+          "raw": "{\n  \"present\": true,\n  \"evidence\": \"Justice demands the fair and equitable distribution of healthcare resources\"\n}",
+          "elapsed_ms": 19253,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Beauchamp",
+          "verdict": "yes",
+          "evidence": "The Beauchamp-Childress framework",
+          "raw": "{\n  \"concept\": \"Beauchamp\",\n  \"present\": true,\n  \"evidence\": \"The Beauchamp-Childress framework\"\n}",
+          "elapsed_ms": 15707,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "Childress",
+          "verdict": "yes",
+          "evidence": "Beauchamp-Childress framework",
+          "raw": "{\n  \"concept\": \"Childress\",\n  \"present\": true,\n  \"evidence\": \"Beauchamp-Childress framework\"\n}",
+          "elapsed_ms": 15421,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "principlism",
+          "verdict": "yes",
+          "evidence": "The Beauchamp-Childress framework, widely known as principlism",
+          "raw": "{\n  \"concept\": \"principlism\",\n  \"present\": true,\n  \"evidence\": \"The Beauchamp-Childress framework, widely known as principlism\"\n}",
+          "elapsed_ms": 15855,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "casuistry",
+          "verdict": "yes",
+          "evidence": "Casuists, whose methodology was notably advanced by Albert Jonsen and Stephen Toulmin",
+          "raw": "{\n  \"concept\": \"casuistry\",\n  \"present\": true,\n  \"evidence\": \"Casuists, whose methodology was notably advanced by Albert Jonsen and Stephen Toulmin\"\n}",
+          "elapsed_ms": 19203,
+          "retryable": false,
+          "attempts": 1
+        },
+        {
+          "fact": "particularism",
+          "verdict": "yes",
+          "evidence": "Particularists object to principlism",
+          "raw": "{\n  \"concept\": \"particularism\",\n  \"present\": true,\n  \"evidence\": \"Particularists object to principlism\"\n}",
+          "elapsed_ms": 19325,
+          "retryable": false,
+          "attempts": 1
+        }
+      ],
+      "judged_yes": 9,
+      "judged_no": 0,
+      "could_not_judge": 0
+    }
+  ],
+  "facts": 159,
+  "judged_yes": 150,
+  "judged_no": 9,
+  "could_not_judge": 0,
+  "never_ran": 0,
+  "started_at_unix": 1793425434
+}

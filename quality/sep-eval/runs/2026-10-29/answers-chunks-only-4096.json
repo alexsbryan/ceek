@@ -1,0 +1,3469 @@
+{
+  "bank": "sep-core-v1.1",
+  "bank_sha": "d75c212d63fb1564844ab67d0b913e2ddf515c5977294fdd36a764399e0971d6",
+  "retrieval": "quality/sep-eval/runs/2026-10-29/retrieval.json",
+  "endpoint": "http://127.0.0.1:8080/v1",
+  "model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
+  "model": "Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
+  "server_model": "qwen3.6-35b",
+  "flags": {
+    "reasoning_budget": 4096,
+    "reasoning_budget_message": "The thinking budget is exhausted. Close the thinking and answer now.",
+    "reasoning_format": "deepseek",
+    "max_tokens": 6144,
+    "temperature": 0.0,
+    "limit": 30,
+    "highlights": false
+  },
+  "prompt_template": "quality/sep-eval/answer_prompt_v1.md",
+  "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+  "rows": [
+    {
+      "question_id": "argument_consequence_against_compatibilism",
+      "question": "Reconstruct van Inwagen's consequence argument and explain the strongest\ncompatibilist response to it.\n",
+      "answer": "Van Inwagen’s Consequence Argument is widely regarded as the premier argument for incompatibilism, asserting that determinism is incompatible with free will and moral responsibility [1]. The argument captures the intuition that if determinism is true, an agent’s actions are not truly up to them because they are the unavoidable consequences of factors beyond their control [16]. Formally, the argument can be reconstructed around the claim that no one has the power to alter the past or the laws of nature [22]. Since determinism entails that the future unfolds in exactly one way given the past and the laws, and since agents lack any power to change either the past or the laws, it follows that agents lack the power to do otherwise than they actually do [22]. Van Inwagen formalizes this logic using a modal operator ‘N’, where ‘Np’ means that p is true and no one has or ever had any choice about whether p [7]. The core conclusion is that if determinism is true, then no one is ever able to do otherwise [2].\n\nThe strongest and most influential compatibilist response to the Consequence Argument comes from David Lewis, who argued that the argument commits an equivocation fallacy regarding the phrase “is able to break a law of nature” [9]. Lewis contended that van Inwagen’s reasoning shifts between two distinct senses of this phrase, thereby undermining the argument’s logical validity [9]. By exposing this ambiguity, Lewis demonstrated that the argument fails to establish that determinism rules out the ability to do otherwise, as it relies on conflating different meanings of what it means for an agent to have the power to act against the actual course of events [9]. This objection directly targets the argument's structure by showing that its crucial premise about agents' powers is not univocal.\n\nBeyond Lewis’s logical critique, other compatibilists have attempted to sidestep the Consequence Argument by rejecting its underlying assumptions about free will. For instance, Harry Frankfurt and others argue that the ability to do otherwise is not necessary for free will or moral responsibility, thereby attacking the first premise of the classical incompatibilist argument [10]. If the Principle of Alternative Possibilities (PAP) is false, compatibilists can reject the Consequence Argument’s second premise without needing to defend a controversial theory of ability [23]. While some compatibilists still strive to provide a positive account of how regulative control or alternative possibilities could exist in a deterministic world [14], the debate has largely been shaped by these responses. Ultimately, whether through Lewis’s equivocation objection or Frankfurt’s rejection of PAP, compatibilists maintain that the Consequence Argument does not successfully prove that determinism eliminates free will [6].",
+      "reasoning_chars": 16352,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "d291380c1387d646dd64277d86f78c6c2d142fa4d5a820e197c5a16083bfb55a",
+      "retrieved": [
+        {
+          "chunk_id": 95103,
+          "title": "incompatibilism-arguments",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 95042,
+          "title": "incompatibilism-arguments",
+          "score": 0.031498015
+        },
+        {
+          "chunk_id": 350,
+          "title": "abilities",
+          "score": 0.031280547
+        },
+        {
+          "chunk_id": 95130,
+          "title": "incompatibilism-arguments",
+          "score": 0.028893441
+        },
+        {
+          "chunk_id": 95126,
+          "title": "incompatibilism-arguments",
+          "score": 0.028404512
+        },
+        {
+          "chunk_id": 38879,
+          "title": "compatibilism",
+          "score": 0.027692895
+        },
+        {
+          "chunk_id": 95106,
+          "title": "incompatibilism-arguments",
+          "score": 0.027236653
+        },
+        {
+          "chunk_id": 95104,
+          "title": "incompatibilism-arguments",
+          "score": 0.0265457
+        },
+        {
+          "chunk_id": 78867,
+          "title": "freewill",
+          "score": 0.02604431
+        },
+        {
+          "chunk_id": 38880,
+          "title": "compatibilism",
+          "score": 0.025073517
+        },
+        {
+          "chunk_id": 95123,
+          "title": "incompatibilism-arguments",
+          "score": 0.024359334
+        },
+        {
+          "chunk_id": 78864,
+          "title": "freewill",
+          "score": 0.024016282
+        },
+        {
+          "chunk_id": 94994,
+          "title": "incompatibilism-arguments",
+          "score": 0.023015874
+        },
+        {
+          "chunk_id": 38893,
+          "title": "compatibilism",
+          "score": 0.022363465
+        },
+        {
+          "chunk_id": 352,
+          "title": "abilities",
+          "score": 0.022160947
+        },
+        {
+          "chunk_id": 134305,
+          "title": "moral-responsibility",
+          "score": 0.021836229
+        },
+        {
+          "chunk_id": 351,
+          "title": "abilities",
+          "score": 0.021645023
+        },
+        {
+          "chunk_id": 38846,
+          "title": "compatibilism",
+          "score": 0.020656371
+        },
+        {
+          "chunk_id": 95165,
+          "title": "incompatibilism-arguments",
+          "score": 0.020259637
+        },
+        {
+          "chunk_id": 38874,
+          "title": "compatibilism",
+          "score": 0.020162107
+        },
+        {
+          "chunk_id": 78893,
+          "title": "freewill",
+          "score": 0.019957498
+        },
+        {
+          "chunk_id": 38878,
+          "title": "compatibilism",
+          "score": 0.019743241
+        },
+        {
+          "chunk_id": 134629,
+          "title": "alternative-possibilities",
+          "score": 0.019172113
+        },
+        {
+          "chunk_id": 134636,
+          "title": "alternative-possibilities",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 95164,
+          "title": "incompatibilism-arguments",
+          "score": 0.015384615
+        },
+        {
+          "chunk_id": 160116,
+          "title": "realism-sem-challenge",
+          "score": 0.014492754
+        },
+        {
+          "chunk_id": 23322,
+          "title": "substance",
+          "score": 0.013513514
+        },
+        {
+          "chunk_id": 172883,
+          "title": "skeptical-theism",
+          "score": 0.012820513
+        },
+        {
+          "chunk_id": 95056,
+          "title": "incompatibilism-arguments",
+          "score": 0.012048192
+        },
+        {
+          "chunk_id": 9277,
+          "title": "animalism",
+          "score": 0.012048192
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 65779
+    },
+    {
+      "question_id": "concept_modality_necessary_aposteriori",
+      "question": "What is the distinction between epistemic and metaphysical possibility,\nand why does Kripke think there are necessary a posteriori truths like\n'water is H2O'?\n",
+      "answer": "The distinction between epistemic and metaphysical possibility centers on the difference between what is knowable or conceivable and how things could have been in reality. Epistemic possibility is fundamentally tied to knowledge and conceivability; for instance, a proposition is epistemically possible for an agent simply if the agent does not know it to be false [635]. It is treated as an epistemological notion concerning what can be coherently conceived or known a priori [132041]. In contrast, metaphysical possibility concerns the essential nature of things and how the world could have been structured independently of human knowledge [132041]. While some epistemic possibilities are not metaphysical possibilities (e.g., Goldbach’s Conjecture and its denial are both epistemically possible but only one is metaphysically possible), some metaphysical possibilities may also fail to be epistemic possibilities for those who already know the facts [635].\n\nKripke argues that identity statements involving natural kind terms, such as “water is H2O,” are necessary a posteriori truths because of how reference is fixed. Drawing on a causal theory of reference, natural kind terms rigidly designate the underlying essence or chemical composition of the substance they refer to, regardless of whether speakers know what that essence is [136853]. Because “water” and “H2O” are rigid designators that pick out the same underlying substance in every possible world, any identity statement linking them is necessarily true [137071]. However, since the chemical composition of water can only be discovered through empirical scientific investigation, the truth of the statement is known a posteriori [118112]. Kripke maintains that metaphysical necessity tracks the essential properties of things—such as water’s essential composition—rather than the epistemic status of our beliefs about them [132041].\n\nThe intuition that it is conceivable that water is not H2O arises from conflating epistemic and metaphysical modalities. According to two-dimensional semantics, expressions like “water” have both a primary intension (which picks out whatever plays the water role in a given world) and a secondary intension (which picks out the actual chemical essence, H2O, across counterfactual worlds) [131579]. Consequently, “water is not H2O” is primarily conceivable and thus epistemically possible, but it is secondarily impossible and metaphysically necessary [131579]. Kripke and Putnam highlighted this divergence to show that the extensions of a prioricity and necessity are fundamentally distinct, with statements like “water is H2O” being necessarily true in reality while remaining unknowable a priori [132044].",
+      "reasoning_chars": 14520,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "1f36cea11f3fdae96506fb526fdec414af9e81c832b30f6034324d76843f2e63",
+      "retrieved": [
+        {
+          "chunk_id": 131575,
+          "title": "modality-epistemology",
+          "score": 0.03137255
+        },
+        {
+          "chunk_id": 118112,
+          "title": "logic-modal",
+          "score": 0.031159421
+        },
+        {
+          "chunk_id": 124724,
+          "title": "physicalism",
+          "score": 0.030303031
+        },
+        {
+          "chunk_id": 131552,
+          "title": "modality-epistemology",
+          "score": 0.030158732
+        },
+        {
+          "chunk_id": 8293,
+          "title": "analytic-synthetic",
+          "score": 0.02847471
+        },
+        {
+          "chunk_id": 132044,
+          "title": "modality-varieties",
+          "score": 0.027973395
+        },
+        {
+          "chunk_id": 120369,
+          "title": "logical-constants",
+          "score": 0.027637724
+        },
+        {
+          "chunk_id": 124669,
+          "title": "physicalism",
+          "score": 0.027382452
+        },
+        {
+          "chunk_id": 131579,
+          "title": "modality-epistemology",
+          "score": 0.027242402
+        },
+        {
+          "chunk_id": 187943,
+          "title": "zombies",
+          "score": 0.026846848
+        },
+        {
+          "chunk_id": 131580,
+          "title": "modality-epistemology",
+          "score": 0.025678061
+        },
+        {
+          "chunk_id": 131577,
+          "title": "modality-epistemology",
+          "score": 0.025062658
+        },
+        {
+          "chunk_id": 59807,
+          "title": "dualism",
+          "score": 0.024234172
+        },
+        {
+          "chunk_id": 132046,
+          "title": "modality-varieties",
+          "score": 0.023159303
+        },
+        {
+          "chunk_id": 173256,
+          "title": "social-construction-naturalistic",
+          "score": 0.02184874
+        },
+        {
+          "chunk_id": 132056,
+          "title": "modality-varieties",
+          "score": 0.021532092
+        },
+        {
+          "chunk_id": 9763,
+          "title": "apriori",
+          "score": 0.02151113
+        },
+        {
+          "chunk_id": 9759,
+          "title": "apriori",
+          "score": 0.021461321
+        },
+        {
+          "chunk_id": 136853,
+          "title": "naturalism",
+          "score": 0.02120735
+        },
+        {
+          "chunk_id": 132074,
+          "title": "modality-varieties",
+          "score": 0.021132804
+        },
+        {
+          "chunk_id": 71487,
+          "title": "self-knowledge-externalism",
+          "score": 0.020303529
+        },
+        {
+          "chunk_id": 132041,
+          "title": "modality-varieties",
+          "score": 0.020258315
+        },
+        {
+          "chunk_id": 164447,
+          "title": "rigid-designators",
+          "score": 0.02000702
+        },
+        {
+          "chunk_id": 132066,
+          "title": "modality-varieties",
+          "score": 0.01960253
+        },
+        {
+          "chunk_id": 635,
+          "title": "essential-accidental",
+          "score": 0.017652003
+        },
+        {
+          "chunk_id": 164460,
+          "title": "rigid-designators",
+          "score": 0.017460318
+        },
+        {
+          "chunk_id": 137071,
+          "title": "natural-kinds",
+          "score": 0.016129032
+        },
+        {
+          "chunk_id": 177672,
+          "title": "supervenience",
+          "score": 0.016108165
+        },
+        {
+          "chunk_id": 680,
+          "title": "essential-accidental",
+          "score": 0.015625
+        },
+        {
+          "chunk_id": 133815,
+          "title": "moral-non-naturalism",
+          "score": 0.012987013
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 85973
+    },
+    {
+      "question_id": "comparative_locke_reid_personal_identity",
+      "question": "Reconstruct Locke's memory criterion of personal identity and explain\nReid's brave-officer objection. What does the objection show about the\ntransitivity of identity?\n",
+      "answer": "Locke’s memory criterion of personal identity holds that a person at a later time is identical to a person at an earlier time if and only if the later person remembers the experiences of the earlier person [5]. On this view, sameness of memory is metaphysically necessary and sufficient for sameness of person across time [6]. In other words, personal identity is grounded in psychological continuity through direct memory links, such that if person A can remember what happened to person B, they are the very same person [16].\n\nThomas Reid’s “brave officer” thought experiment challenges this criterion by constructing a scenario with three distinct life stages: a schoolboy who is flogged for stealing apples, a brave officer who remembers the flogging but later steals an enemy standard, and an elderly general who remembers stealing the standard but has completely forgotten the flogging and the apple theft [1]. According to Locke’s criterion, the officer is identical to the schoolboy because the officer remembers the flogging, and the general is identical to the officer because the general remembers taking the standard [6]. However, because the general no longer remembers the flogging, Locke’s theory implies that the general is not identical to the schoolboy [9]. \n\nThis scenario exposes a direct conflict with the transitivity of identity, a logical principle stating that if C is identical to B and B is identical to A, then C must be identical to A [9]. Since identity is transitive, the general must be identical to the schoolboy based on the unbroken chain of memory links [11]. Yet, Locke’s memory criterion yields the opposite conclusion, resulting in the contradictory position that the general both is and is not identical to the schoolboy [1]. Reid’s objection demonstrates that because memory is not a transitive relation while personal identity is, the memory criterion cannot adequately preserve the transitivity of identity and therefore fails as a viable account of personal persistence [7].",
+      "reasoning_chars": 11796,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "b0fd17182c9bd2ed1321e03b391eddf7d2b7e93fa50236393090aa739c0941fa",
+      "retrieved": [
+        {
+          "chunk_id": 67559,
+          "title": "identity-ethics",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 67567,
+          "title": "identity-ethics",
+          "score": 0.03201844
+        },
+        {
+          "chunk_id": 113990,
+          "title": "locke-personal-identity",
+          "score": 0.032002047
+        },
+        {
+          "chunk_id": 161469,
+          "title": "reid",
+          "score": 0.032002047
+        },
+        {
+          "chunk_id": 93350,
+          "title": "identity-time",
+          "score": 0.031009614
+        },
+        {
+          "chunk_id": 161671,
+          "title": "reid-memory-identity",
+          "score": 0.030092072
+        },
+        {
+          "chunk_id": 67564,
+          "title": "identity-ethics",
+          "score": 0.029469121
+        },
+        {
+          "chunk_id": 161669,
+          "title": "reid-memory-identity",
+          "score": 0.029040404
+        },
+        {
+          "chunk_id": 113993,
+          "title": "locke-personal-identity",
+          "score": 0.028624002
+        },
+        {
+          "chunk_id": 161670,
+          "title": "reid-memory-identity",
+          "score": 0.027809743
+        },
+        {
+          "chunk_id": 93353,
+          "title": "identity-time",
+          "score": 0.027479768
+        },
+        {
+          "chunk_id": 93356,
+          "title": "identity-time",
+          "score": 0.026709402
+        },
+        {
+          "chunk_id": 113994,
+          "title": "locke-personal-identity",
+          "score": 0.026610645
+        },
+        {
+          "chunk_id": 161638,
+          "title": "reid-memory-identity",
+          "score": 0.026171742
+        },
+        {
+          "chunk_id": 161683,
+          "title": "reid-memory-identity",
+          "score": 0.026153848
+        },
+        {
+          "chunk_id": 128347,
+          "title": "memory",
+          "score": 0.023863636
+        },
+        {
+          "chunk_id": 113972,
+          "title": "locke-personal-identity",
+          "score": 0.023264684
+        },
+        {
+          "chunk_id": 67558,
+          "title": "identity-ethics",
+          "score": 0.02191092
+        },
+        {
+          "chunk_id": 161663,
+          "title": "reid-memory-identity",
+          "score": 0.021039877
+        },
+        {
+          "chunk_id": 67661,
+          "title": "identity-ethics",
+          "score": 0.020970395
+        },
+        {
+          "chunk_id": 161668,
+          "title": "reid-memory-identity",
+          "score": 0.020604396
+        },
+        {
+          "chunk_id": 113991,
+          "title": "locke-personal-identity",
+          "score": 0.020526316
+        },
+        {
+          "chunk_id": 161661,
+          "title": "reid-memory-identity",
+          "score": 0.019465895
+        },
+        {
+          "chunk_id": 67629,
+          "title": "identity-ethics",
+          "score": 0.019246783
+        },
+        {
+          "chunk_id": 9236,
+          "title": "animalism",
+          "score": 0.018468544
+        },
+        {
+          "chunk_id": 114027,
+          "title": "locke-personal-identity",
+          "score": 0.01833009
+        },
+        {
+          "chunk_id": 113981,
+          "title": "locke-personal-identity",
+          "score": 0.018274367
+        },
+        {
+          "chunk_id": 37884,
+          "title": "collins",
+          "score": 0.018265221
+        },
+        {
+          "chunk_id": 128397,
+          "title": "memory-episprob",
+          "score": 0.016806724
+        },
+        {
+          "chunk_id": 114028,
+          "title": "locke-personal-identity",
+          "score": 0.016649913
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 59687
+    },
+    {
+      "question_id": "dialectical_gettier_lottery",
+      "question": "How do reliabilist analyses of knowledge handle Gettier cases, and what\ndoes the lottery paradox suggest about whether reliability is enough?\n",
+      "answer": "Reliabilist analyses of knowledge attempt to handle Gettier cases by replacing the traditional justification condition with a reliability condition, arguing that knowledge requires a belief to be produced by a truth-conducive cognitive process rather than being a lucky guess [5]. However, standard Gettier scenarios, such as the barn facade case, demonstrate that reliability alone often fails to rule out epistemic luck [8]. In the barn facade scenario, a subject forms a true belief through a generally reliable perceptual process, yet the belief is still considered knowledge only by accident [2]. Consequently, many epistemologists argue that simply shifting from justification to reliability does not escape the Gettier problem, as these cases meet the conditions of Simple K-Reliabilism just as they do the traditional JTB theory [2].\n\nVirtue reliabilism attempts to address these issues by focusing on the exercise of epistemic competences, but it faces similar difficulties. Cases like the fake barn scenario or the Nogot/Havit case raise persistent questions about whether a true belief is correct *because of* an epistemic competence or merely by luck [1], [4]. Because of these challenges, reliabilist accounts generally require an additional \"degettiering\" or explicit anti-luck clause to successfully rule out Gettiered beliefs, as reliability by itself is widely seen as insufficient to guarantee knowledge [2], [9].\n\nThe lottery paradox further complicates the claim that reliability is enough for knowledge. In lottery cases, an agent holds a highly justified true belief based on overwhelming statistical probability, yet intuitively lacks knowledge [3]. This paradox suggests that even justified true belief combined with an anti-luck condition falls short, as knowledge appears to require further confirmation from a trustworthy source rather than mere high probability [3]. While some epistemologists propose that lottery problems can be addressed through a probabilistic account of reliability [21], the paradox ultimately reinforces the view that mere reliability or statistical likelihood does not suffice for knowledge [13]. Instead, lottery cases highlight that knowledge demands a stricter epistemic standard that reliably formed true beliefs alone cannot meet, particularly when it comes to practical reasoning and knowledge attribution [15].",
+      "reasoning_chars": 16439,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "8f539bae6e83c0014917deb38e50f5bacdb5e5345543c9777fe7d422a09d3c58",
+      "retrieved": [
+        {
+          "chunk_id": 65245,
+          "title": "reliabilism",
+          "score": 0.03226646
+        },
+        {
+          "chunk_id": 106275,
+          "title": "knowledge-analysis",
+          "score": 0.03181818
+        },
+        {
+          "chunk_id": 9859,
+          "title": "apriori",
+          "score": 0.031513646
+        },
+        {
+          "chunk_id": 65244,
+          "title": "reliabilism",
+          "score": 0.030550372
+        },
+        {
+          "chunk_id": 106264,
+          "title": "knowledge-analysis",
+          "score": 0.030092072
+        },
+        {
+          "chunk_id": 106233,
+          "title": "knowledge-analysis",
+          "score": 0.027826088
+        },
+        {
+          "chunk_id": 9860,
+          "title": "apriori",
+          "score": 0.026190478
+        },
+        {
+          "chunk_id": 64063,
+          "title": "epistemology",
+          "score": 0.025516797
+        },
+        {
+          "chunk_id": 106285,
+          "title": "knowledge-analysis",
+          "score": 0.025274726
+        },
+        {
+          "chunk_id": 106772,
+          "title": "knowledge-how",
+          "score": 0.025252525
+        },
+        {
+          "chunk_id": 106277,
+          "title": "knowledge-analysis",
+          "score": 0.025182135
+        },
+        {
+          "chunk_id": 45313,
+          "title": "contextualism-epistemology",
+          "score": 0.02509804
+        },
+        {
+          "chunk_id": 9863,
+          "title": "apriori",
+          "score": 0.024882026
+        },
+        {
+          "chunk_id": 106245,
+          "title": "knowledge-analysis",
+          "score": 0.023611112
+        },
+        {
+          "chunk_id": 106631,
+          "title": "knowledge-value",
+          "score": 0.023039216
+        },
+        {
+          "chunk_id": 18921,
+          "title": "ayer",
+          "score": 0.022833418
+        },
+        {
+          "chunk_id": 69268,
+          "title": "evidence",
+          "score": 0.021919303
+        },
+        {
+          "chunk_id": 106267,
+          "title": "knowledge-analysis",
+          "score": 0.02120299
+        },
+        {
+          "chunk_id": 18922,
+          "title": "ayer",
+          "score": 0.021164961
+        },
+        {
+          "chunk_id": 65242,
+          "title": "reliabilism",
+          "score": 0.020694528
+        },
+        {
+          "chunk_id": 64711,
+          "title": "epistemology-latin-america",
+          "score": 0.020370372
+        },
+        {
+          "chunk_id": 106232,
+          "title": "knowledge-analysis",
+          "score": 0.020068057
+        },
+        {
+          "chunk_id": 8392,
+          "title": "analytic-synthetic",
+          "score": 0.018968195
+        },
+        {
+          "chunk_id": 176032,
+          "title": "sriharsa",
+          "score": 0.018901661
+        },
+        {
+          "chunk_id": 106576,
+          "title": "knowledge-value",
+          "score": 0.01844071
+        },
+        {
+          "chunk_id": 64714,
+          "title": "epistemology-latin-america",
+          "score": 0.01798097
+        },
+        {
+          "chunk_id": 9821,
+          "title": "apriori",
+          "score": 0.016653236
+        },
+        {
+          "chunk_id": 65492,
+          "title": "epistemology-virtue",
+          "score": 0.014925373
+        },
+        {
+          "chunk_id": 106234,
+          "title": "knowledge-analysis",
+          "score": 0.014492754
+        },
+        {
+          "chunk_id": 65167,
+          "title": "reliabilism",
+          "score": 0.01010101
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 78678
+    },
+    {
+      "question_id": "argument_internalism_externalism_justification",
+      "question": "Reconstruct the new evil demon problem and explain why it is taken as a\nserious challenge to externalist accounts of epistemic justification.\n",
+      "answer": "The new evil demon problem is a thought experiment designed to test whether external conditions are necessary for epistemic justification. It imagines a subject who is internally and phenomenally identical to a normal subject in the actual world, except that the subject’s perceptual experiences are generated by a powerful deceiving demon rather than by interaction with a mind-independent world [84419]. Because the demon produces non-veridical perceptions that are qualitatively identical to veridical ones, the subject’s belief-forming processes are unreliable in that demon world [65186]. Despite this lack of reliability, the powerful intuition is that the demon victim’s beliefs are just as justified as those of the normal subject [84419].\n\nThis scenario poses a serious challenge to externalist accounts, particularly process reliabilism, which holds that justification depends essentially on external factors such as the reliability of the cognitive process that produces a belief [84419]. According to strict externalism, because the demon victim’s processes are unreliable, their beliefs must be unjustified [65186]. This conclusion directly contradicts the intuition that internal duplicates share identical epistemic status, leading many philosophers to argue that the problem demonstrates that reliability is not a necessary condition for justified belief [99769], [9980]. Consequently, the new evil demon problem is seen as a direct threat to externalism’s core claim that justification requires conditions outside the subject’s mind [84419], [64081].\n\nIn response, philosophers disagree on how to resolve the tension between the intuition of equal justification and externalist requirements. Some externalists attempt to accommodate the intuition by redefining the demon victim’s epistemic status, arguing that their beliefs are merely “weakly justified,” blameless, or excusable rather than strongly justified [84420], [65190]. Others reject the underlying intuition by adopting an externalist conception of evidence, claiming that since the demon victim lacks knowledge, they actually possess less evidence than the actual subject [65189]. Still others propose that reliability should be evaluated relative to the actual world rather than the demon world, allowing the victim’s processes to be conditionally reliable [65188], [65190]. Critics, however, maintain that these responses fail to capture the positive epistemic standing that intuitively belongs to the demon victim, leaving the problem as a persistent and serious challenge to externalist theories of justification [84420], [145645].",
+      "reasoning_chars": 11109,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "8d949005d0e3298f6780f2d67ce99d506b3551a729d2a750303375714eb6f902",
+      "retrieved": [
+        {
+          "chunk_id": 84419,
+          "title": "justep-foundational",
+          "score": 0.032795697
+        },
+        {
+          "chunk_id": 84420,
+          "title": "justep-foundational",
+          "score": 0.03226646
+        },
+        {
+          "chunk_id": 65189,
+          "title": "reliabilism",
+          "score": 0.03175403
+        },
+        {
+          "chunk_id": 64117,
+          "title": "epistemology",
+          "score": 0.028030304
+        },
+        {
+          "chunk_id": 65186,
+          "title": "reliabilism",
+          "score": 0.027027028
+        },
+        {
+          "chunk_id": 9980,
+          "title": "perception-episprob",
+          "score": 0.026153848
+        },
+        {
+          "chunk_id": 64029,
+          "title": "epistemic-self-doubt",
+          "score": 0.026022913
+        },
+        {
+          "chunk_id": 65177,
+          "title": "reliabilism",
+          "score": 0.024818577
+        },
+        {
+          "chunk_id": 128453,
+          "title": "memory-episprob",
+          "score": 0.024614919
+        },
+        {
+          "chunk_id": 99769,
+          "title": "intuition",
+          "score": 0.024336927
+        },
+        {
+          "chunk_id": 103478,
+          "title": "justep-intext",
+          "score": 0.024206351
+        },
+        {
+          "chunk_id": 65190,
+          "title": "reliabilism",
+          "score": 0.023502551
+        },
+        {
+          "chunk_id": 84401,
+          "title": "justep-foundational",
+          "score": 0.023460027
+        },
+        {
+          "chunk_id": 145645,
+          "title": "perception-justification",
+          "score": 0.022737872
+        },
+        {
+          "chunk_id": 84412,
+          "title": "justep-foundational",
+          "score": 0.022660818
+        },
+        {
+          "chunk_id": 84400,
+          "title": "justep-foundational",
+          "score": 0.022559218
+        },
+        {
+          "chunk_id": 9921,
+          "title": "perception-episprob",
+          "score": 0.022429261
+        },
+        {
+          "chunk_id": 65188,
+          "title": "reliabilism",
+          "score": 0.022233203
+        },
+        {
+          "chunk_id": 84397,
+          "title": "justep-foundational",
+          "score": 0.020658264
+        },
+        {
+          "chunk_id": 142633,
+          "title": "other-minds",
+          "score": 0.019684663
+        },
+        {
+          "chunk_id": 84403,
+          "title": "justep-foundational",
+          "score": 0.01952381
+        },
+        {
+          "chunk_id": 19358,
+          "title": "basing-epistemic",
+          "score": 0.01924223
+        },
+        {
+          "chunk_id": 84436,
+          "title": "justep-foundational",
+          "score": 0.018444996
+        },
+        {
+          "chunk_id": 172841,
+          "title": "skeptical-theism",
+          "score": 0.017905459
+        },
+        {
+          "chunk_id": 64081,
+          "title": "epistemology",
+          "score": 0.015625
+        },
+        {
+          "chunk_id": 9874,
+          "title": "perception-episprob",
+          "score": 0.014925373
+        },
+        {
+          "chunk_id": 169526,
+          "title": "self-defense",
+          "score": 0.014705882
+        },
+        {
+          "chunk_id": 168926,
+          "title": "scientific-underdetermination",
+          "score": 0.014084507
+        },
+        {
+          "chunk_id": 143264,
+          "title": "panpsychism",
+          "score": 0.013333334
+        },
+        {
+          "chunk_id": 106327,
+          "title": "knowledge-analysis",
+          "score": 0.011627907
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 59465
+    },
+    {
+      "question_id": "concept_qualia_physicalism",
+      "question": "What is the distinction between phenomenal and access consciousness, and\nwhy does it matter for the knowledge argument against physicalism?\n",
+      "answer": "The distinction between phenomenal and access consciousness, primarily articulated by Ned Block, separates the subjective quality of experience from the functional availability of information. Phenomenal consciousness refers to mental states that possess a distinctive subjective \"feel\" or \"what it is like\" to be in them [42965], [43230], [98983]. In contrast, access consciousness describes states that are functionally defined by their availability for use in reasoning, rational control of action, speech, and reportability [42965], [43052], [98983]. These two forms of consciousness are conceptually independent: a mental state can be phenomenally conscious without being access conscious, meaning one can have a subjective experience that is not available for cognitive processing or verbal report [43071], [43052], [98983]. Conversely, many theorists hold that access-conscious states, such as certain occurrent judgments, need not possess any phenomenal character [42965]. Empirical research, including studies on change blindness and neglect patients, suggests that while attention and working memory are necessary for access consciousness, they may not be required for phenomenal consciousness [98983], [43266].\n\nThe knowledge argument against physicalism, famously developed by Thomas Nagel and Frank Jackson, leverages this distinction to challenge the claim that all facts about the world are physical or functional. The argument posits that a person could possess complete physical and functional knowledge about a type of experience yet still lack knowledge of what it is like to have that experience [155940], [80497]. Because physicalism typically identifies consciousness with physical processes or functional roles (such as information access or cognitive availability), the knowledge argument claims that the subjective, phenomenal aspect of experience cannot be reduced to or captured by physical descriptions [124711], [80497]. The existence of a genuine explanatory gap between physical facts and phenomenal facts suggests that conscious experience involves non-physical properties [155940], [99301].\n\nThe distinction between phenomenal and access consciousness matters for the knowledge argument because it isolates the exact feature that physicalism allegedly fails to explain. If physicalist theories conflate consciousness with access consciousness—treating it merely as globally available information or reportable data—they inevitably miss the subjective \"what it is like\" dimension that the knowledge argument targets [9098], [98983]. This separation reinforces the argument that phenomenal properties are epistemically and metaphysically distinct from physical/functional properties, since one can know all the physical and functional facts without acquiring the first-person phenomenal concept [156004], [124718]. Furthermore, the possibility that phenomenal consciousness can \"overflow\" access consciousness implies that empirical methods focused solely on reportable or cognitively accessible states will fail to capture the full phenomenon, thereby strengthening the knowledge argument's claim that physicalism is incomplete [43265], [43266]. While some philosophers, like Daniel Dennett, argue that the distinction is overrated and that qualia should be discarded [98989], the mainstream debate treats the phenomenal-access divide as central to understanding why subjective experience resists physicalist reduction [98983], [42845]. Ultimately, the distinction clarifies why the knowledge argument remains a potent challenge: it demonstrates that physicalism, when limited to functional or access-based accounts, cannot account for the intrinsic subjective character of consciousness [43230], [42845].",
+      "reasoning_chars": 17507,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "cf7c4e8d5c472f2a1fffde361f660797e8f8e60972ca9a6bc53d6cbe1a9dfd73",
+      "retrieved": [
+        {
+          "chunk_id": 42965,
+          "title": "consciousness-higher",
+          "score": 0.031054404
+        },
+        {
+          "chunk_id": 9098,
+          "title": "consciousness-animal",
+          "score": 0.030952383
+        },
+        {
+          "chunk_id": 43071,
+          "title": "consciousness-intentionality",
+          "score": 0.029571647
+        },
+        {
+          "chunk_id": 155940,
+          "title": "qualia-knowledge",
+          "score": 0.029380456
+        },
+        {
+          "chunk_id": 43230,
+          "title": "consciousness-neuroscience",
+          "score": 0.029166669
+        },
+        {
+          "chunk_id": 156004,
+          "title": "qualia-knowledge",
+          "score": 0.029030912
+        },
+        {
+          "chunk_id": 124711,
+          "title": "physicalism",
+          "score": 0.028283227
+        },
+        {
+          "chunk_id": 124726,
+          "title": "physicalism",
+          "score": 0.026901003
+        },
+        {
+          "chunk_id": 43052,
+          "title": "consciousness-higher",
+          "score": 0.026387472
+        },
+        {
+          "chunk_id": 156017,
+          "title": "qualia-knowledge",
+          "score": 0.025941838
+        },
+        {
+          "chunk_id": 43309,
+          "title": "consciousness-neuroscience",
+          "score": 0.024955437
+        },
+        {
+          "chunk_id": 98983,
+          "title": "intentionality",
+          "score": 0.024802033
+        },
+        {
+          "chunk_id": 43265,
+          "title": "consciousness-neuroscience",
+          "score": 0.023412699
+        },
+        {
+          "chunk_id": 63566,
+          "title": "epiphenomenalism",
+          "score": 0.023399014
+        },
+        {
+          "chunk_id": 98989,
+          "title": "intentionality",
+          "score": 0.02313527
+        },
+        {
+          "chunk_id": 156019,
+          "title": "qualia-knowledge",
+          "score": 0.023058884
+        },
+        {
+          "chunk_id": 99301,
+          "title": "phenomenal-intentionality",
+          "score": 0.02261692
+        },
+        {
+          "chunk_id": 156026,
+          "title": "qualia-knowledge",
+          "score": 0.021852113
+        },
+        {
+          "chunk_id": 155970,
+          "title": "qualia-knowledge",
+          "score": 0.021507863
+        },
+        {
+          "chunk_id": 43266,
+          "title": "consciousness-neuroscience",
+          "score": 0.021023966
+        },
+        {
+          "chunk_id": 124718,
+          "title": "physicalism",
+          "score": 0.020605713
+        },
+        {
+          "chunk_id": 156028,
+          "title": "qualia-knowledge",
+          "score": 0.01968178
+        },
+        {
+          "chunk_id": 157711,
+          "title": "qt-consciousness",
+          "score": 0.018822152
+        },
+        {
+          "chunk_id": 129078,
+          "title": "mental-representation",
+          "score": 0.01875
+        },
+        {
+          "chunk_id": 43155,
+          "title": "consciousness-intentionality",
+          "score": 0.017995397
+        },
+        {
+          "chunk_id": 42845,
+          "title": "consciousness",
+          "score": 0.017862268
+        },
+        {
+          "chunk_id": 98982,
+          "title": "intentionality",
+          "score": 0.017720532
+        },
+        {
+          "chunk_id": 42856,
+          "title": "consciousness",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 44013,
+          "title": "consciousness-unity",
+          "score": 0.015625
+        },
+        {
+          "chunk_id": 80497,
+          "title": "functionalism",
+          "score": 0.015384615
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 89665
+    },
+    {
+      "question_id": "position_summary_hard_problem_illusionism",
+      "question": "What is Chalmers's hard problem of consciousness, and how does\nillusionism propose to dissolve rather than solve it?\n",
+      "answer": "David Chalmers’s hard problem of consciousness is the challenge of providing an intelligible account of how and why physical or neural processes in the brain give rise to phenomenal consciousness, or the subjective “what it’s like” quality of experience [42852]. Unlike the “easy problems,” which focus on explaining cognitive functions or behavioral reports, the hard problem targets the intrinsic nature of conscious experience itself [42852]. Chalmers argues that empirical explanations are fundamentally limited because they can only describe structural or functional organization, yet phenomenal consciousness is not reducible to either [43248]. This creates an “explanatory gap” or a “missing ingredient,” leaving open the question of why a specific brain process should produce a specific conscious experience rather than none at all [138604]. The problem is often framed around the conceivability of philosophical zombies—creatures with identical brain processes but no conscious experience—which suggests that physical facts alone do not logically entail phenomenal facts [138604].\n\nIllusionism, primarily associated with Keith Frankish, proposes to dissolve rather than solve this problem by denying that phenomenal consciousness actually exists [124803]. According to this view, the hard problem arises from a systematic misrepresentation generated by introspection [124803]. Just as perceptual systems can produce illusions that misrepresent the external world, introspection yields representations that radically misrepresent our inner states [124803]. Specifically, introspection falsely presents non-phenomenal, “quasi-phenomenal” properties as possessing the ineffable, qualitative “what-it-is-likeness” that defines phenomenal experience [124803]. Because illusionists are eliminativists about phenomenal properties, they argue that the supposed mystery of how physical processes produce subjective experience is based on a false premise [124803].\n\nBy attributing the intuition behind the hard problem to introspective error, illusionism shifts the focus from solving a metaphysical gap to explaining a cognitive illusion [43539]. Rather than searching for a missing link between brain processes and phenomenal properties, illusionists aim to explain why introspection misleads us into believing such properties exist [43539]. In this way, the hard problem is dissolved: there is no actual phenomenon of phenomenal consciousness that requires a physical explanation, only a misleading introspective representation that makes it appear that way [124803]. While critics like Chalmers argue that this approach fails to adequately explain the strength of the illusion or the intuitive force of the hard problem, illusionism maintains that recognizing the introspective misrepresentation removes the problem’s foundation entirely [7].",
+      "reasoning_chars": 13362,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "12ac88c44273ad734cb29b37d52f78aba639e0a81e2e9e37012545d8c697a23e",
+      "retrieved": [
+        {
+          "chunk_id": 43246,
+          "title": "consciousness-neuroscience",
+          "score": 0.032291666
+        },
+        {
+          "chunk_id": 143224,
+          "title": "panpsychism",
+          "score": 0.031280547
+        },
+        {
+          "chunk_id": 42894,
+          "title": "consciousness",
+          "score": 0.031099323
+        },
+        {
+          "chunk_id": 43248,
+          "title": "consciousness-neuroscience",
+          "score": 0.031054404
+        },
+        {
+          "chunk_id": 124803,
+          "title": "materialism-eliminative",
+          "score": 0.030886196
+        },
+        {
+          "chunk_id": 43249,
+          "title": "consciousness-neuroscience",
+          "score": 0.03079839
+        },
+        {
+          "chunk_id": 43541,
+          "title": "consciousness-representational",
+          "score": 0.029487181
+        },
+        {
+          "chunk_id": 42852,
+          "title": "consciousness",
+          "score": 0.028371628
+        },
+        {
+          "chunk_id": 155922,
+          "title": "qualia",
+          "score": 0.025941838
+        },
+        {
+          "chunk_id": 138604,
+          "title": "neuroscience",
+          "score": 0.021954022
+        },
+        {
+          "chunk_id": 43539,
+          "title": "consciousness-representational",
+          "score": 0.019369638
+        },
+        {
+          "chunk_id": 145675,
+          "title": "perception-problem",
+          "score": 0.015873017
+        },
+        {
+          "chunk_id": 156104,
+          "title": "tropes",
+          "score": 0.015151516
+        },
+        {
+          "chunk_id": 93762,
+          "title": "mind-identity",
+          "score": 0.014647416
+        },
+        {
+          "chunk_id": 145804,
+          "title": "perception-problem",
+          "score": 0.014492754
+        },
+        {
+          "chunk_id": 44114,
+          "title": "consciousness-unity",
+          "score": 0.014285714
+        },
+        {
+          "chunk_id": 23298,
+          "title": "substance",
+          "score": 0.014084507
+        },
+        {
+          "chunk_id": 133033,
+          "title": "russellian-monism",
+          "score": 0.013888889
+        },
+        {
+          "chunk_id": 125644,
+          "title": "nominalism-mathematics",
+          "score": 0.01369863
+        },
+        {
+          "chunk_id": 51740,
+          "title": "democritus",
+          "score": 0.013513514
+        },
+        {
+          "chunk_id": 145723,
+          "title": "perception-problem",
+          "score": 0.013157895
+        },
+        {
+          "chunk_id": 141780,
+          "title": "social-ontology",
+          "score": 0.013157895
+        },
+        {
+          "chunk_id": 175806,
+          "title": "spinoza-attributes",
+          "score": 0.012987013
+        },
+        {
+          "chunk_id": 157434,
+          "title": "qm-decoherence",
+          "score": 0.012820513
+        },
+        {
+          "chunk_id": 43940,
+          "title": "consciousness-temporal",
+          "score": 0.012345679
+        },
+        {
+          "chunk_id": 165447,
+          "title": "rule-following",
+          "score": 0.012048192
+        },
+        {
+          "chunk_id": 145719,
+          "title": "perception-problem",
+          "score": 0.012048192
+        },
+        {
+          "chunk_id": 148830,
+          "title": "pleasure",
+          "score": 0.011904762
+        },
+        {
+          "chunk_id": 5863,
+          "title": "al-farabi-metaphysics",
+          "score": 0.011494253
+        },
+        {
+          "chunk_id": 61147,
+          "title": "economics",
+          "score": 0.011363637
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 67246
+    },
+    {
+      "question_id": "dialectical_content_narrow_wide_burge",
+      "question": "Compare narrow and wide content, and explain how Burge's arthritis\nthought experiment is supposed to show that mental content is partly\nconstituted by social and linguistic facts external to the individual.\n",
+      "answer": "Narrow mental content is defined as content that does not depend on an individual’s environment, relying solely on the individual's intrinsic properties [128607]. In contrast, broad or wide content depends on both the individual's intrinsic features and features of their environment [128607]. While the existence and precise nature of narrow content remain philosophically controversial, it is often theorized as a mapping mechanism that, given a specific environment, determines a particular broad content [128655]. Some philosophers accept that ordinary mental content is entirely broad, while others advocate a moderate view that beliefs possess both broad and narrow contents [128629].\n\nTyler Burge’s arthritis thought experiment is designed to demonstrate that mental content is not determined entirely by internal states. In the scenario, a subject believes he has arthritis in his thigh, which is false in the actual world because arthritis is specifically an affliction of the joints [128622], [71621]. However, Burge asks us to imagine a counterfactual world where all intrinsic facts about the subject are identical, but the term ‘arthritis’ is used by the community to refer to rheumatoid ailments in general [128622]. In that scenario, the subject’s belief would have a different content and could possibly be true [128622].\n\nThis thought experiment is supposed to show that mental content is partly constituted by social and linguistic facts external to the individual. The variation in the subject’s belief content between the actual and counterfactual scenarios stems not from a change in the subject’s internal state, but from a difference in linguistic practice and community usage [71623]. The subject’s thought is about arthritis precisely because they belong to a linguistic community that employs the term in a specific way and would defer to medical experts for correction [71621]. This reliance on expert opinion, termed “semantic deference,” demonstrates that what we are thinking about depends on social factors beyond our own intrinsic properties [128623], [128624]. Consequently, Burge argues that mental content is individuated partly by external factors, including membership in a linguistic community and causal relations to expert usage, rather than being determined solely by what is “in the head” [43125], [40684].",
+      "reasoning_chars": 14392,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "051a002a212fc14fbea2293cb8847d478f402c7124bfc56133717445b5e52687",
+      "retrieved": [
+        {
+          "chunk_id": 128622,
+          "title": "content-narrow",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 71623,
+          "title": "content-externalism",
+          "score": 0.03079839
+        },
+        {
+          "chunk_id": 128621,
+          "title": "content-narrow",
+          "score": 0.029726775
+        },
+        {
+          "chunk_id": 128607,
+          "title": "content-narrow",
+          "score": 0.029709507
+        },
+        {
+          "chunk_id": 128623,
+          "title": "content-narrow",
+          "score": 0.029286927
+        },
+        {
+          "chunk_id": 71621,
+          "title": "content-externalism",
+          "score": 0.02889813
+        },
+        {
+          "chunk_id": 40684,
+          "title": "computational-mind",
+          "score": 0.028850146
+        },
+        {
+          "chunk_id": 128625,
+          "title": "content-narrow",
+          "score": 0.027500924
+        },
+        {
+          "chunk_id": 40696,
+          "title": "computational-mind",
+          "score": 0.027272727
+        },
+        {
+          "chunk_id": 128627,
+          "title": "content-narrow",
+          "score": 0.02705156
+        },
+        {
+          "chunk_id": 128629,
+          "title": "content-narrow",
+          "score": 0.026838433
+        },
+        {
+          "chunk_id": 128624,
+          "title": "content-narrow",
+          "score": 0.026129032
+        },
+        {
+          "chunk_id": 71625,
+          "title": "content-externalism",
+          "score": 0.02605042
+        },
+        {
+          "chunk_id": 71572,
+          "title": "self-knowledge-externalism",
+          "score": 0.025481764
+        },
+        {
+          "chunk_id": 43125,
+          "title": "consciousness-intentionality",
+          "score": 0.025015634
+        },
+        {
+          "chunk_id": 128827,
+          "title": "content-teleological",
+          "score": 0.024715908
+        },
+        {
+          "chunk_id": 71627,
+          "title": "content-externalism",
+          "score": 0.024475524
+        },
+        {
+          "chunk_id": 128613,
+          "title": "content-narrow",
+          "score": 0.024422934
+        },
+        {
+          "chunk_id": 71615,
+          "title": "content-externalism",
+          "score": 0.023611112
+        },
+        {
+          "chunk_id": 128628,
+          "title": "content-narrow",
+          "score": 0.022670314
+        },
+        {
+          "chunk_id": 128655,
+          "title": "content-narrow",
+          "score": 0.022435898
+        },
+        {
+          "chunk_id": 128659,
+          "title": "content-narrow",
+          "score": 0.02239819
+        },
+        {
+          "chunk_id": 80457,
+          "title": "functionalism",
+          "score": 0.02229225
+        },
+        {
+          "chunk_id": 129099,
+          "title": "mental-representation",
+          "score": 0.021251475
+        },
+        {
+          "chunk_id": 129097,
+          "title": "mental-representation",
+          "score": 0.020259637
+        },
+        {
+          "chunk_id": 40691,
+          "title": "computational-mind",
+          "score": 0.019690974
+        },
+        {
+          "chunk_id": 128637,
+          "title": "content-narrow",
+          "score": 0.0191427
+        },
+        {
+          "chunk_id": 128602,
+          "title": "content-causal",
+          "score": 0.01875
+        },
+        {
+          "chunk_id": 128641,
+          "title": "content-narrow",
+          "score": 0.015951209
+        },
+        {
+          "chunk_id": 71606,
+          "title": "content-externalism",
+          "score": 0.0154064
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 69484
+    },
+    {
+      "question_id": "contested_trolley_doctrine_double_effect",
+      "question": "What are the main positions on whether the doctrine of double effect can\njustify the asymmetry between the trolley and footbridge cases?\n",
+      "answer": "The doctrine of double effect (DDE) has been widely invoked to explain the moral asymmetry between the standard trolley case (permissible to switch) and the footbridge case (impermissible to push). Proponents argue that DDE successfully justifies this asymmetry by distinguishing between harm that is intended as a means and harm that is merely foreseen as a side effect. According to this view, switching the trolley is permissible because the death of the one person is a foreseen but unintended side effect of saving the five, whereas pushing the large man is impermissible because his death is strictly intended as the means to stop the trolley [59476]. Philosophers like Philippa Foot and John Mikhail take these paired intuitions as evidence that DDE plays a fundamental, implicit role in guiding moral judgment [59477]. Warren Quinn further supports this by recasting the distinction as one between direct and indirect agency, arguing that the moral significance lies in whether victims are deliberately involved as intentional objects of harm [59463].\n\nDespite its popularity, several positions challenge whether DDE can adequately justify the asymmetry. Critics point out that thought experiments like the Loop variant undermine the means/side-effect distinction: in Loop, pulling the lever uses the one person as a means to stop the trolley, yet most still judge it permissible, while pushing the man off the bridge remains impermissible [99892], [46078]. This suggests that the intended/foreseen distinction does not neatly map onto moral permissibility. Furthermore, some argue that DDE does not actually do the justificatory work; instead, substantive independent moral considerations are doing the heavy lifting, and the distinction between intended and foreseen consequences is merely descriptive [59485], [59484]. Empirical research on the \"Knobe effect\" also suggests that our classifications of intentions are biased by prior normative judgments, meaning DDE may not provide an evaluatively neutral basis for explaining the asymmetry but rather reflects it [59472], [59475].\n\nOther positions reject DDE as the primary explanation for the asymmetry, offering alternative frameworks. Consequentialists dismiss the intuitive reluctance to push the man as irrational, arguing that minimizing harm should be the sole criterion [59477]. Psychological and dual-process theories attribute the difference to cognitive mechanisms rather than doctrinal principles: the trolley case triggers abstract, utilitarian reasoning, while the footbridge case activates visceral, emotional responses tied to \"personal\" harm [70286], [37372]. Additionally, some philosophers argue that DDE functions more as a framework for announcing moral constraints than as a substantive principle that determines the content of those judgments [59498]. Finally, figures like Judith Jarvis Thomson have even challenged the standard intuitions themselves, arguing that switching the trolley is impermissible, which bypasses the need for DDE to justify the asymmetry altogether [59477], [58814].",
+      "reasoning_chars": 17803,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "d7f732a84ece85d7c801aec21d236b08926795d2014a0f2ccd82b6d52ae0bf51",
+      "retrieved": [
+        {
+          "chunk_id": 58813,
+          "title": "doing-allowing",
+          "score": 0.032795697
+        },
+        {
+          "chunk_id": 59476,
+          "title": "double-effect",
+          "score": 0.03181818
+        },
+        {
+          "chunk_id": 99892,
+          "title": "intuitionism-ethics",
+          "score": 0.031513646
+        },
+        {
+          "chunk_id": 59477,
+          "title": "double-effect",
+          "score": 0.031009614
+        },
+        {
+          "chunk_id": 77783,
+          "title": "philippa-foot",
+          "score": 0.03079839
+        },
+        {
+          "chunk_id": 46078,
+          "title": "contractualism",
+          "score": 0.030776516
+        },
+        {
+          "chunk_id": 59472,
+          "title": "double-effect",
+          "score": 0.028571429
+        },
+        {
+          "chunk_id": 59486,
+          "title": "double-effect",
+          "score": 0.028438887
+        },
+        {
+          "chunk_id": 70286,
+          "title": "morality-biology",
+          "score": 0.028191384
+        },
+        {
+          "chunk_id": 59453,
+          "title": "double-effect",
+          "score": 0.027887695
+        },
+        {
+          "chunk_id": 77784,
+          "title": "philippa-foot",
+          "score": 0.027205883
+        },
+        {
+          "chunk_id": 59463,
+          "title": "double-effect",
+          "score": 0.02608401
+        },
+        {
+          "chunk_id": 59475,
+          "title": "double-effect",
+          "score": 0.025463335
+        },
+        {
+          "chunk_id": 59485,
+          "title": "double-effect",
+          "score": 0.024837196
+        },
+        {
+          "chunk_id": 59484,
+          "title": "double-effect",
+          "score": 0.024481267
+        },
+        {
+          "chunk_id": 52076,
+          "title": "ethics-deontological",
+          "score": 0.023411829
+        },
+        {
+          "chunk_id": 58814,
+          "title": "doing-allowing",
+          "score": 0.02224667
+        },
+        {
+          "chunk_id": 46076,
+          "title": "contractualism",
+          "score": 0.021807909
+        },
+        {
+          "chunk_id": 69189,
+          "title": "euthanasia-voluntary",
+          "score": 0.021652622
+        },
+        {
+          "chunk_id": 52093,
+          "title": "ethics-deontological",
+          "score": 0.020890772
+        },
+        {
+          "chunk_id": 28626,
+          "title": "causation-physics",
+          "score": 0.01844324
+        },
+        {
+          "chunk_id": 31830,
+          "title": "chimeras",
+          "score": 0.01823109
+        },
+        {
+          "chunk_id": 58889,
+          "title": "doing-allowing",
+          "score": 0.0178125
+        },
+        {
+          "chunk_id": 59498,
+          "title": "double-effect",
+          "score": 0.017283073
+        },
+        {
+          "chunk_id": 37372,
+          "title": "embodied-cognition",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 59494,
+          "title": "double-effect",
+          "score": 0.0158538
+        },
+        {
+          "chunk_id": 9513,
+          "title": "anscombe",
+          "score": 0.014705882
+        },
+        {
+          "chunk_id": 28582,
+          "title": "causation-physics",
+          "score": 0.014181622
+        },
+        {
+          "chunk_id": 184354,
+          "title": "vegetarianism",
+          "score": 0.012820513
+        },
+        {
+          "chunk_id": 169384,
+          "title": "self-defense",
+          "score": 0.011235955
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 84186
+    },
+    {
+      "question_id": "position_summary_virtue_ethics_function",
+      "question": "Reconstruct Aristotle's function argument for virtue ethics in\nNicomachean Ethics I, and explain MacIntyre's communitarian update of it\nin After Virtue.\n",
+      "answer": "Aristotle’s function argument, presented in Book I of the *Nicomachean Ethics*, seeks to ground virtue ethics by identifying the uniquely human function and linking it to happiness [11630]. The argument follows a two-step structure. First, it establishes a general principle of functional goodness: if the characteristic function of an entity of type X is to perform activity φ, then a good entity of type X is one that performs φ well [90406]. Second, it identifies the specific function of human beings as the exercise of reason or life in accordance with reason [90406]. Consequently, human flourishing consists in excellent or virtuous activity of the soul, which is achieved by exercising our rational capacities well [11630]. This excellent rational activity is synonymous with virtue, meaning that the good for a human being lies in living in accordance with the virtues [185356]. By grounding ethics in an objective account of human nature and rational function, Aristotle argues that virtue constitutes the highest human end [11630].\n\nThe function argument has faced significant philosophical scrutiny, particularly regarding its alleged move from descriptive premises about human nature to prescriptive conclusions about what humans ought to be [11630]. Critics argue this violates the modern fact-value distinction [11630]. Defenders counter that Aristotle’s account of human nature is intended to be objective and to provide a foundation for understanding excellence, suggesting that ancient and modern moral theories simply differ in what they count as an objective account of human nature [11630]. Furthermore, some interpret the argument as conflating what is morally good with what is good for the individual, though Aristotle maintains that virtue is both morally good and intrinsically beneficial to the person, partly through the value of nobility [185356]. Ultimately, the argument aims to show that a life dominated by reason and ordered by virtue is the most advantageous and complete human good [12664].\n\nRegarding MacIntyre’s communitarian update of this argument in *After Virtue*, the provided passages do not detail a specific textual revision of the function argument within that work. However, they indicate that MacIntyre is a central figure in modern communitarianism, a movement that draws primarily on Aristotelian insights to critique liberal political philosophy [38773]. MacIntyre’s approach updates Aristotelian ethics by embedding it within a framework that emphasizes the importance of tradition and social context for moral reasoning [38773]. Communitarians challenge liberal individualism by making ontological claims about the social nature of the self and normative claims about the intrinsic value of community [38773]. In this updated framework, the development of virtue and the identification of human function are not abstract exercises but are deeply rooted in shared practices and communal life, thereby addressing modern moral fragmentation by returning to a socially embedded conception of human flourishing [38773].",
+      "reasoning_chars": 17489,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "d3576e1324d13661f8d9bc91e294c392c924c58308515ed09328c0dbee5a4358",
+      "retrieved": [
+        {
+          "chunk_id": 11630,
+          "title": "ethics-ancient",
+          "score": 0.03306011
+        },
+        {
+          "chunk_id": 185356,
+          "title": "well-being",
+          "score": 0.032522473
+        },
+        {
+          "chunk_id": 91635,
+          "title": "modesty-humility",
+          "score": 0.030117754
+        },
+        {
+          "chunk_id": 11631,
+          "title": "ethics-ancient",
+          "score": 0.029957524
+        },
+        {
+          "chunk_id": 13163,
+          "title": "aristotle-rhetoric",
+          "score": 0.028814262
+        },
+        {
+          "chunk_id": 31027,
+          "title": "moral-character",
+          "score": 0.028030304
+        },
+        {
+          "chunk_id": 12655,
+          "title": "aristotle-ethics",
+          "score": 0.027863778
+        },
+        {
+          "chunk_id": 103287,
+          "title": "justice-virtue",
+          "score": 0.027619049
+        },
+        {
+          "chunk_id": 13033,
+          "title": "aristotle-politics",
+          "score": 0.02736411
+        },
+        {
+          "chunk_id": 11615,
+          "title": "ethics-ancient",
+          "score": 0.027346637
+        },
+        {
+          "chunk_id": 127652,
+          "title": "practical-reason-med",
+          "score": 0.026992753
+        },
+        {
+          "chunk_id": 26408,
+          "title": "buridan",
+          "score": 0.026875902
+        },
+        {
+          "chunk_id": 12654,
+          "title": "aristotle-ethics",
+          "score": 0.025932953
+        },
+        {
+          "chunk_id": 12664,
+          "title": "aristotle-ethics",
+          "score": 0.024818577
+        },
+        {
+          "chunk_id": 26727,
+          "title": "callicles-thrasymachus",
+          "score": 0.0247669
+        },
+        {
+          "chunk_id": 12464,
+          "title": "aristotle-aesthetics",
+          "score": 0.024347592
+        },
+        {
+          "chunk_id": 26748,
+          "title": "callicles-thrasymachus",
+          "score": 0.024156544
+        },
+        {
+          "chunk_id": 90406,
+          "title": "human-nature",
+          "score": 0.02323718
+        },
+        {
+          "chunk_id": 186781,
+          "title": "wisdom",
+          "score": 0.022774328
+        },
+        {
+          "chunk_id": 31018,
+          "title": "moral-character",
+          "score": 0.022507645
+        },
+        {
+          "chunk_id": 12663,
+          "title": "aristotle-ethics",
+          "score": 0.02104133
+        },
+        {
+          "chunk_id": 31030,
+          "title": "moral-character",
+          "score": 0.01987147
+        },
+        {
+          "chunk_id": 68095,
+          "title": "ethics-virtue",
+          "score": 0.01924619
+        },
+        {
+          "chunk_id": 12668,
+          "title": "aristotle-ethics",
+          "score": 0.018296974
+        },
+        {
+          "chunk_id": 31178,
+          "title": "moral-character-empirical",
+          "score": 0.018268596
+        },
+        {
+          "chunk_id": 38773,
+          "title": "communitarianism",
+          "score": 0.01823109
+        },
+        {
+          "chunk_id": 12737,
+          "title": "aristotle-ethics",
+          "score": 0.015568932
+        },
+        {
+          "chunk_id": 144520,
+          "title": "patriotism",
+          "score": 0.014925373
+        },
+        {
+          "chunk_id": 134078,
+          "title": "moral-psych-emp",
+          "score": 0.01484341
+        },
+        {
+          "chunk_id": 11761,
+          "title": "argument",
+          "score": 0.014084507
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 84296
+    },
+    {
+      "question_id": "position_summary_kripke_reference_causal_historical",
+      "question": "Reconstruct Kripke's causal-historical theory of reference and explain\nhow it handles names whose initial baptism is uncertain or whose\nreference may shift over time.\n",
+      "answer": "Kripke’s causal-historical theory of reference posits that a name’s reference is not fixed by descriptive content or cognitive associations in a speaker’s mind, but rather by an objective historical connection to the world. The theory is typically divided into two components: reference-fixing and reference-borrowing [7]. Reference is initially fixed through an “initial baptism” or dubbing ceremony, where a speaker points to an object or substance and stipulates that a name applies to it [2], [5], [7]. Once introduced, the name becomes a rigid designator that is transmitted across generations via causal chains of communication [2], [3], [4]. Subsequent speakers successfully refer to the original referent not by knowing identifying descriptions, but by intending to use the name as they received it from others, thereby linking themselves to the original dubbing event [14]. This framework allows speakers to refer successfully even when they hold false beliefs or lack precise knowledge about the referent, as long as they are appropriately embedded in the communicative chain [13], [14].\n\nWhen the initial baptism is uncertain or ambiguous, the theory relies on tracing back the intentionally mediated historical chain to the original naming event to determine which attribution is authoritative [8]. However, the passages note significant complications in this process. One major issue is the “qua problem,” which asks which specific aspect of the baptismal context actually determines the term’s content (e.g., whether a term introduced in the presence of water refers to H2O, liquid in general, or colorless liquid) [12]. Additionally, if a name is re-used in a new context (such as naming a pet after a historical figure), Kripke argues that the speaker’s intentions can introduce a new name or use, though the theory struggles to provide a complete account of which causal connections are relevant for fixing reference versus which are irrelevant [6]. \n\nRegarding reference shift over time, Kripke’s standard account is notably rigid: the initial baptism tyrannically governs all downstream uses, meaning the theory makes no allowance for reference change, as any apparent shift would require a new naming event [9]. Nevertheless, the passages acknowledge that causal theories can be adapted to handle reference stability and change in other domains. For instance, causal theories are praised for permitting continuity of reference even through radical theoretical shifts in science, though they do not guarantee it [11]. Some causal theorists, like Gareth Evans, do allow for reference shifts, arguing that such changes must be identified and argued for on a case-by-case basis rather than being mechanically determined by the theory [11]. To address problems like empty theoretical terms or the need for more flexible reference-fixing, some philosophers have proposed causal-descriptive hybrids that retain the historical chain while incorporating a descriptive component to manage reference stability and potential shifts [11], [12].",
+      "reasoning_chars": 17322,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "3373f7c065ded710bd271e16bcc8e98fc0feb9ad4febc72098aacf959ad3bebb",
+      "retrieved": [
+        {
+          "chunk_id": 179067,
+          "title": "theoretical-terms-science",
+          "score": 0.03306011
+        },
+        {
+          "chunk_id": 97221,
+          "title": "information",
+          "score": 0.032795697
+        },
+        {
+          "chunk_id": 53660,
+          "title": "descriptions",
+          "score": 0.03226646
+        },
+        {
+          "chunk_id": 126752,
+          "title": "meaning",
+          "score": 0.032002047
+        },
+        {
+          "chunk_id": 164426,
+          "title": "rigid-designators",
+          "score": 0.030550372
+        },
+        {
+          "chunk_id": 51985,
+          "title": "reference",
+          "score": 0.029138513
+        },
+        {
+          "chunk_id": 51984,
+          "title": "reference",
+          "score": 0.029040404
+        },
+        {
+          "chunk_id": 136525,
+          "title": "names",
+          "score": 0.028985508
+        },
+        {
+          "chunk_id": 136523,
+          "title": "names",
+          "score": 0.027730294
+        },
+        {
+          "chunk_id": 154442,
+          "title": "prop-attitude-reports",
+          "score": 0.026709402
+        },
+        {
+          "chunk_id": 107052,
+          "title": "thomas-kuhn",
+          "score": 0.026356857
+        },
+        {
+          "chunk_id": 126755,
+          "title": "meaning",
+          "score": 0.026279628
+        },
+        {
+          "chunk_id": 82929,
+          "title": "gene",
+          "score": 0.02604431
+        },
+        {
+          "chunk_id": 126443,
+          "title": "word-meaning",
+          "score": 0.024908425
+        },
+        {
+          "chunk_id": 52003,
+          "title": "reference",
+          "score": 0.024891775
+        },
+        {
+          "chunk_id": 136511,
+          "title": "names",
+          "score": 0.024806892
+        },
+        {
+          "chunk_id": 126753,
+          "title": "meaning",
+          "score": 0.024652148
+        },
+        {
+          "chunk_id": 55004,
+          "title": "dharmakiirti",
+          "score": 0.0239011
+        },
+        {
+          "chunk_id": 173256,
+          "title": "social-construction-naturalistic",
+          "score": 0.023527794
+        },
+        {
+          "chunk_id": 136512,
+          "title": "names",
+          "score": 0.02351847
+        },
+        {
+          "chunk_id": 52002,
+          "title": "reference",
+          "score": 0.02323718
+        },
+        {
+          "chunk_id": 136517,
+          "title": "names",
+          "score": 0.022574509
+        },
+        {
+          "chunk_id": 55006,
+          "title": "dharmakiirti",
+          "score": 0.022181373
+        },
+        {
+          "chunk_id": 41108,
+          "title": "concepts",
+          "score": 0.022116326
+        },
+        {
+          "chunk_id": 53661,
+          "title": "descriptions",
+          "score": 0.02183199
+        },
+        {
+          "chunk_id": 117,
+          "title": "abelard",
+          "score": 0.021698888
+        },
+        {
+          "chunk_id": 52042,
+          "title": "reference",
+          "score": 0.018978234
+        },
+        {
+          "chunk_id": 51065,
+          "title": "definitions",
+          "score": 0.018872181
+        },
+        {
+          "chunk_id": 127913,
+          "title": "singular-terms-medieval",
+          "score": 0.016736139
+        },
+        {
+          "chunk_id": 27961,
+          "title": "determinism-causal",
+          "score": 0.016494706
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 83839
+    },
+    {
+      "question_id": "dialectical_putnam_twin_earth_meaning",
+      "question": "What is Putnam's twin earth thought experiment, and what does the\nslogan 'meanings just ain't in the head' commit one to about the\nlocation of mental content?\n",
+      "answer": "Putnam’s Twin Earth thought experiment imagines a planet that duplicates Earth in every observable respect, except that the liquid filling its oceans, rivers, and taps is not H2O but a qualitatively similar substance with a different chemical composition, dubbed XYZ or “twater” [40684], [136988], [20386]. The scenario is typically set in 1750, before the molecular structure of water was scientifically known, ensuring that speakers on both planets possess identical internal states, descriptive beliefs, and brain structures [20386], [15], [18]. Despite this internal duplication, Putnam argues that the term “water” refers to H2O on Earth but to XYZ on Twin Earth [40684], [9]. This difference in reference extends to mental content: while Earth-dwellers have beliefs about water, their exact duplicates on Twin Earth have beliefs about a different substance, demonstrating that mental states are not determined solely by internal, intrinsic properties [40684], [19], [22].\n\nThe slogan “meanings just ain’t in the head” captures the conclusion that mental content (and linguistic meaning) cannot be fixed by an individual’s intrinsic properties alone [17], [2]. Instead, the content of one’s thoughts is partly determined by external factors, such as the actual chemical makeup of the natural kinds in one’s environment or the linguistic expertise of one’s community [1], [22]. This position, known as content externalism, commits one to the view that internal neurophysiology is insufficient to determine or fix everything that occurs in the mind [2]. Consequently, two molecule-for-molecule duplicates can have different mental contents simply because they inhabit different environments [71619].\n\nHowever, this commitment to external determination does not entail that mental states are literally located outside the individual’s head or body [5]. The slogan is often viewed as an “over-exuberant” formulation; the correct philosophical conclusion concerns the *individuation* of mental states rather than their *location* [5]. As philosophers like Davidson have noted, external individuation does not imply external location [5]. Just as a sunburn is individuated by external factors like sun exposure but remains physically located on the skin, mental states can be individuated by circumstances outside the thinker’s skin while still being located within the individual [5]. Therefore, while the content of one’s thoughts depends on external environmental factors, this does not commit one to the view that the thoughts themselves exist outside the individual [5].",
+      "reasoning_chars": 16450,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "febd7909932ff67f6a8c3efe3e03513a09d09cc87750ba1bbb7503857b79d9dd",
+      "retrieved": [
+        {
+          "chunk_id": 40684,
+          "title": "computational-mind",
+          "score": 0.03306011
+        },
+        {
+          "chunk_id": 71619,
+          "title": "content-externalism",
+          "score": 0.03226646
+        },
+        {
+          "chunk_id": 136988,
+          "title": "natural-kinds",
+          "score": 0.029857397
+        },
+        {
+          "chunk_id": 20386,
+          "title": "belief",
+          "score": 0.029083245
+        },
+        {
+          "chunk_id": 71620,
+          "title": "content-externalism",
+          "score": 0.029012347
+        },
+        {
+          "chunk_id": 128674,
+          "title": "content-narrow",
+          "score": 0.028258707
+        },
+        {
+          "chunk_id": 160182,
+          "title": "realism-sem-challenge",
+          "score": 0.026767328
+        },
+        {
+          "chunk_id": 80456,
+          "title": "functionalism",
+          "score": 0.026690079
+        },
+        {
+          "chunk_id": 71617,
+          "title": "content-externalism",
+          "score": 0.02637769
+        },
+        {
+          "chunk_id": 63552,
+          "title": "epiphenomenalism",
+          "score": 0.025528455
+        },
+        {
+          "chunk_id": 128656,
+          "title": "content-narrow",
+          "score": 0.02538314
+        },
+        {
+          "chunk_id": 71632,
+          "title": "content-externalism",
+          "score": 0.02513105
+        },
+        {
+          "chunk_id": 128613,
+          "title": "content-narrow",
+          "score": 0.024882026
+        },
+        {
+          "chunk_id": 71627,
+          "title": "content-externalism",
+          "score": 0.024758454
+        },
+        {
+          "chunk_id": 71616,
+          "title": "content-externalism",
+          "score": 0.02323718
+        },
+        {
+          "chunk_id": 128646,
+          "title": "content-narrow",
+          "score": 0.02202057
+        },
+        {
+          "chunk_id": 128619,
+          "title": "content-narrow",
+          "score": 0.022011384
+        },
+        {
+          "chunk_id": 137064,
+          "title": "natural-kinds",
+          "score": 0.021889953
+        },
+        {
+          "chunk_id": 128620,
+          "title": "content-narrow",
+          "score": 0.021428572
+        },
+        {
+          "chunk_id": 71629,
+          "title": "content-externalism",
+          "score": 0.020718817
+        },
+        {
+          "chunk_id": 25080,
+          "title": "skepticism-content-externalism",
+          "score": 0.020306706
+        },
+        {
+          "chunk_id": 128623,
+          "title": "content-narrow",
+          "score": 0.020105071
+        },
+        {
+          "chunk_id": 99327,
+          "title": "phenomenal-intentionality",
+          "score": 0.019488536
+        },
+        {
+          "chunk_id": 43135,
+          "title": "consciousness-intentionality",
+          "score": 0.017253723
+        },
+        {
+          "chunk_id": 43125,
+          "title": "consciousness-intentionality",
+          "score": 0.017194245
+        },
+        {
+          "chunk_id": 128526,
+          "title": "content-causal",
+          "score": 0.01656068
+        },
+        {
+          "chunk_id": 71536,
+          "title": "self-knowledge-externalism",
+          "score": 0.015625
+        },
+        {
+          "chunk_id": 133764,
+          "title": "naturalism-moral",
+          "score": 0.015384615
+        },
+        {
+          "chunk_id": 126747,
+          "title": "meaning",
+          "score": 0.015151516
+        },
+        {
+          "chunk_id": 161365,
+          "title": "reid",
+          "score": 0.01483306
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 84244
+    },
+    {
+      "question_id": "argument_godel_incompleteness",
+      "question": "State Gödel's two incompleteness theorems and explain what philosophical\nlessons they have been taken to draw, separately, against logicism and\nagainst Hilbert's program.\n",
+      "answer": "Gödel’s first incompleteness theorem states that in any consistent formal system capable of carrying out a certain amount of arithmetic, there are statements in the language of that system that can neither be proved nor disproved within the system [4]. A related formulation specifies that for any sufficiently strong, consistent formal theory, there exists a true sentence that is not derivable within that theory [22]. Gödel’s second incompleteness theorem states that such a formal system cannot prove its own consistency, assuming it is indeed consistent [4]. This means that every consistent and effectively axiomatized theory that allows for the development of basic arithmetic cannot demonstrate its own consistency [18].\n\nPhilosophically, these results have been widely taken to demonstrate the failure of Hilbert’s program, which aimed to formalize all of mathematics in axiomatic form and prove its consistency using only finitary methods [15]. The first theorem challenged the program’s goal of completeness by showing that sufficiently strong formal systems are inherently incomplete [7]. The second theorem delivered a more decisive blow by proving that the consistency of these systems cannot be established from within the systems themselves, thereby refuting the general ambition of providing a finitary consistency proof for mathematics [18]. Consequently, the theorems are generally taken to show that Hilbert’s program, in its most ambitious form, cannot succeed [2].\n\nRegarding logicism, the provided passages indicate that there is significant scholarly debate over whether Gödel’s theorems conclusively refute the view. Some philosophers, such as Henkin and Musgrave, argue that the theorems do indeed refute logicism, while others, including Sternfeld and Rodríguez-Consuegra, disagree [20]. The passages do not elaborate on the specific philosophical arguments or lessons drawn against logicism beyond noting this ongoing dispute over whether the incompleteness results constitute a decisive refutation [20].",
+      "reasoning_chars": 12670,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "167688bfd871dcf58a1c90342699b24ee93491fa282ebf4ea8f8b882bfb1918e",
+      "retrieved": [
+        {
+          "chunk_id": 85523,
+          "title": "goedel-incompleteness",
+          "score": 0.03226646
+        },
+        {
+          "chunk_id": 100327,
+          "title": "intuitionistic-logic-development",
+          "score": 0.032002047
+        },
+        {
+          "chunk_id": 89461,
+          "title": "hilbert-program",
+          "score": 0.031280547
+        },
+        {
+          "chunk_id": 85377,
+          "title": "goedel-incompleteness",
+          "score": 0.030751174
+        },
+        {
+          "chunk_id": 85225,
+          "title": "goedel",
+          "score": 0.030555557
+        },
+        {
+          "chunk_id": 125218,
+          "title": "philosophy-mathematics",
+          "score": 0.030330881
+        },
+        {
+          "chunk_id": 85226,
+          "title": "goedel",
+          "score": 0.028404512
+        },
+        {
+          "chunk_id": 185432,
+          "title": "weyl",
+          "score": 0.028283227
+        },
+        {
+          "chunk_id": 85381,
+          "title": "goedel-incompleteness",
+          "score": 0.026690079
+        },
+        {
+          "chunk_id": 85468,
+          "title": "goedel-incompleteness",
+          "score": 0.026387472
+        },
+        {
+          "chunk_id": 85513,
+          "title": "goedel-incompleteness",
+          "score": 0.02604431
+        },
+        {
+          "chunk_id": 119748,
+          "title": "logic-firstorder-emergence",
+          "score": 0.025978409
+        },
+        {
+          "chunk_id": 85514,
+          "title": "goedel-incompleteness",
+          "score": 0.025182135
+        },
+        {
+          "chunk_id": 85522,
+          "title": "goedel-incompleteness",
+          "score": 0.024393871
+        },
+        {
+          "chunk_id": 89428,
+          "title": "hilbert-program",
+          "score": 0.024393745
+        },
+        {
+          "chunk_id": 85371,
+          "title": "goedel",
+          "score": 0.023971632
+        },
+        {
+          "chunk_id": 85551,
+          "title": "goedel-incompleteness",
+          "score": 0.023608316
+        },
+        {
+          "chunk_id": 153765,
+          "title": "proof-theory",
+          "score": 0.023414504
+        },
+        {
+          "chunk_id": 85186,
+          "title": "goedel",
+          "score": 0.023411829
+        },
+        {
+          "chunk_id": 85524,
+          "title": "goedel-incompleteness",
+          "score": 0.023258707
+        },
+        {
+          "chunk_id": 85261,
+          "title": "goedel",
+          "score": 0.02323718
+        },
+        {
+          "chunk_id": 89466,
+          "title": "hilbert-program",
+          "score": 0.02294781
+        },
+        {
+          "chunk_id": 35738,
+          "title": "church",
+          "score": 0.02175926
+        },
+        {
+          "chunk_id": 119092,
+          "title": "logic-higher-order",
+          "score": 0.021515328
+        },
+        {
+          "chunk_id": 89474,
+          "title": "hilbert-program",
+          "score": 0.021182265
+        },
+        {
+          "chunk_id": 119933,
+          "title": "proof-theory-development",
+          "score": 0.020833334
+        },
+        {
+          "chunk_id": 96572,
+          "title": "infinity",
+          "score": 0.020347036
+        },
+        {
+          "chunk_id": 85527,
+          "title": "goedel-incompleteness",
+          "score": 0.020120915
+        },
+        {
+          "chunk_id": 85525,
+          "title": "goedel-incompleteness",
+          "score": 0.019694244
+        },
+        {
+          "chunk_id": 100142,
+          "title": "logic-intuitionistic",
+          "score": 0.01835749
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 60171
+    },
+    {
+      "question_id": "argument_rawls_original_position",
+      "question": "Reconstruct Rawls's original-position argument for the two principles of\njustice, and explain Nozick's entitlement-theory objection that the\nargument illegitimately privileges patterned over historical\nconceptions of justice.\n",
+      "answer": "Rawls’s original-position argument is designed to establish a fair and impartial procedure for selecting fundamental principles of justice [142323]. In this hypothetical scenario, parties are conceived as free and equal persons who agree to principles of social justice while situated behind a “veil of ignorance” that strips them of knowledge about their personal traits, social status, and historical circumstances [142323]. Armed only with general facts about psychology, economics, and human interests, the parties must choose a conception of justice that best advances their fundamental interests [142323]. Rawls argues that, facing radical uncertainty and recognizing the gravity of the choice, it is rational for the parties to adopt a maximin strategy, which leads them to reject utilitarianism in favor of his two principles of justice [142386]. These principles guarantee equal basic liberties, fair equality of opportunity, and a social minimum that secures all-purpose means for self-respect [142323]. Furthermore, the argument incorporates a “strains of commitment” requirement: parties will only agree to principles they can realistically endorse and willingly comply with in a well-ordered society, ensuring long-term stability [142398]. Through this procedure of construction, the chosen principles are treated as objectively correct, reflecting a Kantian constructivist approach that models ideal conceptions of persons and social cooperation [142439].\n\nNozick’s entitlement theory challenges this framework by distinguishing historical conceptions of justice from patterned and end-state conceptions [140328]. According to Nozick, a distribution is just if it arises from legitimate historical processes—specifically, just initial acquisition, just transfer (such as voluntary contracts or gifts), and just rectification of past injustices [102616]. In contrast, patterned principles judge justice by whether a current distribution matches a specific moral metric, such as equality, desert, or need, regardless of how the distribution came about [102616]. Nozick explicitly classifies Rawls’s difference principle as a patterned theory because it prescribes a particular distributive outcome while assigning no moral weight to the voluntary transactions and individual productions that generated the holdings [112329]. For Nozick, focusing on time-slice distributions rather than the historical sequence of events fundamentally misidentifies what justice requires [112330].\n\nNozick objects that Rawls’s original-position argument illegitimately privileges patterned conceptions over historical ones because maintaining any non-trivial patterned principle inevitably violates individual liberty [112330]. He famously argues that “liberty upsets patterns”: even if a society achieves a perfectly just patterned distribution, allowing individuals even minimal freedoms—such as voluntarily paying Wilt Chamberlain a dollar to watch him play basketball—will quickly disrupt that pattern [112330]. To continuously enforce a patterned principle like Rawls’s difference principle, the state would have to engage in constant, intolerable interference with people’s lives, effectively treating individuals as partially owned by others to redistribute resources [140349], [140352]. By constructing the original position to select principles that guarantee specific end-state outcomes, Rawls’s argument bypasses the moral significance of voluntary exchanges and historical entitlements [112329]. Consequently, Nozick contends that Rawls’s framework illegitimately elevates patterned distributive justice over historical entitlement, ignoring that justice is fundamentally about how people treat each other over time through consensual actions, not about achieving a predetermined distributional shape [112330], [112332].",
+      "reasoning_chars": 15237,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "b4de02b1e865243dc150c54ee0553593df78e14da391272e9e42549dea3b4e0f",
+      "retrieved": [
+        {
+          "chunk_id": 140328,
+          "title": "nozick-political",
+          "score": 0.032291666
+        },
+        {
+          "chunk_id": 102616,
+          "title": "justice",
+          "score": 0.03226646
+        },
+        {
+          "chunk_id": 140322,
+          "title": "nozick-political",
+          "score": 0.030477948
+        },
+        {
+          "chunk_id": 159901,
+          "title": "rawls",
+          "score": 0.03036577
+        },
+        {
+          "chunk_id": 142446,
+          "title": "original-position",
+          "score": 0.030365298
+        },
+        {
+          "chunk_id": 142382,
+          "title": "original-position",
+          "score": 0.029857397
+        },
+        {
+          "chunk_id": 142403,
+          "title": "original-position",
+          "score": 0.028445512
+        },
+        {
+          "chunk_id": 142323,
+          "title": "original-position",
+          "score": 0.026901003
+        },
+        {
+          "chunk_id": 142444,
+          "title": "original-position",
+          "score": 0.026333906
+        },
+        {
+          "chunk_id": 159884,
+          "title": "rawls",
+          "score": 0.02556367
+        },
+        {
+          "chunk_id": 142439,
+          "title": "original-position",
+          "score": 0.025485625
+        },
+        {
+          "chunk_id": 57706,
+          "title": "justice-distributive",
+          "score": 0.024725275
+        },
+        {
+          "chunk_id": 142398,
+          "title": "original-position",
+          "score": 0.02415248
+        },
+        {
+          "chunk_id": 140356,
+          "title": "nozick-political",
+          "score": 0.024099685
+        },
+        {
+          "chunk_id": 112329,
+          "title": "liberalism",
+          "score": 0.023994453
+        },
+        {
+          "chunk_id": 142386,
+          "title": "original-position",
+          "score": 0.023215245
+        },
+        {
+          "chunk_id": 140332,
+          "title": "nozick-political",
+          "score": 0.022780158
+        },
+        {
+          "chunk_id": 112330,
+          "title": "liberalism",
+          "score": 0.022774328
+        },
+        {
+          "chunk_id": 112332,
+          "title": "liberalism",
+          "score": 0.022483263
+        },
+        {
+          "chunk_id": 142423,
+          "title": "original-position",
+          "score": 0.022340212
+        },
+        {
+          "chunk_id": 140349,
+          "title": "nozick-political",
+          "score": 0.021778584
+        },
+        {
+          "chunk_id": 57938,
+          "title": "international-justice",
+          "score": 0.020718817
+        },
+        {
+          "chunk_id": 140327,
+          "title": "nozick-political",
+          "score": 0.02051685
+        },
+        {
+          "chunk_id": 140352,
+          "title": "nozick-political",
+          "score": 0.020316236
+        },
+        {
+          "chunk_id": 142397,
+          "title": "original-position",
+          "score": 0.02018018
+        },
+        {
+          "chunk_id": 102654,
+          "title": "justice",
+          "score": 0.02007921
+        },
+        {
+          "chunk_id": 57700,
+          "title": "justice-distributive",
+          "score": 0.01991228
+        },
+        {
+          "chunk_id": 65993,
+          "title": "equality",
+          "score": 0.018482331
+        },
+        {
+          "chunk_id": 142438,
+          "title": "original-position",
+          "score": 0.016896648
+        },
+        {
+          "chunk_id": 140284,
+          "title": "nozick-political",
+          "score": 0.01656068
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 78368
+    },
+    {
+      "question_id": "comparative_berlin_liberty",
+      "question": "Compare Berlin's negative and positive conceptions of liberty, and\nexplain why Berlin thinks positive liberty is historically liable to\nauthoritarian inversion.\n",
+      "answer": "Berlin distinguishes between negative and positive liberty by framing them as fundamentally different answers to the question of what freedom entails. Negative liberty is defined as “freedom from” external constraints, meaning it is the absence of interference or obstacles imposed by other people or the state [21423, 78632]. It answers the question of what area an individual should be left alone to pursue their own goals without hindrance [78632]. Positive liberty, by contrast, is defined as “freedom to” or self-mastery, requiring the presence of self-determination, autonomy, or self-realization [21423, 78632]. It shifts the focus to who or what controls an individual’s life, asking what source of control determines whether someone acts in a particular way [78632].\n\nConceptually, the two conceptions diverge sharply in how they view the agent, constraints, and purposes. Negative liberty concentrates exclusively on the external sphere, counting only interpersonal interference as a constraint on freedom, and allows individuals to pursue any action or state they might desire [78635, 78641]. Positive liberty, however, often relies on a psychological or political division of the self, identifying the “true” self with either a rational subset of one’s desires or a collective whole of which the individual is a part [78635, 78637]. Consequently, positive theorists count internal obstacles like ignorance, irrational impulses, or unreflecting desires as constraints, and they restrict the purposes one can be free to fulfill to those deemed rational, authentic, or virtuous [78635, 78641].\n\nBerlin argues that this positive conception is historically liable to authoritarian inversion because it introduces a “divided self” where a “higher,” rational self is deemed superior to the “lower,” empirical self [78637]. Once freedom is equated with obedience to this rational higher self, it becomes easy to claim that certain individuals or rulers are more rational and thus know best what constitutes people’s true interests [78637]. This logic permits the state or a vanguard to coerce citizens in their own name, arguing that they are forcing them to be free by aligning them with a rational plan or collective will [78635, 78637]. Historically, this slippery slope allowed totalitarian regimes to twist the noble ideal of self-realization into a justification for oppression, claiming they alone represented the people’s true freedom while dismissing dissent as irrational or unfree [78637].\n\nBecause positive liberty smuggles other moral goods under the guise of freedom and licenses extensive coercion on behalf of allegedly “real” interests, Berlin views it as inherently dangerous [86173, 163464]. He champions negative liberty instead, as it establishes a protected sphere of individual sovereignty that provides a stronger guarantee against paternalism and authoritarian overreach [78641]. While Berlin acknowledges that liberty is one value among many that must sometimes be balanced against equality, security, or justice, he maintains that preserving a minimum of negative liberty remains a political priority to prevent the dehumanizing effects of such authoritarian inversions [21433].",
+      "reasoning_chars": 15764,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "713ebc49b503e70622d0a84c3e1998d6b710ebfc5fd8c2b51d56af1fc7a2079a",
+      "retrieved": [
+        {
+          "chunk_id": 21423,
+          "title": "berlin",
+          "score": 0.032522473
+        },
+        {
+          "chunk_id": 21424,
+          "title": "berlin",
+          "score": 0.031544957
+        },
+        {
+          "chunk_id": 86173,
+          "title": "green",
+          "score": 0.031513646
+        },
+        {
+          "chunk_id": 78632,
+          "title": "liberty-positive-negative",
+          "score": 0.029857397
+        },
+        {
+          "chunk_id": 78636,
+          "title": "liberty-positive-negative",
+          "score": 0.029009879
+        },
+        {
+          "chunk_id": 78635,
+          "title": "liberty-positive-negative",
+          "score": 0.028985508
+        },
+        {
+          "chunk_id": 78641,
+          "title": "liberty-positive-negative",
+          "score": 0.028860029
+        },
+        {
+          "chunk_id": 163465,
+          "title": "republicanism",
+          "score": 0.028404512
+        },
+        {
+          "chunk_id": 78659,
+          "title": "liberty-positive-negative",
+          "score": 0.028258707
+        },
+        {
+          "chunk_id": 78628,
+          "title": "liberty-positive-negative",
+          "score": 0.028125
+        },
+        {
+          "chunk_id": 21433,
+          "title": "berlin",
+          "score": 0.028068138
+        },
+        {
+          "chunk_id": 21422,
+          "title": "berlin",
+          "score": 0.027031964
+        },
+        {
+          "chunk_id": 78664,
+          "title": "liberty-positive-negative",
+          "score": 0.026263297
+        },
+        {
+          "chunk_id": 21428,
+          "title": "berlin",
+          "score": 0.026234567
+        },
+        {
+          "chunk_id": 78663,
+          "title": "liberty-positive-negative",
+          "score": 0.025712414
+        },
+        {
+          "chunk_id": 78642,
+          "title": "liberty-positive-negative",
+          "score": 0.025693893
+        },
+        {
+          "chunk_id": 78627,
+          "title": "liberty-positive-negative",
+          "score": 0.025332693
+        },
+        {
+          "chunk_id": 78651,
+          "title": "liberty-positive-negative",
+          "score": 0.024853349
+        },
+        {
+          "chunk_id": 78678,
+          "title": "liberty-positive-negative",
+          "score": 0.024624625
+        },
+        {
+          "chunk_id": 163462,
+          "title": "republicanism",
+          "score": 0.02444842
+        },
+        {
+          "chunk_id": 78637,
+          "title": "liberty-positive-negative",
+          "score": 0.024386724
+        },
+        {
+          "chunk_id": 112313,
+          "title": "liberalism",
+          "score": 0.023910582
+        },
+        {
+          "chunk_id": 8636,
+          "title": "anarchism",
+          "score": 0.023544975
+        },
+        {
+          "chunk_id": 21346,
+          "title": "berlin",
+          "score": 0.023399014
+        },
+        {
+          "chunk_id": 78643,
+          "title": "liberty-positive-negative",
+          "score": 0.022347067
+        },
+        {
+          "chunk_id": 78648,
+          "title": "liberty-positive-negative",
+          "score": 0.021749085
+        },
+        {
+          "chunk_id": 163464,
+          "title": "republicanism",
+          "score": 0.021704905
+        },
+        {
+          "chunk_id": 78646,
+          "title": "liberty-positive-negative",
+          "score": 0.021665696
+        },
+        {
+          "chunk_id": 78682,
+          "title": "liberty-positive-negative",
+          "score": 0.019306753
+        },
+        {
+          "chunk_id": 21412,
+          "title": "berlin",
+          "score": 0.017024051
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 77086
+    },
+    {
+      "question_id": "contested_no_miracles_scientific_realism",
+      "question": "Reconstruct the no-miracles argument for scientific realism, and explain\nthe pessimistic meta-induction response. Which other contemporary\npositions (constructive empiricism, structural realism) try to thread\nbetween them?\n",
+      "answer": "The no-miracles argument, famously articulated by Hilary Putnam, asserts that scientific realism is the only philosophical position that does not render the success of science a miracle [160316]. The argument relies on inference to the best explanation, claiming that the sustained empirical success of mature scientific theories—especially their ability to generate novel predictions—would be a miraculous coincidence if those theories were not at least approximately true descriptions of reality [160310]. Realists maintain that the only adequate scientific explanation for this success is that our theories successfully refer to unobservable entities and accurately capture the truth-like structure of the world [160317]. Consequently, because realism provides the only non-miraculous account of scientific achievement, we are epistemically warranted in believing in the approximate truth of our best current theories [160316].\n\nThe pessimistic meta-induction (PI) directly challenges this realist optimism by appealing to the historical record of science [160423]. The argument observes that the history of science is filled with theories that were empirically successful in their era but were later abandoned as entirely false once superseded by new frameworks [160423]. By enumerative induction, if past successful theories were false, it is highly probable that our current best theories will also eventually be discarded and judged false [160280]. Thus, reflection on this pattern of radical theory change and ontological discontinuity should lead us to expect that contemporary theories will be abandoned, undermining the realist warrant to believe in their approximate truth [160310]. While some realists attempt to block this by restricting the inductive base to mature theories or by arguing the induction is probabilistically fallacious, the core challenge remains that empirical success does not guarantee truth or reference [160323].\n\nConstructive empiricism, primarily associated with Bas van Fraassen, attempts to thread between these opposing positions by rejecting the realist commitment to unobservable entities while fully accepting science’s empirical achievements [160288]. Rather than aiming for theoretical truth, constructive empiricism holds that the sole aim of science is empirical adequacy—meaning a theory is acceptable if its claims about observable phenomena are true [160288]. The constructive empiricist suspends belief regarding unobservables, adopting an agnostic stance that avoids the realist’s metaphysical commitments [160288]. By explicitly rejecting inference to the best explanation, the constructive empiricist is not persuaded by the no-miracles argument, arguing instead that believing only in empirical adequacy is logically weaker yet equally empirically contentful, thus making better sense of scientific practice without requiring truth about unobservables [160316].\n\nStructural realism offers a different middle path by modifying the ontological commitments of scientific realism to accommodate the historical lessons of the pessimistic meta-induction [160333]. It concedes that past theories were often false regarding the intrinsic nature of unobservable entities, but argues that the mathematical structures and relations they captured are preserved across theory change [160399]. According to this view, we should be realists only about the structural properties and relations that scientific theories attribute to the world, while remaining agnostic about the underlying nature of things [160333]. By claiming that well-confirmed empirical structures are retained as limiting cases in successor theories, structural realism explains scientific progress and success without requiring the approximate truth of discarded theoretical terms, thereby navigating between the realist’s optimism and the anti-realist’s historical skepticism [160399].",
+      "reasoning_chars": 17592,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "7d3758022625ed1375e8908615d972eb68d31697a6c8558f7a0c8057ec941535",
+      "retrieved": [
+        {
+          "chunk_id": 160310,
+          "title": "structural-realism",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 45088,
+          "title": "constructive-empiricism",
+          "score": 0.032258064
+        },
+        {
+          "chunk_id": 45053,
+          "title": "constructive-empiricism",
+          "score": 0.031318814
+        },
+        {
+          "chunk_id": 160320,
+          "title": "structural-realism",
+          "score": 0.030679155
+        },
+        {
+          "chunk_id": 160423,
+          "title": "realism-theory-change",
+          "score": 0.03053613
+        },
+        {
+          "chunk_id": 160282,
+          "title": "scientific-realism",
+          "score": 0.03036577
+        },
+        {
+          "chunk_id": 160288,
+          "title": "scientific-realism",
+          "score": 0.029138513
+        },
+        {
+          "chunk_id": 150815,
+          "title": "prediction-accommodation",
+          "score": 0.029030912
+        },
+        {
+          "chunk_id": 160323,
+          "title": "structural-realism",
+          "score": 0.028594771
+        },
+        {
+          "chunk_id": 150823,
+          "title": "prediction-accommodation",
+          "score": 0.027526395
+        },
+        {
+          "chunk_id": 45016,
+          "title": "constructive-empiricism",
+          "score": 0.027479768
+        },
+        {
+          "chunk_id": 160496,
+          "title": "realism-theory-change",
+          "score": 0.027012523
+        },
+        {
+          "chunk_id": 160280,
+          "title": "scientific-realism",
+          "score": 0.026943943
+        },
+        {
+          "chunk_id": 45067,
+          "title": "constructive-empiricism",
+          "score": 0.026356857
+        },
+        {
+          "chunk_id": 160399,
+          "title": "structural-realism",
+          "score": 0.025746822
+        },
+        {
+          "chunk_id": 45093,
+          "title": "constructive-empiricism",
+          "score": 0.025332693
+        },
+        {
+          "chunk_id": 160317,
+          "title": "structural-realism",
+          "score": 0.025124844
+        },
+        {
+          "chunk_id": 160316,
+          "title": "structural-realism",
+          "score": 0.024110384
+        },
+        {
+          "chunk_id": 45046,
+          "title": "constructive-empiricism",
+          "score": 0.023853945
+        },
+        {
+          "chunk_id": 160314,
+          "title": "structural-realism",
+          "score": 0.023369566
+        },
+        {
+          "chunk_id": 45015,
+          "title": "constructive-empiricism",
+          "score": 0.022721438
+        },
+        {
+          "chunk_id": 150816,
+          "title": "prediction-accommodation",
+          "score": 0.022254474
+        },
+        {
+          "chunk_id": 160246,
+          "title": "scientific-realism",
+          "score": 0.021547193
+        },
+        {
+          "chunk_id": 160584,
+          "title": "realism-theory-change",
+          "score": 0.020970395
+        },
+        {
+          "chunk_id": 45122,
+          "title": "constructive-empiricism",
+          "score": 0.020125404
+        },
+        {
+          "chunk_id": 120508,
+          "title": "logical-construction",
+          "score": 0.018388363
+        },
+        {
+          "chunk_id": 160108,
+          "title": "realism-sem-challenge",
+          "score": 0.017791733
+        },
+        {
+          "chunk_id": 160303,
+          "title": "scientific-realism",
+          "score": 0.017781714
+        },
+        {
+          "chunk_id": 160464,
+          "title": "realism-theory-change",
+          "score": 0.017769609
+        },
+        {
+          "chunk_id": 160333,
+          "title": "structural-realism",
+          "score": 0.016778056
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 83881
+    },
+    {
+      "question_id": "comparative_kant_hume_causation",
+      "question": "Compare Hume's and Kant's accounts of causation, and explain why Kant\ntook Hume to have shown a problem that demanded a transcendental\nsolution.\n",
+      "answer": "Hume’s account of causation is fundamentally empiricist and associationist. He argues that neither the relation of cause and effect nor the idea of necessary connection is derived from sensory perceptions [90951]. Instead, our idea of causation is grounded in custom or habit, generated by the imagination after repeatedly observing one type of event following another [91065]. According to Hume, the mind’s repertoire consists solely of sensory impressions and their less vivid copies, ideas, which are related and ordered through association without requiring any distinct a priori concepts [105201]. Consequently, causation is reduced to a pattern of constant conjunction that inclines us to expect one event after another, rather than involving any real necessary connection in the world itself [28708]. While this view is often classified as skeptical, Hume maintains that we are naturally determined to reason according to this supposition based on psychological principles rather than logical foundations [90888].\n\nKant agrees with Hume that causality and necessary connection are not given in sensory experience, but he fundamentally diverges on their origin and function [90951]. For Kant, the concepts of causality and necessity arise entirely a priori as pure concepts or categories of the understanding [95786]. Rather than being derived from experience, these categories are the very conditions that make experience possible [95786]. Kant explains that what begins as a merely subjective empirical rule or pattern of association among perceptions is transformed into a necessary and universally valid law only when supplemented by the a priori concept of cause [90951]. Thus, the objective order of time and the sequence of events are not empirically given but are structured by the mind’s cognitive operations [91047]. Causation, on Kant’s view, is a necessary framework imposed by the understanding to synthesize and unify our representations.\n\nKant took Hume’s skepticism about causation to have exposed a critical problem that demanded a transcendental solution because Hume demonstrated that empirical observation and association alone cannot account for the universality and necessity required for scientific knowledge [105246]. Hume’s analysis showed that if causation were merely a product of habit or constant conjunction, it could not ground the strict necessity that Newtonian science presupposes [90886]. Kant recognized that Hume had correctly identified that no empirical deduction could justify a priori concepts, but he rejected Hume’s psychological solution as insufficient for securing objective knowledge [105201]. To resolve this, Kant proposed a transcendental deduction that begins with the necessary conditions of possible experience and argues that a priori concepts like causality must apply to objects of experience to make coherent experience possible [105198]. This led to Kant’s \"Copernican revolution,\" where he argued that knowledge does not passively mirror the world but is structured by our shared cognitive architecture, thereby reestablishing a rational foundation for necessary causal laws [91065]. By shifting the ground from empirical association to transcendental conditions of experience, Kant believed he could provide a complete solution to the problem Hume had uncovered [90867, 90865].",
+      "reasoning_chars": 17558,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "333dab4f2797a6d7de63ef18f04d335e902e5a1143b32b080f611d94a52e3f30",
+      "retrieved": [
+        {
+          "chunk_id": 90875,
+          "title": "kant-hume-causality",
+          "score": 0.032786883
+        },
+        {
+          "chunk_id": 90911,
+          "title": "kant-hume-causality",
+          "score": 0.031498015
+        },
+        {
+          "chunk_id": 90908,
+          "title": "kant-hume-causality",
+          "score": 0.031280547
+        },
+        {
+          "chunk_id": 95786,
+          "title": "induction-problem",
+          "score": 0.031159421
+        },
+        {
+          "chunk_id": 90873,
+          "title": "kant-hume-causality",
+          "score": 0.030555557
+        },
+        {
+          "chunk_id": 90863,
+          "title": "kant-hume-causality",
+          "score": 0.028958334
+        },
+        {
+          "chunk_id": 105246,
+          "title": "kant-transcendental",
+          "score": 0.028571429
+        },
+        {
+          "chunk_id": 90920,
+          "title": "kant-hume-causality",
+          "score": 0.027583601
+        },
+        {
+          "chunk_id": 91065,
+          "title": "kant-hume-morality",
+          "score": 0.02662057
+        },
+        {
+          "chunk_id": 90867,
+          "title": "kant-hume-causality",
+          "score": 0.02633379
+        },
+        {
+          "chunk_id": 90951,
+          "title": "kant-hume-causality",
+          "score": 0.026137304
+        },
+        {
+          "chunk_id": 90865,
+          "title": "kant-hume-causality",
+          "score": 0.0261327
+        },
+        {
+          "chunk_id": 91047,
+          "title": "kant-hume-causality",
+          "score": 0.025603864
+        },
+        {
+          "chunk_id": 90978,
+          "title": "kant-hume-causality",
+          "score": 0.025353016
+        },
+        {
+          "chunk_id": 105201,
+          "title": "kant-transcendental",
+          "score": 0.023555439
+        },
+        {
+          "chunk_id": 90894,
+          "title": "kant-hume-causality",
+          "score": 0.022548188
+        },
+        {
+          "chunk_id": 90995,
+          "title": "kant-hume-causality",
+          "score": 0.019931458
+        },
+        {
+          "chunk_id": 90906,
+          "title": "kant-hume-causality",
+          "score": 0.019833088
+        },
+        {
+          "chunk_id": 105198,
+          "title": "kant-transcendental",
+          "score": 0.01980198
+        },
+        {
+          "chunk_id": 105243,
+          "title": "kant-transcendental",
+          "score": 0.01936027
+        },
+        {
+          "chunk_id": 105301,
+          "title": "kant-transcendental",
+          "score": 0.019348348
+        },
+        {
+          "chunk_id": 152769,
+          "title": "private-language",
+          "score": 0.019314019
+        },
+        {
+          "chunk_id": 105237,
+          "title": "kant-transcendental",
+          "score": 0.018398268
+        },
+        {
+          "chunk_id": 28708,
+          "title": "causation-law",
+          "score": 0.017208539
+        },
+        {
+          "chunk_id": 55442,
+          "title": "hegel-dialectics",
+          "score": 0.016993007
+        },
+        {
+          "chunk_id": 90945,
+          "title": "kant-hume-causality",
+          "score": 0.016876752
+        },
+        {
+          "chunk_id": 90859,
+          "title": "kant-hume-causality",
+          "score": 0.016129032
+        },
+        {
+          "chunk_id": 105424,
+          "title": "kant-transcendental-idealism",
+          "score": 0.015873017
+        },
+        {
+          "chunk_id": 91125,
+          "title": "kant-hume-morality",
+          "score": 0.015156638
+        },
+        {
+          "chunk_id": 90840,
+          "title": "hume",
+          "score": 0.015151516
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 83247
+    },
+    {
+      "question_id": "argument_aristotle_hylomorphism",
+      "question": "Reconstruct Aristotle's hylomorphic account of substance, and explain\nwhy some commentators read De Anima's account of the soul as\nnon-reductive form-of-the-body and others as a kind of property\ndualism.\n",
+      "answer": "Aristotle’s hylomorphic account of substance holds that all generated compounds are composed of matter (hulê) and form (morphê) [13094]. Form is not merely a shape but the essence and primary substance of a thing, serving as the actuality that unifies matter into a specific kind of object [12969], [12987]. While matter provides the potentiality for a thing to exist, form is ontologically prior because it determines what the compound actually is [12122], [12987]. This framework was originally developed to explain natural change and generation, but Aristotle extends it to philosophical psychology by treating the soul and body as a special case of form and matter [78217], [13094]. In this view, the soul is the \"first actuality\" or substantial form of a natural organic body that has life in potentiality [13082]. Consequently, the soul is the organizing principle that accounts for all vital functions, making it the essence of the animate compound rather than a separate entity [155016], [12122].\n\nMany commentators interpret the *De Anima* through a non-reductive hylomorphic lens, emphasizing that Aristotle’s theory steers a middle course between reductive materialism and Platonic substance dualism [13094]. On this reading, the soul is distinct from the body as form is distinct from matter, yet it is not separable from it [13094], [13092]. Just as the shape of a statue or the wax of a candle cannot exist independently of its material basis, the soul cannot survive the demise of the body [13092], [13090]. Aristotle deflates the traditional unity question by arguing that asking whether soul and body are one is as unnecessary as asking whether wax and its shape are one, since their union is a fundamental hylomorphic actuality [13090]. Because the soul is the system of active abilities that actualizes the body’s potential for life, it is understood as an intrinsic, non-reductive form that explains why a physical organism is a living being of a specific kind [155016], [12123].\n\nDespite the unified hylomorphic framework, some commentators read the *De Anima* as endorsing a form of property dualism due to tensions within Aristotle’s account of the intellect. On one hand, identifying the soul as the body’s form or set of dispositions leads some to view it as a property of the body, which risks a materialistic interpretation [59753], [59754]. On the other hand, Aristotle explicitly argues that the intellect (nous) differs from all other soul faculties because it lacks a bodily organ and must therefore be immaterial to receive all intelligible forms [59753]. Since a physical organ would restrict cognitive capacity to a narrow range of stimuli, the intellect’s activity is essentially immaterial [59753]. This creates a dualistic tension: while the vegetative and sensitive soul are inextricably tied to bodily form, the intellect appears to operate as an immaterial substance or property that transcends physical organization [59753], [59754]. Consequently, interpreters are divided between those who see the soul as a unified, non-reductive bodily form and those who detect a dualistic split where the intellect functions as an immaterial property or substance distinct from the body [59753], [59754].",
+      "reasoning_chars": 16948,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "9410401dc8d303e65081667560786eda55430e83e7800eeaa3262dfaf6a3fc27",
+      "retrieved": [
+        {
+          "chunk_id": 13094,
+          "title": "aristotle-psychology",
+          "score": 0.03306011
+        },
+        {
+          "chunk_id": 13092,
+          "title": "aristotle-psychology",
+          "score": 0.03306011
+        },
+        {
+          "chunk_id": 59753,
+          "title": "dualism",
+          "score": 0.031257633
+        },
+        {
+          "chunk_id": 12969,
+          "title": "aristotle-metaphysics",
+          "score": 0.030330881
+        },
+        {
+          "chunk_id": 59754,
+          "title": "dualism",
+          "score": 0.028169014
+        },
+        {
+          "chunk_id": 155016,
+          "title": "ancient-soul",
+          "score": 0.027222224
+        },
+        {
+          "chunk_id": 23239,
+          "title": "substance",
+          "score": 0.027212143
+        },
+        {
+          "chunk_id": 78217,
+          "title": "form-matter",
+          "score": 0.02688172
+        },
+        {
+          "chunk_id": 13088,
+          "title": "aristotle-psychology",
+          "score": 0.026540946
+        },
+        {
+          "chunk_id": 12122,
+          "title": "aristotle",
+          "score": 0.026387472
+        },
+        {
+          "chunk_id": 13090,
+          "title": "aristotle-psychology",
+          "score": 0.026373627
+        },
+        {
+          "chunk_id": 12119,
+          "title": "aristotle",
+          "score": 0.026171742
+        },
+        {
+          "chunk_id": 13084,
+          "title": "aristotle-psychology",
+          "score": 0.025388291
+        },
+        {
+          "chunk_id": 10765,
+          "title": "arabic-islamic-mind",
+          "score": 0.025129454
+        },
+        {
+          "chunk_id": 59757,
+          "title": "dualism",
+          "score": 0.02463401
+        },
+        {
+          "chunk_id": 10140,
+          "title": "aquinas",
+          "score": 0.024569288
+        },
+        {
+          "chunk_id": 59756,
+          "title": "dualism",
+          "score": 0.024139844
+        },
+        {
+          "chunk_id": 127353,
+          "title": "medieval-philosophy",
+          "score": 0.02369863
+        },
+        {
+          "chunk_id": 13082,
+          "title": "aristotle-psychology",
+          "score": 0.023067262
+        },
+        {
+          "chunk_id": 159181,
+          "title": "radulphus-brito",
+          "score": 0.022981366
+        },
+        {
+          "chunk_id": 110665,
+          "title": "leibniz",
+          "score": 0.021627309
+        },
+        {
+          "chunk_id": 12987,
+          "title": "aristotle-metaphysics",
+          "score": 0.021527778
+        },
+        {
+          "chunk_id": 62102,
+          "title": "properties-emergent",
+          "score": 0.02123016
+        },
+        {
+          "chunk_id": 12123,
+          "title": "aristotle",
+          "score": 0.020913396
+        },
+        {
+          "chunk_id": 12963,
+          "title": "aristotle-metaphysics",
+          "score": 0.02034568
+        },
+        {
+          "chunk_id": 13116,
+          "title": "aristotle-psychology",
+          "score": 0.01948718
+        },
+        {
+          "chunk_id": 8922,
+          "title": "aristotle-commentators",
+          "score": 0.019181991
+        },
+        {
+          "chunk_id": 78225,
+          "title": "form-matter",
+          "score": 0.018121414
+        },
+        {
+          "chunk_id": 183853,
+          "title": "lorenzo-valla",
+          "score": 0.018089961
+        },
+        {
+          "chunk_id": 141249,
+          "title": "olivi",
+          "score": 0.0176799
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 89528
+    },
+    {
+      "question_id": "position_summary_husserl_heidegger",
+      "question": "What is Husserl's transcendental reduction (the epoché), and how does\nHeidegger's analysis of being-in-the-world in Being and Time depart\nfrom the methodological commitments of Husserlian phenomenology?\n",
+      "answer": "Husserl’s transcendental reduction, or epoché, is a methodological procedure that involves the universal suspension or “bracketing” of the “natural attitude,” which is our everyday belief in the existence of the external world [2]. Rather than engaging in Cartesian doubt about mind-independent reality, the epoché simply sets aside existential assumptions to redirect attention toward how objects appear to consciousness [2]. By performing this reduction from a first-person perspective, phenomenologists can describe intentional acts and their contents exactly as they are experienced, without relying on whether the perceived objects actually exist [8]. This reflective bracketing serves as a propaedeutic step that suspends naivety about taking the world for granted, thereby allowing inquiry to focus on the a priori eidetic structures of the transcendental ego and the noematic sense of experience [2], [12], [14]. Ultimately, Husserl employs this method to uncover the foundational structures of consciousness that make scientific and epistemic knowledge possible [2], [14].\n\nHeidegger fundamentally departs from this Husserlian framework by rejecting the epoché as a misguided starting point for phenomenology. He argues that it is a “fool’s errand” to proceed by bracketing the world to reflect on the a priori structures of consciousness, when the proper aim should be to uncover the structures of our being-in-the-world [5]. Instead of a reflective suspension of existence, Heidegger proposes a hermeneutic phenomenology that begins with our pre-theoretical, everyday involvement in the world [4], [5]. For Heidegger, phenomenological inquiry is not merely transcendental but interpretive, aiming to explicate the ontological structures of human existence (Dasein) as they are already tacitly understood in our practical engagements [4], [5]. This approach treats phenomenology as a form of self-interpretation grounded in our factical, historically embedded experience rather than in a detached, reflective consciousness [5].\n\nMethodologically, this shift entails moving from Husserl’s epistemological focus on intentionality and the transcendental ego to Heidegger’s fundamental ontology centered on Dasein and being-in-the-world [9], [11]. While Husserl’s phenomenology analyzes how objects are constituted in and for consciousness, Heidegger emphasizes that our most basic way of relating to entities is through practical, non-intentional involvement, such as hammering a nail, rather than through representational acts of seeing or thinking [11], [13], [15]. Heidegger’s analysis shows that our understanding is always conditioned by pre-structures like facticity, thrownness, and care, which shape our attunement to situations before any theoretical reflection occurs [9]. Consequently, Heidegger replaces Husserl’s method of bracketing the world with an interpretive examination of how beings disclose themselves within the contextual totality of our worldly existence, thereby transforming phenomenology from a descriptive science of consciousness into an ontological investigation of being [9], [13].",
+      "reasoning_chars": 16734,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "f328132c92ac3da930e616ef100a8a47b9111454d36f86a7c154599ec1e3a1aa",
+      "retrieved": [
+        {
+          "chunk_id": 91851,
+          "title": "husserl",
+          "score": 0.032795697
+        },
+        {
+          "chunk_id": 89274,
+          "title": "hermeneutics",
+          "score": 0.032051284
+        },
+        {
+          "chunk_id": 49499,
+          "title": "heidegger",
+          "score": 0.03079839
+        },
+        {
+          "chunk_id": 49514,
+          "title": "heidegger",
+          "score": 0.030330881
+        },
+        {
+          "chunk_id": 89276,
+          "title": "hermeneutics",
+          "score": 0.02964427
+        },
+        {
+          "chunk_id": 142479,
+          "title": "gasset",
+          "score": 0.029138513
+        },
+        {
+          "chunk_id": 167886,
+          "title": "schutz",
+          "score": 0.029051669
+        },
+        {
+          "chunk_id": 91852,
+          "title": "husserl",
+          "score": 0.028893441
+        },
+        {
+          "chunk_id": 89275,
+          "title": "hermeneutics",
+          "score": 0.02830941
+        },
+        {
+          "chunk_id": 49621,
+          "title": "heidegger",
+          "score": 0.028039217
+        },
+        {
+          "chunk_id": 49500,
+          "title": "heidegger",
+          "score": 0.027984343
+        },
+        {
+          "chunk_id": 91854,
+          "title": "husserl",
+          "score": 0.02777778
+        },
+        {
+          "chunk_id": 146354,
+          "title": "phenomenology",
+          "score": 0.027579736
+        },
+        {
+          "chunk_id": 146352,
+          "title": "phenomenology",
+          "score": 0.025158228
+        },
+        {
+          "chunk_id": 146355,
+          "title": "phenomenology",
+          "score": 0.024501175
+        },
+        {
+          "chunk_id": 142500,
+          "title": "gasset",
+          "score": 0.024393786
+        },
+        {
+          "chunk_id": 146353,
+          "title": "phenomenology",
+          "score": 0.023821339
+        },
+        {
+          "chunk_id": 166709,
+          "title": "sartre",
+          "score": 0.022233203
+        },
+        {
+          "chunk_id": 177330,
+          "title": "stumpf",
+          "score": 0.021516165
+        },
+        {
+          "chunk_id": 111604,
+          "title": "levinas",
+          "score": 0.02150432
+        },
+        {
+          "chunk_id": 111687,
+          "title": "levinas",
+          "score": 0.021380091
+        },
+        {
+          "chunk_id": 8232,
+          "title": "analysis",
+          "score": 0.021193093
+        },
+        {
+          "chunk_id": 129479,
+          "title": "merleau-ponty",
+          "score": 0.021117609
+        },
+        {
+          "chunk_id": 4183,
+          "title": "heidegger-aesthetics",
+          "score": 0.020673487
+        },
+        {
+          "chunk_id": 91856,
+          "title": "husserl",
+          "score": 0.020173455
+        },
+        {
+          "chunk_id": 146051,
+          "title": "personalism",
+          "score": 0.020085514
+        },
+        {
+          "chunk_id": 70549,
+          "title": "existentialism",
+          "score": 0.01980198
+        },
+        {
+          "chunk_id": 91898,
+          "title": "husserl",
+          "score": 0.019241191
+        },
+        {
+          "chunk_id": 49535,
+          "title": "heidegger",
+          "score": 0.01888277
+        },
+        {
+          "chunk_id": 162321,
+          "title": "religion-morality",
+          "score": 0.018451698
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 86759
+    },
+    {
+      "question_id": "comparative_mencius_xunzi_human_nature",
+      "question": "Compare Mencius's and Xunzi's accounts of human nature (xing), and\nexplain how their different starting points lead to different views on\nthe role of ritual (li) in moral cultivation.\n",
+      "answer": "Mencius and Xunzi offer fundamentally different accounts of human nature (xing), largely because they operate with distinct implicit definitions of the term [1], [2]. For Mencius, human nature is good, meaning all people are born with innate, incipient moral dispositions or “sprouts” such as compassion, shame, modesty, and a sense of right and wrong [1], [12], [27]. He uses the agricultural metaphor of a sprout maturing into a plant to illustrate that these tendencies naturally develop into full virtues when provided with a healthy environment [1], [12], [27]. In stark contrast, Xunzi defines xing as the set of inborn, amoral characteristics shared by a species, including desires for profit, sensory pleasures, envy, and hatred [1], [2], [7]. Because indulging these spontaneous impulses leads to contention, violence, and anarchy, Xunzi famously argues that human nature is bad [7], [15], [19]. While both philosophers agree that humans possess the capacity to become good, they disagree on whether moral potential is an innate endowment or a latent possibility that must be artificially constructed [2], [16].\n\nThese divergent starting points directly shape their respective theories on the origin and function of ritual (li). Because Mencius believes moral predispositions are innate, he views ritual primarily as a cultural framework that nurtures and expresses these natural inclinations rather than imposing them from outside [10], [23]. Ritual practice helps individuals reflect on and extend their innate compassion, particularly within familial relationships, into broader social harmony [23], [27], [30]. Xunzi, however, denies that morality arises naturally, arguing that ritual principles and standards of righteousness are human inventions created by ancient sages through deliberate effort to solve the problem of social conflict [1], [4], [7]. For Xunzi, ritual serves a crucial restraining and reformative function, acting as an external standard that shapes and disciplines raw desires [3], [20], [24]. Thus, while Mencius sees ritual as the organic outgrowth of human nature, Xunzi sees it as an artificial construct necessary to correct it [4], [7].\n\nConsequently, their views on moral cultivation diverge significantly in method and psychological focus. Mencian cultivation is an inward-looking process of reflection and “extending” one’s innate moral sprouts, requiring a supportive environment but relying on internal motivational resources [5], [23], [30]. Ritual is important but must not be followed inflexibly, as genuine virtue requires authentic emotional engagement rather than empty conformity [23], [29]. Xunzian cultivation, by contrast, is fundamentally outward-looking and requires conscious activity (wei), expert teachers, and rigorous practice of ritual and music [5], [7], [24]. Xunzi compares ethical development to steaming crooked wood or honing blunt metal, emphasizing that natural dispositions must be actively transformed through habituation [1], [7]. Over time, however, Xunzi acknowledges that ritual also acquires an expressive function that can refine emotions and lead individuals to genuinely love virtue for its own sake, thereby resolving the tension between self-interest and moral motivation [3], [8], [28]. Despite their differences, both traditions recognize that proper ritual practice is indispensable for achieving moral perfection and social harmony [10], [21].",
+      "reasoning_chars": 12529,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "aa83f79bbdde967f3a6671a0040cd69491015ef301466a2bc5cbe3fd38fcf87c",
+      "retrieved": [
+        {
+          "chunk_id": 33303,
+          "title": "mencius",
+          "score": 0.032795697
+        },
+        {
+          "chunk_id": 34478,
+          "title": "xunzi",
+          "score": 0.032539684
+        },
+        {
+          "chunk_id": 32184,
+          "title": "comparphil-chiwes",
+          "score": 0.031099323
+        },
+        {
+          "chunk_id": 31976,
+          "title": "ethics-chinese",
+          "score": 0.030213539
+        },
+        {
+          "chunk_id": 34482,
+          "title": "xunzi",
+          "score": 0.030158732
+        },
+        {
+          "chunk_id": 31979,
+          "title": "ethics-chinese",
+          "score": 0.030076887
+        },
+        {
+          "chunk_id": 31973,
+          "title": "ethics-chinese",
+          "score": 0.02889813
+        },
+        {
+          "chunk_id": 31980,
+          "title": "ethics-chinese",
+          "score": 0.028778467
+        },
+        {
+          "chunk_id": 34499,
+          "title": "xunzi",
+          "score": 0.028594771
+        },
+        {
+          "chunk_id": 31975,
+          "title": "ethics-chinese",
+          "score": 0.027271051
+        },
+        {
+          "chunk_id": 34490,
+          "title": "xunzi",
+          "score": 0.025708634
+        },
+        {
+          "chunk_id": 34229,
+          "title": "song-ming-confucianism",
+          "score": 0.024242423
+        },
+        {
+          "chunk_id": 34725,
+          "title": "zhu-xi",
+          "score": 0.024098124
+        },
+        {
+          "chunk_id": 34716,
+          "title": "zhu-xi",
+          "score": 0.023976024
+        },
+        {
+          "chunk_id": 32578,
+          "title": "emotions-chinese",
+          "score": 0.02379964
+        },
+        {
+          "chunk_id": 34476,
+          "title": "xunzi",
+          "score": 0.023796193
+        },
+        {
+          "chunk_id": 33288,
+          "title": "mencius",
+          "score": 0.0236761
+        },
+        {
+          "chunk_id": 32180,
+          "title": "comparphil-chiwes",
+          "score": 0.023527794
+        },
+        {
+          "chunk_id": 32183,
+          "title": "comparphil-chiwes",
+          "score": 0.022509579
+        },
+        {
+          "chunk_id": 34483,
+          "title": "xunzi",
+          "score": 0.022435898
+        },
+        {
+          "chunk_id": 32181,
+          "title": "comparphil-chiwes",
+          "score": 0.021994427
+        },
+        {
+          "chunk_id": 32033,
+          "title": "ethics-chinese",
+          "score": 0.021315193
+        },
+        {
+          "chunk_id": 33267,
+          "title": "mencius",
+          "score": 0.02095677
+        },
+        {
+          "chunk_id": 34140,
+          "title": "chinese-social-political",
+          "score": 0.020168068
+        },
+        {
+          "chunk_id": 34480,
+          "title": "xunzi",
+          "score": 0.019764706
+        },
+        {
+          "chunk_id": 32253,
+          "title": "confucius",
+          "score": 0.019662447
+        },
+        {
+          "chunk_id": 32554,
+          "title": "emotions-chinese",
+          "score": 0.01959707
+        },
+        {
+          "chunk_id": 32589,
+          "title": "emotions-chinese",
+          "score": 0.01948718
+        },
+        {
+          "chunk_id": 33262,
+          "title": "mencius",
+          "score": 0.01904762
+        },
+        {
+          "chunk_id": 31953,
+          "title": "ethics-chinese",
+          "score": 0.017989002
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 74053
+    },
+    {
+      "question_id": "contested_bioethics_principlism",
+      "question": "What are the four principles of biomedical ethics in the Beauchamp-\nChildress framework, and what are the main lines of objection\n(particularist, virtue-ethical, casuist) to principlism as a\nmethodology in bioethics?\n",
+      "answer": "The Beauchamp-Childress framework is characterized as a pluralistic approach that avoids a single overarching moral theory in favor of a short list of four mid-level moral principles [4]. While the provided excerpts do not explicitly enumerate all four principles, they do identify autonomy and beneficence as central components of this framework, which was designed to offer a secular, pluralist moral guide for biomedical ethics [5], [18], [29]. The framework operates as a practical guide rather than a rigid philosophical theory, relying on a hybrid justification that combines coherentism with foundationalism through an appeal to the \"common morality\" and the methodology of wide reflective equilibrium [9].\n\nParticularist objections to principlism fundamentally challenge the necessity and reliability of moral principles in ethical reasoning. At its most trenchant, moral particularism claims that there are no defensible moral principles and that moral thought does not consist in applying principles to cases [30]. Particularists argue that moral principles are at best \"crutches\" that a morally sensitive person would not require, and that relying on them can actually lead to moral error [30]. This view opposes the generalist assumption that rational moral judgment depends on a systematic provision of principles, suggesting instead that moral reasoning is more nuanced and context-dependent than principlism allows [21].\n\nVirtue-ethical objections focus on the insufficiency of abstract principles without the cultivation of character and practical wisdom. Virtue ethicists argue that it is unrealistic to imagine that a fixed code of rules or principles can adequately guide action in complex real-world situations [26]. They emphasize that applying rules or principles correctly requires phronesis, or practical wisdom, which is informed by moral sensitivity, perception, imagination, and experience [26]. Consequently, virtue ethics shifts the focus away from universal, abstract principles toward the development of virtuous character traits and the contextual judgment needed to navigate moral dilemmas [25].\n\nCasuist objections target the methodological structure of principlism, particularly its alleged top-down, deductive application of principles to cases. Casuists criticize the unidirectional movement from abstract principles to concrete cases, arguing that it leaves intuitive, case-based judgments out of the picture and ignores the dialectical relationship between principles and our responses to specific situations [6]. Instead, casuistry advocates for a bottom-up approach where actual cases serve as the starting point, with moral principles emerging from the careful consideration of concrete examples [3]. However, critics of radical casuistry note that this approach may amount to merely refining intuitive responses, potentially rendering it morally conservative, ill-equipped for social critique, and overly reliant on pre-existing agreement about fundamental values [22].",
+      "reasoning_chars": 13127,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "b132e312e7e42043f29aa0095cf9d2e00e0504fbb2a4530bd2692497c6b19a0f",
+      "retrieved": [
+        {
+          "chunk_id": 69012,
+          "title": "theory-bioethics",
+          "score": 0.032795697
+        },
+        {
+          "chunk_id": 69013,
+          "title": "theory-bioethics",
+          "score": 0.03226646
+        },
+        {
+          "chunk_id": 69017,
+          "title": "theory-bioethics",
+          "score": 0.03175403
+        },
+        {
+          "chunk_id": 69004,
+          "title": "theory-bioethics",
+          "score": 0.03159204
+        },
+        {
+          "chunk_id": 69005,
+          "title": "theory-bioethics",
+          "score": 0.030776516
+        },
+        {
+          "chunk_id": 69008,
+          "title": "theory-bioethics",
+          "score": 0.030158732
+        },
+        {
+          "chunk_id": 69010,
+          "title": "theory-bioethics",
+          "score": 0.030090498
+        },
+        {
+          "chunk_id": 69006,
+          "title": "theory-bioethics",
+          "score": 0.029273504
+        },
+        {
+          "chunk_id": 69009,
+          "title": "theory-bioethics",
+          "score": 0.02857726
+        },
+        {
+          "chunk_id": 69015,
+          "title": "theory-bioethics",
+          "score": 0.027972028
+        },
+        {
+          "chunk_id": 68991,
+          "title": "theory-bioethics",
+          "score": 0.027212143
+        },
+        {
+          "chunk_id": 178523,
+          "title": "technology",
+          "score": 0.026856525
+        },
+        {
+          "chunk_id": 68819,
+          "title": "publichealth-ethics",
+          "score": 0.02572871
+        },
+        {
+          "chunk_id": 69014,
+          "title": "theory-bioethics",
+          "score": 0.025418276
+        },
+        {
+          "chunk_id": 68982,
+          "title": "theory-bioethics",
+          "score": 0.024202898
+        },
+        {
+          "chunk_id": 69018,
+          "title": "theory-bioethics",
+          "score": 0.024186704
+        },
+        {
+          "chunk_id": 69023,
+          "title": "theory-bioethics",
+          "score": 0.023431078
+        },
+        {
+          "chunk_id": 20974,
+          "title": "principle-beneficence",
+          "score": 0.023392614
+        },
+        {
+          "chunk_id": 161113,
+          "title": "reflective-equilibrium",
+          "score": 0.022856437
+        },
+        {
+          "chunk_id": 21006,
+          "title": "principle-beneficence",
+          "score": 0.019253474
+        },
+        {
+          "chunk_id": 133431,
+          "title": "moral-particularism-generalism",
+          "score": 0.018789308
+        },
+        {
+          "chunk_id": 69022,
+          "title": "theory-bioethics",
+          "score": 0.018543957
+        },
+        {
+          "chunk_id": 68994,
+          "title": "theory-bioethics",
+          "score": 0.018168606
+        },
+        {
+          "chunk_id": 22976,
+          "title": "biomedicine",
+          "score": 0.017582754
+        },
+        {
+          "chunk_id": 68047,
+          "title": "ethics-virtue",
+          "score": 0.016914073
+        },
+        {
+          "chunk_id": 68070,
+          "title": "ethics-virtue",
+          "score": 0.016025642
+        },
+        {
+          "chunk_id": 73510,
+          "title": "feminist-bioethics",
+          "score": 0.014925373
+        },
+        {
+          "chunk_id": 27354,
+          "title": "carneades",
+          "score": 0.0148569625
+        },
+        {
+          "chunk_id": 17541,
+          "title": "informed-consent",
+          "score": 0.014705882
+        },
+        {
+          "chunk_id": 133861,
+          "title": "moral-particularism",
+          "score": 0.013888889
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 67040
+    }
+  ],
+  "budget_hits": 8,
+  "budget_hit_fraction": 0.3809524,
+  "started_at_unix": 1793411986
+}

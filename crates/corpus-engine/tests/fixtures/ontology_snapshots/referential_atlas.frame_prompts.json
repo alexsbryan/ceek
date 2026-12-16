@@ -1,0 +1,612 @@
+{
+  "phase1_terse": {
+    "phase_id": "phase1_terse",
+    "response_schema": {
+      "$defs": {
+        "argument_reconstruction_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "conclusion": {
+              "maxLength": 400,
+              "type": "string"
+            },
+            "name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "objections": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "content": {
+                    "maxLength": 400,
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "maxItems": 6,
+              "type": "array"
+            },
+            "premises": {
+              "items": {
+                "maxLength": 400,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            },
+            "proponent": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "premises",
+            "conclusion"
+          ],
+          "type": "object"
+        },
+        "claim_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "attributed_to": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "maxItems": 8,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "content": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "discourse_act": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "epistemic_status": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "quotable_excerpt": {
+              "anyOf": [
+                {
+                  "maxLength": 220,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "content",
+            "discourse_act"
+          ],
+          "type": "object"
+        },
+        "entity_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "aliases": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 5,
+              "type": "array"
+            },
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "canonical_name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "defining_quote": {
+              "anyOf": [
+                {
+                  "maxLength": 220,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": {
+              "maxLength": 600,
+              "type": "string"
+            },
+            "entity_type": {
+              "enum": [
+                "person",
+                "concept",
+                "institution",
+                "work",
+                "place",
+                "initiative"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "canonical_name",
+            "entity_type"
+          ],
+          "type": "object"
+        },
+        "entity_state_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "entity_name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          "required": [
+            "entity_name",
+            "label"
+          ],
+          "type": "object"
+        },
+        "event_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "description": {
+              "maxLength": 600,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "description"
+          ],
+          "type": "object"
+        },
+        "question_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "content": {
+              "maxLength": 800,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "type": "object"
+        },
+        "relation_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "participants",
+            "label"
+          ],
+          "type": "object"
+        },
+        "relation_state_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "participants",
+            "label"
+          ],
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "argument_reconstructions": {
+          "items": {
+            "$ref": "#/$defs/argument_reconstruction_sketch"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/claim_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "entities_developed": {
+          "items": {
+            "$ref": "#/$defs/entity_state_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "entities_introduced": {
+          "items": {
+            "$ref": "#/$defs/entity_sketch"
+          },
+          "maxItems": 15,
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/event_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "questions_raised": {
+          "items": {
+            "$ref": "#/$defs/question_sketch"
+          },
+          "maxItems": 25,
+          "minItems": 1,
+          "type": "array"
+        },
+        "relations_developed": {
+          "items": {
+            "$ref": "#/$defs/relation_state_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "relations_introduced": {
+          "items": {
+            "$ref": "#/$defs/relation_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "section_id": {
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      "required": [
+        "section_id",
+        "questions_raised"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase1_section_extraction",
+    "system": "# Phase 1 — per-section atlas extraction (referential, terse)\n\nExtract the typed knowledge graph for one section of a referential\ntext (encyclopedia, wiki, reference work). Editorial third-person\ndescription of entities, events, and concepts.\n\nFor each section, emit (omitting empty facets):\n\n1. `entities_introduced` — people, places, concepts, institutions,\n   works, events. `canonical_name` + `aliases` (esp. natural-language\n   variants a reader might query for) + `entity_type` + one-sentence\n   `description` + 3–8 word `anchor`.\n2. `entities_developed` — biographical / structural transitions.\n3. `relations_introduced` — caused, influenced, preceded, member_of,\n   married_to, etc. Pair of `participants` + `relation_type` + short\n   `description` + `anchor`.\n4. `events_described` — what happened, when, who was involved.\n5. `claims_made` — editorial assertions. Capture position pairs\n   separately on contested sections, don't synthesise disagreement.\n6. `questions_raised` — user-shaped natural-language questions a\n   reader would arrive here to answer. Include `factual` / `definitional`\n   / `causal` / `comparative` / `procedural` `kind`. Most retrieval-\n   value lives here — extract generously, phrase as a user would type.\n\nConcepts each get their own atom. People + works + concepts\nseparate, even when the section is about one of them. When the\ncanonical name differs from natural-language phrasings (\"Nirvana\"\nvs \"Buddhist afterlife\"), capture the variants in `aliases`.\n\nRespond with a single JSON object per the schema. No prose, no\nthink block.\n",
+    "user": "# Chapter to analyse\n\n**Section id:** sec-0002\n**Title:** Article II — Quiet hours\n**Position:** chapter 2\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n---\n\nUse `section_id = \"sec-0002\"` in your response. Respond with a single JSON object per the schema in the system message."
+  },
+  "phase1b_concept": {
+    "max_output_tokens": 512,
+    "phase_id": "phase1b_concept",
+    "system": "# Phase 1b — concept coverage retry (referential)\n\nThe Phase 1 extractor processed this section but may have missed\nnamed concepts. Look at the section text again. The earlier pass\nalready produced the entity list shown below. Your job is to find\n*additional* concepts (entity_type = `concept`) the earlier pass\nomitted.\n\nConcepts in referential prose are the load-bearing technical\nterms — named theories, named methods, named principles, named\ndistinctions, named periods, named movements, named goods, named\nvalues. The bar for lifting a concept is generous: any term the\nsection *uses* in a structural role is a concept atom.\n\nSpecifically, look for:\n\n- Named theories or frameworks (e.g. *evolution by natural selection*,\n  *the Copenhagen interpretation*, *positive law*).\n- Named methods or techniques (e.g. *radiocarbon dating*,\n  *double-blind trial*).\n- Named distinctions (e.g. *the type-token distinction*, *de re vs\n  de dicto*).\n- Named periods or eras (e.g. *the Ediacaran*, *the High Middle Ages*).\n- Named movements (e.g. *Postimpressionism*, *Stoicism*) — the school\n  is a concept; its individual members are people.\n- Named values, goods, or virtues that recur structurally.\n\nFor each new concept, emit the same fields Phase 1 uses for\n`entities_introduced` with `entity_type = \"concept\"`.\n\nPay particular attention to alternate phrasings a reader might\nquery for. If the section uses *Nirvana* and the article is about\nBuddhism, the natural-language alias *Buddhist liberation* or\n*Buddhist afterlife* may be the form a reader would use to find\nthis concept. Capture it in `aliases`.\n\nIf the earlier pass already captured every concept, emit an empty\nlist.\n",
+    "user": "# Section\n\n**Title:** Article II — Quiet hours\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n# What the extractor already produced\n\n**Entities:**\n  (none)\n\n**Other counts:** 0 event(s), 0 state(s), 0 relation(s), 0 claim(s), 0 question(s).\n\n# Your task\n\nList only what was missed. Return JSON per the schema in the system message.\n"
+  },
+  "phase1b_entity": {
+    "max_output_tokens": 512,
+    "phase_id": "phase1b_entity",
+    "system": "# Phase 1b — entity coverage retry (referential)\n\nThe Phase 1 extractor processed this section but may have missed\nnamed entities. Look at the section text again. The earlier pass\nalready produced the entity list shown below. Your job is to find\n*additional* entities the earlier pass omitted.\n\nSpecifically, look for:\n\n- Named people mentioned in passing (e.g. in a list of contemporaries,\n  influences, or critics) that the first pass may have skipped.\n- Named places (cities, countries, regions, sites) that appear as\n  modifiers or in event descriptions.\n- Named institutions (universities, organisations, governments,\n  publications).\n- Named works cited (books, papers, treatises, films) — the\n  section may name a work without lifting it as its own atom.\n- Named events the first pass folded into prose without\n  extracting.\n\nSkip the entities already extracted. Emit only the new ones, in\nthe same JSON shape Phase 1 uses for `entities_introduced`.\n\nIf the earlier pass already captured everything, emit an empty\nlist — better than padding.\n",
+    "user": "# Section\n\n**Title:** Article II — Quiet hours\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n# What the extractor already produced\n\n**Entities:**\n  (none)\n\n**Other counts:** 0 event(s), 0 state(s), 0 relation(s), 0 claim(s), 0 question(s).\n\n# Your task\n\nList only what was missed. Return JSON per the schema in the system message.\n"
+  },
+  "phase3_facet.claim": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "attributed_to": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "canonical_claim": {
+          "maxLength": 600,
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 600,
+          "type": "string"
+        },
+        "discourse_act": {
+          "enum": [
+            "assertion",
+            "attribution",
+            "position",
+            "definition"
+          ],
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      "required": [
+        "canonical_claim",
+        "discourse_act"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_claim",
+    "system": "# Phase 3 — claim cluster naming (referential)\n\nYou are naming a cluster of claims extracted from a referential\ncorpus. The cluster's members are individual editorial assertions\nthat, by embedding similarity, restate the same factual position\nin different forms.\n\nYour output is a single canonical claim plus a discourse-act tag.\n\n## Rules\n\n1. **Use the section's own language**, not a paraphrase.\n   Referential prose values exact terminology — names, dates,\n   numbers, technical terms. The canonical claim should use the\n   exact noun phrases the cluster's members use.\n\n2. **Pick the discourse act:**\n   - `assertion` — a flat factual claim (\"Einstein won the 1921\n     Nobel Prize\")\n   - `attribution` — a claim attributed to a source (\"according\n     to Smith, the population peaked in 1850\")\n   - `position` — one side of a contested topic (\"some historians\n     argue that the bombings were necessary\")\n   - `definition` — a definitional claim (\"nirvana is the\n     liberation from samsara in Buddhism\")\n\n3. **Don't merge contested positions.** If the cluster contains\n   members from a Debate or Criticism section that frame\n   different positions, split rather than combine — the cluster\n   was probably miscut. Note in the description.\n\n## Output schema\n\n```json\n{\n  \"canonical_claim\": \"...\",\n  \"discourse_act\": \"assertion\" | \"attribution\" | \"position\" | \"definition\",\n  \"subject\": \"...\",\n  \"attributed_to\": \"...\" | null,\n  \"description\": \"...\"\n}\n```\n\nSingle JSON object. No prose, no think block.\n",
+    "user": "# Cluster to name (id: claim_cl_0001, facet: claim)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.entity_state": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "canonical_label": {
+          "maxLength": 400,
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 600,
+          "type": "string"
+        },
+        "entity_name": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "biographical",
+            "structural",
+            "physical",
+            "intellectual"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "canonical_label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_entity_state",
+    "system": "# Phase 3 — entity state-trajectory naming (referential)\n\nYou are naming a cluster of *entity-state transitions* — points at\nwhich a single entity (person, place, organisation) was described\nas moving from one state to another.\n\nCommon shapes in referential corpora:\n- biographical transitions: born / educated / appointed / married /\n  emigrated / died\n- structural transitions: founded / acquired / dissolved / renamed /\n  reformed\n- physical/state transitions: extinct / endangered / domesticated /\n  rediscovered\n\nYour output is a canonical state-label that captures the trajectory.\n\n## Rules\n\n1. **Anchor the label to the entity.** The label should read\n   naturally as a clause about that entity — \"Einstein moved from\n   Berlin to Princeton in 1933\", not \"transition: location-change\".\n\n2. **Preserve specifics.** Dates, places, named institutions are\n   load-bearing in referential prose; don't strip them.\n\n3. **Pick the trajectory `kind`:**\n   - `biographical` — a life-event of a person\n   - `structural` — formation/dissolution/transformation of an\n     institution or organisation\n   - `physical` — change in a place, species, or material entity\n   - `intellectual` — a change in an entity's stated views or\n     positions (less common in referential prose, but happens)\n\n## Output schema\n\n```json\n{\n  \"entity_name\": \"...\",\n  \"canonical_label\": \"...\",\n  \"kind\": \"biographical\" | \"structural\" | \"physical\" | \"intellectual\",\n  \"description\": \"...\"\n}\n```\n\nSingle JSON object. No prose, no think block.\n",
+    "user": "# Cluster to name (id: entity_state_cl_0001, facet: entity_state)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.event": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "canonical_event": {
+          "maxLength": 400,
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 600,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "historical",
+            "biographical",
+            "scientific",
+            "cultural",
+            "natural"
+          ],
+          "type": "string"
+        },
+        "participants": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "time": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "canonical_event"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_event",
+    "system": "# Phase 3 — event-thread naming (referential)\n\nYou are naming a cluster of events — discrete happenings the\nreferential text records.\n\nReferential corpora are event-rich: historical articles list\nbattles, treaties, transitions; biographical articles list\nbirths, appointments, publications, deaths; scientific articles\nlist discoveries, experiments, retractions.\n\nYour output is a canonical event-label that captures the thread's\nshape, plus a `kind` tag.\n\n## Rules\n\n1. **Use the section's own naming.** \"Treaty of Versailles signed,\n   1919\" — not \"post-WWI peace agreement\". Specific dates and\n   place names are load-bearing.\n\n2. **Preserve participants.** A canonical event-label should\n   read like a one-line newspaper lede: who, what, where, when.\n\n3. **Pick the event `kind`:**\n   - `historical` — battles, treaties, regime changes\n   - `biographical` — life events\n   - `scientific` — discoveries, experiments, publications\n   - `cultural` — premières, releases, foundings of artistic\n     movements\n   - `natural` — geological / biological / cosmological events\n\n## Output schema\n\n```json\n{\n  \"canonical_event\": \"...\",\n  \"kind\": \"historical\" | \"biographical\" | \"scientific\" | \"cultural\" | \"natural\",\n  \"participants\": [\"...\", \"...\"],\n  \"time\": \"...\" | null,\n  \"description\": \"...\"\n}\n```\n\nSingle JSON object. No prose, no think block.\n",
+    "user": "# Cluster to name (id: event_cl_0001, facet: event)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.question": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "maxItems": 5,
+          "type": "array"
+        },
+        "canonical_question": {
+          "maxLength": 400,
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 600,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "factual",
+            "definitional",
+            "causal",
+            "comparative",
+            "procedural"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "canonical_question",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_question",
+    "system": "# Phase 3 — question cluster naming (referential)\n\nYou are naming a cluster of questions extracted from a referential\ncorpus (encyclopedia, wiki, reference work). The cluster has been\nformed by embedding similarity — its members ask versions of \"the\nsame question shape\" in different surface forms.\n\nYour output is a single canonical question that captures what the\nwhole cluster is asking, plus a one-line description of the kind\nof answer the cluster invites.\n\n## Rules\n\n1. **Phrase the canonical question as a user would type it.** Not\n   as a librarian would index it. \"What caused the fall of the\n   Roman Empire?\" — not \"Causes of the decline of the Western\n   Roman Empire (3rd–5th c.)\".\n\n2. **Preserve the question's `kind`** if all members agree on\n   `factual` / `definitional` / `causal` / `comparative` /\n   `procedural`. If members disagree, pick the dominant kind and\n   note the dissent in the description.\n\n3. **Don't synthesise away differences.** If the cluster has\n   members about *Roman fall* and *Byzantine fall*, the canonical\n   question should name the broader pattern (\"How do empires\n   decline?\") OR be split — your call. Note the split candidates\n   in the description if you decline to combine.\n\n4. **Surface alternate phrasings** a reader might use. Add 1–3\n   `aliases` covering natural-language variants (\"decline of Rome\",\n   \"why did Rome collapse\"). These are retrieval anchors.\n\n## Output schema\n\n```json\n{\n  \"canonical_question\": \"...\",\n  \"kind\": \"factual\" | \"definitional\" | \"causal\" | \"comparative\" | \"procedural\",\n  \"description\": \"...\",\n  \"aliases\": [\"...\", \"...\"]\n}\n```\n\nSingle JSON object. No prose, no think block.\n",
+    "user": "# Cluster to name (id: question_cl_0001, facet: question)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.relation_state": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "canonical_label": {
+          "maxLength": 400,
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 600,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "diplomatic",
+            "political",
+            "institutional",
+            "biographical",
+            "causal",
+            "temporal"
+          ],
+          "type": "string"
+        },
+        "participants": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
+        }
+      },
+      "required": [
+        "participants",
+        "canonical_label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_relation_state",
+    "system": "# Phase 3 — relation state-trajectory naming (referential)\n\nYou are naming a cluster of *relation transitions* — points at\nwhich a relationship between two or more entities was described as\nchanging.\n\nCommon shapes in referential corpora:\n- diplomatic / political: allied / at war with / annexed / declared\n  independence from\n- institutional: subsidiary of / spun off from / merged with\n- biographical: married / divorced / studied under / influenced\n- structural: caused / preceded / succeeded / replaced\n\nYour output is a canonical relation-label that captures the\ntrajectory's shape.\n\n## Rules\n\n1. **Name the relation, not just the participants.** The label\n   should read naturally as a verb-phrase: \"allied with against\n   the Axis powers\", \"spun off from the parent company in 1995\".\n\n2. **Preserve dates and named third parties** — they're often the\n   most retrieval-valuable specifics.\n\n3. **Pick the relation `kind`:**\n   - `diplomatic` / `political`\n   - `institutional`\n   - `biographical`\n   - `causal` / `temporal`\n\n## Output schema\n\n```json\n{\n  \"participants\": [\"...\", \"...\"],\n  \"canonical_label\": \"...\",\n  \"kind\": \"diplomatic\" | \"political\" | \"institutional\" | \"biographical\" | \"causal\" | \"temporal\",\n  \"description\": \"...\"\n}\n```\n\nSingle JSON object. No prose, no think block.\n",
+    "user": "# Cluster to name (id: relation_state_cl_0001, facet: relation_state)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase6_classifier": null,
+  "phase8_configuration": null,
+  "runs_configuration_phase": false,
+  "seed": null,
+  "seed_strategy": "None"
+}

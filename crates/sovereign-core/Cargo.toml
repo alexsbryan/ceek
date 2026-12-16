@@ -1,0 +1,105 @@
+# ported from commonwealth-ai svrn/crates/sovereign-core/Cargo.toml@4b029d3d0
+[package]
+name = "sovereign-core"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+description = "The DR's live port and HTTP/CLI surfaces over dr-core's loop, and the Evidence line's quote guard."
+
+# Campaign cut (lift-dr; queue.toml `lift_dr`): the DR loop
+# (src/deep_research/, 18 files verbatim) plus the closure it reaches.
+# Since cec-dedup-dr (L6) the loop, the gate's judge and the slices beside
+# them live in dr-core; this crate keeps the live port (`deep_research::
+# {launch, port}`), the HTTP/CLI surfaces and the Evidence line's quote
+# guard and native grounding. The paragraphs below are lift-dr's record.
+#
+# The contract modules this crate carries (src/{error,egress,setup_config,
+# slot_policy,traits,observer,local_inference}.rs, src/types/*) are lifted
+# from shared/crates/sovereign-contracts@4b029d3d0 — upstream sovereign-core
+# re-exports them at these same `sovereign_core::` paths (its lib.rs lines
+# 62-137), so the loop's `crate::types`/`crate::error` imports stand. The
+# slice is the reached set only; types/mod.rs and daemon_wire.rs are module
+# records trimmed to the lifted submodules (each trim named beside the cut).
+#
+# Named cuts this row (their unit is the sovereign daemon core, not the
+# loop): the `Runtime` god object and with it src/runtime/grounding (the
+# audit gate's judge — search.rs reaches `super::super::Runtime`), the
+# daemon-side evidence routes (routes_oicp_verify/align, oicp_evidence —
+# they name the daemon's AppState), verify_cmd and the HTTP/CLI verbs that
+# still reach oicp-client/sovereign-tools. deep_research's own surfaces
+# (research_http.rs, deep_research_cmd.rs) land with the row that cuts that
+# closure; their absence here is the record.
+
+[dependencies]
+# The DR's one home (cec-dedup-dr, L6): the loop, the gate's judge and the
+# slices beside them are dr-core's; the research wire is dr-wire's. This
+# crate keeps the live port and the surfaces over them (cec-d1-live's).
+dr-core = { path = "../dr-core" }
+dr-wire = { path = "../dr-wire" }
+# `research_http` keeps its jobs in `host_kit::jobs` and serves behind
+# `host_kit::shell::guard` (lift-dr's jobs+shell slices). (The loop's
+# `RunLock` is dr-core's host-kit slice since cec-dedup-dr.)
+host-kit = { workspace = true, features = ["jobs", "shell"] }
+# The neutral kernel: the quote surface hashes with `Sha256Hash`. (The
+# loop's `Verdict` is dr-core's kernel slice since cec-dedup-dr.) Layer 0:
+# this edge points DOWN.
+kernel-types = { workspace = true }
+# The one quote aligner: the post-synthesis quote guard asks it, so "is this
+# quote in that text" has one decider (ADDRESSED_TEXT §5.3). Layer 0.
+quote-align = { workspace = true }
+# The Tier-0 wall-clock leaf `research_http` reads. (`src/time.rs`, its
+# re-export, moved to dr-core at cec-dedup-dr.)
+sovereign-time = { workspace = true }
+# The OICP vocabulary — the evidence/verify slice (lift-evidence) plus the
+# completion/requirements/capability/scoring/manifest/ingest/error/version
+# modules this row adds (the loop's custody policy names ShardingPrivacy;
+# the contract types re-export the completion vocabulary).
+oicp-types = { workspace = true }
+# The contract leaf: upstream sovereign-core re-exports every contract
+# module at these same `sovereign_core::` paths (its lib.rs lines 62-69), so
+# the loop's `crate::{types,error,traits,…}` imports stand and there is one
+# copy of each contract type in the workspace (this row deletes the crate's
+# in-crate contract copies; see lib.rs). Layer 0: this edge points DOWN.
+sovereign-contracts = { workspace = true }
+# `deep_research::launch` builds the loop's provider from the OICP remote
+# client — the wire the lift-build row landed (`RemoteApiProvider`).
+oicp-client = { workspace = true }
+# The retrieval read-port leaf — ScoredChunk/IndexInfo/types+index, no engine.
+corpus-index = { workspace = true }
+# The DR's web leg: the search orchestrator and the capped fetch+extract
+# (`deep_research::port` reaches `sovereign_tools_base::web::{search,
+# extract}`) — this row's slice of the workflow-tool leaf.
+sovereign-tools-base = { workspace = true }
+
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+# traits.rs (async_trait), the loop's async surfaces
+async-trait = { workspace = true }
+futures = { workspace = true }
+# The loop is async end to end; its inline tests are #[tokio::test].
+tokio = { workspace = true }
+# The live port's web legs hold the egress boundary's search client
+# (`sovereign_contracts::egress::search_client`, order deep-research-t2a)
+# and probe/fetch with reqwest (`deep_research::port`).
+reqwest = { workspace = true }
+# The egress boundary traces its grants (glassbox).
+tracing = { workspace = true }
+# port-dr: the `dr` binary (src/bin/dr.rs) installs upstream's subscriber
+# for the deep-research verb, as svrn's dispatcher does (sovereign-cli-base
+# tracing_init.rs@4b029d3d0); `env-filter` is in the workspace pin.
+tracing-subscriber = { workspace = true }
+# cec-dedup-dr: `corpus-engine-yield` (the `AdmittedTurn` lease), `thiserror`,
+# `toml` (the gym's deck) and `uuid` left with the modules that named them.
+# `deep_research::port::fetch_pdf_text` — the fetch path's PDF-to-text leg
+# (drb1-t2). Extracts under `catch_unwind` on the blocking pool.
+pdf-extract = "0.7"
+# `research_http` — the DR's HTTP surface, re-homed from the daemon
+# (upstream `sovereign-daemon/src/research_http.rs`).
+axum = { workspace = true }
+# `deep_research::port::extract_pdf_bytes` stages the PDF body in a tempfile
+# before the blocking-pool extraction — production path, not test-only.
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

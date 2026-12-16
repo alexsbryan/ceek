@@ -1,0 +1,71 @@
+[corpus]
+id = "llama-cpp-merged-changes"
+name = "llama.cpp merged pull requests"
+description = """
+Merged pull requests of ggml-org/llama.cpp from GitHub's GraphQL API, one document per \
+change: its title and description, with the issues it closes and its merge commit. \
+Evidence-studies recipe; see quality/evidence-studies/RECIPES.md.\
+"""
+# No licence grant: descriptions are contributors' text under GitHub's terms. Merged
+# code is MIT, but this corpus holds the descriptions. Empty on purpose, so that
+# `ceek-enrich publish` refuses it.
+license = ""
+mesh_sharing = false
+query_sharing = false
+size_compressed_gb = 0.04
+size_indexed_gb = 0.1
+# The text as written: issues and changes about reasoning models quote
+# `<think>` and `</think>`, and the ingest's default strip cut what lay
+# between them (21 of 11,429 changes' descriptions on 2026-11-07).
+strip_think_blocks = false
+
+[parameters.token]
+type = "string"
+description = "GitHub token with read access to public repositories. Give it without printing it: `GH_TOKEN=$(gh auth token) ceek-enrich install <recipe> --param-env token=GH_TOKEN ...`."
+required = true
+
+# GraphQL, one POST per 50 changes, the cursor in the body (`type =
+# "body_cursor"`, 2026-11-07). `states: MERGED` lists merged changes only.
+# `closingIssuesReferences` is the issue a change closes, which only GraphQL
+# has; `mergeCommit.oid` is the commit it landed as.
+[acquire]
+type = "http_api"
+base_url = "https://api.github.com"
+user_agent = "corpus-engine-core evidence-studies"
+rate_limit_per_second = 1.0
+timeout_secs = 180
+
+[acquire.headers]
+Authorization = "Bearer {token}"
+
+[[acquire.requests]]
+url = "{base_url}/graphql"
+method = "POST"
+body = '''{"query": "query($after: String) { repository(owner: \"ggml-org\", name: \"llama.cpp\") { pullRequests(states: MERGED, first: 50, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) { pageInfo { endCursor } nodes { number title body url createdAt mergedAt baseRefName author { login } mergeCommit { oid } closingIssuesReferences(first: 25) { totalCount nodes { number url } } } } } }", "variables": {"after": {after}}}'''
+
+[acquire.pagination]
+type = "body_cursor"
+param = "after"
+response_path = "$.data.repository.pullRequests.pageInfo.endCursor"
+
+# The text: title, then description. A change with an empty description keeps
+# its title (409 of 11,419 had none, and were dropped before 2026-11-07).
+[extract]
+type = "json"
+document_path = "$.data.repository.pullRequests.nodes[*]"
+content_template = "{title}\n\n{body}"
+title_field = "title"
+url_field = "url"
+id_field = "number"
+
+[chunk]
+type = "paragraph"
+max_chars = 4096
+overlap_chars = 256
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true

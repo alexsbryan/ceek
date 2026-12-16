@@ -1,0 +1,177 @@
+# The campaign workspace, both halves (merged 2026-10-23, operator): the
+# live crates lifted from commonwealth-ai at 4b029d3d0 (docs/LIFT_PLAN.md,
+# docs/LIVE_INVENTORY.md), which ceek-serve and ceek-enrich run today, and the
+# two-systems campaign crates (crates/corpus-protocol, crates/u-*,
+# crates/dr-*) that the eutropia queue moves them into, one unit per row,
+# deleting the live crate's copy as it goes (docs/EUTROPIA_CAMPAIGN.md).
+# Which crate may depend on which is quality/ROLES.toml, held by
+# `cargo xtask roles`.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/corpus-protocol",
+    "crates/u-core",
+    "crates/u-index",
+    "crates/u-read",
+    "crates/u-source",
+    "crates/u-pass-document",
+    "crates/u-serve",
+    "crates/u-cli",
+    "crates/dr-wire",
+    "crates/dr-core",
+    "crates/dr-live",
+    "crates/dr-serve",
+    "crates/dr-cli",
+    "crates/kernel-types",
+    "crates/understanding-vocab",
+    "crates/understanding-atlas",
+    "crates/oplog-types",
+    "crates/oplog",
+    "crates/corpus-engine-yield",
+    "crates/corpus-engine-sections",
+    "crates/corpus-engine-recipes",
+    # The SCIP call graph and exporter dispatch, lifted whole (operator,
+    # 2026-12-04: "Fork"; docs/LIVE_INVENTORY.md §5).
+    "crates/corpus-engine-scip",
+    "crates/corpus-index",
+    "crates/corpus-engine",
+    "crates/corpus-engine-atlas-reader",
+    "crates/quote-align",
+    # The SEP eval's bench core: bank, strict scorers, replay (docs/SEP_EVAL_PLAN.md).
+    "crates/sep-eval",
+    "crates/oicp-types",
+    "crates/host-kit",
+    "crates/sovereign-time",
+    "crates/sovereign-contracts",
+    "crates/oicp-client",
+    "crates/sovereign-enrichment-catalog",
+    "crates/sovereign-enrichment-build",
+    "crates/sovereign-tools-base",
+    "crates/sovereign-core",
+    # The host the lifted routes serve from (port-host).
+    "crates/ceek-serve",
+    # The enrichment host: install/init/extract/resolve/build with no svrn.
+    "crates/ceek-enrich",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-or-later"
+
+# The shared external deps of the lifted crates, at the versions the
+# source workspace declares (upstream Cargo.toml [workspace.dependencies]).
+[workspace.dependencies]
+kernel-types = { path = "crates/kernel-types" }
+oplog-types = { path = "crates/oplog-types" }
+oplog = { path = "crates/oplog" }
+corpus-engine-yield = { path = "crates/corpus-engine-yield" }
+corpus-engine-sections = { path = "crates/corpus-engine-sections" }
+corpus-engine-recipes = { path = "crates/corpus-engine-recipes" }
+corpus-engine-scip = { path = "crates/corpus-engine-scip" }
+corpus-index = { path = "crates/corpus-index" }
+corpus-engine = { path = "crates/corpus-engine" }
+understanding-vocab = { path = "crates/understanding-vocab" }
+understanding-atlas = { path = "crates/understanding-atlas" }
+corpus-engine-atlas-reader = { path = "crates/corpus-engine-atlas-reader" }
+oicp-types = { path = "crates/oicp-types" }
+sovereign-contracts = { path = "crates/sovereign-contracts" }
+oicp-client = { path = "crates/oicp-client" }
+sovereign-enrichment-catalog = { path = "crates/sovereign-enrichment-catalog" }
+sovereign-enrichment-build = { path = "crates/sovereign-enrichment-build" }
+quote-align = { path = "crates/quote-align" }
+host-kit = { path = "crates/host-kit" }
+sovereign-time = { path = "crates/sovereign-time" }
+sovereign-core = { path = "crates/sovereign-core" }
+# The DR's slice of the workflow-tool leaf (lift-dr): web::search + web::extract.
+sovereign-tools-base = { path = "crates/sovereign-tools-base" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+async-trait = "0.1"
+futures = "0.3"
+reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+tracing = "0.1"
+# Dev-only in the lifted crates so far (the yield-gate tests render real
+# tracing events through a real subscriber rather than assert on strings the
+# test composed) — the same line the source workspace declares.
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+chrono = { version = "0.4", features = ["serde"] }
+# Canonical-sync packing: tar over zstd for cross-peer canonical sync (the
+# snapshot publisher packs the same way). Upstream corpus-engine Cargo.toml
+# names both at these versions/features.
+tar = "0.4"
+zstd = { version = "0.13", features = ["zstdmt"] }
+tempfile = "3"
+arrow = "57"
+arrow-array = "57"
+arrow-schema = "57"
+lancedb = "0.27"
+regex = "1"
+unicode-normalization = "0.1.25"
+# The RFC-5322/MIME parser, at the source workspace's line (lift-source's
+# email extractor reads through it).
+mailparse = "0.15"
+# The vector clusterer behind the atlas facet clustering (upstream
+# corpus-engine pins the same version).
+hdbscan = "0.12"
+http = "1"
+# The investigation pattern detectors' graph (SCC cycles, role overlap).
+# Upstream corpus-engine pins the same 0.6 line.
+petgraph = "0.6"
+# `svrnmesh_root`'s home-dir derivation — the same pin the source workspace
+# declares for the contracts leaf.
+dirs = "5"
+tokio-stream = "0.1"
+# The lift-dr row's additions, at the source workspace's pins
+# (upstream Cargo.toml [workspace.dependencies]): task/plan id minting
+# (contracts traits/slot_policy/types, and dr-core's `slot_policy`), the DR's HTTP surface
+# (`research_http`), and the fetch path's PDF-to-text leg
+# (`deep_research::port::fetch_pdf_text`).
+uuid = { version = "1", features = ["v4", "serde"] }
+axum = "0.8"
+pdf-extract = "0.7"
+# The host-kit shell's body limits (upstream pins 0.6; host-kit names the
+# `timeout` feature, the campaign slice's only consumer).
+tower-http = { version = "0.6", features = ["timeout"] }
+# The route e2e tests drive a router with `tower::ServiceExt::oneshot`
+# (upstream root Cargo.toml line 466).
+tower = "0.5"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+wildcard_enum_match_arm = "deny"
+match_wildcard_for_single_variants = "deny"
+let_underscore_must_use = "deny"
+
+# Upstream's dev profile (commonwealth-ai Cargo.toml@4b029d3d0), which the
+# lift did not carry: with cargo's default `debug = 2` this workspace's
+# target reached 149 GB on 2026-10-22, 62 GB of it loose debug-info objects,
+# against upstream's 17 GB. Upstream also raises curve25519-dalek and
+# ed25519-dalek to opt-level 3 for cw-rails; neither is in this workspace,
+# and a profile spec that matches no package is a warning on every build.
+[profile.dev]
+debug = 0
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+# The vector index's k-means and PQ training (lance-index, over
+# lance-linalg's distance kernels). Unoptimized, training the IVF centroids
+# of SCDB's 9,409 chunks took 430 s of a 552 s install on 2026-11-07, and a
+# full build of a corpus of a million chunks would not finish in a day
+# (quality/evidence-studies/RECIPES.md, fourth batch). Still the dev profile.
+[profile.dev.package.lance-linalg]
+opt-level = 3
+
+[profile.dev.package.lance-index]
+opt-level = 3

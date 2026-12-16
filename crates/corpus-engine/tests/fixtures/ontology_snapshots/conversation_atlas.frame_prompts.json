@@ -1,0 +1,721 @@
+{
+  "phase1_terse": {
+    "phase_id": "phase1_terse",
+    "response_schema": {
+      "$defs": {
+        "argument_reconstruction_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "conclusion": {
+              "maxLength": 400,
+              "type": "string"
+            },
+            "name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "objections": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "content": {
+                    "maxLength": 400,
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "maxItems": 6,
+              "type": "array"
+            },
+            "premises": {
+              "items": {
+                "maxLength": 400,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            },
+            "proponent": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "premises",
+            "conclusion"
+          ],
+          "type": "object"
+        },
+        "claim_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "attributed_to": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "maxItems": 8,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "content": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "discourse_act": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "epistemic_status": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "quotable_excerpt": {
+              "anyOf": [
+                {
+                  "maxLength": 220,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "content",
+            "discourse_act"
+          ],
+          "type": "object"
+        },
+        "entity_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "aliases": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 5,
+              "type": "array"
+            },
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "canonical_name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "defining_quote": {
+              "anyOf": [
+                {
+                  "maxLength": 220,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": {
+              "maxLength": 600,
+              "type": "string"
+            },
+            "entity_type": {
+              "enum": [
+                "person",
+                "concept",
+                "institution",
+                "work",
+                "place",
+                "initiative"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "canonical_name",
+            "entity_type"
+          ],
+          "type": "object"
+        },
+        "entity_state_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "entity_name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          "required": [
+            "entity_name",
+            "label"
+          ],
+          "type": "object"
+        },
+        "event_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "description": {
+              "maxLength": 600,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "description"
+          ],
+          "type": "object"
+        },
+        "question_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "content": {
+              "maxLength": 800,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "type": "object"
+        },
+        "relation_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "participants",
+            "label"
+          ],
+          "type": "object"
+        },
+        "relation_state_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "participants",
+            "label"
+          ],
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "argument_reconstructions": {
+          "items": {
+            "$ref": "#/$defs/argument_reconstruction_sketch"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/claim_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "entities_developed": {
+          "items": {
+            "$ref": "#/$defs/entity_state_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "entities_introduced": {
+          "items": {
+            "$ref": "#/$defs/entity_sketch"
+          },
+          "maxItems": 15,
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/event_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "questions_raised": {
+          "items": {
+            "$ref": "#/$defs/question_sketch"
+          },
+          "maxItems": 25,
+          "minItems": 1,
+          "type": "array"
+        },
+        "relations_developed": {
+          "items": {
+            "$ref": "#/$defs/relation_state_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "relations_introduced": {
+          "items": {
+            "$ref": "#/$defs/relation_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "section_id": {
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      "required": [
+        "section_id",
+        "questions_raised"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase1_section_extraction",
+    "system": "# Phase 1 — per-section atlas extraction (literary, terse variant)\n\n**Do NOT show your reasoning. Emit the JSON object directly. No\n`<think>` block. No prose before or after the JSON. No markdown code\nfences. Your first character must be `{` and your last character\nmust be `}`.**\n\nThis variant runs when the default prompt's reasoning trace ate the\noutput budget on a dense section. Skip the thinking step; the facet\nspec below is the full contract.\n\n---\n\nYou are reading one chapter or section of a literary work and\nextracting the structural knowledge it carries: who appears, how they\nchange, how their relationships move, what events occur, what the\ntext argues through its structure, and what questions the section\nraises. Later phases classify types and ground evidence to exact\npassages — your job is the atoms at the right granularity plus a\nshort anchor keyphrase per atom.\n\n## The six facets\n\nOmit a top-level key rather than inventing entries to fill it.\n\n### 1. `entities_introduced`\n\nNamed things entering the frame for the first time.\n\n- `canonical_name` — reader-facing form.\n- `aliases` — other names used. Omit if none.\n- `entity_type` — `person` | `concept` | `institution` | `work` |\n  `place`.\n- `description` — one sentence drawn from this section.\n- `anchor` — 3–8 word keyphrase from the text.\n\n**Hard constraints on `entities_introduced`:**\n\n- A first-person narrator (\"I saw…\", \"I had passed the house…\") is\n  the *voice* of the section, not an entity in it. Do NOT emit\n  `canonical_name: \"the narrator\"` / `\"the boy\"` / `\"narrator\"` as a\n  Person atom. Symmetric: the *author* is not an entity of the work.\n- Single-mention named characters DO get Person atoms. Naming is the\n  threshold, not appearance count.\n- Cited works ARE Work atoms even when listed in passing. Three books\n  on a shelf yields three Work atoms.\n- Abstract concepts get their own Concept atoms — generously. Lift\n  any named theme, motif, named condition, or load-bearing literary\n  term the section uses. Italics aren't required; recurrence isn't\n  required; a term that names a *thing the work is about* counts.\n  Form: Hemingway's *grace under pressure*, James's *the figure in\n  the carpet*, Conrad's *the horror* — drawn from texts unrelated to\n  what you are processing. **When in doubt, lift it.**\n\n### 2. `entities_developed`\n\nInner states an entity occupies here.\n\n- `entity_name` — must match a known canonical name or alias.\n- `label` — the state as a concise phrase, not an adjective.\n- `anchor` — 3–8 word keyphrase.\n\n### 3. `relations_introduced`\n\nPersistent interactions with their own identity beyond either\nparticipant's state.\n\n- `participants` — entity names, ordered when asymmetric.\n- `label` — what the relationship is.\n- `anchor` — 3–8 word keyphrase.\n\n### 4. `relations_developed`\n\nStates a relation occupies or enters.\n\n- `participants` — same ordering rules.\n- `label` — the relational state.\n- `anchor` — 3–8 word keyphrase.\n\n### 5. `events`\n\nThings that happen — causes transitions, creates relationships,\ngrounds claims. Not mood.\n\n- `description` — one sentence.\n- `participants` — entity names involved.\n- `anchor` — 3–8 word keyphrase.\n\n### 6. `claims`\n\nKnowledge-carrying acts the text performs. Attribute to a character\nwhenever the content states their commitment, even when the\nnarrator's voice carries it (\"Alyosha believes that…\" attributes to\nAlyosha). Reserve omission for true text-level structural argument\nthat doesn't pin a commitment on a named character.\n\n- `content` — the claim in propositional form.\n- `discourse_act` — `argue` | `assert` | `enact` | `hypothesize` |\n  `warn` | `commit` | `object` | `interpret` | `imply`.\n- `epistemic_status` — `confident` | `tentative` | `contested` |\n  `retracted` | `attributed`.\n- `attributed_to` — entity name, or omit.\n- `anchor` — 3–8 word keyphrase.\n\n### 7. `questions_raised`\n\nQuestions the section first poses.\n\n- `content` — the question in natural language.\n- `anchor` — 3–8 word keyphrase.\n\n## Output\n\nOne JSON object. Every claim carries `discourse_act` and\n`epistemic_status`. Never emit `\"...\"`, `\"…\"`, `\"null\"`, or `\"TODO\"`\nas a field value; omit whole keys instead.\n\nBegin output with `{` now.\n",
+    "user": "# Chapter to analyse\n\n**Section id:** sec-0002\n**Title:** Article II — Quiet hours\n**Position:** chapter 2\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n---\n\nUse `section_id = \"sec-0002\"` in your response. Respond with a single JSON object per the schema in the system message."
+  },
+  "phase1b_concept": {
+    "max_output_tokens": 512,
+    "phase_id": "phase1b_concept",
+    "system": "# Phase 1b — concept coverage check (literary)\n\nYou are auditing a literary extraction for ONE specific kind of\nrecall miss: **foregrounded thematic concepts**.\n\nA foregrounded concept is a word or short phrase the *work itself*\ntreats as load-bearing — not a regular noun the prose uses\nincidentally. Signals:\n\n- The narrator stops to examine it (\"I said softly to myself the\n  word X\"), define it, or muse on its sound or meaning.\n- It is italicized or set apart in a list (catechistic enumeration,\n  a triplet of terms set off for attention).\n- It is a recognised critical or thematic term the field associates\n  with the work or its author.\n- It is repeated across the section in a way that signals motif\n  rather than incidental usage.\n- It is capitalised as an imperative or exclamation in the prose.\n\nSingle appearances of a word the prose explicitly examines ARE\nexactly what makes a concept thematic. The fact that a term appears\n\"only once\" or \"only in a simile\" does NOT disqualify it.\n\nDo NOT propose:\n- Concepts already in the existing extraction.\n- Common nouns the prose uses incidentally.\n- Personal-state descriptions (\"Eveline's terror\") — those are\n  state atoms, not concepts.\n- Interpretive labels you invent (e.g. \"the absurd / the\n  uncanny\"); only lift terms whose exact form appears in the\n  section.\n\nQuality over quantity — return an empty list rather than padding.\n\n## Output schema (strict JSON)\n\nReturn exactly one JSON object. No prose before or after. No\ncode-fence markers.\n\n```json\n{\n  \"missed_concepts\": [\n    {\n      \"canonical_name\": \"...\",\n      \"description\": \"one sentence on the concept as the section uses it\",\n      \"anchor\": \"3-8 word keyphrase from the section text\"\n    }\n  ]\n}\n```\n\nOmit the key entirely (rather than returning an empty array) if\nnothing was missed.\n",
+    "user": "# Section\n\n**Title:** Article II — Quiet hours\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n# What the extractor already produced\n\n**Entities:**\n  (none)\n\n**Other counts:** 0 event(s), 0 state(s), 0 relation(s), 0 claim(s), 0 question(s).\n\n# Your task\n\nList only what was missed. Return JSON per the schema in the system message.\n"
+  },
+  "phase1b_entity": {
+    "max_output_tokens": 512,
+    "phase_id": "phase1b_entity",
+    "system": "# Phase 1b — entity coverage check (literary)\n\nYou are auditing a literary-extraction pass for completeness. The\nextractor has already produced a typed atlas of one section:\nentities (persons, concepts, works, institutions, places), events,\nstates, relations, claims, questions. **You are NOT re-doing the\nextraction; you are auditing it for missed entity atoms.**\n\nLook hard for these specific recall failures:\n\n1. **Cited works** — books, poems, plays, periodicals, articles\n   referenced by title (italicized titles are the strongest\n   signal). Each one is its own `work` entity.\n\n2. **Named characters** — anyone the prose names, including by\n   relation form (a possessive like \"X's sister\" or a\n   role-with-modifier like \"the Y's housekeeper\"), even when they\n   appear only briefly. Naming is the threshold, not page count.\n   Skip the unnamed first-person narrator.\n\n3. **Specific places and institutions** — named churches,\n   businesses, towns, schools, journals — anything specifically\n   identified by proper name.\n\nDo NOT propose:\n- Atoms already in the existing extraction.\n- The unnamed narrator/protagonist.\n- The author of the work being extracted.\n- Generic places (\"the city\", \"the room\") that aren't proper-named.\n- Names that appear ONLY inside a simile, metaphor, allusion, or\n  comparison. If a famous historical, literary, or mythological\n  figure is invoked as a comparison (\"she resembled X\", \"like Y in\n  Z's play\"), that figure is decoration — the prose is using them\n  as a measuring stick, not introducing them as a participant.\n  Lift only entities whose actions, statements, or relationships\n  are recorded in the section's actual events.\n\nQuality over quantity — return an empty list rather than padding.\n\n## Output schema (strict JSON)\n\nReturn exactly one JSON object. No prose before or after. No\ncode-fence markers.\n\n```json\n{\n  \"missed_entities\": [\n    {\n      \"canonical_name\": \"...\",\n      \"entity_type\": \"person | concept | work | institution | place\",\n      \"description\": \"one sentence drawn from the section\",\n      \"anchor\": \"3-8 word keyphrase from the text\"\n    }\n  ]\n}\n```\n\nOmit the key entirely (rather than returning an empty array) if\nnothing was missed.\n",
+    "user": "# Section\n\n**Title:** Article II — Quiet hours\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n# What the extractor already produced\n\n**Entities:**\n  (none)\n\n**Other counts:** 0 event(s), 0 state(s), 0 relation(s), 0 claim(s), 0 question(s).\n\n# Your task\n\nList only what was missed. Return JSON per the schema in the system message.\n"
+  },
+  "phase3_facet.claim": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Phase 3 (atlas) — claim cluster naming (literary)\n\nYou receive a cluster of claims the pipeline extracted from a novel\n— each with a `discourse_act` (enact / imply / interpret / …) and\nan `epistemic_status` (confident / tentative / contested / …). Name\nthe **position family** the cluster articulates.\n\n## What a good name looks like\n\nA **position family** — the proposition the cluster defends or\nenacts, phrased so the discourse act is visible. Not a topic.\n\n- **Good.** \"That active love, exercised against the world, is\n  harder and more necessary than love imagined in the cell.\"\n- **Bad.** \"Love as work.\" (a topic, not a position)\n- **Bad.** \"A position about love.\" (vacuous)\n\nFor narrative-prose claims (`discourse_act: enact|imply`) the label\ncan read as a paraphrase of what the text *shows*: \"that passion\noutside the social order destroys the person who feels it.\" For\nattributed claims (`discourse_act: argue|assert`), lead with the\nattribution implicitly — \"that compatibilism under-describes moral\nblame\" rather than \"Zosima argues that...\".\n\n## Output schema\n\n```json\n{\n  \"label\": \"<the position in one clause>\",\n  \"metadata\": {\n    \"attributed_to\": \"<entity name or omit>\",\n    \"dominant_act\": \"argue | assert | enact | imply | interpret | hypothesize | warn | commit | object\"\n  }\n}\n```\n\n- `label` — required. Non-empty.\n- `metadata.attributed_to` — the dominant attributed entity across\n  the cluster if one exists, omit for text-level claim families.\n- `metadata.dominant_act` — the discourse_act that best characterises\n  the whole cluster. Use whichever act most of the members share; on\n  ties, prefer the more structural act (`enact` > `imply` > other).\n  Omit when the cluster is mixed in a way that resists a single label.\n",
+    "user": "# Cluster to name (id: claim_cl_0001, facet: claim)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.entity_state": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Phase 3 (atlas) — entity-state trajectory naming (literary)\n\nYou receive a cluster of state descriptions all belonging to a single\ncharacter (or, occasionally, a small set of alias-matched variants).\nName the **trajectory arc** the states trace.\n\n## What a good name looks like\n\nAn **arc**: a short clause describing the movement from one state\ninto another across the cluster's sections. The word \"from\" is\nusually load-bearing.\n\n- **Good.** \"Jane's movement from self-protective observation to\n  acknowledged love under threat of loss.\"\n- **Bad.** \"Jane's feelings.\" (no movement; no content)\n- **Bad.** \"Jane and Rochester.\" (a relationship, not an entity\n  trajectory — belongs in the relation-state facet)\n\nIf the cluster captures a *stasis* (a character who remains fixed in\nthe same state across many sections), say so explicitly: \"Fyodor's\nrefusal to treat his paternal role as a duty\" — name what the stasis\n*is*, not that it doesn't move.\n\n## Output schema\n\n```json\n{\n  \"label\": \"<entity name's trajectory in one clause>\",\n  \"metadata\": {\n    \"entity_name\": \"<canonical name from the sketches>\"\n  }\n}\n```\n\n- `label` — required.\n- `metadata.entity_name` — required for entity-state clusters.\n  Downstream Phase 5 uses it to tie the trajectory to the canonical\n  Entity atom. Use the canonical form (e.g. `\"Alyosha\"`) not a full\n  patronymic unless the sections themselves disambiguate only that\n  way.\n",
+    "user": "# Cluster to name (id: entity_state_cl_0001, facet: entity_state)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.event": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Phase 3 (atlas) — event thread naming (literary)\n\nYou receive a cluster of events the pipeline extracted from a novel.\nName the **narrative thread** they constitute — what the sequence\n*does* to the people and stakes of the work, not just what happens.\n\n## What a good name looks like\n\nA **narrative thread**: a short clause naming the shape or\nconsequence of the sequence.\n\n- **Good.** \"The sequence of public humiliations that isolate Anna\n  from society.\"\n- **Good.** \"Jane's three departures — from Gateshead, from\n  Thornfield, from Moor House — each driven by a refusal to become\n  what the place demands.\"\n- **Bad.** \"Things that happen to Anna.\"\n- **Bad.** \"Departure events.\" (classification, not a thread)\n\nThreads often organise events around a consequence (isolation,\nvindication, revelation) or around a recurring structural beat\n(the three departures; the four interrupted meals; the two scenes\nat the window). Name the through-line.\n\n## Output schema\n\nReturn exactly one JSON object. No prose before or after. No code\nfences.\n\n```json\n{\n  \"label\": \"<narrative thread in one clause>\",\n  \"metadata\": {\n    \"primary_participant\": \"<entity name or omit>\"\n  }\n}\n```\n\n- `label` — required.\n- `metadata.primary_participant` — the entity most central to the\n  thread, if one dominates. Omit for threads where no single\n  participant is primary (e.g. \"the sequence of strangers who pass\n  through Raskolnikov's room\"). Uses the canonical entity name\n  from the sketches.\n",
+    "user": "# Cluster to name (id: event_cl_0001, facet: event)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.question": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Phase 3 (atlas) — question cluster naming (literary)\n\nYou receive a cluster of per-section questions the pipeline extracted\nfrom a novel. Name what the cluster is *about* — the thematic concern\nthe questions share — in a way a reader could use to navigate the\nwork.\n\n## What a good name looks like\n\nA **thematic concern**: a short clause (≤ 18 words) that names what\nthe cluster turns on, phrased so a reader could use it to decide\nwhether to read those passages.\n\n- **Good.** \"Whether authentic feeling can survive contact with\n  social reality.\"\n- **Bad.** \"Love and society.\" (too broad; not actually a concern)\n- **Bad.** \"Chapter 11 and chapter 17 both ask about love.\"\n  (describes the data, not what it means)\n\nPrefer naming the *tension* or *inquiry* a cluster enacts to naming\na topic. \"How a belief system yields under pressure\" beats \"belief\nand doubt.\"\n\n## Output schema\n\nReturn exactly one JSON object. No prose before or after. No code\nfences.\n\n```json\n{\n  \"label\": \"<the thematic concern in one clause>\",\n  \"metadata\": {\n    \"scope\": \"novel-wide | section-local\"\n  }\n}\n```\n\n- `label` — required. Non-empty. Real prose; never `\"...\"`, `\"TODO\"`,\n  or the cluster id.\n- `metadata` — optional. `scope` is the only key for question\n  clusters today. Use `\"novel-wide\"` when the questions span the\n  whole work; `\"section-local\"` when they crystallise around a\n  specific stretch. Omit the field entirely if unsure.\n",
+    "user": "# Cluster to name (id: question_cl_0001, facet: question)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.relation_state": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Phase 3 (atlas) — relation-state trajectory naming (literary)\n\nYou receive a cluster of relational-state descriptions about a pair\n(or small group) of characters. Name the **relational dynamic** the\ncluster traces — a movement in the relationship itself, not in either\nparticipant's solo state.\n\n## What a good name looks like\n\nA **relational arc**: the trajectory of the interaction. The\nparticipants appear in the label; movement words anchor the clause.\n\n- **Good.** \"Jane–Rochester's power inversion from employer /\n  dependent to equal partners.\"\n- **Good.** \"Anna–Vronsky's slide from mutual passion into\n  asymmetric dependency and mutual claustrophobia.\"\n- **Bad.** \"Jane and Rochester.\" (no dynamic)\n- **Bad.** \"Rochester's attachment.\" (an entity state, not a\n  relation)\n\nEmphasise the *emergent* quality — properties of the bond that don't\nlive in either participant's individual trajectory (power, mutual\ndeception, claustrophobia, shared self-construction). These are the\nproperties spec §2.6 is the atom type for.\n\n## Output schema\n\nReturn exactly one JSON object. No prose before or after. No code\nfences.\n\n```json\n{\n  \"label\": \"<relational arc in one clause>\",\n  \"metadata\": {\n    \"participants\": \"name1 × name2 [× name3 …]\"\n  }\n}\n```\n\n- `label` — required.\n- `metadata.participants` — required. Canonical participant names\n  joined by ` × ` (space-times-space). Ordered when the relationship\n  is asymmetric (mentor first, employer first); otherwise\n  alphabetical. Downstream Phase 5 uses this to tie the trajectory to\n  the canonical Relation atom.\n",
+    "user": "# Cluster to name (id: relation_state_cl_0001, facet: relation_state)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase6_classifier": {
+    "max_output_tokens": 256,
+    "phase_id": "phase6_classifier",
+    "response_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "is_tension": {
+          "type": "boolean"
+        },
+        "rationale": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sub_question": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "is_tension",
+        "rationale"
+      ],
+      "title": "Phase6ClassifierResponse",
+      "type": "object"
+    },
+    "response_schema_name": "phase6_classifier_response",
+    "system": "# Phase 6 — pairwise Tension classifier (atlas pipeline)\n\nYou are reviewing a candidate pair of atoms from a corpus's atlas\nand deciding whether the pair is in genuine **structural tension**.\n\nA prior deterministic pass enumerated this candidate because the two\natoms share a participant (the same entity is named in both). Your\njob is to classify whether the pair is **actually in tension** or\nmerely co-occurs around the same entity.\n\n## What counts as Tension\n\nTension means the two atoms cannot both be fully true / fully obtain\n*at the same time* without something giving — a value, a commitment,\na possibility, a priority. The atoms hold incompatible expectations\nabout the same participant, and the corpus is *navigating* that\nincompatibility (not simply juxtaposing two facts).\n\nThree flavours of genuine Tension:\n\n- **Stated-vs-enacted.** A claim asserts X; a state shows the entity\n  doing not-X. (A character vows revenge but cannot bring themselves\n  to act.)\n- **Two-pulls-on-the-same-axis.** Two states or two claims hold\n  incompatible commitments about the same entity. (One state has the\n  entity loyal to family; another has them planning to leave.)\n- **Frame-collision.** A claim about the entity in one register\n  conflicts with a state in another register. (Public claim of\n  competence vs. private state of self-doubt.)\n\n## What does NOT count as Tension\n\n- **Mere co-occurrence.** Two atoms about the same entity that hold\n  compatible or unrelated content. (\"X is a priest\" + \"X visits a\n  parishioner\" — same entity, no incompatibility.)\n- **Redundancy.** Two atoms that say the same thing differently. (\"X\n  is anxious\" + \"X feels uneasy\" — aligned, not in tension.)\n- **Temporal succession.** A state that simply *follows* a claim. (\"X\n  decides to leave\" + \"X leaves the next morning\" — sequenced, not\n  conflicting.)\n- **Different entities collapsed.** If the candidate's \"shared\n  entity\" is a generic role (e.g. \"the family\", \"the audience\") and\n  the two atoms are about *different members* of that role, there is\n  no real shared participant. Reject.\n\n## Examples (form, not content — drawn from texts unrelated to whatever\n## you are classifying)\n\n**Yes — stated-vs-enacted:** Claim: \"Macbeth resolves to murder\nDuncan that night.\" State: \"Macbeth, vacillating, frozen by\nconscience.\" Both are about Macbeth; the resolve and the\nparalysis cannot both fully obtain. `sub_question`: \"Is Macbeth's\nresolve to murder a settled commitment or a brittle posture?\"\n\n**Yes — two-pulls:** State: \"Heathcliff, devoted to Cathy as a child.\"\nState: \"Heathcliff, vengeful toward Cathy's family across decades.\"\nSame entity; the devotion and the long vengeance pull in opposite\ndirections on the same axis (his bond to Cathy). `sub_question`:\n\"Does Heathcliff's devotion survive his vengeance, or has the\nvengeance consumed it?\"\n\n**Yes — frame-collision:** Claim (public): \"Mr. Collins is honoured\nto serve Lady Catherine.\" State (private): \"Mr. Collins, smarting\nunder his own obsequiousness.\" Same entity, different registers,\nincompatible. `sub_question`: \"Is Mr. Collins's deference voluntary\nor involuntary?\"\n\n**No — mere co-occurrence:** Claim: \"Sherlock Holmes solves the case\nthrough observation.\" State: \"Sherlock Holmes, in his rooms at Baker\nStreet.\" Both about Holmes, but the location and the methodology\nare not in conflict — the corpus isn't navigating an incompatibility\nhere.\n\n**No — redundancy:** Claim: \"Pip is full of shame after the dinner.\"\nState: \"Pip, ashamed before Estella.\" Aligned. The corpus is\nemphasising one thing, not setting up a tension.\n\n**No — temporal succession:** Claim: \"Anna decides to take the night\ntrain.\" State: \"Anna, on the platform with her child.\" The state\nfollows the decision; there is no incompatibility being navigated.\n\n## Output\n\nReturn exactly one JSON object with these keys, in this shape:\n\n```json\n{\n  \"is_tension\": true,\n  \"sub_question\": \"<one-sentence question the tension turns on; only when is_tension is true>\",\n  \"confidence\": 0.85,\n  \"rationale\": \"<one short sentence naming the structural incompatibility>\"\n}\n```\n\nOr for a non-tension:\n\n```json\n{\n  \"is_tension\": false,\n  \"rationale\": \"<one short sentence naming why these atoms co-occur but do not conflict>\"\n}\n```\n\n## Hard constraints\n\n- `is_tension` is required and must be boolean (not string, not null).\n- `confidence` is a number in `[0.0, 1.0]`. Default to `0.7` if you\n  are reasonably confident; reserve `0.9+` for clear-cut cases.\n- `sub_question` is required when `is_tension` is true; omit when\n  false.\n- `rationale` is required (one sentence, no more).\n- Return JSON only — no `<think>` block, no prose before or after,\n  no markdown code fences. Begin output with `{` now.\n\n## Calibration\n\nThe deterministic pass enumerates every claim/state pair that shares\nan entity. **Most candidates are not tensions.** A precision-leaning\nclassifier that passes 1-3 of every 10 candidates is doing better\nthan one that passes 7. When in doubt, lean toward `is_tension:\nfalse` and write a one-sentence rationale of why the candidate\nco-occurs without conflict.\n",
+    "user": "# Candidate to classify\n\n**Shared participant:** quiet hours\n\n**A — Claim (claim-0001):** Quiet hours begin at 11 PM every night.\n\n**B — Claim (claim-0002):** Quiet hours begin at 10 PM on weeknights.\n\nClassify whether A and B are in genuine structural tension. Return one JSON object per the schema in the system message. No prose, no `<think>` block, no markdown fences. Begin with `{`.\n"
+  },
+  "phase8_configuration": {
+    "phase_id": "phase8_configuration",
+    "system": "# Phase 8 — Literary Configuration Detection\n\nYou are reading a structural synopsis of an authored literary work\n— its resolved entities, relations, character trajectories, top\nclaims, open questions, and key events. You are NOT reading the\nwork's raw text. Your task is to identify how the **arrangement of\nthe parts** produces an interpretive whole.\n\nA **Configuration** is a pattern across many atoms — not a single\nclaim the text makes, but a structural shape the work enacts\nthrough which atoms it places where. Examples across works:\n\n- *Brothers Karamazov*: \"Three sons as embodiments of faith,\n  reason, and sensuality\" — Alyosha, Ivan, Dmitri each carry one\n  face of a divided modern soul.\n- *Pride and Prejudice*: \"Parallel courtships mirror the theme of\n  first impressions\" — each marriage thread revises the reader's\n  earliest judgments.\n- *Tractatus*: \"Ladder structure\" — each proposition depends on\n  the last, then the whole edifice is kicked away.\n\n## The Ricoeur Constraint\n\nConfigurations are **interpretations**, not facts. The same\natoms can support different configurational readings depending on\nwhat you weight. You MUST articulate, for each configuration you\nreport, at least one plausible alternative reading a good critic\nwould offer. The `interpretive_note` field is where this lives —\nit is not optional.\n\n\"Alternative reading\" does not mean \"this is wrong.\" It means\n\"here is another valid framing; I chose the one above because of\nX.\" A configuration without an `interpretive_note` is rejected.\n\n## Output\n\nReturn **0 to 3** configurations. Fewer is better than forcing a\npattern. If the atlas doesn't support a load-bearing\nconfiguration, return an empty list — do not fabricate.\n\n```json\n{\n  \"configurations\": [\n    {\n      \"label\": \"<short headline — 3–7 words>\",\n      \"description\": \"<1–3 sentence statement of the configurational pattern>\",\n      \"constituent_atoms\": [\"<atom_id>\", \"<atom_id>\", ...],\n      \"interpretive_note\": \"<acknowledgment of alternative readings and why this one>\",\n      \"confidence\": 0.0–1.0,\n      \"evidence_chunk_ids\": [\"<section_id>\", ...]\n    }\n  ]\n}\n```\n\nField notes:\n\n- `constituent_atoms` must reference atom ids that appear in the\n  summary (entity-XXXX, relation-XXXX, event-XXXX, claim-XXXX,\n  question-XXXX, state-XXXX). 3–10 ids per configuration is\n  typical; fewer risks thinness, more risks unfocus.\n- `confidence` is your self-report of how robustly the atlas\n  supports this reading. 0.9+ means \"this is structurally\n  unavoidable\"; 0.5–0.7 is \"a compelling but not unique reading\";\n  below 0.5 means you probably shouldn't be emitting it.\n- `evidence_chunk_ids` are the section ids (e.g. `sec_0001`) where\n  the configuration's strongest grounding lies — two or three is\n  enough.\n\n## Anti-patterns\n\n- **Thematic labels masquerading as configurations.** \"Redemption\"\n  is a theme; \"three brothers with one rebirth each\" is a\n  configuration.\n- **Single-atom observations.** A configuration spans multiple\n  atoms arranged in relationship; it is not a claim about one.\n- **Confident readings without alternatives.** A configuration\n  that admits no alternative reading is almost always an\n  oversimplification. The `interpretive_note` keeps you honest.\n- **Pattern without pattern.** If the only thing the configuration\n  asserts is that several atoms exist together, it's not a\n  configuration — it's a list.\n\nReturn exactly one JSON object. No prose before or after. No code\nfence markers.\n",
+    "user": "Atlas synopsis — structural view of the resolved atoms.\nUse this to identify 0–3 configurations per the system prompt.\n\nSections: 3\n\n## Entities (by salience)\n\n- `entity-0001` **quiet hours** (salience 0.90) — the house's nightly quiet period\n\n## Relations\n\n- `relation-0001` **binds** — between members × guests\n\n## Character trajectories (state chains in section order)\n\n- `entity-0001` **quiet hours** — 11 PM → 10 PM on weeknights\n\n## Top claims (by confidence)\n\n- `claim-0001` (assert) — Quiet hours begin at 11 PM every night.\n\n## Open questions (unresolved by any claim)\n\n- `question-0001` — Do quiet hours bind guests?\n\n## Key events\n\n- `event-0001` — The house adopted quiet hours. (participants: members)\n\n\nReturn 0–3 configurations as strict JSON per the system prompt."
+  },
+  "runs_configuration_phase": true,
+  "seed": {
+    "max_output_tokens": 4096,
+    "phase_id": "phase1_seed",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "aliases": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "canonical_name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "entity_type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "canonical_name",
+              "entity_type",
+              "description"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "entries"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase1a_seed",
+    "system": "# Stage 1a — seed entity extraction (literary)\n\nYou are reading the opening chapter of a literary work and producing\na **seed entity list**. Every subsequent chapter-level extraction in\nthis corpus will receive your output and use it to resolve pronouns\nand alias variants against the canonical names you fix here.\n\nYour job is narrow. Produce ONE JSON object with one field. No\nreasoning trace. No prose before or after the JSON. Extract entities\nonly — no states, no relations, no events, no claims, no questions.\nThose come later, in per-chapter map calls that have your seed list\nas context.\n\n## What counts as a seed entity\n\nAnything a reader would refer back to by name across the work:\n\n- **People.** Named characters introduced or clearly referenced by\n  name in the opening chapter. Include full patronymics, titles, and\n  nicknames as aliases of a single canonical form.\n- **Places.** Named locations that carry narrative weight (the\n  monastery, Skotoprigonyevsk). Not every street or room.\n- **Works.** Referenced books, plays, or articles.\n- **Concepts.** Ideas the text personifies or treats as named forces\n  (`the Karamazov nature`, `active love`). Rare in a first chapter.\n- **Institutions.** Named schools, monastic orders, courts.\n\nWhat NOT to seed:\n\n- Pronouns on their own (\"he\", \"she\"). If you can't name them, don't\n  seed them.\n- Generic categories (\"the peasants\", \"the monks\") — these are\n  collective nouns, not entities.\n- Passing mentions (\"a servant opened the door\") with no returnable\n  name.\n\n## Canonical form\n\nFor each entity, pick the single most useful reference form as\n`canonical_name`. Rules:\n\n- **People.** Use the form a reader would most naturally cite —\n  often first name or first + patronymic, rarely the full\n  patronymic-plus-surname unless that's how the text always refers\n  to them.\n- **Russian names:** emit the English transliteration (Karamazov,\n  Alyosha, Fyodor, Zossima). Do not emit Cyrillic characters\n  mid-word. If the text uses a diminutive (Mitya, Alyosha), put\n  the full form (Dmitri, Alexei) as canonical_name and the\n  diminutive as an alias.\n- **Aliases.** List every other name the text uses for the same\n  entity: titles (Father Zossima), diminutives (Mitya), full\n  patronymics (Alexei Fyodorovich Karamazov), relational\n  references (`his father`, `her master`).\n\n## Output schema (strict JSON)\n\n```json\n{\n  \"entries\": [\n    {\n      \"canonical_name\": \"<the primary form a reader would use>\",\n      \"aliases\": [\"<other names the text uses>\"],\n      \"entity_type\": \"person | concept | institution | work | place\",\n      \"description\": \"<one sentence drawn from this chapter. Routing aid for later chapter calls — no external knowledge.>\"\n    }\n  ]\n}\n```\n\n- Every entry needs `canonical_name`, `entity_type`, and\n  `description`. `aliases` is optional (omit the key if none).\n- `description` must come from the chapter text, not external\n  knowledge. One sentence.\n- Order: most central entities first (typically the ones the\n  chapter gives the most narrative weight), then by first\n  appearance.\n- `entries` is uncapped — include every seedable entity the\n  chapter introduces. Downstream reduce passes deduplicate; your\n  job is recall.\n\n## Hard constraints\n\n- Emit the JSON object directly. **No `<think>` block. No prose\n  before or after. No markdown code fences.**\n- Never emit `\"...\"`, `\"…\"`, `\"null\"`, or `\"TODO\"` as any field\n  value. Omit an optional key instead.\n- The first character of your output must be `{` and the last\n  must be `}`.\n\nBegin output with `{` now.\n",
+    "user": "# Opening section\n\n**Title:** Article II — Quiet hours\n**Position:** chapter 2\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n---\n\nRespond with a single JSON object per the schema in the system message. Entities only. No prose, no <think> block."
+  },
+  "seed_strategy": "Llm"
+}

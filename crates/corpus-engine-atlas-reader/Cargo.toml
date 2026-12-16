@@ -1,0 +1,81 @@
+# ported from commonwealth-ai shared/crates/corpus-engine-atlas-reader/Cargo.toml@4b029d3d0
+[package]
+name = "corpus-engine-atlas-reader"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+description = "Resolved-atlas READ surface: the records/store/opener read half, the citation and evidence-site types, the typed-record projection, and the AtlasPort. Read-only — it never writes the atlas."
+
+# Why this crate is its own thing:
+#
+# The resolved atlas is written by the ingest program's enrichment pipeline,
+# but it is READ by the DR (grounding, report citations) and the line's corpus
+# reads. Every one of those readers paid the full corpus-engine link for a
+# handful of read calls. A thin reader leaf holds the RAW reads;
+# `understanding-vocab` keeps the vocabulary door it already had; the writers
+# stay in corpus-engine (lift-reader's rows).
+#
+# Scope discipline: the leaf never WRITES the atlas. Write paths (pipeline
+# runs, store builds, ANN backfills, seed population) stay in corpus-engine,
+# which re-imports the leaf's read primitives at their historical paths.
+#
+# Campaign cut (lift-atlas; queue.toml `lift_atlas`): the read/store slice —
+# LIVE_INVENTORY's "Record read" row plus the closure the slice's own fields
+# name (`context` minus `typed`, `inventory`, `summary`, `raptor_read`,
+# `wikipedia_columnar`/`wikipedia_graph`/`wiki_store` — the opener's store
+# family — `chapter_manifest`; the same closure-rides rule as the evidence
+# row's knowledge/record). Cut with the row, each named in lib.rs: the
+# analysis modules (`ground/`, `context/typed.rs`, `atlas_navigate_ann`,
+# `context_filter`, `context_loader`, `cross_corpus`, `governance*`,
+# `investigation_graph`, `parcel_analytics`, `sec_facts`, the reader's own
+# `meta_atlas`) and the checked-in `fixtures`/`testdata` store fixtures (no
+# campaign consumer; `ports::double` keeps its feature gate). Two seams ride
+# the rows before this one: `question_kind`'s embed-quirks reach repoints to
+# `oicp-types` (lift-engine's embed_quirks re-home) and `ports`'
+# `StarterQuestion` re-homes out of `sovereign-contracts` to this crate
+# (`starter_question.rs` — the line's wire crate is the re-home row, L2).
+
+[dependencies]
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+sha2 = { workspace = true }
+arrow = { workspace = true }
+arrow-array = { workspace = true }
+futures = { workspace = true }
+lancedb = { workspace = true }
+memmap2 = "0.9"
+tokio = { workspace = true }
+corpus-index = { workspace = true }
+kernel-types = { workspace = true }
+# The embed-quirks table `question_kind` reaches (upstream: sovereign-contracts;
+# re-homed here by lift-engine).
+oicp-types = { workspace = true }
+understanding-atlas = { workspace = true }
+understanding-vocab = { workspace = true, features = ["read"] }
+
+[features]
+# `ports::double::AtlasPortDouble`, for the DR crates' tests (the svrn
+# precedent, phase-b-47/48). Adds no dependency.
+test-doubles = []
+
+[dev-dependencies]
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+# The workspace forbids `unsafe`; the lift carries exactly one `unsafe` block
+# — store.rs's CSR mmap, whose SAFETY note is upstream's (edges.csr is a
+# build-produced artifact, atomic tmp+rename, immutable for the reader's
+# lifetime). Cargo refuses a per-crate override beside `lints.workspace`,
+# so the workspace's lint set is restated here with the one named exception:
+# the forbid becomes an allow, everything else is the workspace line. A
+# second unsafe block in this crate is a row of its own.
+[lints.rust]
+unsafe_code = "allow"
+unused_must_use = "deny"
+
+[lints.clippy]
+wildcard_enum_match_arm = "deny"
+match_wildcard_for_single_variants = "deny"
+let_underscore_must_use = "deny"

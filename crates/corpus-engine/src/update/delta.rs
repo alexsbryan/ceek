@@ -1,0 +1,988 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// ported from commonwealth-ai ingest/crates/corpus-engine/src/update/delta.rs@4b029d3d0
+//! Delta corpus updater — applies incremental updates to an installed index.
+//!
+//! ## Delete-last invariant (for `phase_updates`)
+//!
+//! 1. Fetch + embed new content.
+//! 2. `index.insert_chunks(&new)` — both old and new versions coexist briefly.
+//! 3. `index.delete_chunks_by_source_doc(doc_id)` — removes old chunks.
+//! 4. `index.mark_claims_stale_for_doc(doc_id)` — re-extraction handled by
+//!    `EnrichmentChecker` on the next cycle.
+//!
+//! ## Resumability
+//!
+//! `_update_progress.json` tracks which doc_ids have completed each phase.
+//! `save_stored_manifest()` is called only after all three phases complete.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use serde::{Deserialize, Serialize};
+use tokio::sync::mpsc;
+
+use crate::engine::CorpusEngine;
+use crate::error::Result;
+use crate::index::TextWriter;
+use crate::recipe_documents::DeclaredMetadata;
+use corpus_index::ingest_port::FetchedDoc;
+
+/// How many documents one delta batch writes: its records, layer rows and
+/// chunks go in one commit per table, and the progress log is saved once per
+/// batch. One document per commit made every commit's version cleanup read
+/// every earlier manifest (2026-11-28: a 3,000-document update ran past 6 h).
+const DELTA_BATCH: usize = 256;
+
+// ─── VersionManifest ─────────────────────────────────────────────────────────
+
+/// A version manifest downloaded from `update_manifest_url`.
+///
+/// `entries` maps document ID → content hash (or version token) for each
+/// document in the current dataset release.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VersionManifest {
+    pub corpus_id: String,
+    /// Dataset version string (e.g. a date stamp or semver).
+    pub version: String,
+    /// `doc_id → content_hash` for every document in this release.
+    pub entries: HashMap<String, String>,
+}
+
+// ─── ManifestDiff ─────────────────────────────────────────────────────────────
+
+/// The delta between a stored manifest and a newly fetched one.
+#[derive(Debug, Clone, Default)]
+pub struct ManifestDiff {
+    /// Documents present in `new` but not in `old`.
+    pub new_documents: Vec<String>,
+    /// Documents present in both but with different hashes.
+    pub updated_documents: Vec<String>,
+    /// Documents present in `old` but absent from `new`.
+    pub deleted_documents: Vec<String>,
+}
+
+impl ManifestDiff {
+    /// Compute the diff between `old` and `new` manifests.
+    pub fn compute(old: &VersionManifest, new: &VersionManifest) -> Self {
+        let mut diff = Self::default();
+
+        for (id, new_hash) in &new.entries {
+            match old.entries.get(id.as_str()) {
+                None => diff.new_documents.push(id.clone()),
+                Some(old_hash) if old_hash != new_hash => {
+                    diff.updated_documents.push(id.clone());
+                }
+                _ => {}
+            }
+        }
+
+        for id in old.entries.keys() {
+            if !new.entries.contains_key(id.as_str()) {
+                diff.deleted_documents.push(id.clone());
+            }
+        }
+
+        diff
+    }
+
+    /// True when there are no changes between the two manifests.
+    pub fn is_empty(&self) -> bool {
+        self.new_documents.is_empty()
+            && self.updated_documents.is_empty()
+            && self.deleted_documents.is_empty()
+    }
+}
+
+// ─── UpdateProgress ──────────────────────────────────────────────────────────
+
+/// Progress broadcast from `CorpusUpdater`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UpdateProgress {
+    pub corpus_id: String,
+    pub phase: UpdatePhase,
+    pub current: usize,
+    pub total: usize,
+}
+
+/// The three sequential phases of an update.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdatePhase {
+    Deletions,
+    Updates,
+    Additions,
+}
+
+// ─── UpdateProgressLog ───────────────────────────────────────────────────────
+
+/// Persistent log of which doc_ids have completed each phase.
+/// Serialised to `_update_progress.json` in the corpus index directory.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct UpdateProgressLog {
+    /// Doc IDs that have been fully deleted.
+    pub deleted_ids: Vec<String>,
+    /// Doc IDs that have been fully updated (old removed, new inserted).
+    pub updated_ids: Vec<String>,
+    /// Doc IDs that have been fully added.
+    pub added_ids: Vec<String>,
+    /// The source snapshot the index held when this update began, once its
+    /// history was kept, so a resumed update names the state it left and
+    /// not a half-applied one.
+    #[serde(default)]
+    pub departing: Option<String>,
+}
+
+impl UpdateProgressLog {
+    pub fn is_complete(&self, diff: &ManifestDiff) -> bool {
+        let deletions_done = diff
+            .deleted_documents
+            .iter()
+            .all(|id| self.deleted_ids.contains(id));
+        let updates_done = diff
+            .updated_documents
+            .iter()
+            .all(|id| self.updated_ids.contains(id));
+        let additions_done = diff
+            .new_documents
+            .iter()
+            .all(|id| self.added_ids.contains(id));
+        deletions_done && updates_done && additions_done
+    }
+}
+
+// ─── CorpusUpdater ───────────────────────────────────────────────────────────
+
+/// Applies a `ManifestDiff` to an installed corpus index.
+///
+/// Owns an `Arc<CorpusEngine>` because `CorpusEngine` is not `Clone`
+/// (it holds `RwLock`s and a yield hook) and the watched-folder worker
+/// constructs one updater per sweep while the engine itself lives for
+/// the daemon's lifetime.
+pub struct CorpusUpdater {
+    engine: Arc<CorpusEngine>,
+    progress_tx: Option<mpsc::Sender<UpdateProgress>>,
+}
+
+impl CorpusUpdater {
+    pub fn new(engine: Arc<CorpusEngine>) -> Self {
+        Self {
+            engine,
+            progress_tx: None,
+        }
+    }
+
+    /// Attach a channel to receive real-time progress updates.
+    pub fn with_progress_tx(mut self, tx: mpsc::Sender<UpdateProgress>) -> Self {
+        self.progress_tx = Some(tx);
+        self
+    }
+
+    /// Apply a full update: deletions → updates (delete-last) → additions.
+    ///
+    /// Resumes from `progress_log` so interrupted updates don't re-do work.
+    pub async fn apply_update(
+        &self,
+        corpus_id: &str,
+        diff: &ManifestDiff,
+        new_manifest: &VersionManifest,
+        fetch_content: impl Fn(
+            &str,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = Result<FetchedDoc>> + Send>,
+        >,
+    ) -> Result<()> {
+        // A fetched document is its one part.
+        let parts = move |doc_id: &str| -> PartsFuture {
+            let one = fetch_content(doc_id);
+            Box::pin(async move { one.await.map(|doc| vec![doc]) })
+        };
+        self.apply_update_parts(corpus_id, diff, new_manifest, parts)
+            .await
+    }
+
+    /// [`apply_update`](Self::apply_update) where a document is fetched as
+    /// all its parts, in order: what the install stores as one document in
+    /// several texts, ordinals 0, 1, ... (a Markdown file's heading-bounded
+    /// sections, `engine::ingest`'s `SourceOrdinals`). A changed document is
+    /// replaced whole, every part under its ordinal, as the install stores it;
+    /// which of its read windows changed is the graph steps' to find.
+    pub async fn apply_update_parts(
+        &self,
+        corpus_id: &str,
+        diff: &ManifestDiff,
+        new_manifest: &VersionManifest,
+        fetch_content: impl Fn(&str) -> PartsFuture,
+    ) -> Result<()> {
+        let mut log = self
+            .engine
+            .load_update_progress(corpus_id)
+            .unwrap_or_default();
+
+        if diff.is_empty() || log.is_complete(diff) {
+            self.engine.clear_update_progress(corpus_id)?;
+            self.engine.save_stored_manifest(corpus_id, new_manifest)?;
+            return Ok(());
+        }
+
+        // ── History, before anything is replaced (promise 2) ──────────────────
+        // The operator's act of 2026-11-24, "old claims kept on every update
+        // path": the delta path keeps what `refresh` keeps. The departing
+        // rows of every updated or deleted document go into the index's
+        // revisions (their texts are then never deleted), and every family
+        // bound to the departing snapshot is archived under it. Exporting a
+        // records store no family represents is the caller's
+        // (`ceek-enrich update` does it first). Kept once, at the first
+        // attempt; a resumed update reads the departing snapshot from the log.
+        let root = self.engine.index_dir().join(corpus_id);
+        if log.departing.is_none() {
+            let departing = crate::index::history::source_snapshot(&root)?;
+            let leaving: Vec<String> = diff
+                .updated_documents
+                .iter()
+                .chain(&diff.deleted_documents)
+                .cloned()
+                .collect();
+            let kept = crate::index::retain_departing(&root, &leaving)?;
+            let report = crate::index::history::archive_families(&root, &root)?;
+            tracing::info!(
+                corpus_id,
+                kept,
+                archived = report.archived.len(),
+                not_archived = ?report.not_archived,
+                "delta: history kept before the update"
+            );
+            log.departing = departing;
+            self.engine.save_update_progress(corpus_id, &log)?;
+        }
+
+        // ── Phase 1: Deletions ────────────────────────────────────────────────
+        self.phase_deletions(corpus_id, diff, &mut log, &fetch_content)
+            .await?;
+
+        // ── Phase 2: Updates (delete-last) ────────────────────────────────────
+        self.phase_updates(corpus_id, diff, &mut log, &fetch_content)
+            .await?;
+
+        // ── Phase 3: Additions ────────────────────────────────────────────────
+        self.phase_additions(corpus_id, diff, &mut log, &fetch_content)
+            .await?;
+
+        // ── Move 6 P5.b/c: post-update atlas delta ──────────────────────────
+        // Best-effort. A failure here does not roll the chunk-side
+        // updates back; the atlas is recoverable via a full rebuild.
+        if let Err(e) = self.maybe_apply_atlas_delta(corpus_id, diff).await {
+            tracing::warn!(
+                corpus_id,
+                error = %e,
+                "delta.atlas_incremental_failed — chunk-side updates committed; atlas may need full rebuild"
+            );
+        }
+
+        // The state left goes into the snapshot order (a no-op adds none).
+        crate::index::history::carry_snapshot_order(&root, &root, log.departing.as_deref())?;
+
+        // All done — persist the new manifest and clear progress.
+        self.engine.clear_update_progress(corpus_id)?;
+        self.engine.save_stored_manifest(corpus_id, new_manifest)?;
+        Ok(())
+    }
+
+    /// Run the per-doc atlas delta when the corpus is opted in via
+    /// `_corpus_meta.json::atlas_incremental_enabled`.
+    ///
+    /// Always-safe path: `removed_doc_ids` (drops atoms whose owning
+    /// doc disappeared from the diff) — works for any pipeline.
+    ///
+    /// Structure-first path: when the touched chunks carry
+    /// WikipediaChunkMetadata, also re-extract per-doc atoms via
+    /// `extract_atoms_for_articles`. Non-structural pipelines (literary
+    /// / obsidian / philosophy) yield an empty article map from the
+    /// aggregator and contribute only the deletion side of the delta —
+    /// adds + updates fall back to whatever next ran the pipeline.
+    async fn maybe_apply_atlas_delta(&self, corpus_id: &str, diff: &ManifestDiff) -> Result<()> {
+        use crate::enrichment::atlas::atoms_delta::{apply_atom_delta, AtomsDelta};
+        use crate::enrichment::atlas::strategies::structure_first::{
+            aggregate_articles_from_chunks, extract_atoms_for_articles, StructureFirstConfig,
+        };
+        use crate::enrichment::atlas::writer::{read_atlas_atoms, ATLAS_DIRNAME};
+        use crate::error::Error;
+
+        // TRANSIENT throughout this file: every phase here APPLIES a delta,
+        // it never answers a query. Opening through the caching wrapper made
+        // one newsworthy tick pin its source corpus's LanceDB handles for the
+        // life of the daemon (185 of 256 fds on `wikipedia`, measured
+        // 2026-08-31). See `open_index_for_corpus_transient`.
+        let index = self
+            .engine
+            .open_index_for_corpus_transient(corpus_id)
+            .await?;
+        if !index.atlas_incremental_enabled() {
+            return Ok(());
+        }
+        let index_dir = index.path();
+        let atlas_dir = index_dir.join(ATLAS_DIRNAME);
+
+        // Pre-flight: atoms.json must exist and carry content-hash
+        // ids end-to-end. Mix-and-match with sequential ids is bad
+        // for apply_atom_delta's drop-by-doc step.
+        let atoms_file = match read_atlas_atoms(&atlas_dir) {
+            Ok(a) => a,
+            Err(e) => {
+                tracing::warn!(
+                    corpus_id,
+                    atlas_dir = %atlas_dir.display(),
+                    error = %e,
+                    "delta.atlas_incremental_skipped — atoms.json unreadable"
+                );
+                return Ok(());
+            }
+        };
+        if !atoms_file.atoms().is_empty()
+            && !atoms_file
+                .atoms()
+                .iter()
+                .all(|env| env.id().is_content_hash())
+        {
+            tracing::warn!(
+                corpus_id,
+                "delta.atlas_incremental_skipped — sequential-id atoms, run sovereign atlas migrate-ids"
+            );
+            return Ok(());
+        }
+
+        // ── Inc 6: code-atlas branch ────────────────────────
+        // When the corpus is a CODE corpus (its own scip_graph.db) with a
+        // v2-flipped atlas (`atlas/.read_v2`), the reindex just rebuilt the
+        // SCIP graph; re-derive the changed/removed symbols' atoms+edges and
+        // — crucially — rebuild the v2 store so the .read_v2 reader never
+        // sees stale atoms.lance/edges.csr. Best-effort, behind the same
+        // `atlas_incremental_enabled` flag; the wiki path below is unchanged.
+        #[cfg(feature = "treesitter")]
+        if index_dir.join("scip_graph.db").exists() && atlas_dir.join(".read_v2").exists() {
+            return self
+                .apply_code_atlas_delta(corpus_id, &index_dir, &atlas_dir)
+                .await;
+        }
+
+        let started = std::time::Instant::now();
+
+        // ── Build the delta ─────────────────────────────────
+        let mut delta = AtomsDelta {
+            added: Vec::new(),
+            removed_doc_ids: diff.deleted_documents.clone(),
+            upserted_docs: Vec::new(),
+            added_edges: Vec::new(),
+        };
+
+        // Per-doc extraction for the structure_first pipeline. The
+        // aggregator only fires on chunks carrying
+        // WikipediaChunkMetadata; non-structural pipelines yield an
+        // empty article map and contribute nothing on the add/update
+        // side of the delta. That's fine — those pipelines need the
+        // LLM-driven extractor (literary_atlas), which lands in P4.
+        let touched: Vec<String> = diff
+            .updated_documents
+            .iter()
+            .chain(diff.new_documents.iter())
+            .cloned()
+            .collect();
+        if !touched.is_empty() {
+            let chunks = index
+                .chunks_by_source_doc_ids(&touched)
+                .await
+                .map_err(|e| Error::Database(format!("chunks_by_source_doc_ids: {e}")))?;
+            let agg = aggregate_articles_from_chunks(&chunks);
+            if !agg.articles.is_empty() {
+                let cfg = StructureFirstConfig {
+                    source_corpus_id: corpus_id.to_string(),
+                    ..Default::default()
+                };
+                let extracted = extract_atoms_for_articles(&agg.articles, corpus_id, &cfg);
+                delta.upserted_docs = extracted.atoms_delta.upserted_docs;
+                delta.added_edges = extracted.atoms_delta.added_edges;
+            }
+        }
+
+        if delta.is_empty() {
+            tracing::info!(
+                corpus_id,
+                deleted = diff.deleted_documents.len(),
+                updated = diff.updated_documents.len(),
+                added = diff.new_documents.len(),
+                "delta.atlas_incremental_noop — diff carried nothing the atlas tracks"
+            );
+            return Ok(());
+        }
+
+        // ── Apply ───────────────────────────────────────────
+        let summary = apply_atom_delta(&atlas_dir, delta)
+            .map_err(|e| Error::Database(format!("apply_atom_delta: {e}")))?;
+
+        // Rebuild the v2 store when the atlas is v2-flipped, so a `.read_v2`
+        // reader never serves stale atoms.lance/edges.csr after the delta
+        // (Inc 6's load-bearing invariant — applies to any flipped atlas,
+        // not just code). Best-effort: a failure leaves the JSON correct and
+        // a full rebuild recovers the store.
+        if atlas_dir.join(".read_v2").exists() {
+            if let Err(e) =
+                crate::enrichment::atlas::store::build_and_write_store(&atlas_dir, corpus_id).await
+            {
+                tracing::warn!(
+                    corpus_id,
+                    error = %e,
+                    "delta.atlas_v2_store_rebuild_failed — v2 store may be stale until a full rebuild"
+                );
+            }
+        }
+
+        // Refresh meta-atlas anchors for this corpus only. Best-effort.
+        let indexes_dir = self.engine.index_dir().to_path_buf();
+        // Campaign cut (port-ingest-port): `crate::meta_atlas` is not lifted
+        // (LIVE_INVENTORY §2 drops the old meta atlas); the refresh is named
+        // as not run.
+        let _ = &indexes_dir;
+        tracing::warn!(corpus_id, "delta.atlas_meta_partial_rebuild_not_lifted");
+        let meta_outcome = "not_lifted";
+
+        tracing::info!(
+            corpus_id,
+            deleted = diff.deleted_documents.len(),
+            updated = diff.updated_documents.len(),
+            added = diff.new_documents.len(),
+            atoms_before = summary.atoms_before,
+            atoms_after = summary.atoms_after,
+            atoms_added = summary.atoms_added,
+            atoms_removed = summary.atoms_removed,
+            docs_upserted = summary.docs_upserted,
+            docs_removed = summary.docs_removed,
+            meta_atlas = meta_outcome,
+            wall_ms = started.elapsed().as_millis() as u64,
+            "delta.atlas_incremental_complete"
+        );
+        Ok(())
+    }
+
+    /// Inc 6 — incremental patch of a v2-flipped CODE atlas after a reindex.
+    ///
+    /// Computes the change-set by comparing the source corpus's current
+    /// symbol bodies (re-enumerated from the freshly-rebuilt SCIP graph + the
+    /// source tree — NO LLM) against the `code_intel_cache.json` body hashes,
+    /// re-derives just the changed/removed symbols' atoms+edges via
+    /// `code_walk::extract_atoms_for_symbols`, applies the delta, and rebuilds
+    /// the v2 store (atoms.lance + edges.csr) so the `.read_v2` reader stays
+    /// current. Summaries for changed bodies lag until the LLM-bearing
+    /// `enrich atlas-patch-code` / `enrich code-intel` runs (this path has no
+    /// chat model); structure + call edges stay fresh on every reindex.
+    ///
+    /// Best-effort throughout — every failure is logged and swallowed so the
+    /// reindex (already committed) is never rolled back.
+    #[cfg(feature = "treesitter")]
+    async fn apply_code_atlas_delta(
+        &self,
+        corpus_id: &str,
+        corpus_dir: &std::path::Path,
+        atlas_dir: &std::path::Path,
+    ) -> Result<()> {
+        use crate::enrichment::atlas::atoms_delta::apply_atom_delta;
+        use crate::enrichment::atlas::doc_to_atoms;
+        use crate::enrichment::atlas::store::build_and_write_store;
+        use crate::enrichment::atlas::strategies::code_walk::{
+            extract_atoms_for_symbols, read_code_walk_visibility, read_corpus_source_root,
+            CodeWalkConfig,
+        };
+        use crate::enrichment::code_intel::scip_source::enumerate_symbol_sources;
+        use crate::enrichment::code_intel::{body_hash, diff_code_intel_caches, SymbolEnrichment};
+        use crate::error::Error;
+        use corpus_engine_scip::ScipGraph;
+
+        let started = std::time::Instant::now();
+
+        // Prior: the last summarized cache (body-hash keyed).
+        let prior: Vec<SymbolEnrichment> =
+            std::fs::read_to_string(corpus_dir.join("code_intel_cache.json"))
+                .ok()
+                .and_then(|s| serde_json::from_str(&s).ok())
+                .unwrap_or_default();
+
+        // Current: re-enumerate symbol bodies from the fresh SCIP graph +
+        // source tree and hash them (no LLM). A body whose hash differs from
+        // the cache is a real change; one gone from the source is a removal.
+        let source_root = read_corpus_source_root(corpus_dir)?;
+        let scip = ScipGraph::open(&corpus_dir.join("scip_graph.db"), corpus_id)
+            .map_err(|e| Error::Database(format!("open scip_graph.db: {e}")))?;
+        let sources = enumerate_symbol_sources(&scip, &source_root, &[]).await?;
+        drop(scip); // extract_atoms_for_symbols re-opens it.
+        let current: Vec<SymbolEnrichment> = sources
+            .into_iter()
+            .map(|s| SymbolEnrichment {
+                body_hash: body_hash(&s.body),
+                cache_key: crate::enrichment::code_intel::cache_key(s.kind, &s.body),
+                meta: s.meta,
+                summary: String::new(),
+                asks: Vec::new(),
+            })
+            .collect();
+
+        let change = diff_code_intel_caches(&prior, &current);
+        if change.is_empty() {
+            tracing::info!(
+                corpus_id,
+                "delta.code_atlas_noop — no source body changed since the code-intel cache"
+            );
+            return Ok(());
+        }
+
+        let (include_functions, include_private) = read_code_walk_visibility(atlas_dir);
+        let cfg = CodeWalkConfig {
+            source_corpus_id: corpus_id.to_string(),
+            include_functions,
+            include_private,
+        };
+        let delta =
+            extract_atoms_for_symbols(self.engine.clone(), &cfg, &change.changed, &change.removed)
+                .await?;
+        if delta.is_empty() {
+            tracing::info!(
+                corpus_id,
+                changed = change.changed.len(),
+                removed = change.removed.len(),
+                "delta.code_atlas_noop — change-set matched no atlas atoms (visibility filter)"
+            );
+            return Ok(());
+        }
+
+        // Ensure the doc→atoms sidecar exists so `removed_doc_ids` can find
+        // the atoms to drop (the ingest path doesn't write it).
+        if let Err(e) = doc_to_atoms::build_and_write(atlas_dir) {
+            tracing::warn!(corpus_id, error = %e, "delta.code_atlas_doc_index_failed");
+        }
+
+        let summary = apply_atom_delta(atlas_dir, delta)
+            .map_err(|e| Error::Database(format!("apply_atom_delta: {e}")))?;
+
+        // Load-bearing: rebuild the v2 store so the .read_v2 reader reflects
+        // the patched atoms + edges instead of a stale snapshot.
+        if let Err(e) = build_and_write_store(atlas_dir, corpus_id).await {
+            tracing::warn!(corpus_id, error = %e, "delta.code_atlas_store_rebuild_failed — v2 store may be stale until a full rebuild");
+        }
+
+        // Refresh meta-atlas anchors (best-effort).
+        let indexes_dir = self.engine.index_dir().to_path_buf();
+        if let Err(e) = crate::meta_atlas::rebuild_for_corpus(&indexes_dir, corpus_id, None) {
+            tracing::warn!(corpus_id, error = %e, "delta.code_atlas_meta_rebuild_failed");
+        }
+
+        tracing::info!(
+            corpus_id,
+            changed = change.changed.len(),
+            removed = change.removed.len(),
+            atoms_before = summary.atoms_before,
+            atoms_after = summary.atoms_after,
+            atoms_added = summary.atoms_added,
+            atoms_removed = summary.atoms_removed,
+            docs_upserted = summary.docs_upserted,
+            docs_removed = summary.docs_removed,
+            wall_ms = started.elapsed().as_millis() as u64,
+            "delta.code_atlas_incremental_complete (summaries for changed bodies lag until the LLM pass)"
+        );
+        Ok(())
+    }
+
+    // ── Private phase methods ─────────────────────────────────────────────────
+
+    async fn phase_deletions(
+        &self,
+        corpus_id: &str,
+        diff: &ManifestDiff,
+        log: &mut UpdateProgressLog,
+        _fetch_content: &impl Fn(&str) -> PartsFuture,
+    ) -> Result<()> {
+        let total = diff.deleted_documents.len();
+        let index = self
+            .engine
+            .open_index_for_corpus_transient(corpus_id)
+            .await?;
+        let mut texts = TextWriter::open(&index, "", true).await?;
+        let mut layer = chunks_layer(&index)?;
+
+        // A name the log holds is done; a name given twice is written once.
+        let mut done: std::collections::HashSet<String> = log.deleted_ids.iter().cloned().collect();
+        let todo: Vec<String> = diff
+            .deleted_documents
+            .iter()
+            .filter(|d| done.insert((*d).clone()))
+            .cloned()
+            .collect();
+        let mut current = total.saturating_sub(todo.len());
+        for batch in todo.chunks(DELTA_BATCH) {
+            index.delete_chunks_by_source_docs(batch).await?;
+            texts.replace_sources(&index, batch).await?; // no records left: their texts go
+            if let Some(layer) = layer.as_mut() {
+                layer.remove_documents_of(&batch.iter().cloned().collect())?;
+            }
+            log.deleted_ids.extend(batch.iter().cloned());
+            self.engine.save_update_progress(corpus_id, log)?;
+            current += batch.len();
+            self.emit(UpdateProgress {
+                corpus_id: corpus_id.into(),
+                phase: UpdatePhase::Deletions,
+                current,
+                total,
+            })
+            .await;
+        }
+        Ok(())
+    }
+
+    async fn phase_updates(
+        &self,
+        corpus_id: &str,
+        diff: &ManifestDiff,
+        log: &mut UpdateProgressLog,
+        fetch_content: &impl Fn(&str) -> PartsFuture,
+    ) -> Result<()> {
+        let total = diff.updated_documents.len();
+        let recipe = self.engine.load_recipe(corpus_id).await?;
+        let index = self
+            .engine
+            .open_index_for_corpus_transient(corpus_id)
+            .await?;
+        let tag = crate::text_store::extractor_tag(&recipe.extract);
+        let mut texts = TextWriter::open(&index, tag, recipe.index.store_texts).await?;
+        let mut layer = chunks_layer(&index)?;
+        let mut vectors = embeddings_layer(&self.engine, &index)?;
+        // A delta's sources are stated, never files, so no file declaration
+        // matches; an inline document's would, by its name.
+        let declared = DeclaredMetadata::of(&recipe, None);
+
+        // A name the log holds is done; a name given twice is written once.
+        let mut done: std::collections::HashSet<String> = log.updated_ids.iter().cloned().collect();
+        let todo: Vec<String> = diff
+            .updated_documents
+            .iter()
+            .filter(|d| done.insert((*d).clone()))
+            .cloned()
+            .collect();
+        let mut current = total.saturating_sub(todo.len());
+        for batch in todo.chunks(DELTA_BATCH) {
+            let mut embedded = Vec::new();
+            for doc_id in batch {
+                let parts = fetch_content(doc_id).await?;
+                let raw_chunks = stored_parts(
+                    &self.engine,
+                    &recipe,
+                    (&mut texts, &declared),
+                    doc_id,
+                    &parts,
+                )?;
+                embedded
+                    .extend(embed_recorded(&self.engine, &index, &mut vectors, raw_chunks).await?);
+            }
+
+            // Delete-first: the fresh chunks carry the SAME
+            // `source_doc_id` as the rows they replace (that is the
+            // point — doc identity must survive edits, or the NEXT
+            // update of this doc deletes nothing and duplicates
+            // accumulate, 2026-06-10 obsidian audit). The old
+            // insert-then-delete order would delete the new rows too.
+            // Resume safety holds: the progress log commits only after
+            // the batch's ops, so a crash between delete and insert re-runs
+            // the batch from fetch on resume (delete is idempotent). One
+            // batch is one table version per table, not one per document.
+            index.delete_chunks_by_source_docs(batch).await?;
+            texts.replace_sources(&index, batch).await?;
+            insert_with_layer(&index, layer.as_mut(), batch, &embedded).await?;
+
+            log.updated_ids.extend(batch.iter().cloned());
+            self.engine.save_update_progress(corpus_id, log)?;
+            current += batch.len();
+            self.emit(UpdateProgress {
+                corpus_id: corpus_id.into(),
+                phase: UpdatePhase::Updates,
+                current,
+                total,
+            })
+            .await;
+        }
+        Ok(())
+    }
+
+    async fn phase_additions(
+        &self,
+        corpus_id: &str,
+        diff: &ManifestDiff,
+        log: &mut UpdateProgressLog,
+        fetch_content: &impl Fn(&str) -> PartsFuture,
+    ) -> Result<()> {
+        let total = diff.new_documents.len();
+        let recipe = self.engine.load_recipe(corpus_id).await?;
+        let index = self
+            .engine
+            .open_index_for_corpus_transient(corpus_id)
+            .await?;
+        let tag = crate::text_store::extractor_tag(&recipe.extract);
+        let mut texts = TextWriter::open(&index, tag, recipe.index.store_texts).await?;
+        let mut layer = chunks_layer(&index)?;
+        let mut vectors = embeddings_layer(&self.engine, &index)?;
+        // A delta's sources are stated, never files, so no file declaration
+        // matches; an inline document's would, by its name.
+        let declared = DeclaredMetadata::of(&recipe, None);
+
+        // A name the log holds is done; a name given twice is written once.
+        let mut done: std::collections::HashSet<String> = log.added_ids.iter().cloned().collect();
+        let todo: Vec<String> = diff
+            .new_documents
+            .iter()
+            .filter(|d| done.insert((*d).clone()))
+            .cloned()
+            .collect();
+        let mut current = total.saturating_sub(todo.len());
+        for batch in todo.chunks(DELTA_BATCH) {
+            let mut embedded = Vec::new();
+            for doc_id in batch {
+                let parts = fetch_content(doc_id).await?;
+                let raw_chunks = stored_parts(
+                    &self.engine,
+                    &recipe,
+                    (&mut texts, &declared),
+                    doc_id,
+                    &parts,
+                )?;
+                embedded
+                    .extend(embed_recorded(&self.engine, &index, &mut vectors, raw_chunks).await?);
+            }
+
+            texts.replace_sources(&index, batch).await?;
+            insert_with_layer(&index, layer.as_mut(), batch, &embedded).await?;
+
+            log.added_ids.extend(batch.iter().cloned());
+            self.engine.save_update_progress(corpus_id, log)?;
+            current += batch.len();
+            self.emit(UpdateProgress {
+                corpus_id: corpus_id.into(),
+                phase: UpdatePhase::Additions,
+                current,
+                total,
+            })
+            .await;
+        }
+        Ok(())
+    }
+
+    async fn emit(&self, progress: UpdateProgress) {
+        if let Some(tx) = &self.progress_tx {
+            let _ = tx.send(progress).await;
+        }
+    }
+}
+
+/// The delta's document -> chunks transform, the main loop's in one place:
+/// read the canonical text by the one rule (`DeclaredMetadata::read`: a
+/// transcript's words, a plain text's heading paths), store it with its
+/// locators, then chunk that same string and stamp each chunk with the
+/// document's identity and the text's name. The one-part form of
+/// [`stored_parts`], which the phases call; kept for the inherited test.
+#[cfg(test)]
+fn stored_chunks(
+    engine: &CorpusEngine,
+    recipe: &crate::recipe::Recipe,
+    (texts, declared): (&mut TextWriter, &DeclaredMetadata),
+    doc_id: &str,
+    fetched: &FetchedDoc,
+) -> Result<Vec<crate::index::InsertChunk>> {
+    stored_parts(
+        engine,
+        recipe,
+        (texts, declared),
+        doc_id,
+        std::slice::from_ref(fetched),
+    )
+}
+
+/// A document fetched as all its parts.
+pub type PartsFuture =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<FetchedDoc>>> + Send>>;
+
+/// [`stored_chunks`] for a document of several parts: each part stored as
+/// its own text under its ordinal (0, 1, ... in the order given) and
+/// chunked, as the install stores them. A chunk whose text an earlier chunk
+/// of the same document already holds is left out, as the install's
+/// `(document, content hash)` gate leaves it out (`engine::ingest`); without
+/// it the update held a chunk the install never wrote, and the read window
+/// holding it no longer matched the one read.
+fn stored_parts(
+    engine: &CorpusEngine,
+    recipe: &crate::recipe::Recipe,
+    (texts, declared): (&mut TextWriter, &DeclaredMetadata),
+    doc_id: &str,
+    parts: &[FetchedDoc],
+) -> Result<Vec<crate::index::InsertChunk>> {
+    let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for (ordinal, fetched) in parts.iter().enumerate() {
+        let ordinal = ordinal as u32;
+        let read = declared.read(
+            &crate::engine::canonical_content(&fetched.content, recipe.corpus.strip_think_blocks),
+            doc_id,
+            &fetched.source,
+        )?;
+        let text = read.text;
+        let name = texts.store_document_located(
+            declared.input(
+                &text,
+                doc_id,
+                ordinal,
+                &fetched.source,
+                fetched.metadata.as_ref(),
+                fetched.title.as_deref(),
+                fetched.url.as_deref(),
+            ),
+            read.locators.as_deref(),
+        )?;
+        let mut chunks = engine.chunk_document_titled(recipe, &text, fetched.title.as_deref())?;
+        chunks.retain(|c| {
+            c.content_hash
+                .as_ref()
+                .map_or(true, |h| seen.insert(h.clone()))
+        });
+        // The record's fields on each chunk, as the install puts them there
+        // (engine::ingest): its title, url, metadata and code columns, and
+        // its part's ordinal.
+        for c in chunks.iter_mut() {
+            if c.title.is_none() {
+                c.title = fetched.title.clone();
+            }
+            c.url = fetched.url.clone();
+            c.metadata = fetched.metadata.as_ref().map(|m| m.to_string());
+            c.code = crate::index::code_meta_from_json(fetched.metadata.as_ref());
+            c.doc_ordinal = Some(ordinal);
+        }
+        stamp_doc_identity(&mut chunks, doc_id, name);
+        out.extend(chunks);
+    }
+    Ok(out)
+}
+
+/// The index's chunks layer, when it has one: the layer the install writes
+/// beside the chunks table, and the one a reader takes a chunk's ordinal
+/// from (`corpus_index::index::chunk_ordinals_for`). An index built before
+/// the layer has none, and the delta does not start one: a layer holding only
+/// the updated documents would read as the whole.
+fn chunks_layer(
+    index: &crate::index::CorpusIndex,
+) -> Result<Option<crate::index::ChunksLayerWriter>> {
+    let root = index.path();
+    if crate::index::chunks_shards(&root)?.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(crate::index::ChunksLayerWriter::open(&root)?))
+}
+
+/// The index's embeddings layer, the recorded-embedding cache the install
+/// writes (docs/OPEN_LAYERS.md §4).
+fn embeddings_layer(
+    engine: &CorpusEngine,
+    index: &crate::index::CorpusIndex,
+) -> Result<crate::index::EmbeddingsLayerWriter> {
+    let space = crate::engine::embed_space_json(
+        engine.expected_embedding_model(),
+        index.embedding_dim(),
+        index.embedding_element(),
+    );
+    Ok(crate::index::EmbeddingsLayerWriter::open(
+        index.path(),
+        index.embedding_element(),
+        index.embedding_dim(),
+        space,
+    )?)
+}
+
+/// Embed a document's chunks as the install does: a chunk whose words the
+/// embeddings layer already holds a vector for (by its embed hash, which
+/// names the model) takes that vector, and only the rest go to the model.
+/// A document stored again whole after an edit to one of its parts so costs
+/// the edited chunks' embeddings, not the document's.
+async fn embed_recorded(
+    engine: &CorpusEngine,
+    index: &crate::index::CorpusIndex,
+    layer: &mut crate::index::EmbeddingsLayerWriter,
+    chunks: Vec<crate::index::InsertChunk>,
+) -> Result<Vec<crate::index::EmbeddedChunk>> {
+    if chunks.is_empty() {
+        return Ok(Vec::new());
+    }
+    let texts: Vec<String> = chunks.iter().map(|c| c.content.clone()).collect();
+    let vectors = engine
+        .embed_with_layer(&texts, &chunks, layer, index)
+        .await?;
+    Ok(chunks
+        .into_iter()
+        .zip(vectors)
+        .map(|(insert, embedding)| crate::index::EmbeddedChunk { insert, embedding })
+        .collect())
+}
+
+/// Insert a batch's chunks and keep the chunks layer in step: the documents'
+/// old rows leave it and the new ones, under the ids the table gave them,
+/// join it. Without this a chunk the delta wrote had no ordinal, so a
+/// document of several parts named none of them and its claims were left
+/// unpinned (`resolution_documents::DocumentIdentity::key`).
+async fn insert_with_layer(
+    index: &crate::index::CorpusIndex,
+    layer: Option<&mut crate::index::ChunksLayerWriter>,
+    batch: &[String],
+    embedded: &[crate::index::EmbeddedChunk],
+) -> Result<()> {
+    let pairs: Vec<(crate::index::InsertChunk, Vec<f32>)> = embedded
+        .iter()
+        .map(|c| (c.insert.clone(), c.embedding.clone()))
+        .collect();
+    let ids = if pairs.is_empty() {
+        Vec::new()
+    } else {
+        index.insert_batch(&pairs).await?
+    };
+    if let Some(layer) = layer {
+        layer.remove_documents_of(&batch.iter().cloned().collect())?;
+        layer.append(crate::engine::chunk_layer_rows(&pairs, &ids, ""));
+        layer.flush()?;
+    }
+    Ok(())
+}
+
+/// Stamp document identity onto delta-produced chunks.
+/// `CorpusEngine::chunk_document` is document-agnostic (it sees only
+/// the content string), so without this stamp every updated/added doc
+/// landed with `source_doc_id = NULL` and `title = NULL` — which
+/// (a) made the doc's NEXT update un-deletable (the
+/// `delete_chunks_by_source_doc` filter matches nothing → duplicate
+/// chunks accumulate per edit), (b) broke the vault preview's
+/// note rollup + tag write-back (keyed on title/doc id), and
+/// (c) silently dropped the chunks from the tiered retrieval surface
+/// (`tiered_group_key` requires `source_doc_id`). 2026-06-10 obsidian
+/// audit. The title is the doc id's file stem — display-grade only;
+/// an existing chunker-provided title is never overwritten.
+fn stamp_doc_identity(
+    chunks: &mut [crate::index::InsertChunk],
+    doc_id: &str,
+    text_sha256: Option<kernel_types::Sha256Hash>,
+) {
+    let title = std::path::Path::new(doc_id)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or(doc_id)
+        .to_string();
+    for c in chunks.iter_mut() {
+        c.source_doc_id = Some(doc_id.to_string());
+        c.text_sha256 = text_sha256;
+        if c.title.is_none() {
+            c.title = Some(title.clone());
+        }
+    }
+}
+
+// ─── Tests ───────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+#[path = "delta_tests.rs"]
+mod tests;

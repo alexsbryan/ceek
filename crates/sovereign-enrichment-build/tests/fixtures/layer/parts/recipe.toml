@@ -1,0 +1,108 @@
+# A fixture whose one inline document is longer than a window
+# (`window_chars = 2000`) and cut by a small paragraph chunker, so it is read
+# in parts, each in its own window. Ingest heads every chunk with the
+# document's title for search (`corpus_index::chunkers::title_headed`); a
+# part shows the document's own text, never that header
+# (layer_contract_tests/parts.rs). Its players are declared, as in
+# `declared/`, so the claims' subject is resolvable.
+
+[corpus]
+id = "layer-parts"
+name = "Layer fixture: a card game's turns, longer than a window"
+description = "One inline transcript of a card game, read in parts."
+license = "private"
+schema_version = 1
+mesh_sharing = false
+
+[acquire]
+type = "inline"
+
+[extract]
+type = "plaintext"
+
+[chunk]
+type = "paragraph"
+max_chars = 600
+overlap_chars = 0
+
+[index]
+fts = true
+vector = false
+
+[enrichment]
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+window_chars = 2000
+
+[[enrichment.ontology.types]]
+name = "player"
+kind = "entity"
+attributes = [{ name = "name", type = "text" }]
+identity = ["name"]
+source = { metadata = ["holders"], attributes = { name = "value" } }
+
+[[enrichment.ontology.types]]
+name = "showing"
+kind = "claim"
+description = "a statement of a card a player showed"
+force = "assertive"
+subject = "player"
+attributes = [{ name = "card", type = "text", description = "the card the statement names" }]
+
+[[document]]
+name = "game-2"
+text = '''
+Bo Lake showed the wrench card to the left in turn 1.
+Cy Hart showed the lead pipe card to the left in turn 1.
+Di Moss showed the revolver card to the left in turn 1.
+Ann Rowe showed the library card to the left in turn 1.
+
+Cy Hart showed the library card to the left in turn 2.
+Di Moss showed the kitchen card to the left in turn 2.
+Ann Rowe showed the ballroom card to the left in turn 2.
+Bo Lake showed the study card to the left in turn 2.
+
+Di Moss showed the study card to the left in turn 3.
+Ann Rowe showed the hall card to the left in turn 3.
+Bo Lake showed the lounge card to the left in turn 3.
+Cy Hart showed the rope card to the left in turn 3.
+
+Ann Rowe showed the rope card to the left in turn 4.
+Bo Lake showed the candlestick card to the left in turn 4.
+Cy Hart showed the dagger card to the left in turn 4.
+Di Moss showed the wrench card to the left in turn 4.
+
+Bo Lake showed the wrench card to the left in turn 5.
+Cy Hart showed the lead pipe card to the left in turn 5.
+Di Moss showed the revolver card to the left in turn 5.
+Ann Rowe showed the library card to the left in turn 5.
+
+Cy Hart showed the library card to the left in turn 6.
+Di Moss showed the kitchen card to the left in turn 6.
+Ann Rowe showed the ballroom card to the left in turn 6.
+Bo Lake showed the study card to the left in turn 6.
+
+Di Moss showed the study card to the left in turn 7.
+Ann Rowe showed the hall card to the left in turn 7.
+Bo Lake showed the lounge card to the left in turn 7.
+Cy Hart showed the rope card to the left in turn 7.
+
+Ann Rowe showed the rope card to the left in turn 8.
+Bo Lake showed the candlestick card to the left in turn 8.
+Cy Hart showed the dagger card to the left in turn 8.
+Di Moss showed the wrench card to the left in turn 8.
+
+Bo Lake showed the wrench card to the left in turn 9.
+Cy Hart showed the lead pipe card to the left in turn 9.
+Di Moss showed the revolver card to the left in turn 9.
+Ann Rowe showed the library card to the left in turn 9.
+
+Cy Hart showed the library card to the left in turn 10.
+Di Moss showed the kitchen card to the left in turn 10.
+Ann Rowe showed the ballroom card to the left in turn 10.
+Bo Lake showed the study card to the left in turn 10.
+'''
+metadata = '''{"holders":["Ann Rowe","Bo Lake","Cy Hart","Di Moss"]}'''

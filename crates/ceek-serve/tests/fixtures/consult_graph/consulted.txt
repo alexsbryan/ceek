@@ -1,0 +1,3761 @@
+== traced
+Ok(
+    Consulted {
+        found: [
+            Found {
+                step: 0,
+                doc: "d1",
+                range: (
+                    1173,
+                    1240,
+                ),
+                relation: Nuances,
+                stance: Reported,
+                party: "",
+                consider: "Have you considered passage 201?",
+                why: "It bears.",
+                strength: Some(
+                    2,
+                ),
+                second: None,
+            },
+            Found {
+                step: 0,
+                doc: "d1",
+                range: (
+                    2277,
+                    2344,
+                ),
+                relation: Nuances,
+                stance: Reported,
+                party: "",
+                consider: "",
+                why: "",
+                strength: Some(
+                    1,
+                ),
+                second: None,
+            },
+            Found {
+                step: 0,
+                doc: "d1",
+                range: (
+                    2691,
+                    2758,
+                ),
+                relation: Contradicts,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 308?",
+                why: "It bears.",
+                strength: Some(
+                    1,
+                ),
+                second: None,
+            },
+            Found {
+                step: 0,
+                doc: "d1",
+                range: (
+                    0,
+                    67,
+                ),
+                relation: Supports,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 100?",
+                why: "It bears.",
+                strength: Some(
+                    3,
+                ),
+                second: None,
+            },
+            Found {
+                step: 0,
+                doc: "d1",
+                range: (
+                    2622,
+                    2689,
+                ),
+                relation: Supports,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 307?",
+                why: "It bears.",
+                strength: Some(
+                    3,
+                ),
+                second: None,
+            },
+            Found {
+                step: 0,
+                doc: "d1",
+                range: (
+                    276,
+                    343,
+                ),
+                relation: Supports,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 104?",
+                why: "It bears.",
+                strength: Some(
+                    2,
+                ),
+                second: None,
+            },
+            Found {
+                step: 2,
+                doc: "d2",
+                range: (
+                    69,
+                    136,
+                ),
+                relation: Nuances,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 501?",
+                why: "It bears.",
+                strength: Some(
+                    2,
+                ),
+                second: None,
+            },
+            Found {
+                step: 3,
+                doc: "d2",
+                range: (
+                    69,
+                    136,
+                ),
+                relation: Nuances,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 501?",
+                why: "It bears.",
+                strength: Some(
+                    2,
+                ),
+                second: None,
+            },
+            Found {
+                step: 4,
+                doc: "d1",
+                range: (
+                    4278,
+                    4345,
+                ),
+                relation: Supports,
+                stance: Author,
+                party: "",
+                consider: "",
+                why: "",
+                strength: Some(
+                    2,
+                ),
+                second: None,
+            },
+        ],
+        disagreed: [
+            Found {
+                step: 0,
+                doc: "d1",
+                range: (
+                    552,
+                    619,
+                ),
+                relation: AnswersOtherwise,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 108?",
+                why: "It bears.",
+                strength: Some(
+                    3,
+                ),
+                second: Some(
+                    Reading {
+                        relation: Supports,
+                        stance: Author,
+                    },
+                ),
+            },
+            Found {
+                step: 0,
+                doc: "d1",
+                range: (
+                    1587,
+                    1654,
+                ),
+                relation: Contradicts,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 207?",
+                why: "It bears.",
+                strength: Some(
+                    2,
+                ),
+                second: Some(
+                    Reading {
+                        relation: Contradicts,
+                        stance: Rebutted,
+                    },
+                ),
+            },
+            Found {
+                step: 2,
+                doc: "d2",
+                range: (
+                    36,
+                    67,
+                ),
+                relation: Supports,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 500?",
+                why: "It bears.",
+                strength: Some(
+                    1,
+                ),
+                second: Some(
+                    Reading {
+                        relation: IsSource,
+                        stance: Author,
+                    },
+                ),
+            },
+            Found {
+                step: 3,
+                doc: "d2",
+                range: (
+                    36,
+                    67,
+                ),
+                relation: Supports,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 500?",
+                why: "It bears.",
+                strength: Some(
+                    1,
+                ),
+                second: Some(
+                    Reading {
+                        relation: IsSource,
+                        stance: Author,
+                    },
+                ),
+            },
+        ],
+        withheld: 7,
+        unquoted: 1,
+        unevidenced: 2,
+        unknown_stance: 1,
+        unread: [
+            (
+                0,
+                "the consult-screen call failed: no answer recorded for this consult-screen request (key 482a6e148584240dcc7456c84fad868bec99da86865586fd8b3cc89fef59a26b) in <store>/reader.jsonl; refused, not sent to Z.ai",
+            ),
+            (
+                4,
+                "the consult-map call failed: no answer recorded for this consult-map request (key 6dcc1e4d99cbab811cc6ca84654b942d04f20369599e63d3ebc0be5a1a1f62ed) in <store>/cheap.jsonl; refused, not sent to Z.ai",
+            ),
+        ],
+        usage: Usage {
+            calls: 68,
+            tokens_in: 195384,
+            tokens_out: 11249,
+        },
+        trace: [
+            StepRead {
+                step: 0,
+                heading: "Alpha",
+                thesis: "The tables were wrong.",
+                kind: "framing",
+                annotation: Some(
+                    StepAnnotation {
+                        question: "Why were the sailings late?",
+                        claim: "c0",
+                        qualifiers: [
+                            "that year",
+                        ],
+                        names: [],
+                    },
+                ),
+                before: "",
+                after: "Interlude.",
+                queries: [
+                    "tide",
+                    "ledger",
+                    "The ledger shows every sailing of the ferry that year.",
+                    "The tide tables were wrong at the turn of the tide.",
+                ],
+                passages: [
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 0,
+                            end: 67,
+                        },
+                        text: "Passage 100 holds its own sentence. It says the tide turned at 100.",
+                        stage: Shown,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 100 holds its own sentence. It says the tide turned at 100.",
+                            },
+                        ),
+                        shown: Some(
+                            ">>>Passage 100 holds its own sentence. It says the tide turned at 100.<<<\n\nPassage 101 holds its own sentence. It says the tide turned at 101.\n\nPassage 102 holds its own sentence. It says the tide turned at 102.\n\nPassage 103 holds its own sentence. It says the tide turned at 103.\n\nPassage 104 holds its own sentence. It says the tide turned at 104.\n\nPassage 105 holds its own sentence. It says the tide turned at 105.\n\nPassage 106 holds its own sentence. It says the tide turned at 106.\n\nPassage 107 holds its own sentence. It says the tide turned at 107.\n\nPassage 108 holds its own sentence. It says the tide turned at 108.\n\nPassage 109 holds its own sentence. It says the tide turned at 109.\n\nPassage 110 holds its own sentence. It says the tide turned at 110.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "Have you considered passage 100?",
+                                why: "It bears.",
+                                strength: Some(
+                                    3,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "cited",
+                                rank: 0,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            3,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 0,
+                                end: 67,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "a party",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 100?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                    "Words the note never wrote.",
+                                ],
+                                struck: 1,
+                            },
+                        ),
+                        why: None,
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2139,
+                            end: 2206,
+                        },
+                        text: "Passage 300 holds its own sentence. It says the tide turned at 300.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 69,
+                            end: 136,
+                        },
+                        text: "Passage 101 holds its own sentence. It says the tide turned at 101.",
+                        stage: Read,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: false,
+                                says: "",
+                                quote: "",
+                            },
+                        ),
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1104,
+                            end: 1171,
+                        },
+                        text: "Passage 200 holds its own sentence. It says the tide turned at 200.",
+                        stage: Spoke,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 200 holds its own sentence. It says the tide turned at 200.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 105.\n\nPassage 106 holds its own sentence. It says the tide turned at 106.\n\nPassage 107 holds its own sentence. It says the tide turned at 107.\n\nPassage 108 holds its own sentence. It says the tide turned at 108.\n\nPassage 109 holds its own sentence. It says the tide turned at 109.\n\nPassage 110 holds its own sentence. It says the tide turned at 110.\n\nPassage 111 holds its own sentence. It says the tide turned at 111.\n\nPassage 112 holds its own sentence. It says the tide turned at 112.\n\nPassage 113 holds its own sentence. It says the tide turned at 113.\n\nPassage 114 holds its own sentence. It says the tide turned at 114.\n\nPassage 115 holds its own sentence. It says the tide turned at 115.\n\n>>>Passage 200 holds its own sentence. It says the tide turned at 200.<<<\n\nPassage 201 holds its own sentence. It says the tide turned at 201.\n\nPassage 202 holds its own sentence. It says the tide turned at 202.\n\nPassage 203 holds its own sentence. It says the tide turned at 203.\n\nPassage 204 holds its own sentence. It says the tide turned at 204.\n\nPassage 205 holds its own sentence. It says the tide turned at 205.\n\nPassage 206 holds its own sentence. It says the tide turned at 206.\n\nPassage 207 holds its own sentence. It says the tide turned at 207.\n\nPassage 208 holds its own sentence. It says the tide turned at 208.\n\nPassage 209 holds its own sentence. It says the tide turned at 209.\n\nPassage 210 holds its own sentence. It says the tide turned at 210.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    false,
+                                ),
+                                relation: "",
+                                stance: "",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: Some(
+                            Range {
+                                start: 1104,
+                                end: 1171,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            NoRelation,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2208,
+                            end: 2275,
+                        },
+                        text: "Passage 301 holds its own sentence. It says the tide turned at 301.",
+                        stage: Related,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 301 holds its own sentence. It says the tide turned at 301.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 205.\n\nPassage 206 holds its own sentence. It says the tide turned at 206.\n\nPassage 207 holds its own sentence. It says the tide turned at 207.\n\nPassage 208 holds its own sentence. It says the tide turned at 208.\n\nPassage 209 holds its own sentence. It says the tide turned at 209.\n\nPassage 210 holds its own sentence. It says the tide turned at 210.\n\nPassage 211 holds its own sentence. It says the tide turned at 211.\n\nPassage 212 holds its own sentence. It says the tide turned at 212.\n\nPassage 213 holds its own sentence. It says the tide turned at 213.\n\nPassage 214 holds its own sentence. It says the tide turned at 214.\n\nPassage 300 holds its own sentence. It says the tide turned at 300.\n\n>>>Passage 301 holds its own sentence. It says the tide turned at 301.<<<\n\nPassage 302 holds its own sentence. It says the tide turned at 302.\n\nPassage 303 holds its own sentence. It says the tide turned at 303.\n\nPassage 304 holds its own sentence. It says the tide turned at 304.\n\nPassage 305 holds its own sentence. It says the tide turned at 305.\n\nPassage 306 holds its own sentence. It says the tide turned at 306.\n\nPassage 307 holds its own sentence. It says the tide turned at 307.\n\nPassage 308 holds its own sentence. It says the tide turned at 308.\n\nPassage 309 holds its own sentence. It says the tide turned at 309.\n\nPassage 310 holds its own sentence. It says the tide turned at 310.\n\nPassage 311 holds its own sentence. It says the tide turned at 311.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "reported",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "Have you considered passage 301?",
+                                why: "It bears.",
+                                strength: Some(
+                                    2,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 3,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Reported,
+                            },
+                        ),
+                        strength: Some(
+                            2,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 2208,
+                                end: 2275,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 2226,
+                                end: 2242,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 9,
+                                end: 25,
+                            },
+                        ),
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            SecondFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3243,
+                            end: 3310,
+                        },
+                        text: "Passage 401 holds its own sentence. It says the tide turned at 401.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 138,
+                            end: 205,
+                        },
+                        text: "Passage 102 holds its own sentence. It says the tide turned at 102.",
+                        stage: Unquoted,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "words found nowhere",
+                            },
+                        ),
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            Unquoted,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1173,
+                            end: 1240,
+                        },
+                        text: "Passage 201 holds its own sentence. It says the tide turned at 201.",
+                        stage: Shown,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 201 holds its own sentence. It says the tide turned at 201.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 106.\n\nPassage 107 holds its own sentence. It says the tide turned at 107.\n\nPassage 108 holds its own sentence. It says the tide turned at 108.\n\nPassage 109 holds its own sentence. It says the tide turned at 109.\n\nPassage 110 holds its own sentence. It says the tide turned at 110.\n\nPassage 111 holds its own sentence. It says the tide turned at 111.\n\nPassage 112 holds its own sentence. It says the tide turned at 112.\n\nPassage 113 holds its own sentence. It says the tide turned at 113.\n\nPassage 114 holds its own sentence. It says the tide turned at 114.\n\nPassage 115 holds its own sentence. It says the tide turned at 115.\n\nPassage 200 holds its own sentence. It says the tide turned at 200.\n\n>>>Passage 201 holds its own sentence. It says the tide turned at 201.<<<\n\nPassage 202 holds its own sentence. It says the tide turned at 202.\n\nPassage 203 holds its own sentence. It says the tide turned at 203.\n\nPassage 204 holds its own sentence. It says the tide turned at 204.\n\nPassage 205 holds its own sentence. It says the tide turned at 205.\n\nPassage 206 holds its own sentence. It says the tide turned at 206.\n\nPassage 207 holds its own sentence. It says the tide turned at 207.\n\nPassage 208 holds its own sentence. It says the tide turned at 208.\n\nPassage 209 holds its own sentence. It says the tide turned at 209.\n\nPassage 210 holds its own sentence. It says the tide turned at 210.\n\nPassage 211 holds its own sentence. It says the tide turned at 211.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "reported",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "Have you considered passage 201?",
+                                why: "It bears.",
+                                strength: Some(
+                                    2,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 4,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Reported,
+                            },
+                        ),
+                        strength: Some(
+                            2,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 1173,
+                                end: 1240,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 1191,
+                                end: 1207,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 9,
+                                end: 25,
+                            },
+                        ),
+                        second: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Reported,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "reported",
+                                party: "a party",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 201?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                ],
+                                struck: 0,
+                            },
+                        ),
+                        why: None,
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2277,
+                            end: 2344,
+                        },
+                        text: "Passage 302 holds its own sentence. It says the tide turned at 302.",
+                        stage: Shown,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 302 holds its own sentence. It says the tide turned at 302.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 206.\n\nPassage 207 holds its own sentence. It says the tide turned at 207.\n\nPassage 208 holds its own sentence. It says the tide turned at 208.\n\nPassage 209 holds its own sentence. It says the tide turned at 209.\n\nPassage 210 holds its own sentence. It says the tide turned at 210.\n\nPassage 211 holds its own sentence. It says the tide turned at 211.\n\nPassage 212 holds its own sentence. It says the tide turned at 212.\n\nPassage 213 holds its own sentence. It says the tide turned at 213.\n\nPassage 214 holds its own sentence. It says the tide turned at 214.\n\nPassage 300 holds its own sentence. It says the tide turned at 300.\n\nPassage 301 holds its own sentence. It says the tide turned at 301.\n\n>>>Passage 302 holds its own sentence. It says the tide turned at 302.<<<\n\nPassage 303 holds its own sentence. It says the tide turned at 303.\n\nPassage 304 holds its own sentence. It says the tide turned at 304.\n\nPassage 305 holds its own sentence. It says the tide turned at 305.\n\nPassage 306 holds its own sentence. It says the tide turned at 306.\n\nPassage 307 holds its own sentence. It says the tide turned at 307.\n\nPassage 308 holds its own sentence. It says the tide turned at 308.\n\nPassage 309 holds its own sentence. It says the tide turned at 309.\n\nPassage 310 holds its own sentence. It says the tide turned at 310.\n\nPassage 311 holds its own sentence. It says the tide turned at 311.\n\nPassage 312 holds its own sentence. It says the tide turned at 312.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "reported",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "Have you considered passage 302?",
+                                why: "It bears.",
+                                strength: Some(
+                                    1,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 6,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Reported,
+                            },
+                        ),
+                        strength: Some(
+                            1,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 2277,
+                                end: 2344,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 2295,
+                                end: 2311,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 9,
+                                end: 25,
+                            },
+                        ),
+                        second: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Reported,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "reported",
+                                party: "a party",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: None,
+                        why: None,
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3312,
+                            end: 3379,
+                        },
+                        text: "Passage 402 holds its own sentence. It says the tide turned at 402.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 207,
+                            end: 274,
+                        },
+                        text: "Passage 103 holds its own sentence. It says the tide turned at 103.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1242,
+                            end: 1309,
+                        },
+                        text: "Passage 202 holds its own sentence. It says the tide turned at 202.",
+                        stage: Cut,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 202 holds its own sentence. It says the tide turned at 202.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 107.\n\nPassage 108 holds its own sentence. It says the tide turned at 108.\n\nPassage 109 holds its own sentence. It says the tide turned at 109.\n\nPassage 110 holds its own sentence. It says the tide turned at 110.\n\nPassage 111 holds its own sentence. It says the tide turned at 111.\n\nPassage 112 holds its own sentence. It says the tide turned at 112.\n\nPassage 113 holds its own sentence. It says the tide turned at 113.\n\nPassage 114 holds its own sentence. It says the tide turned at 114.\n\nPassage 115 holds its own sentence. It says the tide turned at 115.\n\nPassage 200 holds its own sentence. It says the tide turned at 200.\n\nPassage 201 holds its own sentence. It says the tide turned at 201.\n\n>>>Passage 202 holds its own sentence. It says the tide turned at 202.<<<\n\nPassage 203 holds its own sentence. It says the tide turned at 203.\n\nPassage 204 holds its own sentence. It says the tide turned at 204.\n\nPassage 205 holds its own sentence. It says the tide turned at 205.\n\nPassage 206 holds its own sentence. It says the tide turned at 206.\n\nPassage 207 holds its own sentence. It says the tide turned at 207.\n\nPassage 208 holds its own sentence. It says the tide turned at 208.\n\nPassage 209 holds its own sentence. It says the tide turned at 209.\n\nPassage 210 holds its own sentence. It says the tide turned at 210.\n\nPassage 211 holds its own sentence. It says the tide turned at 211.\n\nPassage 212 holds its own sentence. It says the tide turned at 212.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "Have you considered passage 202?",
+                                why: "It bears.",
+                                strength: Some(
+                                    1,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "cited",
+                                rank: 4,
+                                kept: false,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            1,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 1242,
+                                end: 1309,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            Cut,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2346,
+                            end: 2413,
+                        },
+                        text: "Passage 303 holds its own sentence. It says the tide turned at 303.",
+                        stage: Spoke,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 303 holds its own sentence. It says the tide turned at 303.",
+                            },
+                        ),
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            RelateFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3381,
+                            end: 3448,
+                        },
+                        text: "Passage 403 holds its own sentence. It says the tide turned at 403.",
+                        stage: Cut,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 403 holds its own sentence. It says the tide turned at 403.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 307.\n\nPassage 308 holds its own sentence. It says the tide turned at 308.\n\nPassage 309 holds its own sentence. It says the tide turned at 309.\n\nPassage 310 holds its own sentence. It says the tide turned at 310.\n\nPassage 311 holds its own sentence. It says the tide turned at 311.\n\nPassage 312 holds its own sentence. It says the tide turned at 312.\n\nPassage 313 holds its own sentence. It says the tide turned at 313.\n\nPassage 314 holds its own sentence. It says the tide turned at 314.\n\nPassage 315 holds its own sentence. It says the tide turned at 315.\n\nPassage 401 holds its own sentence. It says the tide turned at 401.\n\nPassage 402 holds its own sentence. It says the tide turned at 402.\n\n>>>Passage 403 holds its own sentence. It says the tide turned at 403.<<<\n\nPassage 404 holds its own sentence. It says the tide turned at 404.\n\nPassage 405 holds its own sentence. It says the tide turned at 405.\n\nPassage 406 holds its own sentence. It says the tide turned at 406.\n\nPassage 407 holds its own sentence. It says the tide turned at 407.\n\nPassage 408 holds its own sentence. It says the tide turned at 408.\n\nPassage 409 holds its own sentence. It says the tide turned at 409.\n\nPassage 410 holds its own sentence. It says the tide turned at 410.\n\nPassage 411 holds its own sentence. It says the tide turned at 411.\n\nPassage 412 holds its own sentence. It says the tide turned at 412.\n\nPassage 413 holds its own sentence. It says the tide turned at 413.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "reported",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "Have you considered passage 403?",
+                                why: "It bears.",
+                                strength: None,
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 9,
+                                kept: false,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Reported,
+                            },
+                        ),
+                        strength: None,
+                        quote: Some(
+                            Range {
+                                start: 3381,
+                                end: 3448,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 3399,
+                                end: 3415,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 9,
+                                end: 25,
+                            },
+                        ),
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            Cut,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 276,
+                            end: 343,
+                        },
+                        text: "Passage 104 holds its own sentence. It says the tide turned at 104.",
+                        stage: Shown,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 104 holds its own sentence. It says the tide turned at 104.",
+                            },
+                        ),
+                        shown: Some(
+                            "Passage 100 holds its own sentence. It says the tide turned at 100.\n\nPassage 101 holds its own sentence. It says the tide turned at 101.\n\nPassage 102 holds its own sentence. It says the tide turned at 102.\n\nPassage 103 holds its own sentence. It says the tide turned at 103.\n\n>>>Passage 104 holds its own sentence. It says the tide turned at 104.<<<\n\nPassage 105 holds its own sentence. It says the tide turned at 105.\n\nPassage 106 holds its own sentence. It says the tide turned at 106.\n\nPassage 107 holds its own sentence. It says the tide turned at 107.\n\nPassage 108 holds its own sentence. It says the tide turned at 108.\n\nPassage 109 holds its own sentence. It says the tide turned at 109.\n\nPassage 110 holds its own sentence. It says the tide turned at 110.\n\nPassage 111 holds its own sentence. It says the tide turned at 111.\n\nPassage 112 holds its own sentence. It says the tide turned at 112.\n\nPassage 113 holds its own sentence. It says the tide turned at 113.\n\nPassage 114 holds its own sentence. It says the tide turned at 114.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "Have you considered passage 104?",
+                                why: "It bears.",
+                                strength: Some(
+                                    2,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "cited",
+                                rank: 3,
+                                kept: false,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            2,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 276,
+                                end: 343,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "a party",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 104?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                ],
+                                struck: 0,
+                            },
+                        ),
+                        why: None,
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1311,
+                            end: 1378,
+                        },
+                        text: "Passage 203 holds its own sentence. It says the tide turned at 203.",
+                        stage: Withheld,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 203 holds its own sentence. It says the tide turned at 203.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 108.\n\nPassage 109 holds its own sentence. It says the tide turned at 109.\n\nPassage 110 holds its own sentence. It says the tide turned at 110.\n\nPassage 111 holds its own sentence. It says the tide turned at 111.\n\nPassage 112 holds its own sentence. It says the tide turned at 112.\n\nPassage 113 holds its own sentence. It says the tide turned at 113.\n\nPassage 114 holds its own sentence. It says the tide turned at 114.\n\nPassage 115 holds its own sentence. It says the tide turned at 115.\n\nPassage 200 holds its own sentence. It says the tide turned at 200.\n\nPassage 201 holds its own sentence. It says the tide turned at 201.\n\nPassage 202 holds its own sentence. It says the tide turned at 202.\n\n>>>Passage 203 holds its own sentence. It says the tide turned at 203.<<<\n\nPassage 204 holds its own sentence. It says the tide turned at 204.\n\nPassage 205 holds its own sentence. It says the tide turned at 205.\n\nPassage 206 holds its own sentence. It says the tide turned at 206.\n\nPassage 207 holds its own sentence. It says the tide turned at 207.\n\nPassage 208 holds its own sentence. It says the tide turned at 208.\n\nPassage 209 holds its own sentence. It says the tide turned at 209.\n\nPassage 210 holds its own sentence. It says the tide turned at 210.\n\nPassage 211 holds its own sentence. It says the tide turned at 211.\n\nPassage 212 holds its own sentence. It says the tide turned at 212.\n\nPassage 213 holds its own sentence. It says the tide turned at 213.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "reported",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "Have you considered passage 203?",
+                                why: "It bears.",
+                                strength: Some(
+                                    1,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 7,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Reported,
+                            },
+                        ),
+                        strength: Some(
+                            1,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 1311,
+                                end: 1378,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 1329,
+                                end: 1345,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 9,
+                                end: 25,
+                            },
+                        ),
+                        second: None,
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    false,
+                                ),
+                                relation: "nuances",
+                                stance: "reported",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: None,
+                        why: Some(
+                            SecondDisagreed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2415,
+                            end: 2482,
+                        },
+                        text: "Passage 304 holds its own sentence. It says the tide turned at 304.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3450,
+                            end: 3517,
+                        },
+                        text: "Passage 404 holds its own sentence. It says the tide turned at 404.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 345,
+                            end: 412,
+                        },
+                        text: "Passage 105 holds its own sentence. It says the tide turned at 105.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1380,
+                            end: 1447,
+                        },
+                        text: "Passage 204 holds its own sentence. It says the tide turned at 204.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2484,
+                            end: 2551,
+                        },
+                        text: "Passage 305 holds its own sentence. It says the tide turned at 305.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3519,
+                            end: 3586,
+                        },
+                        text: "Passage 405 holds its own sentence. It says the tide turned at 405.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 414,
+                            end: 481,
+                        },
+                        text: "Passage 106 holds its own sentence. It says the tide turned at 106.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1449,
+                            end: 1516,
+                        },
+                        text: "Passage 205 holds its own sentence. It says the tide turned at 205.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2553,
+                            end: 2620,
+                        },
+                        text: "Passage 306 holds its own sentence. It says the tide turned at 306.",
+                        stage: Spoke,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 306 holds its own sentence. It says the tide turned at 306.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 210.\n\nPassage 211 holds its own sentence. It says the tide turned at 211.\n\nPassage 212 holds its own sentence. It says the tide turned at 212.\n\nPassage 213 holds its own sentence. It says the tide turned at 213.\n\nPassage 214 holds its own sentence. It says the tide turned at 214.\n\nPassage 300 holds its own sentence. It says the tide turned at 300.\n\nPassage 301 holds its own sentence. It says the tide turned at 301.\n\nPassage 302 holds its own sentence. It says the tide turned at 302.\n\nPassage 303 holds its own sentence. It says the tide turned at 303.\n\nPassage 304 holds its own sentence. It says the tide turned at 304.\n\nPassage 305 holds its own sentence. It says the tide turned at 305.\n\n>>>Passage 306 holds its own sentence. It says the tide turned at 306.<<<\n\nPassage 307 holds its own sentence. It says the tide turned at 307.\n\nPassage 308 holds its own sentence. It says the tide turned at 308.\n\nPassage 309 holds its own sentence. It says the tide turned at 309.\n\nPassage 310 holds its own sentence. It says the tide turned at 310.\n\nPassage 311 holds its own sentence. It says the tide turned at 311.\n\nPassage 312 holds its own sentence. It says the tide turned at 312.\n\nPassage 313 holds its own sentence. It says the tide turned at 313.\n\nPassage 314 holds its own sentence. It says the tide turned at 314.\n\nPassage 315 holds its own sentence. It says the tide turned at 315.\n\nPassage 401 holds its own sentence. It says the tide turned at 401.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "refutes",
+                                stance: "author",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "Have you considered passage 306?",
+                                why: "It bears.",
+                                strength: Some(
+                                    2,
+                                ),
+                            },
+                        ),
+                        keep: None,
+                        first: None,
+                        strength: Some(
+                            2,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 2553,
+                                end: 2620,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            NoRelation,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3588,
+                            end: 3655,
+                        },
+                        text: "Passage 406 holds its own sentence. It says the tide turned at 406.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 483,
+                            end: 550,
+                        },
+                        text: "Passage 107 holds its own sentence. It says the tide turned at 107.",
+                        stage: Spoke,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 107 holds its own sentence. It says the tide turned at 107.",
+                            },
+                        ),
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            RelateFailed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1518,
+                            end: 1585,
+                        },
+                        text: "Passage 206 holds its own sentence. It says the tide turned at 206.",
+                        stage: Withheld,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 206 holds its own sentence. It says the tide turned at 206.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 111.\n\nPassage 112 holds its own sentence. It says the tide turned at 112.\n\nPassage 113 holds its own sentence. It says the tide turned at 113.\n\nPassage 114 holds its own sentence. It says the tide turned at 114.\n\nPassage 115 holds its own sentence. It says the tide turned at 115.\n\nPassage 200 holds its own sentence. It says the tide turned at 200.\n\nPassage 201 holds its own sentence. It says the tide turned at 201.\n\nPassage 202 holds its own sentence. It says the tide turned at 202.\n\nPassage 203 holds its own sentence. It says the tide turned at 203.\n\nPassage 204 holds its own sentence. It says the tide turned at 204.\n\nPassage 205 holds its own sentence. It says the tide turned at 205.\n\n>>>Passage 206 holds its own sentence. It says the tide turned at 206.<<<\n\nPassage 207 holds its own sentence. It says the tide turned at 207.\n\nPassage 208 holds its own sentence. It says the tide turned at 208.\n\nPassage 209 holds its own sentence. It says the tide turned at 209.\n\nPassage 210 holds its own sentence. It says the tide turned at 210.\n\nPassage 211 holds its own sentence. It says the tide turned at 211.\n\nPassage 212 holds its own sentence. It says the tide turned at 212.\n\nPassage 213 holds its own sentence. It says the tide turned at 213.\n\nPassage 214 holds its own sentence. It says the tide turned at 214.\n\nPassage 300 holds its own sentence. It says the tide turned at 300.\n\nPassage 301 holds its own sentence. It says the tide turned at 301.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "reported",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "Have you considered passage 206?",
+                                why: "It bears.",
+                                strength: None,
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 0,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Reported,
+                            },
+                        ),
+                        strength: None,
+                        quote: Some(
+                            Range {
+                                start: 1518,
+                                end: 1585,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 1536,
+                                end: 1552,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 9,
+                                end: 25,
+                            },
+                        ),
+                        second: None,
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "refutes",
+                                stance: "author",
+                                party: "a party",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: None,
+                        why: Some(
+                            SecondDisagreed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2622,
+                            end: 2689,
+                        },
+                        text: "Passage 307 holds its own sentence. It says the tide turned at 307.",
+                        stage: Shown,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 307 holds its own sentence. It says the tide turned at 307.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 211.\n\nPassage 212 holds its own sentence. It says the tide turned at 212.\n\nPassage 213 holds its own sentence. It says the tide turned at 213.\n\nPassage 214 holds its own sentence. It says the tide turned at 214.\n\nPassage 300 holds its own sentence. It says the tide turned at 300.\n\nPassage 301 holds its own sentence. It says the tide turned at 301.\n\nPassage 302 holds its own sentence. It says the tide turned at 302.\n\nPassage 303 holds its own sentence. It says the tide turned at 303.\n\nPassage 304 holds its own sentence. It says the tide turned at 304.\n\nPassage 305 holds its own sentence. It says the tide turned at 305.\n\nPassage 306 holds its own sentence. It says the tide turned at 306.\n\n>>>Passage 307 holds its own sentence. It says the tide turned at 307.<<<\n\nPassage 308 holds its own sentence. It says the tide turned at 308.\n\nPassage 309 holds its own sentence. It says the tide turned at 309.\n\nPassage 310 holds its own sentence. It says the tide turned at 310.\n\nPassage 311 holds its own sentence. It says the tide turned at 311.\n\nPassage 312 holds its own sentence. It says the tide turned at 312.\n\nPassage 313 holds its own sentence. It says the tide turned at 313.\n\nPassage 314 holds its own sentence. It says the tide turned at 314.\n\nPassage 315 holds its own sentence. It says the tide turned at 315.\n\nPassage 401 holds its own sentence. It says the tide turned at 401.\n\nPassage 402 holds its own sentence. It says the tide turned at 402.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "Have you considered passage 307?",
+                                why: "It bears.",
+                                strength: Some(
+                                    3,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "cited",
+                                rank: 1,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            3,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 2622,
+                                end: 2689,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "a party",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 307?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                ],
+                                struck: 0,
+                            },
+                        ),
+                        why: None,
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3657,
+                            end: 3724,
+                        },
+                        text: "Passage 407 holds its own sentence. It says the tide turned at 407.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 552,
+                            end: 619,
+                        },
+                        text: "Passage 108 holds its own sentence. It says the tide turned at 108.",
+                        stage: Withheld,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 108 holds its own sentence. It says the tide turned at 108.",
+                            },
+                        ),
+                        shown: Some(
+                            "Passage 100 holds its own sentence. It says the tide turned at 100.\n\nPassage 101 holds its own sentence. It says the tide turned at 101.\n\nPassage 102 holds its own sentence. It says the tide turned at 102.\n\nPassage 103 holds its own sentence. It says the tide turned at 103.\n\nPassage 104 holds its own sentence. It says the tide turned at 104.\n\nPassage 105 holds its own sentence. It says the tide turned at 105.\n\nPassage 106 holds its own sentence. It says the tide turned at 106.\n\nPassage 107 holds its own sentence. It says the tide turned at 107.\n\n>>>Passage 108 holds its own sentence. It says the tide turned at 108.<<<\n\nPassage 109 holds its own sentence. It says the tide turned at 109.\n\nPassage 110 holds its own sentence. It says the tide turned at 110.\n\nPassage 111 holds its own sentence. It says the tide turned at 111.\n\nPassage 112 holds its own sentence. It says the tide turned at 112.\n\nPassage 113 holds its own sentence. It says the tide turned at 113.\n\nPassage 114 holds its own sentence. It says the tide turned at 114.\n\nPassage 115 holds its own sentence. It says the tide turned at 115.\n\nPassage 200 holds its own sentence. It says the tide turned at 200.\n\nPassage 201 holds its own sentence. It says the tide turned at 201.\n\nPassage 202 holds its own sentence. It says the tide turned at 202.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "answers_otherwise",
+                                stance: "author",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "Have you considered passage 108?",
+                                why: "It bears.",
+                                strength: Some(
+                                    3,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 1,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: AnswersOtherwise,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            3,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 552,
+                                end: 619,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 570,
+                                end: 586,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 9,
+                                end: 25,
+                            },
+                        ),
+                        second: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "a party",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 108?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                ],
+                                struck: 0,
+                            },
+                        ),
+                        why: Some(
+                            SecondDisagreed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1587,
+                            end: 1654,
+                        },
+                        text: "Passage 207 holds its own sentence. It says the tide turned at 207.",
+                        stage: Withheld,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 207 holds its own sentence. It says the tide turned at 207.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 112.\n\nPassage 113 holds its own sentence. It says the tide turned at 113.\n\nPassage 114 holds its own sentence. It says the tide turned at 114.\n\nPassage 115 holds its own sentence. It says the tide turned at 115.\n\nPassage 200 holds its own sentence. It says the tide turned at 200.\n\nPassage 201 holds its own sentence. It says the tide turned at 201.\n\nPassage 202 holds its own sentence. It says the tide turned at 202.\n\nPassage 203 holds its own sentence. It says the tide turned at 203.\n\nPassage 204 holds its own sentence. It says the tide turned at 204.\n\nPassage 205 holds its own sentence. It says the tide turned at 205.\n\nPassage 206 holds its own sentence. It says the tide turned at 206.\n\n>>>Passage 207 holds its own sentence. It says the tide turned at 207.<<<\n\nPassage 208 holds its own sentence. It says the tide turned at 208.\n\nPassage 209 holds its own sentence. It says the tide turned at 209.\n\nPassage 210 holds its own sentence. It says the tide turned at 210.\n\nPassage 211 holds its own sentence. It says the tide turned at 211.\n\nPassage 212 holds its own sentence. It says the tide turned at 212.\n\nPassage 213 holds its own sentence. It says the tide turned at 213.\n\nPassage 214 holds its own sentence. It says the tide turned at 214.\n\nPassage 300 holds its own sentence. It says the tide turned at 300.\n\nPassage 301 holds its own sentence. It says the tide turned at 301.\n\nPassage 302 holds its own sentence. It says the tide turned at 302.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "contradicts",
+                                stance: "author",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "Have you considered passage 207?",
+                                why: "It bears.",
+                                strength: Some(
+                                    2,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 5,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Contradicts,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            2,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 1587,
+                                end: 1654,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 1605,
+                                end: 1621,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 9,
+                                end: 25,
+                            },
+                        ),
+                        second: Some(
+                            Reading {
+                                relation: Contradicts,
+                                stance: Rebutted,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "contradicts",
+                                stance: "rebutted",
+                                party: "a party",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 207?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                ],
+                                struck: 0,
+                            },
+                        ),
+                        why: Some(
+                            SecondDisagreed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2691,
+                            end: 2758,
+                        },
+                        text: "Passage 308 holds its own sentence. It says the tide turned at 308.",
+                        stage: Shown,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 308 holds its own sentence. It says the tide turned at 308.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 212.\n\nPassage 213 holds its own sentence. It says the tide turned at 213.\n\nPassage 214 holds its own sentence. It says the tide turned at 214.\n\nPassage 300 holds its own sentence. It says the tide turned at 300.\n\nPassage 301 holds its own sentence. It says the tide turned at 301.\n\nPassage 302 holds its own sentence. It says the tide turned at 302.\n\nPassage 303 holds its own sentence. It says the tide turned at 303.\n\nPassage 304 holds its own sentence. It says the tide turned at 304.\n\nPassage 305 holds its own sentence. It says the tide turned at 305.\n\nPassage 306 holds its own sentence. It says the tide turned at 306.\n\nPassage 307 holds its own sentence. It says the tide turned at 307.\n\n>>>Passage 308 holds its own sentence. It says the tide turned at 308.<<<\n\nPassage 309 holds its own sentence. It says the tide turned at 309.\n\nPassage 310 holds its own sentence. It says the tide turned at 310.\n\nPassage 311 holds its own sentence. It says the tide turned at 311.\n\nPassage 312 holds its own sentence. It says the tide turned at 312.\n\nPassage 313 holds its own sentence. It says the tide turned at 313.\n\nPassage 314 holds its own sentence. It says the tide turned at 314.\n\nPassage 315 holds its own sentence. It says the tide turned at 315.\n\nPassage 401 holds its own sentence. It says the tide turned at 401.\n\nPassage 402 holds its own sentence. It says the tide turned at 402.\n\nPassage 403 holds its own sentence. It says the tide turned at 403.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "contradicts",
+                                stance: "author",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "Have you considered passage 308?",
+                                why: "It bears.",
+                                strength: Some(
+                                    1,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 8,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Contradicts,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            1,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 2691,
+                                end: 2758,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 2709,
+                                end: 2725,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 9,
+                                end: 25,
+                            },
+                        ),
+                        second: Some(
+                            Reading {
+                                relation: Contradicts,
+                                stance: Author,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "contradicts",
+                                stance: "author",
+                                party: "a party",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 308?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                ],
+                                struck: 0,
+                            },
+                        ),
+                        why: None,
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3726,
+                            end: 3793,
+                        },
+                        text: "Passage 408 holds its own sentence. It says the tide turned at 408.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 621,
+                            end: 688,
+                        },
+                        text: "Passage 109 holds its own sentence. It says the tide turned at 109.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1656,
+                            end: 1723,
+                        },
+                        text: "Passage 208 holds its own sentence. It says the tide turned at 208.",
+                        stage: Unevidenced,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 208 holds its own sentence. It says the tide turned at 208.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 113.\n\nPassage 114 holds its own sentence. It says the tide turned at 114.\n\nPassage 115 holds its own sentence. It says the tide turned at 115.\n\nPassage 200 holds its own sentence. It says the tide turned at 200.\n\nPassage 201 holds its own sentence. It says the tide turned at 201.\n\nPassage 202 holds its own sentence. It says the tide turned at 202.\n\nPassage 203 holds its own sentence. It says the tide turned at 203.\n\nPassage 204 holds its own sentence. It says the tide turned at 204.\n\nPassage 205 holds its own sentence. It says the tide turned at 205.\n\nPassage 206 holds its own sentence. It says the tide turned at 206.\n\nPassage 207 holds its own sentence. It says the tide turned at 207.\n\n>>>Passage 208 holds its own sentence. It says the tide turned at 208.<<<\n\nPassage 209 holds its own sentence. It says the tide turned at 209.\n\nPassage 210 holds its own sentence. It says the tide turned at 210.\n\nPassage 211 holds its own sentence. It says the tide turned at 211.\n\nPassage 212 holds its own sentence. It says the tide turned at 212.\n\nPassage 213 holds its own sentence. It says the tide turned at 213.\n\nPassage 214 holds its own sentence. It says the tide turned at 214.\n\nPassage 300 holds its own sentence. It says the tide turned at 300.\n\nPassage 301 holds its own sentence. It says the tide turned at 301.\n\nPassage 302 holds its own sentence. It says the tide turned at 302.\n\nPassage 303 holds its own sentence. It says the tide turned at 303.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "tests_edge",
+                                stance: "author",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "Have you considered passage 208?",
+                                why: "It bears.",
+                                strength: Some(
+                                    3,
+                                ),
+                            },
+                        ),
+                        keep: None,
+                        first: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            3,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 1656,
+                                end: 1723,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            Unevidenced,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2760,
+                            end: 2827,
+                        },
+                        text: "Passage 309 holds its own sentence. It says the tide turned at 309.",
+                        stage: Withheld,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 309 holds its own sentence. It says the tide turned at 309.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 213.\n\nPassage 214 holds its own sentence. It says the tide turned at 214.\n\nPassage 300 holds its own sentence. It says the tide turned at 300.\n\nPassage 301 holds its own sentence. It says the tide turned at 301.\n\nPassage 302 holds its own sentence. It says the tide turned at 302.\n\nPassage 303 holds its own sentence. It says the tide turned at 303.\n\nPassage 304 holds its own sentence. It says the tide turned at 304.\n\nPassage 305 holds its own sentence. It says the tide turned at 305.\n\nPassage 306 holds its own sentence. It says the tide turned at 306.\n\nPassage 307 holds its own sentence. It says the tide turned at 307.\n\nPassage 308 holds its own sentence. It says the tide turned at 308.\n\n>>>Passage 309 holds its own sentence. It says the tide turned at 309.<<<\n\nPassage 310 holds its own sentence. It says the tide turned at 310.\n\nPassage 311 holds its own sentence. It says the tide turned at 311.\n\nPassage 312 holds its own sentence. It says the tide turned at 312.\n\nPassage 313 holds its own sentence. It says the tide turned at 313.\n\nPassage 314 holds its own sentence. It says the tide turned at 314.\n\nPassage 315 holds its own sentence. It says the tide turned at 315.\n\nPassage 401 holds its own sentence. It says the tide turned at 401.\n\nPassage 402 holds its own sentence. It says the tide turned at 402.\n\nPassage 403 holds its own sentence. It says the tide turned at 403.\n\nPassage 404 holds its own sentence. It says the tide turned at 404.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "answers_otherwise",
+                                stance: "author",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The ledger shows",
+                                consider: "Have you considered passage 309?",
+                                why: "It bears.",
+                                strength: Some(
+                                    3,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 2,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: AnswersOtherwise,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            3,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 2760,
+                                end: 2827,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 2778,
+                                end: 2794,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 9,
+                                end: 25,
+                            },
+                        ),
+                        second: None,
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "answers_otherwise",
+                                stance: "author",
+                                party: "a party",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: None,
+                        why: Some(
+                            SecondDisagreed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3795,
+                            end: 3862,
+                        },
+                        text: "Passage 409 holds its own sentence. It says the tide turned at 409.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 690,
+                            end: 757,
+                        },
+                        text: "Passage 110 holds its own sentence. It says the tide turned at 110.",
+                        stage: Unevidenced,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 110 holds its own sentence. It says the tide turned at 110.",
+                            },
+                        ),
+                        shown: Some(
+                            "Passage 100 holds its own sentence. It says the tide turned at 100.\n\nPassage 101 holds its own sentence. It says the tide turned at 101.\n\nPassage 102 holds its own sentence. It says the tide turned at 102.\n\nPassage 103 holds its own sentence. It says the tide turned at 103.\n\nPassage 104 holds its own sentence. It says the tide turned at 104.\n\nPassage 105 holds its own sentence. It says the tide turned at 105.\n\nPassage 106 holds its own sentence. It says the tide turned at 106.\n\nPassage 107 holds its own sentence. It says the tide turned at 107.\n\nPassage 108 holds its own sentence. It says the tide turned at 108.\n\nPassage 109 holds its own sentence. It says the tide turned at 109.\n\n>>>Passage 110 holds its own sentence. It says the tide turned at 110.<<<\n\nPassage 111 holds its own sentence. It says the tide turned at 111.\n\nPassage 112 holds its own sentence. It says the tide turned at 112.\n\nPassage 113 holds its own sentence. It says the tide turned at 113.\n\nPassage 114 holds its own sentence. It says the tide turned at 114.\n\nPassage 115 holds its own sentence. It says the tide turned at 115.\n\nPassage 200 holds its own sentence. It says the tide turned at 200.\n\nPassage 201 holds its own sentence. It says the tide turned at 201.\n\nPassage 202 holds its own sentence. It says the tide turned at 202.\n\nPassage 203 holds its own sentence. It says the tide turned at 203.\n\nPassage 204 holds its own sentence. It says the tide turned at 204.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "author",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "words the step never says",
+                                consider: "Have you considered passage 110?",
+                                why: "It bears.",
+                                strength: Some(
+                                    3,
+                                ),
+                            },
+                        ),
+                        keep: None,
+                        first: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            3,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 690,
+                                end: 757,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 708,
+                                end: 724,
+                            },
+                        ),
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            Unevidenced,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1725,
+                            end: 1792,
+                        },
+                        text: "Passage 209 holds its own sentence. It says the tide turned at 209.",
+                        stage: UnknownStance,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 209 holds its own sentence. It says the tide turned at 209.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 114.\n\nPassage 115 holds its own sentence. It says the tide turned at 115.\n\nPassage 200 holds its own sentence. It says the tide turned at 200.\n\nPassage 201 holds its own sentence. It says the tide turned at 201.\n\nPassage 202 holds its own sentence. It says the tide turned at 202.\n\nPassage 203 holds its own sentence. It says the tide turned at 203.\n\nPassage 204 holds its own sentence. It says the tide turned at 204.\n\nPassage 205 holds its own sentence. It says the tide turned at 205.\n\nPassage 206 holds its own sentence. It says the tide turned at 206.\n\nPassage 207 holds its own sentence. It says the tide turned at 207.\n\nPassage 208 holds its own sentence. It says the tide turned at 208.\n\n>>>Passage 209 holds its own sentence. It says the tide turned at 209.<<<\n\nPassage 210 holds its own sentence. It says the tide turned at 210.\n\nPassage 211 holds its own sentence. It says the tide turned at 211.\n\nPassage 212 holds its own sentence. It says the tide turned at 212.\n\nPassage 213 holds its own sentence. It says the tide turned at 213.\n\nPassage 214 holds its own sentence. It says the tide turned at 214.\n\nPassage 300 holds its own sentence. It says the tide turned at 300.\n\nPassage 301 holds its own sentence. It says the tide turned at 301.\n\nPassage 302 holds its own sentence. It says the tide turned at 302.\n\nPassage 303 holds its own sentence. It says the tide turned at 303.\n\nPassage 304 holds its own sentence. It says the tide turned at 304.\n\nPassage ",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "narrator",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "Have you considered passage 209?",
+                                why: "It bears.",
+                                strength: Some(
+                                    5,
+                                ),
+                            },
+                        ),
+                        keep: None,
+                        first: None,
+                        strength: Some(
+                            5,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 1725,
+                                end: 1792,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            UnknownStance,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2829,
+                            end: 2896,
+                        },
+                        text: "Passage 310 holds its own sentence. It says the tide turned at 310.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3864,
+                            end: 3931,
+                        },
+                        text: "Passage 410 holds its own sentence. It says the tide turned at 410.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 759,
+                            end: 826,
+                        },
+                        text: "Passage 111 holds its own sentence. It says the tide turned at 111.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1794,
+                            end: 1861,
+                        },
+                        text: "Passage 210 holds its own sentence. It says the tide turned at 210.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2898,
+                            end: 2965,
+                        },
+                        text: "Passage 311 holds its own sentence. It says the tide turned at 311.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3933,
+                            end: 4000,
+                        },
+                        text: "Passage 411 holds its own sentence. It says the tide turned at 411.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 828,
+                            end: 895,
+                        },
+                        text: "Passage 112 holds its own sentence. It says the tide turned at 112.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1863,
+                            end: 1930,
+                        },
+                        text: "Passage 211 holds its own sentence. It says the tide turned at 211.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2967,
+                            end: 3034,
+                        },
+                        text: "Passage 312 holds its own sentence. It says the tide turned at 312.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 4002,
+                            end: 4069,
+                        },
+                        text: "Passage 412 holds its own sentence. It says the tide turned at 412.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 897,
+                            end: 964,
+                        },
+                        text: "Passage 113 holds its own sentence. It says the tide turned at 113.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1932,
+                            end: 1999,
+                        },
+                        text: "Passage 212 holds its own sentence. It says the tide turned at 212.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3036,
+                            end: 3103,
+                        },
+                        text: "Passage 313 holds its own sentence. It says the tide turned at 313.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 4071,
+                            end: 4138,
+                        },
+                        text: "Passage 413 holds its own sentence. It says the tide turned at 413.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 966,
+                            end: 1033,
+                        },
+                        text: "Passage 114 holds its own sentence. It says the tide turned at 114.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2001,
+                            end: 2068,
+                        },
+                        text: "Passage 213 holds its own sentence. It says the tide turned at 213.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3105,
+                            end: 3172,
+                        },
+                        text: "Passage 314 holds its own sentence. It says the tide turned at 314.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 4140,
+                            end: 4207,
+                        },
+                        text: "Passage 414 holds its own sentence. It says the tide turned at 414.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 1035,
+                            end: 1102,
+                        },
+                        text: "Passage 115 holds its own sentence. It says the tide turned at 115.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 2070,
+                            end: 2137,
+                        },
+                        text: "Passage 214 holds its own sentence. It says the tide turned at 214.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 3174,
+                            end: 3241,
+                        },
+                        text: "Passage 315 holds its own sentence. It says the tide turned at 315.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 4209,
+                            end: 4276,
+                        },
+                        text: "Passage 415 holds its own sentence. It says the tide turned at 415.",
+                        stage: OverCap,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            OverCap,
+                        ),
+                    },
+                ],
+            },
+            StepRead {
+                step: 1,
+                heading: "Alpha",
+                thesis: "The tables were wrong.",
+                kind: "heading-or-transition",
+                annotation: Some(
+                    StepAnnotation {
+                        question: "",
+                        claim: "",
+                        qualifiers: [],
+                        names: [],
+                    },
+                ),
+                before: "",
+                after: "",
+                queries: [],
+                passages: [],
+            },
+            StepRead {
+                step: 2,
+                heading: "Alpha",
+                thesis: "The tables were wrong.",
+                kind: "history",
+                annotation: Some(
+                    StepAnnotation {
+                        question: "q2",
+                        claim: "c2",
+                        qualifiers: [],
+                        names: [
+                            "the harbour master",
+                        ],
+                    },
+                ),
+                before: "The ledger shows every sailing of the ferry that year. The tide tables were wrong at the turn of the tide. Too short.\n\nInterlude.",
+                after: "- The breakwater was rebuilt in the spring of that year.",
+                queries: [
+                    "harbour",
+                    "The harbour master kept his own tables beside the ledger.",
+                ],
+                passages: [
+                    PassageTrace {
+                        doc: "d2",
+                        title: "d2",
+                        window: Range {
+                            start: 0,
+                            end: 67,
+                        },
+                        text: "Passage 500 holds its own sentence. It says the tide turned at 500.",
+                        stage: Withheld,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "It says the tide turned at 500.",
+                            },
+                        ),
+                        shown: Some(
+                            "Passage 500 holds its own sentence. >>>It says the tide turned at 500.<<<\n\nPassage 501 holds its own sentence. It says the tide turned at 501.\n\nPassage 502 holds its own sentence. It says the tide turned at 502.\n\nPassage 503 holds its own sentence. It says the tide turned at 503.",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "Have you considered passage 500?",
+                                why: "It bears.",
+                                strength: Some(
+                                    1,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "cited",
+                                rank: 0,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            1,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 36,
+                                end: 67,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: Some(
+                            Reading {
+                                relation: IsSource,
+                                stance: Author,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "is_source",
+                                stance: "author",
+                                party: "a party",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 500?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                ],
+                                struck: 0,
+                            },
+                        ),
+                        why: Some(
+                            SecondDisagreed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d2",
+                        title: "d2",
+                        window: Range {
+                            start: 69,
+                            end: 136,
+                        },
+                        text: "Passage 501 holds its own sentence. It says the tide turned at 501.",
+                        stage: Shown,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 501 holds its own sentence. It says the tide turned at 501.",
+                            },
+                        ),
+                        shown: Some(
+                            "Passage 500 holds its own sentence. It says the tide turned at 500.\n\n>>>Passage 501 holds its own sentence. It says the tide turned at 501.<<<\n\nPassage 502 holds its own sentence. It says the tide turned at 502.\n\nPassage 503 holds its own sentence. It says the tide turned at 503.",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "author",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "The harbour master",
+                                consider: "Have you considered passage 501?",
+                                why: "It bears.",
+                                strength: Some(
+                                    2,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 0,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            2,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 69,
+                                end: 136,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 87,
+                                end: 103,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 140,
+                                end: 158,
+                            },
+                        ),
+                        second: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Author,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "author",
+                                party: "a party",
+                                limit: "its own sentence",
+                                limited: "The harbour master",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 501?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                ],
+                                struck: 0,
+                            },
+                        ),
+                        why: None,
+                    },
+                    PassageTrace {
+                        doc: "d2",
+                        title: "d2",
+                        window: Range {
+                            start: 207,
+                            end: 274,
+                        },
+                        text: "Passage 503 holds its own sentence. It says the tide turned at 503.",
+                        stage: Read,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: false,
+                                says: "",
+                                quote: "",
+                            },
+                        ),
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d2",
+                        title: "d2",
+                        window: Range {
+                            start: 138,
+                            end: 205,
+                        },
+                        text: "Passage 502 holds its own sentence. It says the tide turned at 502.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                ],
+            },
+            StepRead {
+                step: 3,
+                heading: "Alpha",
+                thesis: "The tables were wrong.",
+                kind: "",
+                annotation: Some(
+                    StepAnnotation {
+                        question: "q3",
+                        claim: "",
+                        qualifiers: [],
+                        names: [],
+                    },
+                ),
+                before: "Interlude.\n\nThe harbour master kept his own tables beside the ledger.",
+                after: "",
+                queries: [
+                    "harbour",
+                    "- The breakwater was rebuilt in the spring of that year.",
+                ],
+                passages: [
+                    PassageTrace {
+                        doc: "d2",
+                        title: "d2",
+                        window: Range {
+                            start: 0,
+                            end: 67,
+                        },
+                        text: "Passage 500 holds its own sentence. It says the tide turned at 500.",
+                        stage: Withheld,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "It says the tide turned at 500.",
+                            },
+                        ),
+                        shown: Some(
+                            "Passage 500 holds its own sentence. >>>It says the tide turned at 500.<<<\n\nPassage 501 holds its own sentence. It says the tide turned at 501.\n\nPassage 502 holds its own sentence. It says the tide turned at 502.\n\nPassage 503 holds its own sentence. It says the tide turned at 503.",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "Have you considered passage 500?",
+                                why: "It bears.",
+                                strength: Some(
+                                    1,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "cited",
+                                rank: 0,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            1,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 36,
+                                end: 67,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: Some(
+                            Reading {
+                                relation: IsSource,
+                                stance: Author,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "is_source",
+                                stance: "author",
+                                party: "a party",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 500?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                ],
+                                struck: 0,
+                            },
+                        ),
+                        why: Some(
+                            SecondDisagreed,
+                        ),
+                    },
+                    PassageTrace {
+                        doc: "d2",
+                        title: "d2",
+                        window: Range {
+                            start: 69,
+                            end: 136,
+                        },
+                        text: "Passage 501 holds its own sentence. It says the tide turned at 501.",
+                        stage: Shown,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 501 holds its own sentence. It says the tide turned at 501.",
+                            },
+                        ),
+                        shown: Some(
+                            "Passage 500 holds its own sentence. It says the tide turned at 500.\n\n>>>Passage 501 holds its own sentence. It says the tide turned at 501.<<<\n\nPassage 502 holds its own sentence. It says the tide turned at 502.\n\nPassage 503 holds its own sentence. It says the tide turned at 503.",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "author",
+                                party: "",
+                                limit: "its own sentence",
+                                limited: "- The breakwater",
+                                consider: "Have you considered passage 501?",
+                                why: "It bears.",
+                                strength: Some(
+                                    2,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "facing",
+                                rank: 0,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            2,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 69,
+                                end: 136,
+                            },
+                        ),
+                        limit: Some(
+                            Range {
+                                start: 87,
+                                end: 103,
+                            },
+                        ),
+                        limited: Some(
+                            Range {
+                                start: 198,
+                                end: 214,
+                            },
+                        ),
+                        second: Some(
+                            Reading {
+                                relation: Nuances,
+                                stance: Author,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "nuances",
+                                stance: "author",
+                                party: "a party",
+                                limit: "its own sentence",
+                                limited: "- The breakwater",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: Some(
+                            WordsTrace {
+                                consider: [
+                                    "Have you considered passage 501?",
+                                ],
+                                why: [
+                                    "It bears.",
+                                ],
+                                struck: 0,
+                            },
+                        ),
+                        why: None,
+                    },
+                    PassageTrace {
+                        doc: "d2",
+                        title: "d2",
+                        window: Range {
+                            start: 138,
+                            end: 205,
+                        },
+                        text: "Passage 502 holds its own sentence. It says the tide turned at 502.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                ],
+            },
+            StepRead {
+                step: 4,
+                heading: "Beta",
+                thesis: "",
+                kind: "",
+                annotation: None,
+                before: "",
+                after: "",
+                queries: [
+                    "gulls",
+                    "gulls again",
+                    "gulls thrice",
+                    "The gulls on the breakwater had nothing to do with the late sailings.",
+                ],
+                passages: [
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 4278,
+                            end: 4345,
+                        },
+                        text: "Passage 600 holds its own sentence. It says the tide turned at 600.",
+                        stage: Shown,
+                        screen: Some(
+                            ScreenTrace {
+                                speaks: true,
+                                says: "s",
+                                quote: "Passage 600 holds its own sentence. It says the tide turned at 600.",
+                            },
+                        ),
+                        shown: Some(
+                            " at 405.\n\nPassage 406 holds its own sentence. It says the tide turned at 406.\n\nPassage 407 holds its own sentence. It says the tide turned at 407.\n\nPassage 408 holds its own sentence. It says the tide turned at 408.\n\nPassage 409 holds its own sentence. It says the tide turned at 409.\n\nPassage 410 holds its own sentence. It says the tide turned at 410.\n\nPassage 411 holds its own sentence. It says the tide turned at 411.\n\nPassage 412 holds its own sentence. It says the tide turned at 412.\n\nPassage 413 holds its own sentence. It says the tide turned at 413.\n\nPassage 414 holds its own sentence. It says the tide turned at 414.\n\nPassage 415 holds its own sentence. It says the tide turned at 415.\n\n>>>Passage 600 holds its own sentence. It says the tide turned at 600.<<<\n\nPassage 601 holds its own sentence. It says the tide turned at 601.",
+                        ),
+                        relate: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "",
+                                limit: "",
+                                limited: "",
+                                consider: "Have you considered passage 600?",
+                                why: "It bears.",
+                                strength: Some(
+                                    2,
+                                ),
+                            },
+                        ),
+                        keep: Some(
+                            KeepTrace {
+                                group: "cited",
+                                rank: 0,
+                                kept: true,
+                            },
+                        ),
+                        first: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        strength: Some(
+                            2,
+                        ),
+                        quote: Some(
+                            Range {
+                                start: 4278,
+                                end: 4345,
+                            },
+                        ),
+                        limit: None,
+                        limited: None,
+                        second: Some(
+                            Reading {
+                                relation: Supports,
+                                stance: Author,
+                            },
+                        ),
+                        second_reading: Some(
+                            ReadingTrace {
+                                speaks: Some(
+                                    true,
+                                ),
+                                relation: "supports",
+                                stance: "author",
+                                party: "a party",
+                                limit: "",
+                                limited: "",
+                                consider: "",
+                                why: "",
+                                strength: None,
+                            },
+                        ),
+                        words: None,
+                        why: None,
+                    },
+                    PassageTrace {
+                        doc: "d1",
+                        title: "The First Book",
+                        window: Range {
+                            start: 4347,
+                            end: 4414,
+                        },
+                        text: "Passage 601 holds its own sentence. It says the tide turned at 601.",
+                        stage: Read,
+                        screen: None,
+                        shown: None,
+                        relate: None,
+                        keep: None,
+                        first: None,
+                        strength: None,
+                        quote: None,
+                        limit: None,
+                        limited: None,
+                        second: None,
+                        second_reading: None,
+                        words: None,
+                        why: Some(
+                            ScreenSaidNo,
+                        ),
+                    },
+                ],
+            },
+        ],
+    },
+)
+== plain
+Ok(
+    Consulted {
+        found: [
+            Found {
+                step: 0,
+                doc: "d1",
+                range: (
+                    0,
+                    67,
+                ),
+                relation: Supports,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 100?",
+                why: "It bears.",
+                strength: Some(
+                    3,
+                ),
+                second: None,
+            },
+            Found {
+                step: 0,
+                doc: "d1",
+                range: (
+                    2622,
+                    2689,
+                ),
+                relation: Supports,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 307?",
+                why: "It bears.",
+                strength: Some(
+                    3,
+                ),
+                second: None,
+            },
+            Found {
+                step: 2,
+                doc: "d2",
+                range: (
+                    69,
+                    136,
+                ),
+                relation: Nuances,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 501?",
+                why: "It bears.",
+                strength: Some(
+                    2,
+                ),
+                second: None,
+            },
+            Found {
+                step: 3,
+                doc: "d2",
+                range: (
+                    69,
+                    136,
+                ),
+                relation: Nuances,
+                stance: Author,
+                party: "",
+                consider: "Have you considered passage 501?",
+                why: "It bears.",
+                strength: Some(
+                    2,
+                ),
+                second: None,
+            },
+            Found {
+                step: 4,
+                doc: "d1",
+                range: (
+                    4278,
+                    4345,
+                ),
+                relation: Supports,
+                stance: Author,
+                party: "",
+                consider: "",
+                why: "",
+                strength: Some(
+                    2,
+                ),
+                second: None,
+            },
+        ],
+        disagreed: [],
+        withheld: 5,
+        unquoted: 1,
+        unevidenced: 2,
+        unknown_stance: 1,
+        unread: [
+            (
+                0,
+                "the consult-screen call failed: no answer recorded for this consult-screen request (key 482a6e148584240dcc7456c84fad868bec99da86865586fd8b3cc89fef59a26b) in <store>/reader.jsonl; refused, not sent to Z.ai",
+            ),
+            (
+                4,
+                "the consult-map call failed: no answer recorded for this consult-map request (key 6dcc1e4d99cbab811cc6ca84654b942d04f20369599e63d3ebc0be5a1a1f62ed) in <store>/cheap.jsonl; refused, not sent to Z.ai",
+            ),
+        ],
+        usage: Usage {
+            calls: 55,
+            tokens_in: 158371,
+            tokens_out: 9877,
+        },
+        trace: [],
+    },
+)
+== broken
+Err(
+    "the sentence search did not run: the index is down",
+)
+== cheap (fresh, recorded): (0, 8)
+== reader (fresh, recorded): (0, 91)
+== second (fresh, recorded): (0, 26)

@@ -1,0 +1,64 @@
+# ported from commonwealth-ai shared/crates/sovereign-contracts/Cargo.toml@4b029d3d0
+[package]
+name = "sovereign-contracts"
+description = "The contract slice the enrichment build reaches: the two behavioural traits, the egress boundary, the tool-manifest catalog, the rebrand path SSOT and the client daemon dial."
+version.workspace = true
+# The source crates edition - the campaign keeps the lifted crates on
+# the edition they were written under (see corpus-engine, corpus-index).
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+# `Custody` (provenance is layer 0's business) and the env-var bridge
+# `promote_legacy_env` re-exports.
+kernel-types = { workspace = true }
+# `pub use oicp_types as oicp` — the contract types spell protocol types
+# `crate::oicp::*` exactly as they did inside `sovereign-core`; the tool
+# descriptor vocabulary (`ToolDescriptor`, `Effect`, …) lives there, and
+# `embed_quirks` is re-exported from it rather than carried twice.
+oicp-types = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+async-trait = { workspace = true }
+futures = { workspace = true }
+# The tool-manifest catalog parses its embedded family files.
+toml = { workspace = true }
+tracing = { workspace = true }
+# The egress boundary's one construction site for remote-model and
+# search-query clients (`model_client` / `search_client`).
+reqwest = { workspace = true }
+# `svrnmesh_root`'s home-dir derivation — the ONE legal `dirs::home_dir`
+# call (upstream clippy.toml bans it everywhere else for sovereign paths).
+dirs = "5"
+# `openai_http`'s wire responses (upstream pins `http = "1"` on the leaf).
+http = "1"
+# Wall-clock for the synthetic chatcmpl ids `openai_http` mints.
+sovereign-time = { workspace = true }
+# Task/plan id minting (`types::TaskId` rows, slot_policy's slot ids) — the
+# lift-dr row's traits/slot_policy/types closure reads it, as upstream does.
+uuid = { workspace = true }
+# The wire build stamps and the tool-result cache key their content (upstream
+# pins the same workspace dep).
+sha2 = { workspace = true }
+# The wire timestamps the mesh/rails views carry (upstream pins the same
+# workspace dep, serde feature via the workspace).
+chrono = { workspace = true }
+# `recipe::json_to_toml`'s key normalization (upstream pins the same
+# workspace dep).
+regex = { workspace = true }
+# `TestProvider`'s rate-limit sleeps — behind the feature, as upstream
+# wires it (`reqwest` already puts tokio in this crate's graph).
+tokio = { workspace = true, features = ["time"], optional = true }
+
+[features]
+# `double::TestProvider` — the builder-style `InferenceProvider` double the
+# oicp-client tests build their fake peers from (the upstream gate spelling).
+test-fixtures = ["dep:tokio"]
+
+[dev-dependencies]
+# The kept `rebrand` tests swap `$HOME` to a tempdir.
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

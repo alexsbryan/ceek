@@ -1,0 +1,43 @@
+[package]
+name = "dr-core"
+version.workspace = true
+# Upstream's edition (the lifted files' semantics are 2021's; the edition
+# stays upstream's until a change replaces it). Under 2024,
+# `std::env::set_var` is `unsafe`, which the workspace forbids.
+edition = "2021"
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+corpus-protocol = { path = "../corpus-protocol" }
+dr-wire = { path = "../dr-wire" }
+# The kernel slice (`kernel_types::{custody, judgement}`) is a serde
+# contract upstream; its derives come with it.
+serde = { workspace = true }
+# The contract slice (`error`, `types`, `traits`, `egress`, `slot_policy`,
+# `oicp`), at the upstream contract crate's deps: the contract `Error` lifts
+# `serde_json::Error` and derives `thiserror`; `InferenceProvider` is an
+# `async_trait` over `futures` streams; the egress boundary traces its
+# grants; the slot policy tags each workload request with a uuid.
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+async-trait = { workspace = true }
+futures = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }
+# The gate's judge, at the upstream daemon core's deps: the claim-search
+# permit is a process-wide `tokio` semaphore and the turn's admission a
+# `tokio` task-local; the claim-class classifier parses its baked exemplars
+# (`data/router/claim_class_examples.toml`) with `toml`.
+tokio = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+# The inherited tests of the landed slices: the RunLock and the run state
+# machine lock temp dirs. (`judgement.rs`'s wire round-trips use
+# `serde_json`, now a product dependency of the contract slice.)
+tempfile = { workspace = true }

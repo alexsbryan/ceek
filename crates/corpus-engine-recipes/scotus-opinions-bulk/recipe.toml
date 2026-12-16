@@ -1,0 +1,74 @@
+[corpus]
+id = "scotus-opinions-bulk"
+name = "Supreme Court opinions (cold-cases)"
+description = """
+The opinions of argued Supreme Court cases from Harvard's cold-cases dump, all 32 parts, one document per opinion: its text, who wrote it (`author_str`) and whether it is the majority, a concurrence or a dissent (`type`), and beside them one document per case holding its headmatter once. The recipe keeps the Supreme Court's rows whose citation is in the Supreme Court Database, so orders and other courts are dropped; the case's other columns (date, citations, judges, citation_count) ride as metadata on the case and on each opinion, which names its case as `parent_id`. Evidence-studies recipe; see quality/evidence-studies/RECIPES.md."""
+# Verified on the Hugging Face card: cc0-1.0.
+license = "CC0-1.0"
+# Fetched from the open web, under a licence that releases it (operator
+# Addition, 2026-11-07: a recipe states its custody).
+custody = "public-web"
+mesh_sharing = true
+query_sharing = true
+size_compressed_gb = 32.2
+size_indexed_gb = 0.01
+
+# The native route (operator Additions, 2026-11-07, second and third batches).
+# `opinions` is a list of structs, one per opinion; each becomes a document, its id
+# the case's (`<slug>:<i>`, the opinion's place in the list), its text
+# `opinion_text`, and the element's other fields (author_str, type, per_curiam,
+# page_count, author_id, opinion_id, ocr, download_url) and the case's columns as
+# metadata. `parent_content_column` makes the case its own document too, its id
+# `<slug>`, its text the headmatter (the reporter's syllabus, counsel and
+# headnotes), stored once: it rides on no opinion, and each opinion names the case
+# as `parent_id`. A case's headmatter could instead have ridden only on its `:0`
+# opinion; a case document was chosen because the headmatter is text in its own
+# right, to be searched and cited as the case's, and an opinion's metadata is
+# neither searched nor the case's.
+#
+# All 32 parts, 32.2 GB from the Hub; every part mixes about 1,000 courts, and the
+# [[filter]] below keeps the one.
+[acquire]
+type = "huggingface_dataset"
+repo = "harvard-lil/cold-cases"
+
+# The case name is the title; a case of one name on the next row is its own
+# parent (`<slug>~2:<i>`). The opinion text is plain. An opinion with no text, and
+# a case with no opinion or no headmatter, are skipped and counted (a case with no
+# headmatter keeps its opinions). `type` 010combined is a case's opinions in one
+# text, not split.
+[extract]
+type = "parquet"
+explode = "opinions"
+content_column = "opinion_text"
+label_column = "case_name"
+parent_content_column = "headmatter"
+
+# The Supreme Court's rows, and of those the argued cases: a citation in the
+# Supreme Court Database's usCite list (SCDB starts in 1946, so older argued cases
+# are dropped too). Make the list with the command in
+# quality/evidence-studies/RECIPES.md ("scotus-opinions-bulk").
+[filter_mode]
+mode = "all"
+
+[[filter]]
+type = "field"
+field = "court_full_name"
+equals = "Supreme Court of the United States"
+
+[[filter]]
+type = "field"
+field = "citations"
+list_file = "~/.svrnmesh/bench-corpora/evidence-studies/court/scdb-2026-01/scdb-uscite.txt"
+
+[chunk]
+type = "paragraph"
+max_chars = 4096
+overlap_chars = 512
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true

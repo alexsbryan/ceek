@@ -1,0 +1,274 @@
+# ported from commonwealth-ai ingest/crates/corpus-engine/Cargo.toml@4b029d3d0
+[package]
+name = "corpus-engine"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+description = "Shared corpus ingestion and index management."
+
+# The lift lands one row of docs/LIVE_INVENTORY.md at a time into this crate;
+# the manifest grows with the rows. Landed here (lift-engine, first slice):
+# the chunker/filter vocabulary and the recipe-definition ports. Landed
+# (lift-engine, the snapshot slice): the snapshot format/restore/acceptance
+# family, which brings the OICP vocabulary edge (EmbedQuirks — the contracts
+# leaf is not a campaign crate; the module landed in oicp-types, see that
+# module's campaign note) and the tar/zstd packing pair. Landed (lift-engine,
+# the recipe-hub slice): the recipe schema, its parsing/documents/ontology
+# family and toml — the extractor-const seams stand as named literals until
+# lift-source (LIVE_INVENTORY decision 7), and the enrichment pass-contract
+# edges are cut with lift-reader. Landed (lift-engine, the registry slice):
+# the RecipeRegistry catalog and its write half (recipe_install) and the
+# ontology-template catalog — reqwest for the registry's fetch, the
+# default-local-recipes-dir accessor cut with the host rows. Landed
+# (lift-engine, the engine-vocabulary slice): the ingest-port DATA vocabulary
+# returned to corpus-index at its historical path (decision 6 drops the port
+# contract, not the data), and on it progress/text_store plus the ingest
+# loop's clean leaves (cancel/document_ledger/ingest_document/ingest_helpers/
+# article_stats/yield_gate) — corpus-engine-yield for the bounded wait,
+# tracing-subscriber dev-only for its bound-firing test. Landed (lift-engine,
+# the engine slice): the `CorpusEngine` struct, its constructor and the
+# accessors/helpers the landed engine files call, plus the module list for
+# ingest/ingest_factories/expand/install_prep/install_vocab — the ZIP shard
+# reader (`canonical_jsonl_shard_entries`) brings the `zip` edge. Landed
+# (lift-source): the acquirer families and the extractor format readers
+# (the dep block marked as such below), the factory dispatch,
+# `try_restore_prebuilt`, `mark_complete_shards`, and the engine's custom
+# acquirer/extractor maps + `expected_embed_quirks`. The described-asset
+# vertical does not land (asset_store drop + enrichment::atlas,
+# lift-reader) — named in extractors/mod.rs. Still to come:
+# recipe_corpus_fields/recipe_tester (lift-reader's stamp reads + the
+# recipe::testing re-home), the engine's index/enrichment/status methods
+# with lift-reader, `status`/`atlas_port` with their rows.
+
+[dependencies]
+# The atlas facet clustering (`pipeline::vector_clustering`).
+hdbscan = { workspace = true }
+# `investigation::patterns` walks the extracted graph (tarjan SCC).
+petgraph = { workspace = true }
+# The retrieval read-port leaf (CorpusIndex, IndexInfo, the persisted settings,
+# the search/evidence surface) — re-exported at its historical paths so nothing
+# in the monorepo changed when it was carved out (domains
+# REVIEW-build-index-read-port, DE "The read-port leaf, measured again").
+corpus-index = { workspace = true }
+# The atlas vocabulary (atoms/edges/taxonomy/canonical) — a behaviour-free
+# leaf re-exported at its historical paths. See understanding-vocab/Cargo.toml.
+understanding-vocab = { workspace = true }
+# The pure section detectors (SectionDetector / DetectedSection /
+# ChapterRegexDetector / TocAnchoredDetector) — this crate's own segmentation
+# vocabulary, in a `regex`-only leaf so the studio SectionTool can share the ONE
+# implementation by reaching DOWN. Re-exported at `chunkers::sectioned::*`.
+corpus-engine-sections = { workspace = true }
+# The bundled recipe definitions as static data. Named in one file only,
+# `src/recipe_source/bundled.rs`, behind the RecipeSource and AssetSource ports.
+corpus-engine-recipes = { workspace = true }
+# The yield seam (yield_gate's `DeferralBudget`/`YieldHook`): the bounded wait
+# every ingest checkpoint parks in, landed with the engine-vocabulary slice.
+# Upstream manifest: "yield_hook extracted to the corpus-engine-yield leaf
+# crate (watchers carve-out, R4 Step 1)".
+corpus-engine-yield = { workspace = true }
+# The OICP vocabulary. Upstream corpus-engine names sovereign-contracts for
+# `embed_quirks::EmbedQuirks` (the census-commented edge, upstream Cargo.toml
+# "what is LEFT of the sovereign edge"); the contracts leaf is not a campaign
+# crate, and the module landed in oicp-types — see embed_quirks.rs's campaign
+# note. Upstream also names oicp-types itself (the daemon-port projection,
+# engine/daemon_port). The recipe-hub slice adds the
+# kernel-types edge (upstream Cargo.toml line: `kernel-types`), read by
+# `recipe_documents_tests` (`Sha256Hash`).
+oicp-types = { workspace = true }
+kernel-types = { workspace = true }
+# port-ingest-port: the daemon port's wire types (`daemon_wire::{RecipeDryRunReport,
+# RecipeParameterSchema}`) and the recipe-test contract `testing` projects onto —
+# upstream's own edge (upstream Cargo.toml `sovereign-contracts`).
+sovereign-contracts = { workspace = true }
+# The atlas read leaf. Upstream corpus-engine names it directly (the read
+# surface moved there 2026-09-21); `enrichment::atlas` re-exports the
+# historical paths over it (lift-reader: the typed records name `resolve`,
+# `citation`, `projection`, the ann table and the raw content hash).
+corpus-engine-atlas-reader = { workspace = true }
+# The typed-query/ontology-vocabulary leaf: `enrichment::ontology` re-exports
+# the `clock`/`type_index` re-exports over it (the leaf side landed with
+# lift-atlas; upstream corpus-engine names it for the same paths).
+understanding-atlas = { workspace = true }
+# The append-only journal, re-exported as `crate::oplog` (upstream lib.rs
+# line: `pub use ::oplog;`). `enrichment::reconciliation::oplog` journals
+# its acts through it (lift-reader: the reconciliation tree landed whole —
+# the typed records' `resolution_sources` reaches `multi_origin`).
+oplog = { workspace = true }
+# The pass contract (`engine/pass`'s `EnrichmentPass` trait and the
+# `enrichment::pass` built-ins are `#[async_trait]`; upstream declares the
+# same line).
+async-trait = { workspace = true }
+# The registry's fetch path (`fetch_recipe` step 2, `refresh`, `cache_recipe`),
+# landed with the registry slice, and — since lift-source — the acquirer
+# families. Upstream declares this line as "json, rustls-tls" plus the
+# engine's own "gzip, brotli, stream"; the features ride the same line here
+# so a gzipped/brotaled response decompresses exactly as upstream's did.
+reqwest = { workspace = true, features = ["gzip", "brotli", "stream"] }
+# The http_api acquirer drives its request fan-out through
+# `futures::stream` (lift-source).
+futures = { workspace = true }
+
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Placement rule v1's canonical form is NFKC (docs/SEP_EVAL_PLAN.md step 4).
+unicode-normalization = { workspace = true }
+# Recipes are TOML: the schema types and `Recipe::from_toml` (the recipe-hub
+# slice).
+toml = { workspace = true }
+# The boilerplate filter traces its own refusals (glassbox)
+tracing = { workspace = true }
+# Snapshot manifests date their default filenames
+chrono = { workspace = true }
+
+# Filters: the pipeline config signature (sha256 over the canonical config)
+sha2 = { workspace = true }
+# The pageview-rank filter's `.csv.gz` readers
+flate2 = "1"
+# Snapshot packing: tar over zstd for the publish/restore pair (upstream
+# manifest: "tar over zstd for cross-peer canonical sync"; zstdmt is what
+# makes Encoder::multithread available to the publisher).
+tar = { workspace = true }
+zstd = { workspace = true }
+# The publisher holds each Lance dataset open and packs it off-thread
+# (`tokio::task::spawn_blocking`); the restore-acceptance probe is async.
+tokio = { workspace = true }
+# Lance is the on-disk format under lancedb. We pull it in directly
+# (upstream manifest comment: the snapshot publisher must hold
+# `chunks.lance/data/` open — readdir races with LanceDB background
+# compaction). `lance` itself stays inline — corpus-engine is the only
+# consumer.
+lance = "4"
+lance-index = "4"
+# The atlas store's Lance connection (lift-build, the store/writer slice):
+# `atlas/store.rs` opens the corpus's `atoms.lance`/`edges.csr` datasets
+# through it (upstream manifest line verbatim).
+lancedb = { workspace = true }
+# The JSONL shard TOC reader (`engine::canonical_jsonl_shard_entries`, the
+# engine slice): one logical shard index → physical ZIP entry mapping for
+# every peer. Upstream line verbatim (deflate only — the extractors'
+# archive families are lift-source and carry their own readers).
+zip = { version = "8", default-features = false, features = ["deflate"] }
+# Misc (the reindex/ports slice): the document reindex stages raw content
+# in a temp file so the path-shaped Extractor trait runs unchanged.
+tempfile = { workspace = true }
+#
+# ── lift-source: the acquirer/extractor format readers ────────────────
+# Each line names the families that reached it; versions are upstream's
+# own declarations (upstream corpus-engine Cargo.toml@4b029d3d0).
+# JSONPath query for the `json` extractor + pagination `next_page` probe
+# (json_api, http_api/pagination).
+jsonpath-rust = "0.7"
+# regex: the chat-export extractor's turn-marker matcher and the
+# html_sections section rules (the workspace line, upstream verbatim).
+regex = { workspace = true }
+# XML: the mediawiki/stackexchange extractor and xml_sections (quick-xml).
+quick-xml = "0.36"
+# HTML: the html/html_sections selector readers (scraper).
+scraper = "0.20"
+# Data formats: the parquet extractor + wikipedia_structured's typed
+# columns (parquet+arrow; arrow is the workspace line lancedb drives —
+# parquet pins to the same 57 series).
+parquet = "57"
+arrow = { workspace = true }
+arrow-array = { workspace = true }
+arrow-schema = { workspace = true }
+# The csv extractor + the gutenberg catalog reader.
+csv = "1.3"
+# RFC-5322 / MIME parsing for the email extractor (upstream note: also
+# the address readers of a metadata `source` — later rows).
+mailparse = { workspace = true }
+# Compression: the mediawiki decompress arm (gzip/flate landed with the
+# pageview-rank filter; bzip2 here; sevenz for the StackExchange .7z
+# dumps — default features off, decoder-only + the `util` convenience,
+# exactly upstream's line; the test-only compress side is re-declared
+# with `compress` under [dev-dependencies]).
+bzip2 = "0.5"
+sevenz-rust2 = { version = "0.21", default-features = false, features = ["bzip2", "util"] }
+# glob walkers: the wikipedia_jsonl / wikipedia_api_article file walkers.
+glob = "0.3"
+# Markdown AST, behind the `markdown` feature (upstream verbatim: same
+# version the source workspace pins — one version per workspace).
+pulldown-cmark = { version = "0.12", default-features = false, features = ["simd"], optional = true }
+# The code extractor (extractors/code), behind `code`, lifted
+# 2026-11-07 ahead of E1 (operator, OPEN_LAYERS §10.1). Upstream's lines,
+# plus the C and C++ grammars upstream lacks (llama.cpp is C and C++).
+# blake3 hashes each symbol chunk, as upstream; walkdir walks the source.
+tree-sitter            = { version = "0.26", optional = true }
+tree-sitter-language   = { version = "0.1",  optional = true }
+tree-sitter-rust       = { version = "0.24", optional = true }
+tree-sitter-typescript = { version = "0.23", optional = true }
+tree-sitter-javascript = { version = "0.25", optional = true }
+tree-sitter-go         = { version = "0.25", optional = true }
+tree-sitter-python     = { version = "0.25", optional = true }
+tree-sitter-c          = { version = "0.24", optional = true }
+tree-sitter-cpp        = { version = "0.23", optional = true }
+streaming-iterator     = { version = "0.1",  optional = true }
+walkdir                = { version = "2",    optional = true }
+blake3                 = { version = "1",    optional = true }
+# SCIP call graph + exporter dispatch — its own crate upstream (2026-05-23,
+# ARCH §3.1/§3.3 carve-out), lifted whole 2026-12-04 (operator: "Fork").
+# `enrichment::code_intel`'s scip_source/pass and `error::from_scip` reach it,
+# behind `code` as upstream puts it behind `treesitter` (upstream's line).
+corpus-engine-scip     = { workspace = true, optional = true }
+
+[features]
+# The section-aware markdown extractor (markdown_types + markdown.rs),
+# default-on exactly as upstream declares it. The `stores` half of
+# upstream's default (rusqlite-backed modules) is not lifted.
+default = ["markdown"]
+markdown = ["dep:pulldown-cmark"]
+# Upstream's `treesitter` minus what is not lifted (`stores`, the markdown
+# dep it re-pulled), plus C and C++. Named `code`, not `treesitter`: lifted
+# files keep `cfg(feature = "treesitter")` arms that reach the code watcher
+# and the code walk, which are not lifted. The scip crate joined 2026-12-04
+# (lift-code-intel); the code_intel files that reach it read `code`.
+code = [
+    "dep:tree-sitter",
+    "dep:tree-sitter-language",
+    "dep:tree-sitter-rust",
+    "dep:tree-sitter-typescript",
+    "dep:tree-sitter-javascript",
+    "dep:tree-sitter-go",
+    "dep:tree-sitter-python",
+    "dep:tree-sitter-c",
+    "dep:tree-sitter-cpp",
+    "dep:streaming-iterator",
+    "dep:walkdir",
+    "dep:blake3",
+    "dep:corpus-engine-scip",
+]
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# The install round-trip's checkable-evidence assertion: the installed text
+# aligns a verbatim quote and does not align a fabricated one.
+quote-align = { workspace = true }
+# The rate_limit tests run on a paused tokio clock (upstream's dev-dep line).
+tokio = { workspace = true, features = ["test-util"] }
+# Dev-only, and only to capture what a tracing event ACTUALLY formats to
+# (yield_gate's bound-firing test reads the rendered override event).
+# Workspace-pinned, so this adds no second version of a crate nine others
+# already use (ARCH §8.2), and no production weight.
+tracing-subscriber = { workspace = true }
+# In-process HTTP fake for the http_api acquirer e2e test
+# (tests/main/http_api_pagination_e2e.rs), upstream verbatim.
+wiremock = "0.6"
+# The sevenz fixture writer: xml.rs's StackExchange test compresses its
+# own .7z archive; the library dep above stays decoder-only.
+sevenz-rust2 = { version = "0.21", default-features = false, features = ["bzip2", "util", "compress"] }
+# The atlas store fixtures and the canned typed-extension envelope the
+# `AtlasPort` parity tests share with svrn's double-side tests (phase-b-48).
+corpus-engine-atlas-reader = { workspace = true, features = ["test-doubles"] }
+# Dev-only: the `recipe_schema` test parses recipe.rs's AST to generate
+# ingest/crates/sovereign-recipes/SCHEMA.md and gate it against drift. No runtime dep —
+# the recipe types stay free of doc-gen derives.
+syn = { version = "2", features = ["full", "extra-traits"] }
+quote = "1"
+# Compile-fail proofs for `Evidence`'s one-door invariant
+# (`tests/evidence_reds.rs`, noun-convergence rung nc-4-evidence). Dev-only;
+# no runtime weight.
+trybuild = "1"
+
+[lints]
+workspace = true

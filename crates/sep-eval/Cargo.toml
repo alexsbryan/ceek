@@ -1,0 +1,23 @@
+[package]
+name = "sep-eval"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+rust-version.workspace = true
+description = "The bench: a bank of questions with expected facts and sources, the strict scorers, a judge trait, and the replay that checks a saved run against them. The SEP eval is its first adapter."
+
+[dependencies]
+kernel-types = { workspace = true }
+understanding-vocab = { workspace = true }
+corpus-index = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+tokio = { workspace = true }
+reqwest = { workspace = true }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile = { workspace = true }

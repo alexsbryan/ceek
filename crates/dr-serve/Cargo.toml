@@ -1,0 +1,16 @@
+[package]
+name = "dr-serve"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+corpus-protocol = { path = "../corpus-protocol" }
+dr-core = { path = "../dr-core" }
+dr-wire = { path = "../dr-wire" }
+dr-live = { path = "../dr-live" }

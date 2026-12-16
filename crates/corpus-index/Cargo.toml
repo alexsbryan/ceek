@@ -1,0 +1,98 @@
+# ported from commonwealth-ai shared/crates/corpus-index/Cargo.toml@4b029d3d0
+[package]
+name = "corpus-index"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+description = "The retrieval read-port leaf — the index directory's shape, its search, and the rows it persists. The surface a thin host and the engine both reach DOWN to."
+
+# Home of `CorpusIndex` (the LanceDB/Tantivy table wrapper), `IndexInfo` /
+# `IndexMeta` (the `_corpus_meta.json` shape), the persisted setting types the
+# recipe embeds (`DisplayMeta`, `MutableMergePolicy`, `FilterConfig` /
+# `ComposeMode`, `StreamAxes`), `ScoredChunk` / `ChunkProvenance` / `Evidence`,
+# `Corpus`, and the engine's `Error`. Carved out of `corpus-engine` by domains
+# `REVIEW-build-index-read-port` (DE "The read-port leaf, measured again"; DT
+# retrieval cluster dest) so `corpus-mcp`'s `serve` can open an index by corpus
+# id without linking the 160k lines that produce one — the burn-down step (1)
+# of the `corpus-mcp -> corpus-engine` exception in `quality/ARCH_LAYERS.toml`.
+#
+# corpus-engine re-exports every item at its historical path (`index::*`,
+# `types::*`, `error::*`, `corpus::*`, `stream_axes::*`, `recipe::{DisplayMeta,
+# MutableMergePolicy}`, `filters::*`, `chunkers::CommittedChunk`), so nothing
+# inside the monorepo had to change an import.
+#
+# Campaign cut (lift-index; queue.toml `lift_index`): the store only. The
+# `ingest_port/` family came back in two steps (lift-engine, the data; port-
+# ingest-port, the traits — LIVE_INVENTORY decision 6 reversed); its `double`
+# test doubles and the `test-doubles` feature came back with port-corpus-routes,
+# whose ceek-serve e2e tests drive the routes over `IngestPortDouble`. The four
+# modules that exist to reach an inference provider — `embed_fn`, `embed_http`,
+# `host`, `v1_models` — are deferred with `sovereign-contracts` (51k; LIVE_
+# INVENTORY §2: "lift the slices, not the crates"; no slice row before lift-dr
+# owns them); no retained store module references them.
+
+[dependencies]
+# `v1_models` — the /v1/models probe and alias resolution — names the
+# contracts leaf's daemon dial and `openai_http`; `ingest_port`'s traits name
+# its `daemon_wire` recipe/harness types (upstream's own edge, same direction).
+sovereign-contracts = { workspace = true }
+# The neutral kernel — `CorpusId`/`Custody`/`Grain`/`ContentHash`/`Origin`.
+kernel-types = { workspace = true }
+# The append-only journal. `Error` carries a `From<oplog::OplogError>` bridge
+# moved here with the error type; oplog is itself a leaf.
+oplog = { workspace = true }
+# `unix_now_u64` — the one wall-clock read the index directory's meta writer
+# makes. A tier-0 leaf.
+corpus-engine-yield = { workspace = true }
+
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+# `Error::Http` wraps a `reqwest` failure (the dropped embed/host modules were
+# its other users; the variant stays — the type is shared).
+reqwest = { workspace = true }
+
+async-trait = { workspace = true }
+tokio = { workspace = true }
+futures = { workspace = true }
+
+tracing = { workspace = true }
+
+lancedb = { workspace = true }
+# The footprint (docs/OPEN_LAYERS.md §5) reads the Lance manifest's live
+# fragments and index uuids, and each live data file's per-column page sizes
+# from its footer — the compressed on-disk sizes, never a scan's logical
+# bytes and never `du`.
+lance = "4"
+half = "2"
+lance-core = "4"
+lance-encoding = "4"
+lance-file = "4"
+lance-index = "4"
+lance-io = "4"
+arrow = { workspace = true }
+arrow-array = { workspace = true }
+# The documents layer (docs/OPEN_LAYERS.md §3) writes `metadata` as Parquet's
+# JSON logical type; `parquet` only maps it when this feature is on.
+arrow-schema = { workspace = true, features = ["canonical_extension_types"] }
+parquet = { version = "57", features = ["arrow_canonical_extension_types"] }
+
+chrono = { workspace = true }
+# The chunk-set fingerprint (`index/write.rs`) — sorted content hashes in.
+blake3 = "1"
+toml = { workspace = true, optional = true }
+
+[features]
+# `ingest_port::double::IngestPortDouble`, for the svrn crates' tests
+# (phase-b-47). `toml` reads a recipe's head for `leaf_backed_double`.
+test-doubles = ["dep:toml"]
+
+[dev-dependencies]
+toml = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }
+tempfile = { workspace = true }
+# tests/evidence_reds.rs: `Evidence::acquired` stays crate-private.
+trybuild = "1"
+
+[lints]
+workspace = true

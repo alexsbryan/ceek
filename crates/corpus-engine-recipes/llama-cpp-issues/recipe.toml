@@ -1,0 +1,84 @@
+[corpus]
+id = "llama-cpp-issues"
+name = "llama.cpp closed issues"
+description = """
+Closed issues of ggml-org/llama.cpp from GitHub's GraphQL API, one document per issue: \
+its title, body and comment thread. Evidence-studies recipe; see \
+quality/evidence-studies/RECIPES.md.\
+"""
+# No licence grant: issue text belongs to its contributors under GitHub's terms.
+# llama.cpp's MIT licence covers the code, not this text. Empty on purpose, so
+# that `ceek-enrich publish` refuses it.
+license = ""
+mesh_sharing = false
+query_sharing = false
+size_compressed_gb = 0.12
+size_indexed_gb = 0.3
+# The text as written: issues and changes about reasoning models quote
+# `<think>` and `</think>`, and the ingest's default strip cut what lay
+# between them (178 of 10,025 issues on 2026-11-07, whole comments with it).
+strip_think_blocks = false
+
+[parameters.token]
+type = "string"
+description = "GitHub token with read access to public repositories. Give it without printing it: `GH_TOKEN=$(gh auth token) ceek-enrich install <recipe> --param-env token=GH_TOKEN ...`."
+required = true
+
+# GraphQL, one POST per 50 issues, each with its first 100 comments nested, so
+# a thread costs no request of its own (REST needs one per issue). The cursor
+# rides in the body (`type = "body_cursor"`, 2026-11-07): `{after}` is null for
+# the first page, then the page's endCursor. `states: CLOSED` lists issues only,
+# never pull requests. Oldest first, so a page's place does not move as issues
+# close.
+[acquire]
+type = "http_api"
+base_url = "https://api.github.com"
+user_agent = "corpus-engine-core evidence-studies"
+rate_limit_per_second = 1.0
+timeout_secs = 180
+
+[acquire.headers]
+Authorization = "Bearer {token}"
+
+[[acquire.requests]]
+url = "{base_url}/graphql"
+method = "POST"
+body = '''{"query": "query($after: String) { repository(owner: \"ggml-org\", name: \"llama.cpp\") { issues(states: CLOSED, first: 50, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) { pageInfo { endCursor } nodes { number title body url createdAt closedAt stateReason author { login } labels(first: 20) { nodes { name } } comments(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { author { login } createdAt body } } } } } }", "variables": {"after": {after}}}'''
+
+# A thread longer than 100 comments (11 of 10,025 on 2026-11-07, the longest
+# 210) is paged to its end (`[[acquire.nested]]`, 2026-11-07): the issue's
+# `comments` are asked for again from their endCursor, 100 at a time, and join
+# the record before it is kept.
+[[acquire.nested]]
+records = "$.data.repository.issues.nodes[*]"
+connection = "comments"
+key = "number"
+body = '''{"query": "query($n: Int!, $after: String) { repository(owner: \"ggml-org\", name: \"llama.cpp\") { issue(number: $n) { comments(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { author { login } createdAt body } } } } }", "variables": {"n": {record}, "after": {after}}}'''
+response = "$.data.repository.issue.comments"
+
+[acquire.pagination]
+type = "body_cursor"
+param = "after"
+response_path = "$.data.repository.issues.pageInfo.endCursor"
+
+# The text: title, body, then each comment's body, a blank line apart. The
+# comments' authors and dates ride as metadata (`comments.nodes`).
+[extract]
+type = "json"
+document_path = "$.data.repository.issues.nodes[*]"
+content_template = "{title}\n\n{body}\n\n{$.comments.nodes[*].body}"
+title_field = "title"
+url_field = "url"
+id_field = "number"
+
+[chunk]
+type = "paragraph"
+max_chars = 4096
+overlap_chars = 256
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true

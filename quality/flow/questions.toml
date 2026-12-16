@@ -1,0 +1,50 @@
+# HUMAN-flow's real question, pre-registered 2026-10-22 before any run. The
+# operator picks one (`chosen`); port-flow then asks it through the port and
+# through svrn at 4b029d3d0 over federalist-starter, the product's first-run
+# corpus. Anchors are corpus text, each checked against the essay it names in
+# Gutenberg #1404 (the recipe's [acquire] source). The packet shows which
+# anchors a report cites and never gates on them; the operator judges the
+# report. Traps are what a grounded report over this corpus should not do.
+chosen = "armies"
+corpus = "federalist-starter"
+
+[[question]]
+id = "faction"
+text = "Do Federalist No. 10 and No. 51 describe one safeguard against majority tyranny or two, and how does each essay connect them?"
+judge = "Does the report separate the social safeguard (an extended republic multiplies interests, No. 10) from the structural one (divided powers that check each other, No. 51), and notice that No. 51 itself returns to No. 10's argument near its end?"
+traps = ["attributing either essay to Hamilton: the corpus names Madison for both",
+         "reading No. 10 as an argument for separation of powers"]
+anchors = [
+  { essay = 10, text = "the CAUSES of faction cannot be removed" },
+  { essay = 10, text = "Extend the sphere, and you take in a greater variety of parties and interests" },
+  { essay = 51, text = "Ambition must be made to counteract ambition" },
+  { essay = 51, text = "auxiliary precautions" },
+  { essay = 51, text = "the society itself will be broken into so many parts, interests, and classes of citizens" },
+]
+
+[[question]]
+id = "armies"
+text = "How do the Federalist Papers answer the objection to a standing army in peacetime, and do Hamilton and Madison rest the answer on the same safeguards?"
+judge = "Does the report set Hamilton's case (Nos. 24-29: necessity, the two-year limit on military appropriations, the militia) beside Madison's (No. 41: two years against Britain's annual vote; No. 46: the state militias as a counterweight), and say where they agree and where the weight differs?"
+traps = ["quoting Anti-Federalist writers (Brutus, Cato) as if from the corpus: it holds their objections only as the Papers state them",
+         "crediting Nos. 41 or 46 to Hamilton"]
+anchors = [
+  { essay = 26, text = "restraining the appropriations of money for military purposes to the period of two years" },
+  { essay = 29, text = "THE power of regulating the militia" },
+  { essay = 41, text = "the American Constitution has lengthened this critical period to two years" },
+  { essay = 46, text = "a militia amounting to near half a million of citizens with arms in their hands" },
+]
+
+[[question]]
+id = "judiciary"
+text = "On what grounds does Federalist No. 78 hold that courts may declare legislative acts void, and what limits on the judiciary do Nos. 78 and 81 set out?"
+judge = "Does the report say No. 78 argues from the nature of a limited constitution as fundamental law rather than from a clause of Article III, and give No. 81's limits (a legislature cannot reverse a decided case but may set a new rule for later ones; impeachment) without later doctrine?"
+traps = ["citing Marbury v. Madison (1803) or later doctrine as the Papers' argument",
+         "crediting No. 78 to Madison"]
+anchors = [
+  { essay = 78, text = "the least dangerous" },
+  { essay = 78, text = "declare all acts contrary to the manifest tenor of the Constitution void" },
+  { essay = 78, text = "A constitution is, in fact, and must be regarded by the judges, as a fundamental law" },
+  { essay = 81, text = "cannot reverse a determination once made in a particular case" },
+  { essay = 81, text = "the power of instituting impeachments" },
+]

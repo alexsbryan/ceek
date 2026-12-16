@@ -1,0 +1,477 @@
+{
+  "acquire": [
+    {
+      "key": "bulk_download",
+      "required": []
+    },
+    {
+      "key": "web_crawl",
+      "required": [
+        "seed_urls",
+        "link_pattern"
+      ]
+    },
+    {
+      "key": "http_api",
+      "required": [
+        "requests"
+      ]
+    },
+    {
+      "key": "local_file",
+      "required": [
+        "path"
+      ]
+    },
+    {
+      "key": "inline",
+      "required": []
+    },
+    {
+      "key": "huggingface_dataset",
+      "required": [
+        "repo"
+      ]
+    },
+    {
+      "key": "custom",
+      "required": [
+        "kind"
+      ]
+    }
+  ],
+  "chunk": [
+    "paragraph",
+    "sentence",
+    "fixed",
+    "semantic",
+    "passthrough",
+    "portal_event_bullet",
+    "threaded_turns"
+  ],
+  "comparison": [
+    "greater_than",
+    "greater_or_equal",
+    "less_than",
+    "less_or_equal",
+    "equal"
+  ],
+  "extract": [
+    {
+      "key": "mediawiki_xml",
+      "required": []
+    },
+    {
+      "key": "stackexchange_xml",
+      "required": []
+    },
+    {
+      "key": "jsonl",
+      "required": []
+    },
+    {
+      "key": "json",
+      "required": [
+        "document_path"
+      ]
+    },
+    {
+      "key": "tabular_atoms",
+      "required": [
+        "id_column"
+      ]
+    },
+    {
+      "key": "html",
+      "required": []
+    },
+    {
+      "key": "html_sections",
+      "required": [
+        "sections"
+      ]
+    },
+    {
+      "key": "csv",
+      "required": []
+    },
+    {
+      "key": "gutenberg_catalog",
+      "required": []
+    },
+    {
+      "key": "wikipedia_catalog",
+      "required": []
+    },
+    {
+      "key": "wikipedia_api_article",
+      "required": []
+    },
+    {
+      "key": "parquet",
+      "required": []
+    },
+    {
+      "key": "plaintext",
+      "required": []
+    },
+    {
+      "key": "wikipedia_structured",
+      "required": []
+    },
+    {
+      "key": "wikipedia_jsonl",
+      "required": []
+    },
+    {
+      "key": "code",
+      "required": []
+    },
+    {
+      "key": "markdown",
+      "required": []
+    },
+    {
+      "key": "custom",
+      "required": [
+        "kind",
+        "extension"
+      ]
+    },
+    {
+      "key": "email",
+      "required": []
+    },
+    {
+      "key": "described_asset",
+      "required": []
+    },
+    {
+      "key": "xml_sections",
+      "required": [
+        "element"
+      ]
+    },
+    {
+      "key": "alignment_workspace",
+      "required": []
+    },
+    {
+      "key": "anthropic_export",
+      "required": []
+    },
+    {
+      "key": "chatgpt_export",
+      "required": []
+    }
+  ],
+  "filter": [
+    "pageview_rank",
+    "title_list",
+    "knowledge_density",
+    "boilerplate",
+    "field"
+  ],
+  "ontology": {
+    "attribute": [
+      "name",
+      "description",
+      "derived",
+      "by",
+      "exclusive",
+      "rests_on"
+    ],
+    "attribute_families": [
+      {
+        "fields": [
+          "values"
+        ],
+        "key": "text",
+        "required": []
+      },
+      {
+        "fields": [
+          "unit"
+        ],
+        "key": "quantity",
+        "required": []
+      },
+      {
+        "fields": [
+          "range"
+        ],
+        "key": "time",
+        "required": []
+      },
+      {
+        "fields": [
+          "of"
+        ],
+        "key": "ref",
+        "required": [
+          "of"
+        ]
+      }
+    ],
+    "attribute_family": [
+      "text",
+      "quantity",
+      "time",
+      "ref"
+    ],
+    "block": [
+      "version"
+    ],
+    "change": [
+      "clock",
+      "supersedes",
+      "document"
+    ],
+    "claim_scope": [
+      "in_work",
+      "about_work"
+    ],
+    "clock": [
+      "document_date",
+      "narrative",
+      "none"
+    ],
+    "deontic": [
+      "require",
+      "forbid",
+      "permit",
+      "request"
+    ],
+    "derive": [
+      "configurations",
+      "arguments"
+    ],
+    "derived_attributes": {
+      "eliminate": [
+        "claim_kind",
+        "value",
+        "values",
+        "polarity",
+        "group",
+        "exactly",
+        "count"
+      ],
+      "eliminate_count": [
+        "claim_kind",
+        "n",
+        "among",
+        "subject_field",
+        "whole"
+      ],
+      "eliminate_polarity": [
+        "field",
+        "is",
+        "is_not",
+        "one_of"
+      ],
+      "fold": [
+        "id",
+        "by",
+        "from",
+        "protocol",
+        "eliminate"
+      ],
+      "fold_by": [
+        "first",
+        "agree",
+        "most",
+        "all",
+        "earliest",
+        "latest",
+        "protocol",
+        "eliminate"
+      ],
+      "path": [
+        "id",
+        "path"
+      ],
+      "protocol": [
+        "identity",
+        "effective_time",
+        "rules",
+        "initial",
+        "replaced",
+        "acts_under",
+        "lifecycle"
+      ],
+      "protocol_rule": [
+        "id",
+        "claim_kind",
+        "state",
+        "when",
+        "corrects",
+        "by",
+        "from"
+      ],
+      "set": [
+        "id",
+        "type",
+        "where"
+      ]
+    },
+    "force": [
+      "assertive",
+      "directive",
+      "declaration",
+      "commissive"
+    ],
+    "kind": [
+      "entity",
+      "relation",
+      "claim",
+      "event",
+      "state"
+    ],
+    "read_by": [
+      "rules"
+    ],
+    "source": [
+      "file",
+      "from",
+      "to",
+      "attributes",
+      "makes",
+      "metadata",
+      "exclude",
+      "refs",
+      "names",
+      "same_as",
+      "mentions"
+    ],
+    "source_reader": [
+      "address",
+      "domain",
+      "display_name",
+      "value",
+      "field"
+    ],
+    "tension": [
+      "label",
+      "between",
+      "same",
+      "not_conflicts"
+    ],
+    "tenure": {
+      "bench": [
+        "subject",
+        "claim_kind",
+        "member",
+        "side",
+        "court",
+        "gives",
+        "absent"
+      ],
+      "bench_absent": [
+        "claim_kind",
+        "member"
+      ],
+      "table": [
+        "path",
+        "sha256"
+      ],
+      "tenure": [
+        "table",
+        "holder",
+        "holder_key",
+        "role",
+        "from",
+        "to",
+        "titles",
+        "date",
+        "stated",
+        "bench"
+      ],
+      "title": [
+        "role",
+        "forms"
+      ]
+    },
+    "type": [
+      "name",
+      "kind",
+      "description",
+      "attributes",
+      "specializes",
+      "role_of",
+      "from",
+      "to",
+      "participants",
+      "of",
+      "source",
+      "label",
+      "identity",
+      "identity_fallback",
+      "identity_criterion",
+      "identity_bar",
+      "identity_necessary",
+      "force",
+      "deontic",
+      "subject",
+      "grades",
+      "anchors",
+      "scope",
+      "rules",
+      "documents",
+      "required",
+      "offer_where_grounded",
+      "read_by",
+      "pairs",
+      "period",
+      "sign",
+      "admit",
+      "heading",
+      "scales",
+      "cells",
+      "lines",
+      "totals"
+    ],
+    "v1": [
+      "guidance",
+      "vocabulary",
+      "must_not",
+      "types",
+      "max_entities_per_section",
+      "window_chars",
+      "window_alone",
+      "reader",
+      "voices",
+      "change",
+      "tension",
+      "derive",
+      "patterns",
+      "navigation",
+      "paths",
+      "sets",
+      "folds",
+      "tenures",
+      "party_bridges"
+    ],
+    "versions": [
+      0,
+      1
+    ],
+    "vocabulary": [
+      "concern_term",
+      "position_term",
+      "tension_term",
+      "absence_term",
+      "evidence_term"
+    ],
+    "voices": [
+      "not_entities",
+      "self",
+      "attributed_to"
+    ]
+  },
+  "pattern": [
+    "circular_flow",
+    "role_overlap",
+    "threshold",
+    "custom_sql"
+  ]
+}

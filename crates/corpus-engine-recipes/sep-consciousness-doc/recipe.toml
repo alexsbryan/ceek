@@ -1,0 +1,88 @@
+# One SEP entry read by the document reader: each view a person holds pinned to
+# its words, so an answer's rows carry citation tokens. Built 2026-12-04 from
+# this recipe (then target/rebuild-src/sep-doc.toml) with Qwen4-35B-A3B as the
+# reader. `ceek-enrich install sep-consciousness-doc --param source=<file>` builds
+# the graph.
+#
+# The text does not ship: Stanford's terms allow educational and research use
+# and forbid redistribution, so it is in neither git nor the binary. The user
+# supplies it as the `source` parameter: the entry "Consciousness" from the
+# `sep` recipe's parquet (AiresPucrs/stanford-encyclopedia-philosophy), written
+# as markdown with one `# Section NNN` heading per section, or a copy the user
+# already holds in that shape.
+[corpus]
+id = "sep-consciousness-doc"
+name = "SEP: Consciousness (document reader, read pins, Qwen4)"
+description = "The Stanford Encyclopedia of Philosophy entry on consciousness, read claim by claim: who holds what, each pinned to its words."
+# Never shared on the mesh: Stanford forbids redistributing the text.
+license = "Copyright Stanford University (educational/research use)"
+mesh_sharing = false
+schema_version = 1
+
+[acquire]
+type = "local_file"
+path = "{source}"
+
+[parameters.source]
+type = "string"
+description = "The SEP entry \"Consciousness\" as a markdown file you hold (absolute path), one `# Section NNN` heading per section: the entry from the `sep` recipe's parquet (AiresPucrs/stanford-encyclopedia-philosophy on Hugging Face), or your own copy. Not shipped: Stanford forbids redistributing SEP text."
+required = true
+
+[extract]
+type = "markdown"
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200
+
+[index]
+fts = true
+vector = true
+
+[enrichment]
+domain = "philosophy"
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+reader = "document"
+guidance = """
+This is an encyclopedia article on consciousness, in sections. It discusses
+philosophers and scientists and the positions, theories and problems they hold,
+propose, argue for or reject. Record each such view with the words that state it,
+naming the person and, where the text names one, the theory or problem it concerns.
+"""
+
+[enrichment.ontology.change]
+clock = "narrative"
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "person"
+description = "A philosopher or scientist the article discusses."
+identity_criterion = "Two mentions are one person when they name the same individual, by surname or full name (Chalmers, David Chalmers)."
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "theory"
+description = "A position, theory, argument or problem the article discusses (higher-order theory, the hard problem, the knowledge argument)."
+identity_criterion = "Two mentions are one theory when they name the same position, theory, argument or problem, under a full or short name."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "view"
+force = "assertive"
+subject = "person"
+description = "A view the article attributes to a person: what they hold, propose, argue for, or reject."
+
+[[enrichment.ontology.types.attributes]]
+name = "theory"
+type = "ref"
+of = "theory"
+
+[[enrichment.ontology.types.attributes]]
+name = "stance"
+type = "text"
+values = ["holds", "proposes", "argues for", "rejects", "criticizes"]

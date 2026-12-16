@@ -1,0 +1,130 @@
+# The Brothers Karamazov, Book I ("The History of a Family"), read by the
+# document reader: every statement about a character pinned to its words, so
+# an answer's rows carry citation tokens. The text is the bench corpus
+# `brothers-karamazov-book-1` cut from Project Gutenberg #28054 (Constance
+# Garnett's translation), public domain, beside the recipe so it travels with
+# it. `ceek-enrich install brothers-karamazov-book-1-doc` builds the graph.
+[corpus]
+id = "brothers-karamazov-book-1-doc"
+name = "The Brothers Karamazov, Book I (document reader, read pins)"
+description = "Book I of Dostoevsky's novel, the history of the Karamazov family: who is whose kin, who lived where, what befell them, each statement pinned to its words."
+license = "Public Domain"
+mesh_sharing = true
+schema_version = 1
+
+[acquire]
+type = "local_file"
+path = "brothers-karamazov-book-1.md"
+
+[extract]
+type = "markdown"
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200
+
+[index]
+fts = true
+vector = true
+
+[enrichment]
+domain = "literary"
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+reader = "document"
+guidance = """
+This is the first book of a novel, told by an unnamed narrator from the town: the
+history of Fyodor Pavlovitch Karamazov, his two wives and his three sons (Dmitri,
+Ivan, Alexey), the relatives and servants who brought the boys up, and the elder
+Zossima. Characters are called by first name and patronymic, by diminutives
+(Alyosha, Mitya, Vanya) and by surname. Record each family or household tie,
+each fact the narrator states about a character, and each event of a
+character's life, each with the words that state it. The narrator is not a
+character.
+"""
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "character"
+description = "A person in the story, named or described (Fyodor Pavlovitch, Adelaïda Ivanovna, Grigory, the elder Zossima)."
+identity_criterion = "Two mentions are one character when they name the same person: by full name, first name and patronymic, a diminutive or nickname, or surname where only one character bears it (Alexey, Alyosha, Alexey Fyodorovitch)."
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "place"
+description = "A town, estate, house, monastery or country where the story places someone."
+identity_criterion = "Two mentions are one place when they name the same place, under a full or short name."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "kinship"
+force = "assertive"
+subject = "character"
+description = "A family or household tie the text states between two characters."
+
+[[enrichment.ontology.types.attributes]]
+name = "relative"
+type = "ref"
+of = "character"
+description = "The other character of the tie."
+
+[[enrichment.ontology.types.attributes]]
+name = "tie"
+type = "text"
+values = ["father of", "mother of", "son of", "daughter of", "brother of", "half-brother of", "wife of", "husband of", "guardian of", "ward of", "servant of", "master of"]
+description = "What the subject is to the relative: the subject is the relative's father, mother, son, ... (Dmitri is son of Fyodor Pavlovitch; Grigory is servant of Fyodor Pavlovitch)."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "trait"
+force = "assertive"
+subject = "character"
+description = "What the narrator states a character is like: their character, habits, beliefs, occupation, means or appearance."
+
+[[enrichment.ontology.types.attributes]]
+name = "aspect"
+type = "text"
+values = ["temperament", "belief", "occupation", "wealth", "appearance", "habit"]
+description = "Which side of the character the statement is about."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "life_event"
+force = "assertive"
+subject = "character"
+description = "Something that happens to or is done by a character in their history: a birth, marriage, death, departure, arrival, inheritance or schooling."
+
+[[enrichment.ontology.types.attributes]]
+name = "event"
+type = "text"
+values = ["born", "married", "died", "left", "arrived", "inherited", "educated", "entered the monastery"]
+description = "What happened."
+
+[[enrichment.ontology.types.attributes]]
+name = "place"
+type = "ref"
+of = "place"
+description = "Where it happened, where the text says."
+
+[[enrichment.ontology.types.attributes]]
+name = "with"
+type = "ref"
+of = "character"
+description = "The other character it happened with, where there is one (whom they married, who took them in)."
+
+[[enrichment.ontology.types.attributes]]
+name = "age"
+type = "quantity"
+unit = "years"
+description = "The character's age at the time, where the text gives it."
+
+
+[enrichment.ontology.change]
+clock = "narrative"
+
+[enrichment.ontology.voices]
+not_entities = ["the narrator"]

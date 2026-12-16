@@ -1,0 +1,168 @@
+[corpus]
+id = "sep"
+name = "Stanford Encyclopedia of Philosophy"
+description = """
+Peer-reviewed encyclopedia entries from the Stanford Encyclopedia of Philosophy. \
+Includes claim and relationship enrichment for the epistemic-research skill.\
+"""
+# SEP entries are authored under Stanford copyright. Use is permitted for
+# educational and research purposes. Do NOT redistribute raw text commercially.
+license = "Copyright Stanford University (educational/research use)"
+# mesh_sharing: Stanford's license forbids redistribution of SEP's text,
+# so the scheduler is NOT allowed to replicate this index across peers.
+mesh_sharing = false
+# query_sharing: answering a federated search with cited snippets back
+# to plato.stanford.edu is fair use (same thing a search engine does).
+# Lets peers on the same Commonwealth mesh run `/v1/knowledge/search`
+# against this node's local copy without the bytes ever leaving.
+query_sharing = true
+size_compressed_gb = 1.4
+size_indexed_gb = 6.0
+
+# Sourced from AiresPucrs/stanford-encyclopedia-philosophy on HuggingFace,
+# which mirrors SEP entries as a single parquet file. This avoids scraping
+# plato.stanford.edu directly (slow, fragile, and impolite to Stanford's servers).
+# The parquet has columns: title, text, url.
+[acquire]
+type = "bulk_download"
+url = "https://huggingface.co/datasets/AiresPucrs/stanford-encyclopedia-philosophy/resolve/main/data/train-00000-of-00001.parquet"
+resume = true
+
+[extract]
+type = "parquet"
+content_column = "text"
+label_column = "category"
+url_column = "metadata"
+
+[chunk]
+type = "paragraph"
+max_chars = 2048
+overlap_chars = 256
+
+[index]
+fts = true
+vector = true
+# embedding_model and embedding_dimensions are auto-detected from the
+# loaded model at ingest time.
+
+# ── Retrieval behaviour ──────────────────────────────────────────────
+#
+# Per-article source dedup. SEP answers attribute to a single canonical
+# article, so after fusion we keep each article's single best chunk and
+# return the top-K *distinct* articles rather than several chunks of one
+# tangentially-relevant entry. Validated on sep-core-v1.1 (2026-06-04,
+# isolated synth eval): sources 50/66 → 56/66 (76%→85%), facts +5, ~11%
+# faster, no category regression (contested 4/9 → 8/9 drove the lift).
+# Promotes the previously operator-only SOVEREIGN_RERANK_DEDUP_ONLY env
+# var to a per-corpus default. Leave OFF for topical corpora (Wikipedia
+# regresses under blind one-chunk-per-article truncation).
+[retrieval]
+dedup_by_source = true
+
+# ── Cold-start: prebuilt snapshot on HuggingFace ────────────────────
+#
+# Verified anonymously readable 2026-07-26: `gated: false`, `private:
+# false`, and `resolve/main/<hf_filename>` answers 302→200 for 1.30 GB
+# with no token. Re-check with:
+#   curl -sI "https://huggingface.co/datasets/svrnmesh/sep-index/resolve/main/<hf_filename>"
+#
+# INSTALL DEPENDS ON THIS REPO BEING ANONYMOUSLY READABLE. `sep` is a
+# `catalog_status = "featured"` entry, so the desktop offers it to every
+# user with a one-click Add — and that click resolves to a plain GET of
+# `resolve/main/<hf_filename>`. If the dataset is `private: true` or
+# `gated: manual`, that GET returns 401 `GatedRepo` for anyone without an
+# approved token, and the install fails. Note that gating is invisible
+# upstream of the fetch: `GET /api/datasets/<repo>` still answers 200
+# with full metadata, so nothing at catalog time can tell.
+#
+# A 401/403 here now surfaces as `Error::download_unauthorized` → a
+# terminal `IngestProgress::Failed` → a visible "Install failed" row
+# naming the repo and the remedy. It used to surface as "Done" at 100%
+# (see the note on `IngestProgress::Failed`), which is how this went
+# unnoticed.
+#
+# Keep `mesh_sharing = false` regardless: Stanford's license governs
+# peer REPLICATION of the text, which is a separate question from
+# whether this snapshot is fetchable from its origin.
+#
+# Snapshot 2026-05-23 supersedes 2026-05-22 — content-hash atom ids
+# (Move 6 migration) AND bundles the 1770 sep-<slug> per-article
+# atlases as siblings. A single `sovereign corpus install sep`
+# restores the canonical chunks + every per-article atlas in one pull
+# (1771 corpora land under ~/.svrnmesh/indexes/), so query-time
+# multi-corpus retrieval works out of the box on a fresh box.
+# The 2026-06-08 snapshot also bundles the RAPTOR summary-node ANN index
+# (raptor_summaries.lance) on the main corpus, so collapsed-tree grounding
+# works on a fresh install with no re-enrichment.
+#
+# THE 2026-09-09 FILENAME WAS REPUBLISHED IN PLACE — same name, different
+# bytes, so the sha256 below moved from 8fee66d1... to 2eaddf02.... The first
+# archive under this name declared pooling=last over chunk vectors embedded
+# MEAN-pooled in 2026-04: true of the name, false of the vectors, and a
+# name-mismatched restorer would have been told "a genuine surprise" where the
+# honest answer was "an older stack". The replacement re-embeds chunks and
+# RAPTOR summaries on the current stack through the daemon's document path
+# (187,967 + 11,181 vectors, ~111 min) and the publisher's probe VERIFIES the
+# declaration at cosine 0.9999 before writing it (38ebf8157). If you hold a
+# copy fetched under the old sha, discard it.
+[prebuilt]
+hf_repo = "svrnmesh/sep-index"
+hf_filename = "sep-qwen-embedding-0.6b-2026-09-09.tar.zst"
+sha256 = "2eaddf0220bbb16670164da34dfb49c7987f471b280e26fba53c47a1f61a921f"
+
+# ── Atlas enrichment (v2, per-article) ───────────────────────────────
+#
+# The SEP parquet holds 1,770 articles across ~182k paragraphs;
+# enriching one article at a time keeps the per-run cost
+# predictable and the atlas output traversable. Each article
+# becomes its own enrichment corpus (`sep-<slug>`, e.g.
+# `sep-compatibilism`) that shares this recipe's enrichment config
+# but with an article-specific source file derived from the parquet.
+#
+# To enrich a specific article:
+#   sovereign enrich sep-ingest <category-slug>   # e.g. compatibilism
+#   sovereign enrich build sep-<category-slug>
+#
+# The `sep-ingest` helper reads the cached parquet, filters to rows
+# where `category == <slug>`, groups paragraphs into sections,
+# writes `~/.svrnmesh/corpora/sep/articles/<slug>.md` with
+# `## Section NNN` markers, then scaffolds the enrichment corpus
+# with `pipeline = "philosophy_atlas"`.
+[enrichment]
+enabled = true
+type = "atlas"
+pipeline = "philosophy_atlas"
+domain = "philosophy"
+prompt_version = "2.1.0"
+
+# Section granularity for per-article atlas enrichment. SEP
+# paragraphs are short (~300 words); grouping 10 per section keeps
+# Phase 1 LLM calls cheap (~10 sections per article) while
+# preserving enough internal structure for the trajectory +
+# configuration phases to have signal. Tuned after the
+# compatibilism smoke at 5/section yielded 19 sections = 19
+# LLM calls per article.
+# Set per-article via
+# `sovereign enrich sep-ingest --paragraphs-per-section N`. It was a key
+# here, `paragraphs_per_section = 10`, which no recipe type reads; since
+# 2026-11-07 an unknown key is refused, so it is removed (fourth batch,
+# quality/evidence-studies/RECIPES.md).
+
+# HDBSCAN / alignment / fault-line parameters are retained at this
+# level for the legacy full-corpus `sovereign corpus build sep`
+# field-model flow, which clusters chunk-level embeddings across
+# every article for the epistemic-research skill. Atlas (v2,
+# per-article) and field-model (v1, full-corpus) coexist —
+# different surfaces, same source parquet.
+[enrichment.clustering]
+min_cluster_size = 50
+epsilon = 0.10
+label_sample_size = 5
+
+[enrichment.alignment]
+alignment_threshold = 0.65
+min_chunks_for_discovery = 80
+
+[enrichment.fault_lines]
+proximity_threshold = 0.60
+min_confidence = 0.70

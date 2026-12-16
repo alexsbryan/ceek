@@ -1,0 +1,160 @@
+# Manifesto of the Communist Party, read by the document reader: every statement pinned to its words, so an
+# answer's rows carry citation tokens. The text is the Project Gutenberg
+# edition (Gutenberg #61, Samuel Moore's translation), public domain, its body only (Gutenberg's licence header and
+# footer dropped), beside the recipe so it travels with it.
+# `ceek-enrich install communist-manifesto-doc` builds the graph.
+[corpus]
+id = "communist-manifesto-doc"
+name = "Manifesto of the Communist Party (document reader, read pins)"
+description = "Marx and Engels's manifesto of 1848, read claim by claim with each claim pinned to its words."
+license = "Public Domain"
+mesh_sharing = true
+schema_version = 1
+
+[acquire]
+type = "local_file"
+path = "communist-manifesto.md"
+
+[extract]
+type = "markdown"
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200
+
+[index]
+fts = true
+vector = true
+
+[enrichment]
+domain = "philosophy"
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+reader = "document"
+guidance = """
+The Manifesto of the Communist Party by Karl Marx and Friedrich Engels (1848),
+with Engels's prefaces. It argues that history is the history of class struggles,
+describes the bourgeoisie and the proletariat, answers objections to communism,
+and criticises other socialist literature. The authors speak as the Communists;
+their positions are Marx's and Engels's, and positions they attribute to
+opponents are those opponents'. Record each position on an idea, each judgement of a class,
+party or state, the relations between classes, and each person invoked.
+"""
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "person"
+description = "A named individual the text names: its author, a writer or authority it cites, a ruler or historical figure."
+identity_criterion = "Two mentions are one person when they name the same individual, by surname, full name or title (Milton, John Milton; the King, George III only when the text says so)."
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "body"
+description = "A group, class, institution or polity the text discusses: a government, legislature, church, party, faction, social class, nation or state."
+identity_criterion = "Two mentions are one body when they name the same group or institution, under a full or short name (the House of Commons, the Commons; the bourgeoisie, the bourgeois class)."
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "idea"
+description = "A principle, institution of thought, policy or problem the text argues about (liberty of the press, faction, separation of powers, private property, taxation)."
+identity_criterion = "Two mentions are one idea when they name the same principle, policy or problem, under a full or short name."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "position"
+force = "assertive"
+subject = "person"
+description = "A position a person takes on an idea, with the words that state it: the author's own when the text argues in its own voice, or the position of the person the text attributes it to."
+
+[[enrichment.ontology.types.attributes]]
+name = "idea"
+type = "ref"
+of = "idea"
+description = "The idea the position is on."
+
+[[enrichment.ontology.types.attributes]]
+name = "stance"
+type = "text"
+values = ["advocates", "opposes", "defines", "explains", "predicts"]
+description = "What the person does with the idea: argues for it, argues against it, says what it is, says how it works or why, or says what will come of it."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "judgement"
+force = "assertive"
+subject = "body"
+description = "What the text says a group or institution is, does or ought to do, and whether it praises or condemns it, with the words that state it."
+
+[[enrichment.ontology.types.attributes]]
+name = "verdict"
+type = "text"
+values = ["praises", "condemns", "describes"]
+description = "How the text judges the body in this statement: in its favour, against it, or neither."
+
+[[enrichment.ontology.types.attributes]]
+name = "concerning"
+type = "ref"
+of = "idea"
+description = "The idea the statement about the body concerns, where the text names one (a legislature's power of taxation)."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "relationship"
+force = "assertive"
+subject = "body"
+description = "A relation the text states between two groups or institutions: one rules, oppresses, opposes, is part of, or arose from the other."
+
+[[enrichment.ontology.types.attributes]]
+name = "other"
+type = "ref"
+of = "body"
+description = "The second body of the relation."
+
+[[enrichment.ontology.types.attributes]]
+name = "relation"
+type = "text"
+values = ["rules", "oppresses", "opposes", "is part of", "arose from", "allied with"]
+description = "How the subject stands to the other: governs it, oppresses or exploits it, struggles against it, belongs to it, grew out of it, or acts with it."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "citation"
+force = "assertive"
+subject = "person"
+description = "The text's use of a named person: invoked as an authority, held up as an example, or attacked, with the words that do it."
+
+[[enrichment.ontology.types.attributes]]
+name = "use"
+type = "text"
+values = ["authority", "example", "attacked"]
+description = "How the text uses the person: their words or judgement support its argument; their life or deeds illustrate it; or the text argues against them."
+
+[[enrichment.ontology.types.attributes]]
+name = "concerning"
+type = "ref"
+of = "idea"
+description = "The idea the person is invoked about, where the text names one."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "form"
+force = "assertive"
+subject = "body"
+description = "The form of government or constitution the text states a polity has (a republic, a monarchy)."
+
+[[enrichment.ontology.types.attributes]]
+name = "form"
+type = "text"
+values = ["monarchy", "republic", "pure democracy", "aristocracy", "confederacy"]
+exclusive = true
+description = "The polity's form of government as the text states it: one form per polity."
+
+[enrichment.ontology.tension]
+between = ["position"]
+
+[enrichment.ontology.change]
+clock = "none"

@@ -1,0 +1,70 @@
+# The capstone's public-domain corpus: the 85 Federalist essays from the lean
+# fixture's `documents.jsonl` (source = federalist-starter), each marked
+# `custody = "public-web"` by `scripts/capstone.py prepare`.
+#
+# The corpus is the evidence; the index is a cache. The demo builds it, runs
+# the atlas pass, publishes the corpus and ontology layers, reads them without
+# CEC, installs them on a clean data root, and rebuilds the index and records
+# store from the layers. The ontology family is `docs/ONTOLOGY_LAYERS.md`.
+[corpus]
+id = "federalist-capstone"
+name = "The Federalist Papers (capstone)"
+description = "Hamilton, Madison and Jay's 85 essays (Project Gutenberg #1404), public domain, as the capstone's open-layer corpus."
+license = "Public Domain"
+# Public domain and published by the demo; `publish` refuses `mesh_sharing = false`.
+mesh_sharing = true
+schema_version = 1
+
+[acquire]
+type = "local_file"
+path = "federalist.jsonl"
+
+[extract]
+type = "jsonl"
+content_field = "text"
+title_field = "title"
+
+[chunk]
+type = "paragraph"
+max_chars = 1200
+overlap_chars = 120
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true
+
+# The capstone's atlas pass: the same political-theory ontology as the
+# federalist-starter recipe, over the full 85 essays. `init` selects
+# `custom_atlas` from this block; `extract`, `resolve` and `build` run it, and
+# `ontology export` records its output as `ontology/atlas`.
+[enrichment]
+enabled = true
+type = "atlas"
+domain = "political-theory"
+
+[enrichment.ontology]
+guidance = """
+These are foundational essays (The Federalist Papers) arguing for ratification of the U.S. Constitution, written under the pseudonym Publius by Hamilton, Madison, and Jay.
+
+Every section must raise at least one thematic question in `questions_raised`; an extraction without a question is invalid for this corpus. Do not omit that field.
+
+Extract:
+- Concepts and principles: faction, federalism, separation of powers, checks and balances, republic vs. pure democracy, tyranny, union, representation, liberty, factional majority vs. minority rights.
+- Institutions and bodies: the Union, the federal government, the Senate, the House of Representatives, the Executive, the Judiciary, the state governments.
+- Persons: Publius (the shared authorial voice) and the historical authors (Alexander Hamilton, James Madison, John Jay) when named.
+- Arguments and claims: each essay's central thesis and the reasoning that supports it (e.g., "a large republic better controls the effects of faction").
+- Tensions: liberty vs. order, majority rule vs. minority rights, federal power vs. state power, energy in government vs. safety from tyranny.
+
+Relations to look for: argues_for (an author/essay argues for a principle), guards_against (an institution or design guards against a danger), checks (one branch checks another), causes (faction causes instability).
+
+Reader questions worth surfacing: What is a faction and how does the Constitution control it? How do checks and balances prevent tyranny? Why is a large republic preferable to a small one? What is the difference between a republic and a democracy?
+"""
+
+[enrichment.ontology.vocabulary]
+concern_term = "political-theory question"
+position_term = "argument"
+tension_term = "tension"
+evidence_term = "passage"

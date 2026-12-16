@@ -1,0 +1,1010 @@
+{
+  "bank": "sep-summarize-obscure-v1",
+  "bank_sha": "bedc3c8ae4043586411e77537f021dc195b6b86ec564513ded3a959e285cd88e",
+  "retrieval": "quality/sep-eval/runs/2026-10-29/obscure-retrieval.json",
+  "endpoint": "http://127.0.0.1:8080/v1",
+  "model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
+  "model": "Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
+  "server_model": "qwen3.6-35b",
+  "flags": {
+    "reasoning_budget": 4096,
+    "reasoning_budget_message": "The thinking budget is exhausted. Close the thinking and answer now.",
+    "reasoning_format": "deepseek",
+    "max_tokens": 6144,
+    "temperature": 0.0,
+    "limit": 30,
+    "highlights": false,
+    "closed_book": false
+  },
+  "prompt_template": "quality/sep-eval/answer_prompt_v1.md",
+  "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+  "rows": [
+    {
+      "question_id": "summary_proof_theory",
+      "question": "Provide a comprehensive overview of proof theory. Cover its central methods and\nresults, its historical motivation, the principal figures, and its main\nsubfields. Aim for breadth across the whole topic rather than depth on any\nsingle point.\n",
+      "answer": "Proof theory emerged from foundational crises in mathematics stemming from the nineteenth-century shift toward abstract mathematics, set theory, and logic [153738]. Early substantive issues raised by figures like Dedekind and Kronecker concerned the legitimacy of infinite objects and non-constructive proofs [153738]. In the 1920s, David Hilbert launched a program to resolve these foundational problems through finitary consistency proofs, though he initially prioritized solving foundational issues over studying proofs themselves [119928]. Hilbert later proposed adding a \"theory of proof methods in mathematics\" as a 24th problem, reflecting a shift toward formalizing proof structures [119928]. The field's formal development was catalyzed by Frege's insight that mathematical proofs could be rigorously represented within logical systems [119870]. However, Gödel's incompleteness theorems ultimately demonstrated that Hilbert's original consistency program could not be fully realized [119870].\n\nThe principal figures who shaped the discipline include Hilbert, who established the axiomatic proof theory framework [119870], and Gerhard Gentzen, who created the two dominant logical systems of modern proof theory: natural deduction and sequent calculus [119870]. Gentzen also pioneered methods for assigning ordinals to derivations, which became foundational for ordinal analysis [153910]. Gerhard Takeuti made a major breakthrough in 1967 by providing a consistency proof for Π¹₁-comprehension, successfully extending Gentzen's ordinal methods to impredicative theories [153910]. Other key contributors include Dag Prawitz, who developed general proof theory, and Troelstra and Schwichtenberg, whose foundational texts systematized the study of proof systems [154007].\n\nCentral to proof theory are methods like (infinitary) sequent calculi and systems of ordinal notations, which enable the structural analysis of mathematical proofs [153740]. Gentzen's sequent calculus, in particular, has yielded profound results in pure logic and arithmetic [119929]. Beyond ordinal analysis, the field employs techniques such as Gödel’s Dialectica Interpretation and recursive progressions to obtain relative consistency proofs [153740]. A major contemporary focus is the extraction of computational information from formal proofs and the analysis of provably total functions [154005]. These methods allow researchers to translate abstract proofs into concrete computational content, bridging formal logic with practical computation [153740].\n\nThe subject has expanded into numerous specialized subfields, including the proof theory of set theories, combinatorial independence results, and the study of provably total functions [153740]. It deeply intersects with type theories, such as Martin-Löf type theories and Feferman’s systems of explicit mathematics, as well as emerging areas like homotopy type theory [154005]. Proof-theoretic semantics, rooted in Gentzen's observations about introduction and elimination rules, explores how logical constants derive their meanings from proof rules [169908]. Additionally, the field encompasses proof systems for temporal and modal logics, substructural logics, and applications in computer science through the computational interpretation of natural deduction [154007], [119870]. Despite its mathematical complexity, proof theory remains fundamentally motivated by philosophical reflection on mathematical experience and methodological problems in the foundations of mathematics [153738], [153740].",
+      "reasoning_chars": 15091,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "beb05014128e48d0c97506f2a70d5d56f6df6f6a29020343a349a964108e99c8",
+      "retrieved": [
+        {
+          "chunk_id": 119929,
+          "title": "proof-theory-development",
+          "score": 0.026511315
+        },
+        {
+          "chunk_id": 154005,
+          "title": "proof-theory",
+          "score": 0.026041668
+        },
+        {
+          "chunk_id": 119928,
+          "title": "proof-theory-development",
+          "score": 0.024594992
+        },
+        {
+          "chunk_id": 153740,
+          "title": "proof-theory",
+          "score": 0.024410775
+        },
+        {
+          "chunk_id": 154007,
+          "title": "proof-theory",
+          "score": 0.022896115
+        },
+        {
+          "chunk_id": 79865,
+          "title": "recursive-functions",
+          "score": 0.02207526
+        },
+        {
+          "chunk_id": 153910,
+          "title": "proof-theory",
+          "score": 0.01828828
+        },
+        {
+          "chunk_id": 153738,
+          "title": "proof-theory",
+          "score": 0.016666668
+        },
+        {
+          "chunk_id": 43222,
+          "title": "consciousness-neuroscience",
+          "score": 0.016666668
+        },
+        {
+          "chunk_id": 119870,
+          "title": "proof-theory-development",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 180619,
+          "title": "truth",
+          "score": 0.016129032
+        },
+        {
+          "chunk_id": 41516,
+          "title": "counterfactuals",
+          "score": 0.015873017
+        },
+        {
+          "chunk_id": 93996,
+          "title": "imagination",
+          "score": 0.015625
+        },
+        {
+          "chunk_id": 177367,
+          "title": "johann-sturm",
+          "score": 0.015384615
+        },
+        {
+          "chunk_id": 49186,
+          "title": "daoism-religion",
+          "score": 0.015151516
+        },
+        {
+          "chunk_id": 83949,
+          "title": "epistemology-geometry",
+          "score": 0.014925373
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.014705882
+        },
+        {
+          "chunk_id": 153683,
+          "title": "promises",
+          "score": 0.014492754
+        },
+        {
+          "chunk_id": 48105,
+          "title": "critical-theory",
+          "score": 0.014285714
+        },
+        {
+          "chunk_id": 44286,
+          "title": "consequence-medieval",
+          "score": 0.014084507
+        },
+        {
+          "chunk_id": 32636,
+          "title": "chinese-epistemology",
+          "score": 0.01369863
+        },
+        {
+          "chunk_id": 61418,
+          "title": "education-philosophy",
+          "score": 0.013513514
+        },
+        {
+          "chunk_id": 169908,
+          "title": "proof-theoretic-semantics",
+          "score": 0.013333334
+        },
+        {
+          "chunk_id": 136074,
+          "title": "music",
+          "score": 0.013333334
+        },
+        {
+          "chunk_id": 53503,
+          "title": "emotions-17th18th",
+          "score": 0.013157895
+        },
+        {
+          "chunk_id": 109248,
+          "title": "learning-formal",
+          "score": 0.012987013
+        },
+        {
+          "chunk_id": 5034,
+          "title": "africana-contemporary",
+          "score": 0.012820513
+        },
+        {
+          "chunk_id": 112494,
+          "title": "life",
+          "score": 0.012658228
+        },
+        {
+          "chunk_id": 184727,
+          "title": "voting-methods",
+          "score": 0.012345679
+        },
+        {
+          "chunk_id": 29182,
+          "title": "causation-probabilistic",
+          "score": 0.0121951215
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 74734
+    },
+    {
+      "question_id": "summary_frege_theorem",
+      "question": "Provide a comprehensive overview of Frege's theorem and its philosophical\nsignificance. Cover the key logical result, the principles it relies on, the\nproblems it faces, and the program built around it. Aim for breadth across the\nwhole topic.\n",
+      "answer": "Frege’s Theorem refers to the derivation of the Dedekind/Peano axioms for number theory from Hume’s Principle within the framework of second-order predicate calculus [79114], [79245]. Although Gottlob Frege originally developed his logical system to derive mathematics from logic, his addition of Basic Law V to his *Grundgesetze* led to an inconsistency due to Russell’s Paradox [79038], [79244]. However, philosophers later recognized that the core achievement of his work could be isolated: once Hume’s Principle is established, the subsequent derivations of arithmetic do not essentially depend on Basic Law V [79114], [79245]. This consistent logical result demonstrates that the fundamental propositions of number theory can be proven as theorems from a single, coherent principle [79245].\n\nThe theorem relies on several key logical principles and formal tools. Central to it is Hume’s Principle, which states that the number of Fs equals the number of Gs if and only if there is a one-to-one correspondence between the Fs and the Gs [79114], [79245]. To formalize this, the derivation employs second-order logic, the Comprehension Principle for Concepts (which asserts that for every expressible condition, there exists a corresponding concept), and λ-notation with its conversion rule to turn open formulas into concept names [79248], [79281], [79272]. While Frege originally derived Hume’s Principle from his inconsistent Basic Law V, the modern reconstruction of Frege’s Theorem treats Hume’s Principle as an axiom, bypassing the problematic law entirely [79114], [79245].\n\nDespite its logical elegance, Frege’s Theorem faces significant philosophical and epistemological problems. A primary concern is the epistemological justification for abstract objects like numbers; Hume’s Principle alone does not explain how we grasp or apprehend these logical objects [79573], [79537]. Furthermore, the principle is vulnerable to the “Julius Caesar problem,” which questions how the principle determines the identity conditions of numbers relative to non-numerical objects [79573]. There is also debate over whether Hume’s Principle qualifies as a purely analytic principle of logic, as claiming so faces the same justificatory challenges that plagued Basic Law V [79567]. Additionally, the underlying Comprehension Principle for Concepts and Frege’s Rule of Substitution have been criticized for making existence claims that may require synthetic intuition rather than being purely logical [79549], [79121].\n\nThese challenges have spurred a broader philosophical program known as Neo-Fregeanism, which aims to rescue logicism—the project of reducing mathematics to logic—by replacing Basic Law V with Hume’s Principle [8385], [79539]. Proponents argue that if Hume’s Principle can be defended as an analytic logical axiom, it provides a viable foundation for arithmetic without the inconsistency of Frege’s original system [79567]. This neo-Fregean approach shifts the focus toward isolating and justifying the existence claims for abstract objects, leading to extensive research into repairing Frege’s system by either restricting Basic Law V or limiting the Comprehension Principle for Concepts [79599], [79390]. Ultimately, Frege’s Theorem remains a cornerstone in the philosophy of mathematics, illustrating both the potential and the persistent difficulties of grounding arithmetic in logic [79245], [151714].",
+      "reasoning_chars": 16655,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "bda3b7d51f1217ccd01a2327042779868323f113b6589f235af279a0c0db27a8",
+      "retrieved": [
+        {
+          "chunk_id": 79248,
+          "title": "frege-theorem",
+          "score": 0.029761907
+        },
+        {
+          "chunk_id": 79114,
+          "title": "frege",
+          "score": 0.028778467
+        },
+        {
+          "chunk_id": 79599,
+          "title": "frege-theorem",
+          "score": 0.027583601
+        },
+        {
+          "chunk_id": 79390,
+          "title": "frege-theorem",
+          "score": 0.027432807
+        },
+        {
+          "chunk_id": 79567,
+          "title": "frege-theorem",
+          "score": 0.027222224
+        },
+        {
+          "chunk_id": 8385,
+          "title": "analytic-synthetic",
+          "score": 0.025396826
+        },
+        {
+          "chunk_id": 121123,
+          "title": "logicism",
+          "score": 0.024523523
+        },
+        {
+          "chunk_id": 79549,
+          "title": "frege-theorem",
+          "score": 0.024358975
+        },
+        {
+          "chunk_id": 79038,
+          "title": "frege",
+          "score": 0.023546062
+        },
+        {
+          "chunk_id": 79121,
+          "title": "frege",
+          "score": 0.023401534
+        },
+        {
+          "chunk_id": 79245,
+          "title": "frege-theorem",
+          "score": 0.023202615
+        },
+        {
+          "chunk_id": 79573,
+          "title": "frege-theorem",
+          "score": 0.023128342
+        },
+        {
+          "chunk_id": 79281,
+          "title": "frege-theorem",
+          "score": 0.022705883
+        },
+        {
+          "chunk_id": 79537,
+          "title": "frege-theorem",
+          "score": 0.022149023
+        },
+        {
+          "chunk_id": 79268,
+          "title": "frege-theorem",
+          "score": 0.020325202
+        },
+        {
+          "chunk_id": 79272,
+          "title": "frege-theorem",
+          "score": 0.018693222
+        },
+        {
+          "chunk_id": 79142,
+          "title": "frege",
+          "score": 0.018378813
+        },
+        {
+          "chunk_id": 79270,
+          "title": "frege-theorem",
+          "score": 0.017844886
+        },
+        {
+          "chunk_id": 79539,
+          "title": "frege-theorem",
+          "score": 0.01780627
+        },
+        {
+          "chunk_id": 151714,
+          "title": "principia-mathematica",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.016129032
+        },
+        {
+          "chunk_id": 79244,
+          "title": "frege-theorem",
+          "score": 0.015873017
+        },
+        {
+          "chunk_id": 119353,
+          "title": "logic-higher-order",
+          "score": 0.015151516
+        },
+        {
+          "chunk_id": 79359,
+          "title": "frege-theorem",
+          "score": 0.014492754
+        },
+        {
+          "chunk_id": 29311,
+          "title": "causation-probabilistic",
+          "score": 0.014084507
+        },
+        {
+          "chunk_id": 79865,
+          "title": "recursive-functions",
+          "score": 0.01369863
+        },
+        {
+          "chunk_id": 64682,
+          "title": "epistemology-latin-america",
+          "score": 0.013333334
+        },
+        {
+          "chunk_id": 93996,
+          "title": "imagination",
+          "score": 0.012987013
+        },
+        {
+          "chunk_id": 109248,
+          "title": "learning-formal",
+          "score": 0.012820513
+        },
+        {
+          "chunk_id": 14329,
+          "title": "reasoning-automated",
+          "score": 0.012048192
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 81422
+    },
+    {
+      "question_id": "summary_recursive_functions",
+      "question": "Provide a comprehensive overview of the theory of recursive functions. Cover the\nmain classes of functions, the central thesis connecting them to computability,\nthe key constructions, and the principal figures. Aim for breadth across the\nwhole topic.\n",
+      "answer": "The theory of recursive functions is a foundational branch of computability theory that studies functions on natural numbers defined through recursive processes, where a function's value is determined by applying the same function to smaller arguments [6]. The subject centers on several key classes of functions, most notably the primitive recursive functions (PR), the partial recursive functions (PartREC), and the total recursive or general recursive functions (REC/GR) [2]. The PR class is constructed from a set of initial functions using two closure operations: composition and primitive recursion [13, 18]. This class is remarkably robust, encompassing virtually all standard number-theoretic functions and remaining invariant under various definitional modifications [16]. By closing the primitive recursive functions under unbounded minimization—essentially searching for the smallest witness to a decidable predicate—one obtains the partial recursive functions [2]. The recursive functions are then defined as the subset of partial recursive functions that are total, meaning they are defined for all inputs and their associated searches are guaranteed to terminate in finite steps [2, 7].\n\nThe central philosophical and mathematical bridge connecting these formal classes to computation is Church’s Thesis, which asserts that the class of effectively computable functions coincides exactly with the class of general recursive functions [3, 10]. This thesis is widely supported by the mathematical robustness of the recursive function class, particularly the fact that multiple independently motivated computational models yield the exact same class of functions [5]. For instance, the functions definable in Church’s λ-calculus, those computable by Turing machines, and the general recursive functions are extensionally equivalent when restricted to natural numbers [21, 24]. While Turing’s thesis specifically grounds computability in mechanical devices and Church’s thesis in abstract formalisms, they converge on the same extensional class [21]. Consequently, Church’s Thesis justifies the assumption that analyzing computability within any single formalism provides a complete account of what can be algorithmically computed in principle [10].\n\nBeyond basic definability, the theory employs several key constructions and theorems that reveal its depth and applicability. A cornerstone result is the Recursion Theorem, which establishes a fundamental link between recursive definability and self-reference, highlighting recursion’s centrality to computation itself [1, 4]. The theory also extensively investigates relative computability through reduction notions, where the solvability of one problem is transformed into another, a framework systematically developed by Post and formalized by Turing [8]. Furthermore, recursive function theory maintains strong connections to proof theory and computational complexity; for example, the provably total functions of the arithmetic theory IΣ⁰₁ correspond precisely to the primitive recursive functions, while bounded iteration characterizes the same class [18, 30]. These links demonstrate how recursive hierarchies inform both the limits of formal systems and the classification of computational resources.\n\nThe development of recursive function theory was driven by several principal figures responding to foundational crises in mathematics. Thoralf Skolem first described primitive recursive functions in 1923, and Kurt Gödel later utilized them in his incompleteness proofs before formalizing general recursiveness to capture the intuitive notion of effective computation [12, 13, 14]. Gödel’s work was heavily inspired by Hilbert’s investigations into recursive definitions [14]. Alonzo Church independently introduced the λ-calculus and formulated the thesis linking it to computability, while Stephen Kleene and Alan Turing quickly provided independent formalizations that matched Gödel’s and Church’s classes [12]. Emil Post made pivotal contributions by systematically studying reducibility and degree structures in his 1944 paper on recursively enumerable sets [8]. Collectively, these pioneers transformed recursive function theory into modern computability theory, a field now thoroughly documented in foundational texts by Kleene, Rogers, Shoenfield, and Soare [11].",
+      "reasoning_chars": 14791,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "7840ce1aefdce20aaca76f37ffe52f2dc8bf880cd81473c6381ffb56f0ed3483",
+      "retrieved": [
+        {
+          "chunk_id": 79865,
+          "title": "recursive-functions",
+          "score": 0.032539684
+        },
+        {
+          "chunk_id": 79971,
+          "title": "recursive-functions",
+          "score": 0.03159204
+        },
+        {
+          "chunk_id": 79940,
+          "title": "recursive-functions",
+          "score": 0.031513646
+        },
+        {
+          "chunk_id": 80094,
+          "title": "recursive-functions",
+          "score": 0.030834913
+        },
+        {
+          "chunk_id": 39279,
+          "title": "computational-complexity",
+          "score": 0.028985508
+        },
+        {
+          "chunk_id": 79861,
+          "title": "recursive-functions",
+          "score": 0.02873912
+        },
+        {
+          "chunk_id": 80083,
+          "title": "recursive-functions",
+          "score": 0.02638889
+        },
+        {
+          "chunk_id": 80197,
+          "title": "recursive-functions",
+          "score": 0.025418276
+        },
+        {
+          "chunk_id": 79866,
+          "title": "recursive-functions",
+          "score": 0.025192883
+        },
+        {
+          "chunk_id": 79944,
+          "title": "recursive-functions",
+          "score": 0.02470642
+        },
+        {
+          "chunk_id": 80394,
+          "title": "recursive-functions",
+          "score": 0.02463401
+        },
+        {
+          "chunk_id": 35547,
+          "title": "church",
+          "score": 0.02409297
+        },
+        {
+          "chunk_id": 39091,
+          "title": "computability",
+          "score": 0.023923445
+        },
+        {
+          "chunk_id": 79910,
+          "title": "recursive-functions",
+          "score": 0.023823028
+        },
+        {
+          "chunk_id": 79950,
+          "title": "recursive-functions",
+          "score": 0.023431078
+        },
+        {
+          "chunk_id": 80052,
+          "title": "recursive-functions",
+          "score": 0.023026317
+        },
+        {
+          "chunk_id": 79864,
+          "title": "recursive-functions",
+          "score": 0.02276029
+        },
+        {
+          "chunk_id": 39096,
+          "title": "computability",
+          "score": 0.02236307
+        },
+        {
+          "chunk_id": 80176,
+          "title": "recursive-functions",
+          "score": 0.022332806
+        },
+        {
+          "chunk_id": 79939,
+          "title": "recursive-functions",
+          "score": 0.022086468
+        },
+        {
+          "chunk_id": 35822,
+          "title": "church-turing",
+          "score": 0.020738952
+        },
+        {
+          "chunk_id": 80109,
+          "title": "recursive-functions",
+          "score": 0.020410195
+        },
+        {
+          "chunk_id": 39682,
+          "title": "computational-complexity",
+          "score": 0.018919926
+        },
+        {
+          "chunk_id": 79948,
+          "title": "recursive-functions",
+          "score": 0.018907564
+        },
+        {
+          "chunk_id": 39741,
+          "title": "computational-complexity",
+          "score": 0.018030304
+        },
+        {
+          "chunk_id": 153971,
+          "title": "proof-theory",
+          "score": 0.015873017
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.015625
+        },
+        {
+          "chunk_id": 180619,
+          "title": "truth",
+          "score": 0.014084507
+        },
+        {
+          "chunk_id": 12988,
+          "title": "aristotle-metaphysics",
+          "score": 0.013157895
+        },
+        {
+          "chunk_id": 39561,
+          "title": "computational-complexity",
+          "score": 0.009615385
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 68403
+    },
+    {
+      "question_id": "summary_common_knowledge",
+      "question": "Provide a comprehensive overview of common knowledge as a topic in logic and\nthe theory of rationality. Cover its definition, the formal treatments, the key\nresults, and its applications. Aim for breadth across the whole topic.\n",
+      "answer": "Informally, a proposition is mutually known when every agent in a group knows it, but it becomes common knowledge only when this fact is known recursively to an infinite depth—each agent knows that each agent knows, and so on ad infinitum [10]. This concept was informally discussed by Schelling and formally articulated by Lewis and Schiffer [10]. Although Lewis introduced the technical term, his analysis actually focused on \"common reason to believe\" rather than strict knowledge, proposing that a finite set of conditions could generate the necessary infinite hierarchy of potential beliefs [13]. He later acknowledged that the term \"common knowledge\" was unfortunate because it does not guarantee truth or actual knowledge [13].\n\nPhilosophers and logicians have developed two primary formal frameworks for common knowledge: epistemic logic and set theory. Schiffer pioneered the epistemic logic approach by augmenting sentential logic with knowledge operators for each agent, defining common knowledge as a hierarchical proposition within that system [2]. This logical framework was further developed by Bacharach, Bicchieri, and Fagin et al., who established soundness and completeness theorems for it [2], [10]. Concurrently, researchers like Friedell and Aumann formulated common knowledge using set-theoretic models [2], [10]. These syntactic and set-theoretic approaches have been proven to be logically equivalent [2], [10]. While Lewis’s account has been formalized using possible worlds semantics, some scholars argue this framework fails to capture his nuanced distinction between reasons to believe and actual belief, leading to alternative formal interpretations that abandon the possible worlds framework altogether [13].\n\nIn the realm of epistemic game theory, a foundational result demonstrates that rationality combined with common belief in rationality logically entails the iterated elimination of strictly dominated strategies, underscoring the critical role of higher-order information [4]. Despite this, it is a misconception that Nash equilibrium either requires or is guaranteed by common knowledge of rationality; instead, game-theoretic models primarily assume that the structure of the game itself is common knowledge [11]. Furthermore, formal analyses show that common knowledge of Bayesian rationality is satisfied if and only if specific structural conditions within a game are commonly known [1], [14]. Aumann also established a significant result linking common knowledge to the concept of correlated equilibrium [12].\n\nThe concept of common knowledge has found extensive application in game theory, where it serves as a crucial justification for various mathematical solution concepts [5]. Beyond game theory, it plays a role in the broader formalization of rational agents and knowledge representation in artificial intelligence, particularly in modeling mutual attitudes, communication, and commonsense psychology [3], [8]. However, the theoretical ideal of common knowledge has also prompted skeptical inquiries into its real-world attainability [5]. These doubts have motivated the development of the \"common belief\" concept, which relaxes Lewis’s strict assumptions to better model how agents actually reason about each other in practical and social contexts [5].",
+      "reasoning_chars": 18048,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "85d8eeb93e9eb288f184a3a9db7226cf6d623010c9aaa4a63926051719fdd8a8",
+      "retrieved": [
+        {
+          "chunk_id": 38672,
+          "title": "common-knowledge",
+          "score": 0.031746034
+        },
+        {
+          "chunk_id": 38764,
+          "title": "common-knowledge",
+          "score": 0.026584506
+        },
+        {
+          "chunk_id": 15350,
+          "title": "logic-ai",
+          "score": 0.025932953
+        },
+        {
+          "chunk_id": 82313,
+          "title": "epistemic-game",
+          "score": 0.025678061
+        },
+        {
+          "chunk_id": 38517,
+          "title": "common-knowledge",
+          "score": 0.02552599
+        },
+        {
+          "chunk_id": 15547,
+          "title": "logic-ai",
+          "score": 0.025252525
+        },
+        {
+          "chunk_id": 65722,
+          "title": "formal-epistemology",
+          "score": 0.02496124
+        },
+        {
+          "chunk_id": 15549,
+          "title": "logic-ai",
+          "score": 0.023838548
+        },
+        {
+          "chunk_id": 48069,
+          "title": "critical-theory",
+          "score": 0.023258906
+        },
+        {
+          "chunk_id": 38547,
+          "title": "common-knowledge",
+          "score": 0.020944366
+        },
+        {
+          "chunk_id": 82421,
+          "title": "epistemic-game",
+          "score": 0.020292208
+        },
+        {
+          "chunk_id": 38693,
+          "title": "common-knowledge",
+          "score": 0.019611076
+        },
+        {
+          "chunk_id": 38586,
+          "title": "common-knowledge",
+          "score": 0.019465895
+        },
+        {
+          "chunk_id": 38673,
+          "title": "common-knowledge",
+          "score": 0.016666668
+        },
+        {
+          "chunk_id": 79865,
+          "title": "recursive-functions",
+          "score": 0.016666668
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 18627,
+          "title": "ibn-sina-logic",
+          "score": 0.015384615
+        },
+        {
+          "chunk_id": 60320,
+          "title": "dynamic-epistemic",
+          "score": 0.015151516
+        },
+        {
+          "chunk_id": 169622,
+          "title": "self-reference",
+          "score": 0.014984527
+        },
+        {
+          "chunk_id": 116322,
+          "title": "logic-power-games",
+          "score": 0.014925373
+        },
+        {
+          "chunk_id": 109290,
+          "title": "learning-formal",
+          "score": 0.014705882
+        },
+        {
+          "chunk_id": 138377,
+          "title": "neurath",
+          "score": 0.014285714
+        },
+        {
+          "chunk_id": 15581,
+          "title": "logic-ai",
+          "score": 0.014084507
+        },
+        {
+          "chunk_id": 109248,
+          "title": "learning-formal",
+          "score": 0.013888889
+        },
+        {
+          "chunk_id": 41482,
+          "title": "counterfactuals",
+          "score": 0.01369863
+        },
+        {
+          "chunk_id": 7031,
+          "title": "algebra-logic-tradition",
+          "score": 0.013157895
+        },
+        {
+          "chunk_id": 138048,
+          "title": "neo-kantianism",
+          "score": 0.012987013
+        },
+        {
+          "chunk_id": 19125,
+          "title": "roger-bacon",
+          "score": 0.012658228
+        },
+        {
+          "chunk_id": 130094,
+          "title": "metaphor",
+          "score": 0.012345679
+        },
+        {
+          "chunk_id": 93996,
+          "title": "imagination",
+          "score": 0.0121951215
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 77605
+    },
+    {
+      "question_id": "summary_principia_mathematica",
+      "question": "Provide a comprehensive overview of the logical system of Principia Mathematica.\nCover its goals, its central logical machinery, the difficulties it confronted,\nand its significance. Aim for breadth across the whole topic.\n",
+      "answer": "The primary goal of *Principia Mathematica* (PM) was to advance the logicist project, which aims to demonstrate that mathematics is fundamentally reducible to logic [151713]. Specifically, the work sought to define all mathematical notions in terms of purely logical concepts and to derive mathematical principles from logical axioms alone [151714]. While Gottlob Frege had previously attempted a similar reduction, PM differed significantly by adopting a logic of relations rather than Frege’s function-object framework [151728]. The system was designed to prove the fundamental axioms of mathematics as theorems of logic, thereby recasting mathematical proofs within a unified axiomatic pattern [152006], [151710].\n\nTo achieve this, PM introduced a sophisticated formal system built on higher-order logic and a propositional calculus that treated sentential logic as a distinct theory [151723]. Its most famous innovation was the ramified theory of types, a complex mechanism designed to restrict well-formed expressions and principledly avoid paradoxes like Russell’s [151711], [151728]. The system also incorporated rules of inference such as Universal Generalization and Instantiation, alongside axioms for propositional logic that relied on the disjunction ($\\lor$) and material implication ($\\supset$) [151723], [151737]. Furthermore, PM defined set membership and classes differently from modern axiomatic set theory, often relying on higher-order functions to construct mathematical objects [152006], [151728].\n\nDespite its ambition, the system faced substantial theoretical and practical difficulties. The ramified theory of types, while technically feasible, produced unsatisfactory effects that necessitated the introduction of the Axiom of Reducibility to guarantee that complex definitions could pick out sets of the appropriate type [151737]. This axiom, along with the Axiom of Infinity and the Axiom of Choice (or \"multiplicative axiom\"), was heavily criticized as non-logical, ad hoc, or philosophically unjustified [151737]. Additionally, the original notation quickly became alien to contemporary students, creating a barrier to study [152006], [151723]. Some critics also argued that the presentation marked a decline in formal rigor compared to Frege’s earlier work [151732].\n\nNevertheless, PM proved immensely significant for the development of modern logic and philosophy. It popularized modern mathematical logic by demonstrating the expressive power of predicate logic in an accessible way, thereby opening new avenues for metalogic [151723]. The work also reinvigorated connections between logicism, metaphysics, and epistemology, inspiring foundational research throughout the twentieth century [151713], [151723]. Its formal system directly influenced subsequent developments, providing a logical basis for Hilbert’s program, serving as a reference point for Heyting’s intuitionistic logic, and even inspiring early ideas about automated deduction in computational philosophy [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737], [151737],",
+      "reasoning_chars": 10355,
+      "budget_hit": true,
+      "finish_reason": "length",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "7eaac0649f930fdb98f33cfdc96193199a4eebe6877c24076c8b3c657c28ecdb",
+      "retrieved": [
+        {
+          "chunk_id": 151714,
+          "title": "principia-mathematica",
+          "score": 0.032258064
+        },
+        {
+          "chunk_id": 40544,
+          "title": "computational-philosophy",
+          "score": 0.031009614
+        },
+        {
+          "chunk_id": 151711,
+          "title": "principia-mathematica",
+          "score": 0.0305789
+        },
+        {
+          "chunk_id": 152006,
+          "title": "pm-notation",
+          "score": 0.028814262
+        },
+        {
+          "chunk_id": 151712,
+          "title": "principia-mathematica",
+          "score": 0.025058962
+        },
+        {
+          "chunk_id": 151999,
+          "title": "principia-mathematica",
+          "score": 0.025052506
+        },
+        {
+          "chunk_id": 151713,
+          "title": "principia-mathematica",
+          "score": 0.02501907
+        },
+        {
+          "chunk_id": 151802,
+          "title": "principia-mathematica",
+          "score": 0.02353267
+        },
+        {
+          "chunk_id": 121085,
+          "title": "logicism",
+          "score": 0.023431078
+        },
+        {
+          "chunk_id": 119878,
+          "title": "proof-theory-development",
+          "score": 0.0234303
+        },
+        {
+          "chunk_id": 151744,
+          "title": "principia-mathematica",
+          "score": 0.023294725
+        },
+        {
+          "chunk_id": 151732,
+          "title": "principia-mathematica",
+          "score": 0.023184132
+        },
+        {
+          "chunk_id": 100393,
+          "title": "intuitionistic-logic-development",
+          "score": 0.022800881
+        },
+        {
+          "chunk_id": 151795,
+          "title": "principia-mathematica",
+          "score": 0.022096025
+        },
+        {
+          "chunk_id": 151841,
+          "title": "principia-mathematica",
+          "score": 0.021071702
+        },
+        {
+          "chunk_id": 151723,
+          "title": "principia-mathematica",
+          "score": 0.020436509
+        },
+        {
+          "chunk_id": 151766,
+          "title": "principia-mathematica",
+          "score": 0.02035214
+        },
+        {
+          "chunk_id": 151805,
+          "title": "principia-mathematica",
+          "score": 0.019917583
+        },
+        {
+          "chunk_id": 89431,
+          "title": "hilbert-program",
+          "score": 0.018987343
+        },
+        {
+          "chunk_id": 120487,
+          "title": "logical-construction",
+          "score": 0.018614719
+        },
+        {
+          "chunk_id": 151765,
+          "title": "principia-mathematica",
+          "score": 0.01843357
+        },
+        {
+          "chunk_id": 35775,
+          "title": "church",
+          "score": 0.01732229
+        },
+        {
+          "chunk_id": 151777,
+          "title": "principia-mathematica",
+          "score": 0.016666668
+        },
+        {
+          "chunk_id": 43222,
+          "title": "consciousness-neuroscience",
+          "score": 0.016666668
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 151737,
+          "title": "principia-mathematica",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 63089,
+          "title": "enlightenment",
+          "score": 0.013333334
+        },
+        {
+          "chunk_id": 151718,
+          "title": "principia-mathematica",
+          "score": 0.012987013
+        },
+        {
+          "chunk_id": 93996,
+          "title": "imagination",
+          "score": 0.012820513
+        },
+        {
+          "chunk_id": 68364,
+          "title": "justice-healthcareaccess",
+          "score": 0.012658228
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 99849
+    },
+    {
+      "question_id": "summary_ibn_rushd",
+      "question": "Provide a comprehensive overview of the philosophy of Ibn Rushd (Averroes).\nCover his major works and commitments, his treatment of philosophy and religion,\nhis most influential doctrines, and his later influence. Aim for breadth across\nthe whole topic.\n",
+      "answer": "Ibn Rushd (Averroes) was a prolific Andalusian polymath whose philosophical commitments centered on Aristotelianism and the pursuit of demonstrative certainty [10]. His extensive corpus, produced over four decades, spans medicine, logic, natural philosophy, metaphysics, psychology, politics, ethics, and Islamic religious sciences like jurisprudence and grammar [4]. He is best known for his commentaries on Aristotle, ranging from short and middle paraphrases to detailed \"Great\" commentaries that covered nearly the entire Aristotelian corpus, alongside works on Galen, Plato, and earlier Islamic philosophers [6, 11]. While his philosophical commentaries were aimed at an elite audience and structured as demonstrative sciences, his religious and legal treatises employed dialectical and rhetorical methods suited to broader audiences [10, 12]. Fundamentally, Ibn Rushd held that philosophy should play a central role within religious inquiry rather than serving as an alternative to it, maintaining that reason and revelation are compatible when properly understood [1, 10].\n\nHis treatment of the relationship between philosophy and religion emphasized that philosophical arguments should inform religious study, even if this stance proved perilous in later Christian contexts [1]. Ibn Rushd argued that Scripture and demonstrative sciences represent different forms of truth rather than conflicting ones, a view that later Jewish Averroists would adapt to interpret Judaism as a philosophical religion [22]. He maintained that while philosophy offers demonstrative certainty in many domains, other contexts like law, medicine, and theology require alternative argumentative techniques tailored to their subject matter and audience [10]. This nuanced approach allowed him to defend the study of philosophy against theological critics while respecting the pedagogical needs of religious communities [7].\n\nAmong his most influential and controversial doctrines were his interpretations of the human intellect, the eternity of the world, and the nature of physical change. He famously argued for the unicity of the intellect, positing that there is only one intellect shared by all human beings, a thesis that sparked intense debate in both Islamic and Latin traditions [18, 20]. He also defended a separate-and-divine reading of Aristotle’s agent intellect and rejected atomism in favor of a continuum in motion, introducing an original doctrine of minimal breaks to explain change [23, 27]. Additionally, his views on the eternity of the world and determinism were particularly contentious, drawing sharp criticism from theologians who viewed them as threats to religious orthodoxy [18].\n\nIbn Rushd’s later influence was massive and multifaceted, extending across Christian Europe, Jewish thought, and the Islamic world. In Latin Christendom, his works were translated into Latin starting around 1220, earning him the title “the Commentator” and making him the paramount guide to Aristotle through the Renaissance [5, 18]. His ideas inspired the “Averroists,” who prioritized philosophical reasoning over Church doctrine, though this led to the condemnation of his propositions at the University of Paris in 1270 and 1277 [1, 18]. In Jewish intellectual circles, his commentaries were translated into Hebrew and became the primary source for science and philosophy, sparking a four-century fascination that began with Maimonides’ endorsement and flourished in the school of Jewish Averroism [14, 15, 22]. While some scholars have claimed he failed to attract his first audience and that his philosophy died out in Islamic contexts [19], this view is contradicted by evidence showing his works remained in constant use in Andalusia and Morocco, forming part of the curriculum for scholars like Ibn Khaldun and influencing theologians, mathematicians, and sufis well into the modern era [8, 19].",
+      "reasoning_chars": 17040,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
+      "rendered_prompt_sha": "af0e61c8cb366206c3b30269eb6ce03ec5d76c860f1a030142100e0bb9eb79ba",
+      "retrieved": [
+        {
+          "chunk_id": 17847,
+          "title": "ibn-rushd",
+          "score": 0.030952383
+        },
+        {
+          "chunk_id": 17755,
+          "title": "ibn-rushd",
+          "score": 0.030180182
+        },
+        {
+          "chunk_id": 18069,
+          "title": "ibn-rushd",
+          "score": 0.02847471
+        },
+        {
+          "chunk_id": 17761,
+          "title": "ibn-rushd",
+          "score": 0.028068138
+        },
+        {
+          "chunk_id": 17846,
+          "title": "ibn-rushd",
+          "score": 0.027046785
+        },
+        {
+          "chunk_id": 17762,
+          "title": "ibn-rushd",
+          "score": 0.027031964
+        },
+        {
+          "chunk_id": 18256,
+          "title": "ibn-rushd-natural",
+          "score": 0.026709402
+        },
+        {
+          "chunk_id": 17836,
+          "title": "ibn-rushd",
+          "score": 0.026494566
+        },
+        {
+          "chunk_id": 18078,
+          "title": "ibn-rushd-natural",
+          "score": 0.026041668
+        },
+        {
+          "chunk_id": 17754,
+          "title": "ibn-rushd",
+          "score": 0.025932953
+        },
+        {
+          "chunk_id": 127319,
+          "title": "medieval-philosophy",
+          "score": 0.024868019
+        },
+        {
+          "chunk_id": 17766,
+          "title": "ibn-rushd",
+          "score": 0.023159303
+        },
+        {
+          "chunk_id": 92425,
+          "title": "ibn-arabi",
+          "score": 0.022144523
+        },
+        {
+          "chunk_id": 10892,
+          "title": "arabic-islamic-judaic",
+          "score": 0.022068512
+        },
+        {
+          "chunk_id": 17839,
+          "title": "ibn-rushd",
+          "score": 0.021897007
+        },
+        {
+          "chunk_id": 18076,
+          "title": "ibn-rushd-natural",
+          "score": 0.021363636
+        },
+        {
+          "chunk_id": 10897,
+          "title": "arabic-islamic-judaic",
+          "score": 0.021354688
+        },
+        {
+          "chunk_id": 17844,
+          "title": "ibn-rushd",
+          "score": 0.020695971
+        },
+        {
+          "chunk_id": 17834,
+          "title": "ibn-rushd",
+          "score": 0.02010101
+        },
+        {
+          "chunk_id": 10943,
+          "title": "arabic-islamic-influence",
+          "score": 0.01831502
+        },
+        {
+          "chunk_id": 18035,
+          "title": "ibn-rushd",
+          "score": 0.017624224
+        },
+        {
+          "chunk_id": 6447,
+          "title": "albalag",
+          "score": 0.017024051
+        },
+        {
+          "chunk_id": 18260,
+          "title": "ibn-rushd-natural",
+          "score": 0.016333826
+        },
+        {
+          "chunk_id": 18149,
+          "title": "ibn-rushd-natural",
+          "score": 0.015977032
+        },
+        {
+          "chunk_id": 49691,
+          "title": "abraham-daud",
+          "score": 0.015968312
+        },
+        {
+          "chunk_id": 149731,
+          "title": "pomponazzi",
+          "score": 0.015384615
+        },
+        {
+          "chunk_id": 58424,
+          "title": "illumination",
+          "score": 0.014925373
+        },
+        {
+          "chunk_id": 17995,
+          "title": "ibn-rushd",
+          "score": 0.014705882
+        },
+        {
+          "chunk_id": 10630,
+          "title": "arabic-islamic-language",
+          "score": 0.014492754
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.0125
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 77024
+    }
+  ],
+  "budget_hits": 3,
+  "budget_hit_fraction": 0.5,
+  "started_at_unix": 1793463746
+}

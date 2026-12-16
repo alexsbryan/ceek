@@ -1,0 +1,21 @@
+/target
+.DS_Store
+# Moved to svrn-docs/ceek on 2026-12-16 (its README says from which commit); local copies stay out.
+/ralph/
+/orders/
+/quality/ontology-value/
+/quality/evidence-studies/*
+!/quality/evidence-studies/whole-game/
+upstream/
+__pycache__/
+demo/
+# Any build directory at the root (target-spike8/ etc.): on 2026-11-01/02 an unignored
+# target-spike8/ with a 386 MB debug binary left ~222 GB of half-written tmp_obj_* files in .git/objects
+# as something retried adding it every 5-30 s.
+/target*/
+# A crate's own build directory: `cargo xtask gate` run with a relative
+# CARGO_TARGET_DIR leaves trybuild output under crates/<crate>/target/, and on
+# 2026-11-10 a `git add crates/` committed 21,457 such files (since rewritten out).
+/crates/*/target/
+# Constructed corpus data and benchmark outputs are local runtime artifacts,
+# not source. Keep the benchmark implementation/protocol files reviewable.

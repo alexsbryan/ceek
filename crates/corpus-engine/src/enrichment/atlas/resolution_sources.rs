@@ -1,0 +1,1065 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// ported from commonwealth-ai ingest/crates/corpus-engine/src/enrichment/atlas/resolution_sources.rs@4b029d3d0
+//! Typed entity atoms from a document's own metadata fields, no model call
+//! (`source = { metadata = [...], attributes = {...} }`,
+//! `ONTOLOGY_PRIMITIVES.md` §8, Shape row).
+//!
+//! Two halves. [`project_source_atoms`] walks every document the build loaded
+//! ([`SectionDocuments`], the rows `change.document` stamps from) and makes
+//! one atom per distinct identity value of each sourced type, reading a field
+//! only through the readers the recipe declared ([`FieldReader`]); no field
+//! name is in code. [`fold_source_atoms`] runs inside Phase 3a and adds no
+//! merge rule: the reconciler's strict `ExternalIdSignal` names the model
+//! atoms that carry a projected atom's identity value, the resolver's veto
+//! (`merge_permitted`) may still refuse one, and the resolver's own
+//! `merge_into_existing` folds each mention in.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
+use serde_json::{Map, Value};
+use tracing::{debug, info, trace, warn};
+
+#[path = "resolution_sources/fields.rs"]
+mod fields;
+use fields::{addresses, read_item, scalars_of, sighting, Item, Sighting};
+pub use fields::{field_records, FieldRecord};
+#[path = "resolution_sources/same_as.rs"]
+mod same_as;
+pub use same_as::{same_as_errors, SameAsReport, MENTIONED_ATTRIBUTE, SAME_AS_ATTRIBUTE};
+#[path = "resolution_sources/rulings.rs"]
+mod rulings;
+pub use rulings::{
+    identity_rulings_path, IdentityRulings, IDENTITY_RULINGS_FILE, RULED_BY_ATTRIBUTE,
+    RULED_DIFFERENT_ATTRIBUTE,
+};
+
+use super::atoms::{AtomId, ChunkRef, Entity, SignalKind, SignalProvenance};
+use super::resolution::{fold, merge_into_existing};
+use super::resolution_documents::{failure, SectionDocuments};
+use super::resolution_identity::{merge_permitted, MergeEvidence};
+use super::resolution_ontology::ResolutionPolicy;
+use crate::enrichment::ontology::{
+    FieldReader, MetadataSourceDecl, OntologyPolicies, SourceDecl, TypeIndex, TypeKind,
+    DOCUMENT_COUNT_ATTR,
+};
+use crate::enrichment::pipeline::atlas::{EnrichmentDepth, EntitySketch, EntityType};
+use crate::enrichment::pipeline::types::{PhaseFailure, PhaseFailureKind};
+use crate::enrichment::reconciliation::identity_signals::{exact_identity_value, ExternalIdSignal};
+use crate::enrichment::reconciliation::multi_origin::reconcile_with_signals;
+use crate::enrichment::reconciliation::{MergeSignalCheck, ReconciliationPolicy};
+
+/// `SignalProvenance::extractor_id` of a projected atom.
+pub const SOURCE_EXTRACTOR_ID: &str = "document_fields";
+
+/// The projected atoms and what producing them saw.
+#[derive(Debug, Clone, Default)]
+pub struct SourceProjection {
+    /// One atom per distinct identity value per sourced type, id from that
+    /// value (`AtomId::exact_entity_content_hash`).
+    pub atoms: Vec<Entity>,
+    /// Who took part in each document: the field each atom was read from.
+    pub participants: Participants,
+    pub report: SourceReport,
+    /// One line per surface-form sighting and text mention a `same_as` or
+    /// `mentions` declaration read (`atlas/same_as.jsonl`): the document, the
+    /// form, the record it went to and the vote it gave.
+    pub same_as: Vec<Value>,
+}
+
+/// Document key → every atom a metadata source projected from a field of that
+/// document. A derived path's field step reads it.
+pub type Participants = BTreeMap<String, Vec<Participant>>;
+
+/// One atom a document's field names, with the names that document gives it
+/// there: an address list's display names (`"Bob" <bob@a.org>` gives
+/// bob@a.org the name "Bob" in that document), none when the field reads no
+/// display name. A name is the document's to give: two threads can each call
+/// a different address "Bob", and a reading in either means its own. Failing
+/// input, named: court-graph-all (2026-11-10), where 66 of 96 statements'
+/// references read a name the statement's own document gave a person
+/// ("Rehnquist", "MR. JUSTICE DOUGLAS") and held nothing, because only the
+/// identity value landed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Participant {
+    pub field: String,
+    pub id: AtomId,
+    pub names: Vec<String>,
+}
+
+/// What projection saw, per sourced type, for the resolve step's output.
+#[derive(Debug, Clone, Default)]
+pub struct SourceReport {
+    /// Documents walked.
+    pub documents: usize,
+    pub types: BTreeMap<String, SourceTypeReport>,
+    /// One record per field a document holds that its readers cannot read.
+    pub failures: Vec<PhaseFailure>,
+    /// Type → what its `same_as` and `mentions` did.
+    pub same_as: BTreeMap<String, SameAsReport>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SourceTypeReport {
+    /// The fields read and the identity keys, as declared.
+    pub fields: Vec<String>,
+    pub identity: Vec<String>,
+    /// Atoms projected: distinct identity values.
+    pub projected: usize,
+    /// Sightings skipped because `exclude` names their identity value (or one
+    /// it ends in at a word boundary), a bundled list it names included.
+    pub excluded: usize,
+    /// Sightings with no identity value (a bare address read by `display_name`).
+    pub without_identity: usize,
+    /// Field → documents that do not carry it.
+    pub absent: BTreeMap<String, usize>,
+    /// Fields present but unreadable, each also a failure record.
+    pub unreadable: usize,
+    /// `refs` attribute → atoms it links to a projected atom of its target type.
+    pub refs_linked: BTreeMap<String, usize>,
+    /// `refs` attribute → atoms carrying a value the target never projected
+    /// (excluded, or absent from every document).
+    pub refs_unlinked: BTreeMap<String, usize>,
+    /// Display names the documents give to more than one identity value. Each
+    /// stays a name in the documents that give it ([`Participant::names`]) and
+    /// is no atom's alias: an alias is corpus-wide, and a corpus-wide name
+    /// several atoms hold is one 3b's name index would snap to whichever was
+    /// indexed last.
+    pub shared_names: usize,
+    /// Documents that give a `names` value but identify more than one record
+    /// of the type, so the name was read for none.
+    pub names_ambiguous: usize,
+    /// Identity values the owner's `same` rulings read as another value's
+    /// record ([`IdentityRulings`]).
+    pub rulings_joined: usize,
+    /// Values a standing ruling names that no document's field carries: the
+    /// ruling applies nothing for them.
+    pub rulings_unmatched: usize,
+}
+
+/// What the fold did, returned on `ResolutionOutput::sources`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SourceFoldReport {
+    /// Projected atoms the atlas holds.
+    pub projected: usize,
+    /// Type → model atoms folded into a projected atom on the identity key.
+    pub merged: BTreeMap<String, usize>,
+    /// Type → model atoms whose key agreed and the declared ontology refused.
+    pub refused: BTreeMap<String, usize>,
+    /// Type → projected atoms no document named, renamed after the most
+    /// salient model atom folded in (the key stays an alias).
+    pub named: BTreeMap<String, usize>,
+}
+
+impl SourceReport {
+    /// One line per sourced type for the resolve step's output.
+    pub fn summary_lines(&self, fold: &SourceFoldReport) -> Vec<String> {
+        self.types
+            .iter()
+            .map(|(t, r)| {
+                let absent = r
+                    .absent
+                    .iter()
+                    .map(|(f, n)| format!("{f} ×{n}"))
+                    .collect::<Vec<_>>();
+                let ruled = if r.rulings_joined + r.rulings_unmatched > 0 {
+                    format!(
+                        "; identity rulings: {} value(s) joined to another's record, {} name no record",
+                        r.rulings_joined, r.rulings_unmatched
+                    )
+                } else {
+                    String::new()
+                };
+                format!(
+                    "source {t} ← {}: {} atom(s) from {} document(s); {} model atom(s) merged \
+                     on {} ({} refused, {} named an atom); {} excluded, {} without identity, \
+                     {} unreadable field(s); absent: {}{ruled}",
+                    r.fields.join(", "),
+                    r.projected,
+                    self.documents,
+                    fold.merged.get(t).copied().unwrap_or(0),
+                    r.identity.join(" + "),
+                    fold.refused.get(t).copied().unwrap_or(0),
+                    fold.named.get(t).copied().unwrap_or(0),
+                    r.excluded,
+                    r.without_identity,
+                    r.unreadable,
+                    if absent.is_empty() {
+                        "none".to_string()
+                    } else {
+                        absent.join(", ")
+                    }
+                )
+            })
+            .collect()
+    }
+}
+
+/// Project every type that declares a metadata source. Refuses a declaration
+/// that cannot name an identity value (`MetadataSourceDecl::identity_readers`)
+/// rather than projecting under a guessed key. The owner's identity rulings
+/// for the corpus, when its data root keeps any
+/// ([`identity_rulings_path`]), are applied; a store that does not read
+/// refuses the projection, named.
+pub fn project_source_atoms(
+    documents: &SectionDocuments,
+    policies: &OntologyPolicies,
+    corpus_id: &str,
+) -> Result<SourceProjection, String> {
+    let path = identity_rulings_path(&sovereign_contracts::rebrand::data_dir(), corpus_id);
+    let rulings = IdentityRulings::load(&path)?;
+    if !rulings.is_empty() {
+        info!(corpus = corpus_id, path = %path.display(), "atlas/resolution sources: applying the owner's identity rulings");
+    }
+    project_source_atoms_ruled(documents, policies, corpus_id, &rulings)
+}
+
+/// [`project_source_atoms`] under the given rulings.
+pub fn project_source_atoms_ruled(
+    documents: &SectionDocuments,
+    policies: &OntologyPolicies,
+    corpus_id: &str,
+    rulings: &IdentityRulings,
+) -> Result<SourceProjection, String> {
+    let index = TypeIndex::from_policies(policies);
+    let docs = documents.each_document();
+    let mut out = SourceProjection::default();
+    out.report.documents = docs.len();
+    // (type, identity key) -> atom id, for `refs`; and the refs to link once every type is projected
+    let mut keyed: HashMap<(String, String), AtomId> = HashMap::new();
+    let mut pending: Vec<(usize, String, String, String, Vec<(String, usize)>)> = Vec::new();
+    for t in &policies.shape.types {
+        let Some(SourceDecl::Metadata(src)) = &t.source else {
+            continue;
+        };
+        if t.kind != TypeKind::Entity {
+            return Err(format!(
+                "ontology type `{}` reads document fields but is not an entity type",
+                t.name
+            ));
+        }
+        let identity = src
+            .identity_readers(index.effective_identity(&t.name))
+            .map_err(|e| format!("ontology type `{}` (metadata source): {e}", t.name))?;
+        let mut report = SourceTypeReport {
+            fields: src.metadata.clone(),
+            identity: identity.iter().map(|(k, _)| k.to_string()).collect(),
+            ..Default::default()
+        };
+        let excluded = fields::Exclusion::of(src)
+            .map_err(|e| format!("ontology type `{}` (metadata source): {e}", t.name))?;
+        let declared = same_as::SameAs::compile(src, index.effective_identity(&t.name))
+            .map_err(|e| format!("ontology type `{}` (metadata source): {e}", t.name))?;
+        let mut plan = declared
+            .as_ref()
+            .map(|d| d.plan(&t.name, src, &identity, &excluded, &docs, documents))
+            .unwrap_or_default();
+        let ruled = rulings.of_type(&t.name);
+        if !ruled.is_empty() && identity.len() != 1 {
+            return Err(format!(
+                "ontology type `{}`: identity rulings name one identity value a record, and the \
+                 type is keyed by {}",
+                t.name,
+                identity
+                    .iter()
+                    .map(|(k, _)| *k)
+                    .collect::<Vec<_>>()
+                    .join(" + ")
+            ));
+        }
+        let mut seen_values: BTreeSet<String> = BTreeSet::new();
+        let mut accs = project_type(
+            &t.name,
+            src,
+            &excluded,
+            &identity,
+            &docs,
+            &plan,
+            &ruled,
+            &mut seen_values,
+            &mut report,
+            &mut out.report,
+        );
+        report.rulings_joined = seen_values
+            .iter()
+            .filter(|v| ruled.key_of(v) != **v)
+            .count();
+        report.rulings_unmatched = ruled.unmatched(&seen_values).count();
+        if report.rulings_unmatched > 0 {
+            warn!(ty = %t.name, unmatched = report.rulings_unmatched, values = ?ruled.unmatched(&seen_values).collect::<Vec<_>>(), "atlas/resolution sources: identity rulings name values no document carries; they apply nothing");
+        }
+        if let Some(d) = &declared {
+            let known: HashSet<String> = accs
+                .iter()
+                .filter(|a| !a.surface_only())
+                .map(|a| a.key.clone())
+                .collect();
+            let mentioned = d.mentions(&t.name, &docs, documents, &known, &mut plan);
+            for a in &mut accs {
+                if let Some(ds) = mentioned.get(&a.key) {
+                    a.mentioned = ds.len();
+                }
+                a.evidence = a
+                    .surfaces
+                    .keys()
+                    .chain(std::iter::once(&a.key))
+                    .filter_map(|f| plan.evidence.get(f).cloned())
+                    .collect();
+            }
+            out.same_as.append(&mut plan.trace);
+            info!(ty = %t.name, summary = %plan.report.summary(&t.name), "atlas/resolution sources: same_as");
+            out.report
+                .same_as
+                .insert(t.name.clone(), plan.report.clone());
+        }
+        report.projected = accs.len();
+        // A display name given to more than one identity value is no alias.
+        let mut holders: HashMap<String, HashSet<&str>> = HashMap::new();
+        for a in &accs {
+            for n in a.seen_in.values().flatten() {
+                holders.entry(fold(n)).or_default().insert(a.key.as_str());
+            }
+        }
+        let shared: HashSet<String> = holders
+            .into_iter()
+            .filter(|(_, keys)| keys.len() > 1)
+            .map(|(n, _)| n)
+            .collect();
+        report.shared_names = shared.len();
+        if !shared.is_empty() {
+            info!(ty = %t.name, shared = shared.len(), "atlas/resolution sources: display names given to several identities are kept per document, not as aliases");
+        }
+        let ty = EntityType::from_str_repr(&t.name);
+        for mut a in accs {
+            let refs = std::mem::take(&mut a.refs);
+            let seen_in = std::mem::take(&mut a.seen_in);
+            let ruled_values = std::mem::take(&mut a.ruled_values);
+            let key = a.key.clone();
+            let mut e = a.into_entity(src, &identity, &ty, corpus_id, documents, &shared);
+            if let Some(ids) = ruled.ruled_by(&key) {
+                e.attributes.insert(
+                    RULED_BY_ATTRIBUTE.to_string(),
+                    Value::Array(ids.iter().cloned().map(Value::String).collect()),
+                );
+                for v in &ruled_values {
+                    if !e.canonical_name.eq_ignore_ascii_case(v)
+                        && !e.aliases.iter().any(|x| x.eq_ignore_ascii_case(v))
+                    {
+                        e.aliases.push(v.clone());
+                    }
+                }
+            }
+            let called = ruled.called(&key);
+            if !called.is_empty() {
+                let mut ids: BTreeSet<String> = e
+                    .attributes
+                    .get(RULED_BY_ATTRIBUTE)
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect();
+                for (name, id) in called {
+                    if !e.canonical_name.eq_ignore_ascii_case(name)
+                        && !e.aliases.iter().any(|x| x.eq_ignore_ascii_case(name))
+                    {
+                        e.aliases.push(name.clone());
+                    }
+                    ids.insert(id.clone());
+                }
+                e.attributes.insert(
+                    RULED_BY_ATTRIBUTE.to_string(),
+                    Value::Array(ids.into_iter().map(Value::String).collect()),
+                );
+            }
+            if let Some(apart) = ruled.apart(&key) {
+                e.attributes.insert(
+                    RULED_DIFFERENT_ATTRIBUTE.to_string(),
+                    Value::Array(apart.iter().cloned().map(Value::String).collect()),
+                );
+            }
+            for ((doc, field), names) in seen_in {
+                out.participants.entry(doc).or_default().push(Participant {
+                    field,
+                    id: e.id.clone(),
+                    names,
+                });
+            }
+            for (attr, vals) in refs {
+                let of = src.refs[&attr].of.clone();
+                pending.push((out.atoms.len(), t.name.clone(), attr, of, vals));
+            }
+            keyed.insert((t.name.clone(), key), e.id.clone());
+            out.atoms.push(e);
+        }
+        info!(
+            ty = %t.name,
+            projected = report.projected,
+            excluded = report.excluded,
+            unreadable = report.unreadable,
+            "atlas/resolution sources: projected from document fields"
+        );
+        out.report.types.insert(t.name.clone(), report);
+    }
+    // refs: the most frequent value whose target the build projected; a value it
+    // excluded or never saw links nothing, and is counted
+    for (i, ty, attr, of, vals) in pending {
+        let mut ranked = vals;
+        ranked.sort_by(|a, b| b.1.cmp(&a.1));
+        let hit = ranked
+            .iter()
+            .find_map(|(v, _)| keyed.get(&(of.clone(), v.clone())));
+        let report = out.report.types.entry(ty).or_default();
+        match hit {
+            Some(id) => {
+                out.atoms[i]
+                    .attributes
+                    .insert(attr.clone(), Value::String(id.as_str().to_string()));
+                *report.refs_linked.entry(attr).or_default() += 1;
+            }
+            None => {
+                trace!(atom = %out.atoms[i].canonical_name, attr, values = ?ranked, "atlas/resolution sources: ref links nothing");
+                *report.refs_unlinked.entry(attr).or_default() += 1;
+            }
+        }
+    }
+    for (ty, r) in &out.report.types {
+        if !r.refs_linked.is_empty() || !r.refs_unlinked.is_empty() {
+            info!(ty = %ty, linked = ?r.refs_linked, unlinked = ?r.refs_unlinked, "atlas/resolution sources: refs linked to projected atoms");
+        }
+    }
+    // Salience is how many documents carry the value, against the most-seen.
+    let count = |e: &Entity| {
+        e.attributes
+            .get(DOCUMENT_COUNT_ATTR)
+            .and_then(Value::as_u64)
+    };
+    let max = out.atoms.iter().filter_map(count).max().unwrap_or(1).max(1);
+    for e in &mut out.atoms {
+        e.salience = count(e).unwrap_or(0) as f32 / max as f32;
+    }
+    Ok(out)
+}
+
+/// Everything seen for one identity value.
+struct Accum {
+    key: String,
+    section: String,
+    document: String,
+    documents: HashSet<String>,
+    /// Each `(document, field)` the value was read from, with the display
+    /// names that document gives it there.
+    seen_in: BTreeMap<(String, String), Vec<String>>,
+    /// Attribute → each value read, with its count, first-seen first.
+    values: BTreeMap<String, Vec<(String, usize)>>,
+    /// `refs` attribute → each folded target identity value read, with its count.
+    refs: BTreeMap<String, Vec<(String, usize)>>,
+    /// Each name a `names` field gave it, with its count, first-seen first.
+    names: Vec<(String, usize)>,
+    /// Surface forms a `same_as` field read that fold into this record, with
+    /// their sightings (`spec/ONTOLOGY.md` 4.10).
+    surfaces: BTreeMap<String, usize>,
+    /// The display names those forms' sightings gave, first seen first.
+    surface_names: Vec<String>,
+    /// Sightings of the record's own key from a key field (not a surface).
+    keyed: usize,
+    /// Documents whose text mentions it, outside code.
+    mentioned: usize,
+    /// The `same_as` evidence of its forms (its own key's, when it is one).
+    evidence: Vec<Value>,
+    /// The identity values an owner's `same` ruling read as this record,
+    /// its own key among them.
+    ruled_values: BTreeSet<String>,
+}
+
+impl Accum {
+    /// Read only from `same_as` fields: a surface form kept as its own record.
+    fn surface_only(&self) -> bool {
+        self.keyed == 0
+    }
+}
+
+fn project_type(
+    type_name: &str,
+    src: &MetadataSourceDecl,
+    excluded: &fields::Exclusion,
+    identity: &[(&str, FieldReader)],
+    docs: &[(&str, &str, &Map<String, Value>)],
+    plan: &same_as::Plan,
+    ruled: &rulings::TypeRulings,
+    seen_values: &mut BTreeSet<String>,
+    report: &mut SourceTypeReport,
+    all: &mut SourceReport,
+) -> Vec<Accum> {
+    let reads_addresses = src.reads_addresses();
+
+    let mut accs: Vec<Accum> = Vec::new();
+    let mut by_key: HashMap<String, usize> = HashMap::new();
+    for (section, doc, fields) in docs {
+        // The records this document identifies, and the field each was read
+        // from, for the names its `names` fields give.
+        let mut here: BTreeSet<(usize, String)> = BTreeSet::new();
+        for field in &src.metadata {
+            let unreadable = |why: String, all: &mut SourceReport| {
+                debug!(document = doc, field, %why, "atlas/resolution sources: field unreadable");
+                all.failures.push(failure(
+                    format!("document:{doc}"),
+                    PhaseFailureKind::UnreadableDocumentField,
+                    format!("`{field}` {why}; no `{type_name}` projected from it"),
+                ));
+            };
+            let scalars = match fields.get(field.as_str()).map(scalars_of) {
+                None | Some(Ok(None)) => {
+                    trace!(
+                        document = doc,
+                        field,
+                        "atlas/resolution sources: field absent"
+                    );
+                    *report.absent.entry(field.clone()).or_default() += 1;
+                    continue;
+                }
+                Some(Err(why)) => {
+                    report.unreadable += 1;
+                    unreadable(why, all);
+                    continue;
+                }
+                Some(Ok(Some(s))) => s,
+            };
+            for scalar in scalars {
+                let items = if !reads_addresses {
+                    vec![Item {
+                        addr: None,
+                        name: None,
+                    }]
+                } else {
+                    match addresses(&scalar) {
+                        Ok(m) => m,
+                        Err(why) => {
+                            report.unreadable += 1;
+                            unreadable(format!("= {scalar:?} {why}"), all);
+                            continue;
+                        }
+                    }
+                };
+                for item in items {
+                    let read = |r: FieldReader| read_item(r, &item, field, &scalar);
+                    let folded = match sighting(identity, excluded, &item, field, &scalar) {
+                        Sighting::Key(folded) => folded,
+                        Sighting::NoIdentity => {
+                            trace!(
+                                document = doc,
+                                field,
+                                "atlas/resolution sources: no identity value"
+                            );
+                            report.without_identity += 1;
+                            continue;
+                        }
+                        Sighting::Excluded(folded) => {
+                            trace!(document = doc, field, key = ?folded, "atlas/resolution sources: excluded");
+                            report.excluded += 1;
+                            continue;
+                        }
+                    };
+                    let mut key = folded.join("\u{1f}");
+                    let surface = plan.fields.contains(field);
+                    // A key field's value an owner's `same` ruling joins to
+                    // another is read as that record (`rulings`).
+                    let ruled_from = (!surface).then(|| {
+                        seen_values.insert(key.to_lowercase());
+                        let into = ruled.key_of(&key);
+                        std::mem::replace(&mut key, into)
+                    });
+                    // A surface form whose evidence names a keyed record is
+                    // read as that record: every sighting of it, so a form
+                    // never splits (`same_as`).
+                    let folded_from = surface
+                        .then(|| plan.folds.get(&key).cloned())
+                        .flatten()
+                        .map(|into| std::mem::replace(&mut key, into));
+                    let i = *by_key.entry(key.clone()).or_insert_with(|| {
+                        accs.push(Accum {
+                            key,
+                            section: section.to_string(),
+                            document: doc.to_string(),
+                            documents: HashSet::new(),
+                            seen_in: BTreeMap::new(),
+                            values: BTreeMap::new(),
+                            refs: BTreeMap::new(),
+                            names: Vec::new(),
+                            surfaces: BTreeMap::new(),
+                            surface_names: Vec::new(),
+                            keyed: 0,
+                            mentioned: 0,
+                            evidence: Vec::new(),
+                            ruled_values: BTreeSet::new(),
+                        });
+                        accs.len() - 1
+                    });
+                    here.insert((i, field.clone()));
+                    let acc = &mut accs[i];
+                    if let Some(own) = ruled_from {
+                        if ruled.ruled_by(&acc.key).is_some() {
+                            acc.ruled_values.insert(own);
+                        }
+                    }
+                    match &folded_from {
+                        Some(form) => {
+                            *acc.surfaces.entry(form.clone()).or_default() += 1;
+                            if let Some(n) = item
+                                .name
+                                .as_deref()
+                                .map(str::trim)
+                                .filter(|n| !n.is_empty())
+                            {
+                                if !acc.surface_names.iter().any(|g| g.eq_ignore_ascii_case(n)) {
+                                    acc.surface_names.push(n.to_string());
+                                }
+                            }
+                        }
+                        None if !surface => acc.keyed += 1,
+                        None => {}
+                    }
+                    acc.documents.insert(doc.to_string());
+                    let given = acc
+                        .seen_in
+                        .entry((doc.to_string(), field.clone()))
+                        .or_default();
+                    if let Some(n) = item.name.as_deref().map(str::trim) {
+                        if !n.is_empty() && !given.iter().any(|g| g.eq_ignore_ascii_case(n)) {
+                            given.push(n.to_string());
+                        }
+                    }
+                    for (attr, r) in &src.refs {
+                        if let Some(v) = read(r.reader).as_deref().and_then(exact_identity_value) {
+                            let seen = acc.refs.entry(attr.clone()).or_default();
+                            match seen.iter_mut().find(|(s, _)| *s == v) {
+                                Some((_, n)) => *n += 1,
+                                None => seen.push((v, 1)),
+                            }
+                        }
+                    }
+                    for (attr, r) in &src.attributes {
+                        // A folded form's values are its aliases, never the
+                        // record's own: its key stays the key field's, and its
+                        // name is not outvoted by commits.
+                        if folded_from.is_some() {
+                            continue;
+                        }
+                        if let Some(v) = read(*r) {
+                            let seen = acc.values.entry(attr.clone()).or_default();
+                            match seen.iter_mut().find(|(s, _)| *s == v) {
+                                Some((_, n)) => *n += 1,
+                                None => seen.push((v, 1)),
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let given: Vec<String> = src
+            .names
+            .iter()
+            .filter_map(|f| fields.get(f.as_str()).and_then(Value::as_str))
+            .map(|n| n.split_whitespace().collect::<Vec<_>>().join(" "))
+            .filter(|n| !n.is_empty())
+            .collect();
+        if given.is_empty() {
+            continue;
+        }
+        let records: BTreeSet<usize> = here.iter().map(|(i, _)| *i).collect();
+        if records.len() != 1 {
+            if records.len() > 1 {
+                trace!(
+                    document = doc,
+                    records = records.len(),
+                    "atlas/resolution sources: names for several records; read for none"
+                );
+                report.names_ambiguous += 1;
+            }
+            continue;
+        }
+        for (i, field) in &here {
+            let acc = &mut accs[*i];
+            let entry = acc
+                .seen_in
+                .entry((doc.to_string(), field.clone()))
+                .or_default();
+            for n in &given {
+                if !entry.iter().any(|g| g.eq_ignore_ascii_case(n)) {
+                    entry.push(n.clone());
+                }
+            }
+        }
+        let acc = &mut accs[*records.iter().next().expect("one record")];
+        for n in given {
+            match acc.names.iter_mut().find(|(s, _)| *s == n) {
+                Some((_, c)) => *c += 1,
+                None => acc.names.push((n, 1)),
+            }
+        }
+    }
+    accs
+}
+
+impl Accum {
+    fn into_entity(
+        self,
+        src: &MetadataSourceDecl,
+        identity: &[(&str, FieldReader)],
+        ty: &EntityType,
+        corpus_id: &str,
+        documents: &SectionDocuments,
+        shared: &HashSet<String>,
+    ) -> Entity {
+        // Each attribute takes its most frequent value, ties to the first seen.
+        let chosen = |vals: &[(String, usize)]| {
+            vals.iter()
+                .fold(None::<&(String, usize)>, |best, v| match best {
+                    Some(b) if b.1 >= v.1 => Some(b),
+                    _ => Some(v),
+                })
+                .map(|(s, _)| s.clone())
+        };
+        let mut attributes = Map::new();
+        for (attr, vals) in &self.values {
+            if let Some(v) = chosen(vals) {
+                attributes.insert(attr.clone(), Value::String(v));
+            }
+        }
+        attributes.insert(
+            DOCUMENT_COUNT_ATTR.to_string(),
+            Value::from(self.documents.len()),
+        );
+        // The display name when the source reads one, else the identity value
+        // (which a model atom's name replaces in the fold). A name other
+        // identities are also given is neither: it names this atom only in
+        // the documents that give it (`Participant::names`).
+        // Display names and the names a `names` field gives, counted together.
+        let mut given: Vec<(String, usize)> = src
+            .attributes
+            .iter()
+            .find(|(_, r)| **r == FieldReader::DisplayName)
+            .and_then(|(a, _)| self.values.get(a))
+            .cloned()
+            .unwrap_or_default();
+        for (n, c) in &self.names {
+            match given.iter_mut().find(|(s, _)| s == n) {
+                Some((_, k)) => *k += c,
+                None => given.push((n.clone(), *c)),
+            }
+        }
+        let names: Option<Vec<(String, usize)>> = (!given.is_empty()).then(|| {
+            given
+                .into_iter()
+                .filter(|(n, _)| !shared.contains(&fold(n)))
+                .collect()
+        });
+        // An address identity spells one of its names: its local part. When a
+        // document gives that name, it is the record's, however often others
+        // give another (llama.cpp slice, 2026-11-19: change
+        // 14837@changes.llama.invalid was named by its merge commit, which two
+        // documents wrote against one that wrote "14837").
+        let key = key_name(&attributes, identity.iter().map(|(k, _)| *k));
+        let spelled = key.split_once('@').and_then(|(local, _)| {
+            names
+                .iter()
+                .flatten()
+                .find(|(n, _)| !local.is_empty() && n.eq_ignore_ascii_case(local))
+                .map(|(n, _)| n.clone())
+        });
+        // ...unless the name chosen by count already holds it as a word: a
+        // fuller form of the same name ("Sherman Minton" for
+        // minton@justice.scotus) stays.
+        let by_count = names.as_deref().and_then(|v| chosen(v));
+        let holds = |name: &str, word: &str| {
+            name.split(|c: char| !c.is_alphanumeric())
+                .any(|w| w.eq_ignore_ascii_case(word))
+        };
+        let canonical_name = match (spelled, by_count) {
+            (Some(s), Some(c)) if holds(&c, &s) => c,
+            (Some(s), _) => s,
+            (None, Some(c)) => c,
+            (None, None) => key.clone(),
+        };
+        let mut aliases: Vec<String> = Vec::new();
+        for (n, _) in names.iter().flatten() {
+            if !n.eq_ignore_ascii_case(&canonical_name)
+                && !aliases.iter().any(|a| a.eq_ignore_ascii_case(n))
+            {
+                aliases.push(n.clone());
+            }
+        }
+        for n in self
+            .surface_names
+            .iter()
+            .filter(|n| !shared.contains(&fold(n)))
+        {
+            if !n.eq_ignore_ascii_case(&canonical_name)
+                && !aliases.iter().any(|a| a.eq_ignore_ascii_case(n))
+            {
+                aliases.push(n.clone());
+            }
+        }
+        for form in self.surfaces.keys() {
+            if !aliases.iter().any(|a| a.eq_ignore_ascii_case(form)) {
+                aliases.push(form.clone());
+            }
+        }
+        if !self.evidence.is_empty() {
+            attributes.insert(
+                same_as::SAME_AS_ATTRIBUTE.to_string(),
+                Value::Array(self.evidence.clone()),
+            );
+        }
+        if self.mentioned > 0 {
+            attributes.insert(
+                same_as::MENTIONED_ATTRIBUTE.to_string(),
+                Value::from(self.mentioned),
+            );
+        }
+        let first_appearance = metadata_appearance(&self.section, &self.document, documents);
+        Entity {
+            id: AtomId::exact_entity_content_hash(&self.key, ty, corpus_id),
+            canonical_name,
+            aliases,
+            entity_type: ty.clone(),
+            first_appearance,
+            description: String::new(),
+            defining_quote: None,
+            salience: 0.0,
+            enrichment_depth: EnrichmentDepth::Structural,
+            affiliation: None,
+            role: None,
+            participants: Vec::new(),
+            provenance: SignalProvenance::new(
+                SOURCE_EXTRACTOR_ID,
+                self.document,
+                SignalKind::DocumentField,
+            ),
+            attributes,
+            concept_kind: None,
+        }
+    }
+}
+
+/// Where a record projected from document metadata first appears: the
+/// document whose fields it was read from, cited by that document's first
+/// installed chunk. Its evidence IS the metadata, which every chunk of the
+/// document carries (the chunk endpoint returns it per chunk), so the first
+/// chunk proves it as well as any; there is no quote to find. Placement
+/// (`resolution_placement`) leaves it as placed here and counts it apart from
+/// the quotes it places. A document the section does not hold, or one with no
+/// chunk id, leaves the record cited by its section alone, unplaced.
+fn metadata_appearance(section: &str, document: &str, documents: &SectionDocuments) -> ChunkRef {
+    let mut at = ChunkRef::new(section, None);
+    match documents
+        .document_for_section(section, document)
+        .and_then(|d| d.first_chunk().map(|id| (d, id)))
+    {
+        Some((d, id)) => {
+            // The key, as `document_for_section` and `locate` read it back.
+            at.source_doc_id = Some(d.key().to_string());
+            at.index_chunk = Some(id);
+        }
+        None => debug!(
+            section,
+            document,
+            "atlas/resolution sources: projected record's document has no installed chunk here; \
+             left unplaced"
+        ),
+    }
+    at
+}
+
+/// The name of a projected atom no document named: its identity values in key
+/// order. One decider for naming it (`into_entity`) and for recognising it in
+/// the fold, so the two cannot drift.
+pub(super) fn key_name<'a>(
+    attributes: &Map<String, Value>,
+    keys: impl IntoIterator<Item = &'a str>,
+) -> String {
+    keys.into_iter()
+        .filter_map(|k| attributes.get(k).and_then(Value::as_str))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Fold every model atom that carries a projected atom's identity value into
+/// it, then put the projected atoms in the entity set. Inert with no sources.
+///
+/// Projected atoms go FIRST: `build_name_index` lets a later atom win a name,
+/// and a name a model atom answers to must not be taken by a header's.
+pub(super) fn fold_source_atoms(
+    entities: &mut Vec<Entity>,
+    name_index: &mut HashMap<String, AtomId>,
+    mut sources: Vec<Entity>,
+    policy: &ResolutionPolicy<'_>,
+) -> SourceFoldReport {
+    let mut report = SourceFoldReport {
+        projected: sources.len(),
+        ..Default::default()
+    };
+    if sources.is_empty() {
+        return report;
+    }
+    let identity = policy.index().effective_identity_policy();
+    let strict: Vec<Box<dyn MergeSignalCheck>> = vec![Box::new(ExternalIdSignal {
+        keys_by_type: identity.identity.clone(),
+    })];
+    let projected: HashSet<AtomId> = sources.iter().map(|e| e.id.clone()).collect();
+    let candidates: Vec<Entity> = sources.iter().chain(entities.iter()).cloned().collect();
+    let outcome = reconcile_with_signals(
+        candidates,
+        &ReconciliationPolicy {
+            identity,
+            ..Default::default()
+        },
+        &strict,
+    );
+    let mut members: HashMap<AtomId, Vec<AtomId>> = HashMap::new();
+    for cluster in outcome
+        .entities
+        .iter()
+        .filter(|c| c.source_atom_ids.len() > 1)
+    {
+        let (ours, model): (Vec<&AtomId>, Vec<&AtomId>) = cluster
+            .source_atom_ids
+            .iter()
+            .partition(|id| projected.contains(*id));
+        match ours.as_slice() {
+            [p] => {
+                let mut model: Vec<AtomId> = model.into_iter().cloned().collect();
+                model.sort();
+                members.insert((*p).clone(), model);
+            }
+            [] => debug!(
+                name = %cluster.canonical_name,
+                "atlas/resolution sources: model atoms share an identity value no document \
+                 field carries; left to `enrich reconcile`"
+            ),
+            // Distinct folded values by construction, so this is a defect.
+            many => warn!(
+                atoms = ?many,
+                "atlas/resolution sources: projected atoms share one identity cluster; none folded"
+            ),
+        }
+    }
+    let at: HashMap<AtomId, usize> = entities
+        .iter()
+        .enumerate()
+        .map(|(i, e)| (e.id.clone(), i))
+        .collect();
+    let mut folded: HashSet<AtomId> = HashSet::new();
+    for p in sources.iter_mut() {
+        let ty = p.entity_type.as_str_repr().to_string();
+        // No document named it, so a model atom folded in may: a read name,
+        // then a model's, then the key. A contact list of bare addresses is
+        // not one a person reads, and the prototype this ports named it so.
+        let named_by_key = p.canonical_name
+            == key_name(
+                &p.attributes,
+                policy
+                    .index()
+                    .effective_identity(&ty)
+                    .iter()
+                    .map(String::as_str),
+            );
+        let mut model_name: Option<(f32, String)> = None;
+        for id in members.remove(&p.id).unwrap_or_default() {
+            // Every non-projected id the reconciler saw came from `entities`.
+            let Some(m) = at.get(&id).map(|&i| &entities[i]) else {
+                warn!(
+                    model = id.as_str(),
+                    "atlas/resolution sources: clustered atom is not in the entity set"
+                );
+                continue;
+            };
+            let (pid, mid) = (p.id.as_str(), m.id.as_str());
+            if let Err(reason) = merge_permitted(
+                policy,
+                MergeEvidence::Exact,
+                p.entity_type.as_str_repr(),
+                &p.canonical_name,
+                &p.attributes,
+                m.entity_type.as_str_repr(),
+                &m.canonical_name,
+                &m.attributes,
+            ) {
+                debug!(%reason, pid, mid, "atlas/resolution sources: fold refused");
+                *report.refused.entry(ty.clone()).or_default() += 1;
+                continue;
+            }
+            debug!(pid, mid, name = %m.canonical_name, "atlas/resolution sources: folded");
+            // The most salient model atom names it; ids arrive sorted, so a
+            // tie goes to the first.
+            if named_by_key
+                && !m.canonical_name.trim().is_empty()
+                && model_name.as_ref().is_none_or(|(s, _)| m.salience > *s)
+            {
+                model_name = Some((m.salience, m.canonical_name.clone()));
+            }
+            merge_into_existing(p, &sketch_of(m), name_index);
+            for v in name_index.values_mut().filter(|v| **v == m.id) {
+                *v = p.id.clone();
+            }
+            p.salience = p.salience.max(m.salience);
+            folded.insert(m.id.clone());
+            *report.merged.entry(ty.clone()).or_default() += 1;
+        }
+        if let Some((_, name)) = model_name {
+            debug!(
+                pid = p.id.as_str(),
+                key = %p.canonical_name,
+                %name,
+                "atlas/resolution sources: named by its model atom"
+            );
+            let key = std::mem::replace(&mut p.canonical_name, name);
+            p.aliases
+                .retain(|a| !a.eq_ignore_ascii_case(&p.canonical_name));
+            if !p.aliases.iter().any(|a| a.eq_ignore_ascii_case(&key)) {
+                p.aliases.push(key);
+            }
+            *report.named.entry(ty.clone()).or_default() += 1;
+        }
+        for n in std::iter::once(&p.canonical_name).chain(&p.aliases) {
+            name_index.entry(fold(n)).or_insert_with(|| p.id.clone());
+        }
+    }
+    entities.retain(|e| !folded.contains(&e.id));
+    sources.append(entities);
+    *entities = sources;
+    info!(
+        projected = report.projected,
+        merged = report.merged.values().sum::<usize>(),
+        refused = report.refused.values().sum::<usize>(),
+        "atlas/resolution sources: document-field atoms folded with model atoms"
+    );
+    report
+}
+
+/// A model atom as the mention `merge_into_existing` folds in.
+fn sketch_of(m: &Entity) -> EntitySketch {
+    EntitySketch {
+        canonical_name: m.canonical_name.clone(),
+        aliases: m.aliases.clone(),
+        entity_type: m.entity_type.clone(),
+        description: m.description.clone(),
+        defining_quote: m.defining_quote.clone(),
+        anchor: String::new(),
+        attributes: m.attributes.clone(),
+    }
+}
+
+/// The next free sequential entity index. `len() + 1` is not it once a fold
+/// removed atoms (typo dedup, the source fold) or an atom holds a content-hash
+/// id (a projected one), and reusing a live id overwrites an atom.
+pub fn next_entity_index(entities: &[Entity]) -> usize {
+    entities
+        .iter()
+        .filter_map(|e| e.id.as_str().strip_prefix("entity-"))
+        // A content-hash id is 16 hex chars; a sequential one is shorter.
+        .filter(|n| n.len() < 16 && n.bytes().all(|b| b.is_ascii_digit()))
+        .filter_map(|n| n.parse::<usize>().ok())
+        .max()
+        .unwrap_or(0)
+        + 1
+}

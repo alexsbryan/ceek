@@ -1,0 +1,14 @@
+[package]
+name = "u-source"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+corpus-protocol = { path = "../corpus-protocol" }
+u-core = { path = "../u-core" }

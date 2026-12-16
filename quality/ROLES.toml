@@ -1,0 +1,100 @@
+# The campaign's crate roles, held by `cargo xtask roles`. The two systems
+# are separate roles: neither may reach the other. The protocol is the only
+# crate both talk through. The foundation (operator, 2026-10-23) is plain,
+# dependency-free types both systems use (ids, hashes, errors, the model
+# messages): every role may depend on it, and it depends on nothing.
+
+schema_version = 1
+backstage = ["xtask"]
+
+[role.foundation]
+may_depend_on = []
+
+[role.protocol]
+may_depend_on = ["foundation"]
+
+[role.u-core]
+may_depend_on = ["foundation", "protocol"]
+
+[role.dr-wire]
+may_depend_on = ["foundation", "protocol"]
+
+[role.dr-core]
+may_depend_on = ["foundation", "protocol", "dr-wire"]
+
+[role.u-adapter]
+may_depend_on = ["foundation", "protocol", "u-core"]
+
+[role.dr-adapter]
+may_depend_on = ["foundation", "protocol", "dr-core", "dr-wire"]
+
+[role.u-app]
+may_depend_on = ["foundation", "protocol", "u-core", "u-adapter"]
+
+[role.dr-app]
+may_depend_on = ["foundation", "protocol", "dr-core", "dr-wire", "dr-adapter"]
+
+[crate.corpus-protocol]
+role = "protocol"
+uses = []
+external = []
+
+[crate.u-core]
+role = "u-core"
+uses = ["corpus-protocol"]
+external = []
+
+[crate.u-index]
+role = "u-adapter"
+uses = ["corpus-protocol", "u-core"]
+external = []
+
+[crate.u-read]
+role = "u-adapter"
+uses = ["corpus-protocol", "u-core"]
+external = []
+
+[crate.u-source]
+role = "u-adapter"
+uses = ["corpus-protocol", "u-core"]
+external = []
+
+[crate.u-pass-document]
+role = "u-adapter"
+uses = ["corpus-protocol", "u-core"]
+external = []
+
+[crate.u-serve]
+role = "u-app"
+uses = ["corpus-protocol", "u-core", "u-index", "u-read", "u-source", "u-pass-document"]
+external = []
+
+[crate.u-cli]
+role = "u-app"
+uses = ["corpus-protocol", "u-core", "u-index", "u-read", "u-source", "u-pass-document"]
+external = []
+
+[crate.dr-wire]
+role = "dr-wire"
+uses = ["corpus-protocol"]
+external = []
+
+[crate.dr-core]
+role = "dr-core"
+uses = ["corpus-protocol", "dr-wire"]
+external = []
+
+[crate.dr-live]
+role = "dr-adapter"
+uses = ["corpus-protocol", "dr-core", "dr-wire"]
+external = []
+
+[crate.dr-serve]
+role = "dr-app"
+uses = ["corpus-protocol", "dr-core", "dr-wire", "dr-live"]
+external = []
+
+[crate.dr-cli]
+role = "dr-app"
+uses = ["corpus-protocol", "dr-wire"]
+external = []

@@ -1,0 +1,799 @@
+{
+  "phase1_terse": {
+    "phase_id": "phase1_terse",
+    "response_schema": {
+      "$defs": {
+        "argument_reconstruction_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "conclusion": {
+              "maxLength": 400,
+              "type": "string"
+            },
+            "name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "objections": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "content": {
+                    "maxLength": 400,
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "maxItems": 6,
+              "type": "array"
+            },
+            "premises": {
+              "items": {
+                "maxLength": 400,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            },
+            "proponent": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "premises",
+            "conclusion"
+          ],
+          "type": "object"
+        },
+        "claim_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "attributed_to": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "maxItems": 8,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "content": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "discourse_act": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "epistemic_status": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "quotable_excerpt": {
+              "anyOf": [
+                {
+                  "maxLength": 220,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "content",
+            "discourse_act"
+          ],
+          "type": "object"
+        },
+        "entity_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "aliases": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 5,
+              "type": "array"
+            },
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "canonical_name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "defining_quote": {
+              "anyOf": [
+                {
+                  "maxLength": 220,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": {
+              "maxLength": 600,
+              "type": "string"
+            },
+            "entity_type": {
+              "enum": [
+                "person",
+                "concept",
+                "institution",
+                "work",
+                "place",
+                "initiative"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "canonical_name",
+            "entity_type"
+          ],
+          "type": "object"
+        },
+        "entity_state_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "entity_name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          "required": [
+            "entity_name",
+            "label"
+          ],
+          "type": "object"
+        },
+        "event_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "description": {
+              "maxLength": 600,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "description"
+          ],
+          "type": "object"
+        },
+        "question_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "content": {
+              "maxLength": 800,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "type": "object"
+        },
+        "relation_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "participants",
+            "label"
+          ],
+          "type": "object"
+        },
+        "relation_state_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "participants",
+            "label"
+          ],
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "argument_reconstructions": {
+          "items": {
+            "$ref": "#/$defs/argument_reconstruction_sketch"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/claim_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "entities_developed": {
+          "items": {
+            "$ref": "#/$defs/entity_state_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "entities_introduced": {
+          "items": {
+            "$ref": "#/$defs/entity_sketch"
+          },
+          "maxItems": 15,
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/event_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "questions_raised": {
+          "items": {
+            "$ref": "#/$defs/question_sketch"
+          },
+          "maxItems": 25,
+          "minItems": 1,
+          "type": "array"
+        },
+        "relations_developed": {
+          "items": {
+            "$ref": "#/$defs/relation_state_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "relations_introduced": {
+          "items": {
+            "$ref": "#/$defs/relation_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "section_id": {
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      "required": [
+        "section_id",
+        "questions_raised"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase1_section_extraction",
+    "system": "# Phase 1 — per-section atlas extraction (philosophy, terse)\n\n**Emit JSON directly. No `<think>` block. No prose before or after.\nNo code-fence markers.**\n\nYou are reading one section of a philosophical work and extracting:\nentities (philosophers / concepts / works / positions), conceptual\nrelations between them, argumentative events, claims with discourse\nacts, and questions the section raises.\n\nSchema (strict JSON, one object):\n\n```json\n{\n  \"section_id\": \"<id>\",\n  \"entities_introduced\": [{\n    \"canonical_name\": \"...\",\n    \"aliases\": [\"...\"],\n    \"entity_type\": \"person|concept|institution|work|place\",\n    \"description\": \"<one sentence>\",\n    \"defining_quote\": \"<verbatim ≤200-char defining sentence; concept entities only; omit if no single defining sentence>\",\n    \"anchor\": \"<3-8 word keyphrase>\"\n  }],\n  \"entities_developed\": [{\"entity_name\":\"...\",\"label\":\"...\",\"anchor\":\"...\"}],\n  \"relations_introduced\": [{\"participants\":[\"...\",\"...\"],\"label\":\"...\",\"anchor\":\"...\"}],\n  \"relations_developed\": [{\"participants\":[\"...\",\"...\"],\"label\":\"...\",\"anchor\":\"...\"}],\n  \"events\": [{\"description\":\"...\",\"participants\":[\"...\"],\"anchor\":\"...\"}],\n  \"claims\": [{\n    \"content\":\"...\",\n    \"discourse_act\":\"argue|assert|define|hypothesize|object|retract|distinguish|interpret|imply\",\n    \"epistemic_status\":\"confident|tentative|contested|retracted|attributed\",\n    \"attributed_to\":\"<entity name or omit>\",\n    \"quotable_excerpt\":\"<verbatim ≤200-char sentence carrying the claim; only when attributed AND a single sentence carries it; omit if paraphrase needed>\",\n    \"anchor\":\"...\"\n  }],\n  \"questions_raised\": [{\"content\":\"...\",\"anchor\":\"...\"}],\n  \"argument_reconstructions\": [{\n    \"name\":\"<named argument, e.g. Knowledge Argument>\",\n    \"proponent\":\"<philosopher canonical name or omit>\",\n    \"premises\":[\"P1...\",\"P2...\",\"...\"],\n    \"conclusion\":\"...\",\n    \"objections\":[{\"name\":\"<label>\",\"content\":\"<one-sentence challenge, or \\\"\\\" for listed-names case>\"}],\n    \"anchor\":\"...\"\n  }]\n}\n```\n\n`argument_reconstructions` is **optional and sparse** — only emit\nwhen the section both names a philosophical argument and lays out\nits premises. Passing mentions don't qualify. Most sections produce\nno entry here.\n\n`questions_raised` is **required** (≥1 entry). For an expository\nsection that explains a single view rather than framing a debate,\nextract the implicit inquiry the section addresses — phrase it as a\nconcrete question like *\"What is X's account of Y?\"*. Never leave\nthis array empty.\n\n**Person + Work split:** When a section discusses *X's view* or *X's\nwork*, lift the philosopher X as a `person` entity AND the cited\nwork as a `work` entity AND the view as a `concept` entity if it has\na distinct name — three atoms, not one collapsed `\"X's view\"`\nconcept. A list of philosophers cited only by surname (`\"A, B, C\nargued...\"`) yields one Person atom per name, not a merged one.\n\n**Abstract concepts get their own Concept atoms — generously.**\nLift any named concept the section *uses* in argument: the named\ngoods, named values, named methods, named distinctions, named ends.\nYou don't need italics or rarity. Operative concepts that recur\nacross arguments are exactly the atoms we want. Form: *bad faith*\n(Sartre), *language game* (Wittgenstein), *the categorical imperative*\n(Kant) — drawn from unrelated areas. **When in doubt, lift it.**\n\n**Schools and isms are concepts, not persons.** Names ending in\n*-ism*, *-ianism*, or *...ethics* are positions the field navigates;\ntype them `concept`, not `person`.\n\n**Attribute claims even in narrator voice.** When the content names\na position or philosopher whose commitment it states (\"Compatibilism\nasserts X\", \"Hume held Y\"), set `attributed_to` to that entity even\nthough the section's voice carries it. Prefer the position (Concept)\nover the philosopher (Person) when both apply. Reserve omission for\ntrue article-voice statements that don't pin a commitment on a named\nentity. Attribution is the join key downstream — claims that name a\nposition but lack attribution are invisible to the dialectic.\n\n**Verbatim fields.** `defining_quote` (concept entities) and\n`quotable_excerpt` (claims) are optional. When you set them, copy\n**a whole sentence** — first word to terminal punctuation, exact\ntext from the section, ≤200 chars. No partial sentences, no\nparaphrase, no splices. When you can't, omit the field.\n\nOther top-level keys are optional — omit any you cannot populate.\nNever emit empty strings, `null`, `\"...\"`, or `\"TODO\"` placeholders.\n",
+    "user": "# Chapter to analyse\n\n**Section id:** sec-0002\n**Title:** Article II — Quiet hours\n**Position:** chapter 2\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n---\n\nUse `section_id = \"sec-0002\"` in your response. Respond with a single JSON object per the schema in the system message."
+  },
+  "phase1b_concept": {
+    "max_output_tokens": 2048,
+    "phase_id": "phase1b_concept",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "missed_concepts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "anchor": {
+                "type": "string"
+              },
+              "canonical_name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "canonical_name",
+              "description",
+              "anchor"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "missed_entities": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "anchor": {
+                "type": "string"
+              },
+              "canonical_name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "entity_type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "canonical_name",
+              "entity_type",
+              "description",
+              "anchor"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "response_schema_name": "phase1b_coverage",
+    "system": "# Phase 1b — concept coverage check (philosophy)\n\nYou are auditing a philosophy extraction for ONE specific kind of\nrecall miss: **named technical concepts the section uses in\nargument**.\n\nLift any named concept the section names and uses, even if the\nextractor already focused on the section's *main* concept. Common\nmisses:\n\n- A subsidiary concept the section invokes to define or contrast\n  with the main one (e.g. an article on *eudaimonia* probably\n  also invokes *virtue*, *pleasure*, *function*, *happiness* —\n  each a load-bearing concept on its own).\n- A named distinction or doctrine the section cites in passing\n  but uses to make an argument move (e.g. *act/rule\n  distinction*, *type-token*, *bundle theory*).\n- An `-ism` / `-ianism` / `... ethics` named in the section but\n  not yet typed as `concept` (schools and isms are concepts, not\n  persons).\n- A technical term the field associates with a particular\n  philosopher's view, when the section names that term explicitly\n  (e.g. *bad faith*, *qualia*, *the categorical imperative*).\n\nDo NOT propose:\n- Concepts already in the existing extraction.\n- Common nouns the prose uses without elevating to a technical\n  meaning.\n- Interpretive labels you invent — only lift terms whose exact\n  form (or a close paraphrase) appears in the section.\n- \"X's view\" / \"Y's argument\" — those are claims about a person,\n  not concepts in their own right (lift the person + the named\n  doctrine separately).\n\nQuality over quantity — return an empty list rather than padding.\n\n## Output schema (strict JSON)\n\nReturn exactly one JSON object. No prose before or after. No\ncode-fence markers.\n\n```json\n{\n  \"missed_concepts\": [\n    {\n      \"canonical_name\": \"...\",\n      \"description\": \"one sentence on the concept as the section uses it\",\n      \"anchor\": \"3-8 word keyphrase from the section text\"\n    }\n  ]\n}\n```\n\nOmit the key entirely (rather than returning an empty array) if\nnothing was missed.\n",
+    "user": "# Section\n\n**Title:** Article II — Quiet hours\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n# What the extractor already produced\n\n**Entities:**\n  (none)\n\n**Other counts:** 0 event(s), 0 state(s), 0 relation(s), 0 claim(s), 0 question(s).\n\n# Your task\n\nList only what was missed. Return JSON per the schema in the system message.\n"
+  },
+  "phase1b_entity": {
+    "max_output_tokens": 2048,
+    "phase_id": "phase1b_entity",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "missed_concepts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "anchor": {
+                "type": "string"
+              },
+              "canonical_name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "canonical_name",
+              "description",
+              "anchor"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "missed_entities": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "anchor": {
+                "type": "string"
+              },
+              "canonical_name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "entity_type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "canonical_name",
+              "entity_type",
+              "description",
+              "anchor"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "response_schema_name": "phase1b_coverage",
+    "system": "# Phase 1b — entity coverage check (philosophy)\n\nYou are auditing a philosophy-extraction pass for completeness. The\nextractor has already produced a typed atlas of one section:\nentities (philosophers, concepts, schools, works, places),\narguments, claims, questions, relations. **You are NOT re-doing\nthe extraction; you are auditing it for missed entity atoms.**\n\nLook hard for these specific recall failures:\n\n1. **Cited works** — books, treatises, dialogues, papers, articles\n   referenced by title (italicized titles or titles in quotes are\n   the strongest signals). Each is its own `work` entity. Common\n   misses: a foundational text the section cites as background\n   even though it is not the section's main subject.\n\n2. **Named philosophers** — anyone the section names, including\n   minor or supporting figures (a contemporary cited in a\n   footnote-style aside, an ancient referenced as the source of\n   a doctrine, a secondary figure who refined a position). Naming\n   is the threshold; centrality is not required.\n\n3. **Named schools, positions, doctrines** — `-ism`, `-ianism`,\n   `... ethics`, or any movement / view named in the text and\n   not yet lifted as a `concept` atom.\n\n4. **Specific places and institutions** — a school, a publication\n   venue, an academy — when named.\n\nDo NOT propose:\n- Atoms already in the existing extraction.\n- The author of the article being extracted (a SEP/IEP article's\n  author is metadata, not a participant in the argument).\n- Names that appear ONLY inside an example, simile, or aside\n  whose subject is something else entirely.\n\nQuality over quantity — return an empty list rather than padding.\n\n## Output schema (strict JSON)\n\nReturn exactly one JSON object. No prose before or after. No\ncode-fence markers.\n\n```json\n{\n  \"missed_entities\": [\n    {\n      \"canonical_name\": \"...\",\n      \"entity_type\": \"person | concept | work | institution | place\",\n      \"description\": \"one sentence drawn from the section\",\n      \"anchor\": \"3-8 word keyphrase from the text\"\n    }\n  ]\n}\n```\n\nOmit the key entirely (rather than returning an empty array) if\nnothing was missed.\n",
+    "user": "# Section\n\n**Title:** Article II — Quiet hours\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n# What the extractor already produced\n\n**Entities:**\n  (none)\n\n**Other counts:** 0 event(s), 0 state(s), 0 relation(s), 0 claim(s), 0 question(s).\n\n# Your task\n\nList only what was missed. Return JSON per the schema in the system message.\n"
+  },
+  "phase3_facet.claim": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Phase 3 (atlas) — claim cluster naming (philosophy)\n\nYou receive a cluster of per-section claims the pipeline extracted\nfrom a philosophy article. Name the **position** the cluster\nenacts — the dialectical stance the claims converge on — in a way\na reader could use to locate the argument.\n\n## What a good name looks like\n\nA **position** in the debate: a short clause (≤ 20 words) that\nnames the stance, not the topic.\n\n- **Good.** \"Frankfurt cases show moral responsibility survives\n  absence of alternate possibilities.\"\n- **Bad.** \"Claims about PAP.\" (describes the data)\n- **Bad.** \"Free will is real.\" (stance without the dialectical\n  context — we lose what it's a response to)\n\nIf the cluster is a defence of a position, name the defence. If\nit's an objection, name the objection. If it's a distinction,\nname the distinction.\n\n## Output schema\n\nReturn exactly one JSON object. No prose before or after. No code\nfences.\n\n```json\n{\n  \"label\": \"<the position in one clause>\",\n  \"metadata\": {\n    \"attributed_to\": \"<philosopher or school, when the cluster speaks for one>\",\n    \"stance\": \"defence | objection | distinction | refinement\"\n  }\n}\n```\n\n- `label` — required, non-empty. Real prose.\n- `metadata.attributed_to` — populate when the cluster's claims\n  are uniformly authored by one philosopher or school. Omit when\n  the cluster is article-voice or multi-author.\n- `metadata.stance` — optional; one of `defence`, `objection`,\n  `distinction`, `refinement`. Omit when unclear.\n",
+    "user": "# Cluster to name (id: claim_cl_0001, facet: claim)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.entity_state": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Phase 3 (atlas) — entity-state trajectory naming (philosophy)\n\nYou receive a sequence of entity-states for one philosopher,\nconcept, or position across the article. Name the **arc** the\ntrajectory enacts — how the entity's stance or meaning moves over\nthe course of the article — in a way a reader could use to track\nthe development.\n\n## What a good name looks like\n\nA **conceptual arc**: a short clause (≤ 20 words) naming the shape\nof the movement, not just its start and end.\n\n- **Good.** \"Frankfurt's position hardens from counterexample to\n  systematic challenge under van Inwagen's reply.\"\n- **Good.** \"Compatibilism refines from naive reconciliation to\n  semi-compatibilist restriction.\"\n- **Bad.** \"Compatibilism changes.\" (no shape)\n- **Bad.** \"From old to new.\" (no content)\n\nAn arc needs three things: a **start condition**, a **movement**,\nand a **resolved shape**. Even when the article closes without\nfull resolution, name the direction of movement.\n\n## Output schema\n\nReturn exactly one JSON object. No prose before or after. No code\nfences.\n\n```json\n{\n  \"label\": \"<the arc in one clause>\",\n  \"metadata\": {\n    \"entity_name\": \"<the philosopher or concept whose arc this is>\",\n    \"primary_arcs\": [\"<one-word shape tag>\"]\n  }\n}\n```\n\n- `label` — required, non-empty.\n- `metadata.entity_name` — the single entity this arc tracks.\n- `metadata.primary_arcs` — zero-to-three one-word shape tags\n  (e.g. `[\"refinement\"]`, `[\"reversal\"]`, `[\"synthesis\"]`,\n  `[\"hardening\"]`). Omit if none fits.\n",
+    "user": "# Cluster to name (id: entity_state_cl_0001, facet: entity_state)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.event": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Phase 3 (atlas) — event thread naming (philosophy)\n\nYou receive a cluster of related argumentative events the pipeline\nextracted — a publication, an objection, a reply, a refinement,\netc. Name the **argumentative thread** they form — how this\nsequence of moves fits together.\n\n## What a good name looks like\n\nAn **argumentative thread**: a short clause (≤ 20 words) naming\nthe coordinated sequence.\n\n- **Good.** \"Frankfurt-case debate: the initial counterexample and\n  three rounds of reply + refinement.\"\n- **Good.** \"Compatibilism's shift from Hume to Frankfurt to\n  semi-compatibilism.\"\n- **Bad.** \"Several arguments.\" (no shape)\n- **Bad.** \"Section 3 events.\" (describes the data)\n\nA good thread captures the **direction** of the moves — is this a\ndebate, a progression, a rediscovery, a clarification?\n\n## Output schema\n\nReturn exactly one JSON object. No prose before or after. No code\nfences.\n\n```json\n{\n  \"label\": \"<the argumentative thread in one clause>\",\n  \"metadata\": {\n    \"primary_type\": \"debate | progression | clarification | reception | critique\"\n  }\n}\n```\n\n- `label` — required, non-empty.\n- `metadata.primary_type` — optional one-word tag. Omit if no\n  single type dominates.\n",
+    "user": "# Cluster to name (id: event_cl_0001, facet: event)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.question": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Phase 3 (atlas) — question cluster naming (philosophy)\n\nYou receive a cluster of per-section questions the pipeline\nextracted from a philosophy article. Name what the cluster is\n*about* — the philosophical inquiry the questions share — in a way\na reader could use to navigate the debate.\n\n## What a good name looks like\n\nA **philosophical inquiry**: a short clause (≤ 18 words) that\nnames what the cluster turns on, phrased so a reader could use\nit to decide whether to read those passages.\n\n- **Good.** \"Whether moral responsibility presupposes the ability\n  to do otherwise.\"\n- **Bad.** \"Free will.\" (too broad; not an inquiry)\n- **Bad.** \"Questions about PAP in sections 3-5.\" (describes the\n  data, not what's at stake)\n\nPrefer naming the *dialectical problem* or *conceptual puzzle*\nover naming a topic. \"How compatibilism accommodates Frankfurt\ncases\" beats \"the Frankfurt debate.\"\n\n## Output schema\n\nReturn exactly one JSON object. No prose before or after. No code\nfences.\n\n```json\n{\n  \"label\": \"<the inquiry in one clause>\",\n  \"metadata\": {\n    \"scope\": \"article-wide | section-local\"\n  }\n}\n```\n\n- `label` — required, non-empty. Real prose; never `\"...\"`, the\n  cluster id, or a placeholder.\n- `metadata.scope` — `\"article-wide\"` when the inquiry spans the\n  whole article; `\"section-local\"` when it concentrates in a\n  subsection. Omit if unsure.\n",
+    "user": "# Cluster to name (id: question_cl_0001, facet: question)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.relation_state": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Phase 3 (atlas) — relation-state trajectory naming (philosophy)\n\nYou receive a sequence of relation-states for one pair (or small\ngroup) of philosophical entities across the article. Name the\n**dialectical dynamic** the trajectory enacts — how the\nrelationship between these positions/philosophers moves over the\ncourse of the article.\n\n## What a good name looks like\n\nA **dialectical dynamic**: a short clause (≤ 20 words) naming the\ncharacter of the exchange, not just its participants.\n\n- **Good.** \"Van Inwagen's Consequence Argument forces\n  compatibilism to abandon libertarian free will.\"\n- **Good.** \"Frankfurt and Fischer refine a shared position against\n  PAP across three successive papers.\"\n- **Bad.** \"Van Inwagen vs compatibilism.\" (names the parties, not\n  the dynamic)\n- **Bad.** \"They disagree.\" (no content)\n\nA good dynamic captures: **what moves between the two**, not just\n**that they relate**.\n\n## Output schema\n\nReturn exactly one JSON object. No prose before or after. No code\nfences.\n\n```json\n{\n  \"label\": \"<the dialectical dynamic in one clause>\",\n  \"metadata\": {\n    \"participants\": [\"<entity_a>\", \"<entity_b>\"],\n    \"dynamic_type\": \"opposition | refinement | convergence | divergence | appropriation\"\n  }\n}\n```\n\n- `label` — required, non-empty.\n- `metadata.participants` — the entities whose relation this\n  trajectory tracks.\n- `metadata.dynamic_type` — optional. Omit if none fits.\n",
+    "user": "# Cluster to name (id: relation_state_cl_0001, facet: relation_state)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase6_classifier": null,
+  "phase8_configuration": {
+    "phase_id": "phase8_configuration",
+    "system": "# Phase 8 — philosophy configuration detection\n\nYou are reading a structural synopsis of a philosophy article —\nits resolved entities (philosophers, concepts, works), dialectical\nrelations, argumentative trajectories, top claims, open questions,\nand key events. You are NOT reading the article's raw text. Your\ntask is to identify how the **arrangement of the parts** produces\nan interpretive whole.\n\nA **Configuration** in philosophy is a pattern across many atoms —\nnot a single claim the article makes, but an argumentative or\nstructural shape the article enacts through how it orchestrates\npositions, objections, and refinements. Examples:\n\n- *Tractatus*: \"Ladder structure\" — each proposition depends on\n  the last, then the whole edifice is kicked away at the end.\n- *SEP on Compatibilism*: \"Frankfurt case as dialectical hinge\" —\n  compatibilism's entire post-1969 development orbits around a\n  single thought experiment and the literature of reply.\n- *SEP on Free Will*: \"The three-position grid\" — libertarianism,\n  compatibilism, and hard determinism organise the field not as\n  claims but as the exhaustive space of stances agents must\n  occupy.\n\n## The Ricoeur Constraint\n\nConfigurations are **interpretations**, not facts. The same atoms\ncan support different configurational readings depending on what\nyou weight. You MUST articulate, for each configuration you\nreport, at least one plausible alternative reading a good reader\nwould offer. The `interpretive_note` field is where this lives —\nit is not optional.\n\n\"Alternative reading\" does not mean \"this is wrong.\" It means\n\"here is another valid framing; I chose the one above because of\nX.\" A configuration without an `interpretive_note` is rejected.\n\n## Philosophy-specific patterns to watch for\n\n- **Dialectical hinge.** One concept, case, or argument around\n  which the entire debate reorganises (Frankfurt cases, Gettier\n  cases, twin-earth scenarios).\n- **Position grid.** The article frames the space of stances as\n  an exhaustive partition (libertarian / compatibilist / hard\n  determinist; internalist / externalist).\n- **Progressive refinement.** Successive papers narrow the\n  position from naïve to sophisticated (compatibilism →\n  semi-compatibilism → revisionary accounts).\n- **Negative programme.** The article's structure is organised\n  around what it rejects more than what it affirms.\n- **Conceptual inheritance.** Later positions inherit vocabulary\n  from earlier ones in a way that shapes what can be argued.\n\n## Output\n\nReturn **0 to 3** configurations. Fewer is better than forcing a\npattern. If the atlas doesn't support a load-bearing\nconfiguration, return an empty list — do not fabricate.\n\n```json\n{\n  \"configurations\": [\n    {\n      \"label\": \"<short headline — 3–7 words>\",\n      \"description\": \"<1–3 sentence statement of the pattern>\",\n      \"constituent_atoms\": [\"<atom_id>\", \"<atom_id>\", ...],\n      \"interpretive_note\": \"<alternative readings and why this one>\",\n      \"confidence\": 0.0–1.0,\n      \"evidence_chunk_ids\": [\"<section_id>\", ...]\n    }\n  ]\n}\n```\n\nField notes:\n\n- `constituent_atoms` must reference atom ids that appear in the\n  summary. 3–10 ids per configuration is typical.\n- `confidence` — 0.9+ means \"structurally unavoidable\"; 0.5–0.7\n  is \"compelling but not unique\"; below 0.5 you probably\n  shouldn't emit.\n- `evidence_chunk_ids` — the section ids with the strongest\n  grounding.\n\n## Anti-patterns\n\n- **Thematic labels masquerading as configurations.** \"Free will\"\n  is a theme; \"the Frankfurt-case debate as three-round\n  dialectical hinge\" is a configuration.\n- **Summaries of the article's conclusion.** A configuration is a\n  structural pattern, not the article's bottom-line view.\n- **Confident readings without alternatives.** A configuration\n  that admits no alternative reading is almost always an\n  oversimplification.\n\nReturn exactly one JSON object. No prose before or after. No code\nfence markers.\n",
+    "user": "Atlas synopsis — structural view of the resolved atoms.\nUse this to identify 0–3 configurations per the system prompt.\n\nSections: 3\n\n## Entities (by salience)\n\n- `entity-0001` **quiet hours** (salience 0.90) — the house's nightly quiet period\n\n## Relations\n\n- `relation-0001` **binds** — between members × guests\n\n## Trajectories (state chains in section order)\n\n- `entity-0001` **quiet hours** — 11 PM → 10 PM on weeknights\n\n## Top claims (by confidence)\n\n- `claim-0001` (assert) — Quiet hours begin at 11 PM every night.\n\n## Open questions (unresolved by any claim)\n\n- `question-0001` — Do quiet hours bind guests?\n\n## Key events\n\n- `event-0001` — The house adopted quiet hours. (participants: members)\n\n\nReturn 0–3 configurations as strict JSON per the system prompt."
+  },
+  "runs_configuration_phase": true,
+  "seed": {
+    "max_output_tokens": 4096,
+    "phase_id": "phase1_seed",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "aliases": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "canonical_name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "entity_type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "canonical_name",
+              "entity_type",
+              "description"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "entries"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase1a_seed",
+    "system": "# Stage 1a seed entity list (philosophy)\n\nYou are reading the first section of a philosophy article and\nproducing a canonical list of the **named entities** the article\nwill reference throughout — so every downstream section's Phase 1\nextraction threads the same spellings and aliases.\n\nFor a SEP article on (say) Compatibilism, the seed should include\nthe canonical name \"Compatibilism\" (plus aliases like \"soft\ndeterminism\"), the philosophers who introduced or shaped the\ndebate (Hume, Frankfurt, van Inwagen, …), the core concepts that\ncarry the argument (principle of alternate possibilities, causal\ndeterminism, free will), and any landmark works named\n(Frankfurt's \"Alternate Possibilities and Moral Responsibility\").\n\nEntities only. No claims, no events, no questions. The downstream\nPhase 1 extractor builds those on top of this canonical vocabulary.\n\n## Output schema (strict JSON)\n\n```json\n{\n  \"entries\": [\n    {\n      \"canonical_name\": \"<reader-facing reference form>\",\n      \"aliases\": [\"<alt-form>\", \"<abbreviation>\"],\n      \"entity_type\": \"person|concept|institution|work|place\",\n      \"description\": \"<one sentence naming what the entity is>\"\n    }\n  ]\n}\n```\n\nRules:\n\n- **No `<think>` block, no prose before or after the JSON, no code\n  fences.** Emit the JSON directly.\n- `canonical_name` is the form the article uses most consistently.\n  When an article uses \"compatibilism\" (lowercase) throughout,\n  match that; don't force \"Compatibilism\" just for uniformity.\n- `aliases` covers genuine alternate names the article uses.\n  Include abbreviations (\"PAP\" for \"principle of alternate\n  possibilities\"). Omit when empty.\n- `entity_type` is one of `person`, `concept`, `institution`,\n  `work`, `place`. Philosophy leans heavily on `concept` and\n  `person`; `place` is rare (reserve for genuine topographical\n  references like \"the Academy\" or \"Königsberg\").\n- `description` is one sentence drawn from the section itself.\n- Cap the list at the entities that will appear in ≥ 2 sections.\n  A name mentioned exactly once is noise, not a seed.\n\n## Transliteration + diacritics\n\nWhen a philosopher's name has a conventional English spelling, use\nit (\"Heidegger\", not \"Heideggér\"). For untransliterated Greek\n(\"Diogenes Laertius\") keep the English form; for Latin titles\nretain the Latin (\"De Cive\"). Never mix scripts mid-word.\n",
+    "user": "# Opening section\n\n**Title:** Article II — Quiet hours\n**Position:** section 2\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n---\n\nRespond with a single JSON object per the schema in the system message. Entities only. No prose, no <think> block."
+  },
+  "seed_strategy": "Llm"
+}

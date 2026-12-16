@@ -1,0 +1,99 @@
+{
+  "vectors": "quality/recall/sep-questions.json",
+  "endpoint": "http://127.0.0.1:8082/v1",
+  "model": "qwen-embedding-0.6b",
+  "query_prompt": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ",
+  "eos": "<|endoftext|>",
+  "questions": [
+    {
+      "id": "argument_consequence_against_compatibilism",
+      "cosine": 0.9965321890964044
+    },
+    {
+      "id": "concept_modality_necessary_aposteriori",
+      "cosine": 0.9944534414298838
+    },
+    {
+      "id": "comparative_locke_reid_personal_identity",
+      "cosine": 0.9961391546558951
+    },
+    {
+      "id": "dialectical_gettier_lottery",
+      "cosine": 0.9972855992848505
+    },
+    {
+      "id": "argument_internalism_externalism_justification",
+      "cosine": 0.9965284601754065
+    },
+    {
+      "id": "concept_qualia_physicalism",
+      "cosine": 0.9961102870124766
+    },
+    {
+      "id": "position_summary_hard_problem_illusionism",
+      "cosine": 0.9959045401458647
+    },
+    {
+      "id": "dialectical_content_narrow_wide_burge",
+      "cosine": 0.9972928970158718
+    },
+    {
+      "id": "contested_trolley_doctrine_double_effect",
+      "cosine": 0.9967061508248258
+    },
+    {
+      "id": "position_summary_virtue_ethics_function",
+      "cosine": 0.9965226121573658
+    },
+    {
+      "id": "position_summary_kripke_reference_causal_historical",
+      "cosine": 0.996456597689135
+    },
+    {
+      "id": "dialectical_putnam_twin_earth_meaning",
+      "cosine": 0.9962587293864349
+    },
+    {
+      "id": "argument_godel_incompleteness",
+      "cosine": 0.9951880075905799
+    },
+    {
+      "id": "argument_rawls_original_position",
+      "cosine": 0.9958832554200447
+    },
+    {
+      "id": "comparative_berlin_liberty",
+      "cosine": 0.9950562361031129
+    },
+    {
+      "id": "contested_no_miracles_scientific_realism",
+      "cosine": 0.9961911634675603
+    },
+    {
+      "id": "comparative_kant_hume_causation",
+      "cosine": 0.9955820769288343
+    },
+    {
+      "id": "argument_aristotle_hylomorphism",
+      "cosine": 0.9964531805809648
+    },
+    {
+      "id": "position_summary_husserl_heidegger",
+      "cosine": 0.9961022859906606
+    },
+    {
+      "id": "comparative_mencius_xunzi_human_nature",
+      "cosine": 0.9965703292654554
+    },
+    {
+      "id": "contested_bioethics_principlism",
+      "cosine": 0.9971306334283527
+    }
+  ],
+  "mean": 0.9962070394119038,
+  "min": 0.9944534414298838,
+  "max": 0.9972928970158718,
+  "mean_bar": 0.99,
+  "min_bar": 0.98,
+  "passed": true
+}

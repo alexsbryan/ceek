@@ -1,0 +1,175 @@
+{
+  "body": {
+    "oicp_version": "0.4.0",
+    "provider": {
+      "name": "deepseek-flash",
+      "type": "mesh"
+    },
+    "models": [
+      {
+        "id": "deepseek-flash",
+        "context_tokens": 32768,
+        "status": {
+          "available": true,
+          "loaded": true
+        },
+        "claims": [
+          {
+            "hint": "general",
+            "latency_class": "fast",
+            "max_context": 2048,
+            "max_output": 512,
+            "affinity": 0.55
+          },
+          {
+            "hint": "general",
+            "latency_class": "fast",
+            "max_context": 8000,
+            "max_output": 24576,
+            "affinity": 0.5
+          }
+        ],
+        "fingerprint": "deepseek-flash"
+      },
+      {
+        "id": "commonwealth/primary",
+        "context_tokens": 32768,
+        "status": {
+          "available": true,
+          "loaded": true
+        },
+        "claims": [
+          {
+            "hint": "general",
+            "latency_class": "normal",
+            "max_context": 32768,
+            "max_output": 4000,
+            "affinity": 0.5
+          }
+        ],
+        "fingerprint": "commonwealth/primary"
+      },
+      {
+        "id": "primary",
+        "context_tokens": 32768,
+        "status": {
+          "available": true,
+          "loaded": true
+        },
+        "claims": [
+          {
+            "hint": "general",
+            "latency_class": "normal",
+            "max_context": 32768,
+            "max_output": 4000,
+            "affinity": 0.5
+          }
+        ],
+        "fingerprint": "primary"
+      },
+      {
+        "id": "commonwealth/fast",
+        "context_tokens": 32768,
+        "status": {
+          "available": true,
+          "loaded": true
+        },
+        "claims": [
+          {
+            "hint": "general",
+            "latency_class": "fast",
+            "max_context": 2048,
+            "max_output": 512,
+            "affinity": 0.55
+          },
+          {
+            "hint": "general",
+            "latency_class": "fast",
+            "max_context": 8000,
+            "max_output": 24576,
+            "affinity": 0.5
+          }
+        ],
+        "fingerprint": "commonwealth/fast"
+      },
+      {
+        "id": "fast",
+        "context_tokens": 32768,
+        "status": {
+          "available": true,
+          "loaded": true
+        },
+        "claims": [
+          {
+            "hint": "general",
+            "latency_class": "fast",
+            "max_context": 2048,
+            "max_output": 512,
+            "affinity": 0.55
+          },
+          {
+            "hint": "general",
+            "latency_class": "fast",
+            "max_context": 8000,
+            "max_output": 24576,
+            "affinity": 0.5
+          }
+        ],
+        "fingerprint": "fast"
+      }
+    ],
+    "knowledge": {
+      "corpora": [],
+      "search_endpoint": "/v1/knowledge/search",
+      "ingest": {
+        "install_endpoint": "/oicp/v1/corpus/install",
+        "progress_endpoint": "/oicp/v1/corpus/progress",
+        "test_endpoint": "/oicp/v1/recipe/test",
+        "max_install_bytes": 67108864
+      },
+      "evidence": {
+        "text_endpoint": "/oicp/v1/text",
+        "align_endpoint": "/oicp/v1/align",
+        "verify_endpoint": "/oicp/v1/verify",
+        "verify_tiers": [
+          "fast",
+          "checker"
+        ],
+        "verify_correction_endpoint": "/oicp/v1/verify/correction"
+      },
+      "sentence_scorer": "cosine"
+    },
+    "features": [
+      "constraint:json_schema",
+      "constraint:json_object",
+      "constraint:lark",
+      "constraint:allowlist:url",
+      "constraint:allowlist:evidence_id",
+      "constraint:allowlist:cmd_prefix",
+      "think_budget",
+      "oicp:request_properties",
+      "x:forced_choice",
+      "x:forced_choice_wave",
+      "auth:named_client",
+      "ingest:v1",
+      "ingest:recipe_test",
+      "ingest:recipe",
+      "ingest:documents",
+      "ingest:transcripts",
+      "ingest:lookups",
+      "evidence:text",
+      "evidence:align",
+      "evidence:verify",
+      "evidence:verify_corrections",
+      "knowledge:document",
+      "knowledge:scoped",
+      "knowledge:range",
+      "knowledge:locator",
+      "knowledge:priority",
+      "knowledge:sentences",
+      "knowledge:sentence_queue",
+      "evidence:verify_sentences"
+    ]
+  },
+  "status": 200
+}

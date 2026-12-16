@@ -1,0 +1,19 @@
+name: gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # protoc with its standard includes, and the bzip2 headers (-lbz2).
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler libprotobuf-dev libbz2-dev
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+          components: clippy,rustfmt
+      - run: cargo xtask gate

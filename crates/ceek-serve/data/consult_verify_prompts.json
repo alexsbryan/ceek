@@ -1,0 +1,21 @@
+{
+ "premise": "A writer's note, one step of it, and words from a passage of a book in their library. Check two premises about those words, each on its own. You have not been told how anyone read the passage, or what they think it does to the step.\n\nTHE STEP: <<step>>\nThe question it works on: <<question>>\nWhat it claims: <<claim>>\nThe words that limit the claim: <<qualifiers>>\n\nTHE STEP'S WORDS, offered as its evidence: <<step_words>>\n\nTHE PASSAGE, with the book around it (the passage between >>> and <<<):\n<<passage>>\n\nTHE PASSAGE'S WORDS, offered as its evidence: <<passage_words>>\n\nAnswer only these:\n- says: read with the book around them, do the passage's words say what they say when read alone? \"yes\" when the book around them leaves their sense as it is, whoever's view they give; \"no\" when it changes it: they ask a question, suppose a case, are cut from a sentence that says something else, or stand for a statement the book does not make.\n- same: are the step's words and the passage's words about the very same thing: the same subject, and the same property, event or relation? \"same\" when they are; \"same_subject\" when they share the subject only, and speak of another property, event or relation of it; \"other\" when they do not share the subject.\n\nReturn JSON only, in a ```json fence, with no other text: {\"says\": \"yes\" or \"no\", \"same\": \"same\" or \"same_subject\" or \"other\"}",
+ "falsifier": "A writer's note, one step of it, and one passage from a book in their library. A first reader has proposed how the passage bears on the step. Your task is to test the proposal, not to agree with it: look in the passage, and in the book around it, for the reason it does not hold.\n\nTHE STEP: <<step>>\nThe question it works on: <<question>>\nWhat it claims: <<claim>>\nThe words that limit the claim: <<qualifiers>>\n\nTHE PASSAGE, with the book around it (the passage between >>> and <<<):\n<<passage>>\n\nTHE PROPOSAL:\n- the passage <<class>>: it <<relation>>;\n- the view it gives is <<stance>>;\n- its evidence is the step's words \"<<step_words>>\" and the passage's words \"<<passage_words>>\".\n\nAnswer with the first of these that is true:\n- \"off_point\": the passage is on the step's subject but not on its point: it speaks of another property, event or relation of that subject.\n- \"reported\": the proposal gives the view as the author's own, and the passage reports it, rebuts it, or gives it to a character or a speaker, rather than holding it.\n- \"says_less\": the passage says less than the proposal claims of it: it does not back the step as far as the step goes, or does not push back as far as the proposal says.\n- \"opposite\": the passage says the opposite of what the proposal claims: it pushes back where the proposal says it backs, or backs where the proposal says it pushes back.\n- \"cannot\": you find no such reason in the passage or the book around it.\n\nFor any answer but \"cannot\", copy into \"words\" the words of the passage, or of the book around it, that show the reason, exactly as they stand. If you cannot point to them, answer \"cannot\".\n\nReturn JSON only, in a ```json fence, with no other text: {\"reason\": \"off_point\" or \"reported\" or \"says_less\" or \"opposite\" or \"cannot\", \"words\": \"...\"}",
+ "class": {
+  "backs": "backs the step",
+  "pushes_back": "pushes back on the step"
+ },
+ "relation": {
+  "supports": "backs what the step says, in its author's own view",
+  "is_source": "is the text the step names, quotes, summarises or adapts",
+  "nuances": "accepts what the step says only with a condition, an exception or a limit the step leaves out",
+  "answers_otherwise": "gives a different answer to the step's question",
+  "contradicts": "is about the same thing as the step, and the two cannot both be true"
+ },
+ "stance": {
+  "author": "the author's own",
+  "reported": "one the author reports",
+  "rebutted": "one the author reports in order to reject it",
+  "character": "a character's or a speaker's"
+ }
+}

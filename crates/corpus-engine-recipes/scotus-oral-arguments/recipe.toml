@@ -1,0 +1,76 @@
+[corpus]
+id = "scotus-oral-arguments"
+name = "Supreme Court Oral Arguments (ConvoKit)"
+description = """
+Oral-argument transcripts from the ConvoKit supreme-corpus, one document per utterance, titled by its case. Each utterance carries its speaker (id, name, role), side, case (id, title, citation, docket, term, decision date) and the argument session it was said in, joined from the corpus's speakers.json and cases.jsonl. Evidence-studies recipe; see quality/evidence-studies/RECIPES.md."""
+# Unverified, so empty on purpose and `ceek-enrich publish` refuses it (any
+# non-empty text would pass that check). Checked 2026-11-07: ConvoKit's page for
+# this corpus (https://convokit.cornell.edu/documentation/supreme.html) states no
+# licence and asks that its papers be cited; ConvoKit's MIT licence
+# (https://github.com/CornellNLP/ConvoKit/blob/master/LICENSE.md) speaks of "the
+# Software" only. The transcripts were scraped from Oyez, whose terms could not be
+# read (oyez.org/about served an unrendered page), and the votes come from SCDB,
+# which states none. No custody is set: none releases the text.
+license = ""
+mesh_sharing = false
+query_sharing = false
+size_compressed_gb = 1.27
+size_indexed_gb = 2.0
+
+# The native route (operator Additions, 2026-11-07, second and third batches).
+# Two downloads into one folder: the corpus zip and its cases.jsonl, which the zip
+# does not hold. `member` names the utterances (found in the folder's one zip,
+# unpacked once beside it); the joins below read speakers.json, another member of
+# that zip, and cases.jsonl, beside it.
+[acquire]
+type = "bulk_download"
+urls = [
+  "https://zissou.infosci.cornell.edu/convokit/datasets/supreme-corpus/supreme-corpus.zip",
+  "https://zissou.infosci.cornell.edu/convokit/datasets/supreme-corpus/cases.jsonl",
+]
+member = "utterances.jsonl"
+
+# One document per utterance, ConvoKit's own unit and id (`13127__0_001`): a
+# citation names who said it, in which argument of which case. A transcript per
+# conversation was considered and not made: its speakers would then be in its
+# text only, and there is no grouping of records into one document here. The
+# argument is still one unit by its `conversation_id`, and its order by the id.
+#
+# `meta` rides as ConvoKit wrote it: `meta.side` is the speaker's side, 0
+# respondent, 1 petitioner, 2 amicus curiae (which side the amicus supported is
+# not told apart), 3 or null unknown; null for a justice. `meta.speaker_type` is J
+# or A.
+[extract]
+type = "jsonl"
+content_field = "text"
+title_field = "case_title"
+
+[[extract.join]]
+file = "speakers.json"
+on = "speaker"
+fields = { speaker_name = "name", speaker_role = "role" }
+
+[[extract.join]]
+file = "cases.jsonl"
+on = "meta.case_id"
+fields = { case_title = "title", citation = "citation", docket = "docket_no", term = "year", decided = "decided_date", case_url = "url" }
+
+# The argument session: the case's transcript whose id is the conversation's
+# ("Oral Argument - November 15, 1955").
+[[extract.join]]
+file = "cases.jsonl"
+on = "conversation_id"
+explode = "transcripts"
+fields = { argument = "name" }
+
+[chunk]
+type = "paragraph"
+max_chars = 4096
+overlap_chars = 256
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true

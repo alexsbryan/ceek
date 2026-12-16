@@ -1,0 +1,105 @@
+# Two inline runs of a delivery log whose parcels and couriers are declared
+# as document metadata, and a fold that decides each parcel's courier by
+# elimination over its own run (layer_contract_tests/eliminate.rs). Every
+# name is this recipe's: the code knows subjects, values, a polarity and a
+# group.
+
+[corpus]
+id = "layer-eliminate"
+name = "Layer fixture: delivery runs, each parcel's courier by elimination"
+description = "Two inline delivery runs whose parcels and couriers are declared as document metadata."
+license = "private"
+schema_version = 1
+mesh_sharing = false
+
+[acquire]
+type = "inline"
+
+[extract]
+type = "plaintext"
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 0
+
+[index]
+fts = true
+vector = false
+
+[enrichment]
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+
+[[enrichment.ontology.types]]
+name = "carrying"
+kind = "claim"
+description = "a statement that a courier carries a parcel, lacks it, or is one of a leg's carriers"
+force = "assertive"
+subject = "parcel"
+attributes = [
+  { name = "courier", type = "ref", of = "courier", description = "the courier the statement names" },
+  { name = "said", type = "text", values = ["carries", "lacks", "one of"], description = "how the statement bears on the courier" },
+  { name = "leg", type = "text", description = "the leg a one-of statement is on" },
+]
+
+[[enrichment.ontology.types]]
+name = "parcel"
+kind = "entity"
+identity_criterion = "The same parcel in the same run."
+identity = ["name"]
+attributes = [
+  { name = "name", type = "text" },
+  { name = "list", type = "text" },
+  { name = "carrier", type = "ref", of = "courier", derived = "parcel_carrier" },
+]
+source = { metadata = ["crates", "tubes"], attributes = { name = "value", list = "field" } }
+
+[[enrichment.ontology.types]]
+name = "courier"
+kind = "entity"
+identity_criterion = "The same courier in the same run."
+identity = ["name"]
+attributes = [{ name = "name", type = "text" }]
+source = { metadata = ["couriers"], attributes = { name = "value" } }
+
+[[enrichment.ontology.folds]]
+id = "parcel_carrier"
+by = "eliminate"
+from = ["^subject"]
+
+[enrichment.ontology.folds.eliminate]
+claim_kind = "carrying"
+value = "courier"
+values = "courier"
+polarity = { field = "said", is = "carries", is_not = "lacks", one_of = "one of" }
+group = "leg"
+exactly = 1
+
+[enrichment.ontology.change]
+document = { id = "id" }
+
+[[document]]
+name = "run-1"
+text = '''Ines carries the amber crate to the depot.
+
+Joss lacks the cedar tube on every leg.
+
+Leg2 Kemi took one of the dune tube here.
+
+Leg2 Kemi took one of the birch crate here.
+
+Kemi lacks the birch crate after all that.
+'''
+metadata = '''{"id":"run-1","crates":["amber","birch"],"tubes":["cedar","dune"],"couriers":["Ines","Joss","Kemi"]}'''
+
+[[document]]
+name = "run-2"
+text = '''Lior carries the fig crate this morning.
+
+Mona carries the fig crate this evening.
+'''
+metadata = '''{"id":"run-2","crates":["fig"],"couriers":["Lior","Mona"]}'''

@@ -1,0 +1,19 @@
+{
+  "question": "What do the Federalist Papers say about quantum computing?",
+  "corpus": "federalist-capstone",
+  "search_source": "corpus",
+  "run_dir": "/tmp/dr-absence/dr-1793420370",
+  "judge": "Qwen3.6-35B-A3B-UD-MTP-IQ4_NL (the configured primary; the plan's judge is the 27B)",
+  "absence_named": true,
+  "absence_claim": "The Federalist Papers contain absolutely no mention, allusion, or conceptual precursor to quantum computing. [Source: ev-1]",
+  "absence_verdict": "could-not-judge",
+  "claims": 459,
+  "statuses": {
+    "could-not-judge": 190,
+    "failed": 262,
+    "passed": 7
+  },
+  "refuted_tags_in_report": 192,
+  "note": "The report names the absence. The configured primary (the 35B) fails the writer's overreaching claims; the absence claim is could-not-judge (a universal negative). The 7 passed claims are not human-checked, so the claim-level false-pass is not measured. A poisoned-source drill and a 27B judge slot remain.",
+  "passed_unchecked": 7
+}

@@ -1,0 +1,309 @@
+# The campaign's laws: the forever invariants, one row per law. The
+# operator ratifies the statements at S2; until then the laws gate reads
+# them unratified. A Held-by is not a statement; filling one needs no act.
+#
+# The detailed 34-row matrix is docs/GATES.md; these are the statements.
+
+[[law]]
+id = "L1"
+statement = "A corpus is built only from a recipe; its identity is the recipe hash, embed space and ontology version; a missing or edited recipe is refused."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L2"
+statement = "The embed space is stamped and a prebuilt is the same corpus: the manifest, sha and embed model are verified, and a different embedder or recipe refuses."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L3"
+statement = "A chunk id and content hash are stable, the index and records are derived, and a record cites its chunk; a renumbering rebuild refuses."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L4"
+statement = "The ontology is data over closed kinds, an unknown version or field refuses, and every record carries its per-document value, derived flag, provenance and custody."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L5"
+statement = "A pass is the one extension: it registers, runs and checkpoints, and it never writes a research verdict."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L6"
+statement = "The typed query is read-only, an answer is stamped with the model it was bound to, and a publish releases only public-web or granted custody with named licences."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L7"
+statement = "The corpus is local and portable, and no missing recipe, source, chunk, record, pass or embedder is defaulted."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L8"
+statement = "The charter is frozen at launch; every state boundary writes a versioned artifact, and the run directory is the only state."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L9"
+statement = "No claim without one of four verdicts; a passed claim has a resolving citation and a containment/corroboration check; a failed, could-not-judge or never-ran claim is shown, and a cut run says so."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L10"
+statement = "The judge is local, the writer is not the judge, and the run's consent is the only egress key; unknown provenance never leaves."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L11"
+statement = "The report names its corpus ref, ontology version, model stamp, consent and parent; a run never builds or enriches a corpus; a publish carries its package and parent; a different host refuses a resume."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L12"
+statement = "A report citation resolves in the corpus version it names; the report and the corpus stay separate; a corpus or record change is a new version, never a silent mutation."
+held_by = ["(to build)"]
+
+[[law]]
+id = "L13"
+statement = "The DR never parses a recipe and the U never reads a run directory; the only shared code is the protocol; the stores are separate; no group state is held."
+held_by = ["(to build)"]
+
+# ── Ratified 2026-10-23: closed-world elimination ─────────────────────────
+# An Addition (spec/ONTOLOGY.md §0, §4.1), ratified by the operator's frame
+# act ("Yes let's ratify") after the fold decided 378 of 378 cards as
+# zoracite's finite.py does (zoracite ba2ec825). Drafted on branch
+# stage1/eliminate for zoracite order c1-eliminate (PE0). Each Held-by is a
+# test watched red on a plant.
+
+[[law]]
+id = "E1"
+status = "ratified"
+statement = "Elimination happens only within one document's closed world, its declared records of the subjects' and the values' types; a subject in no such world, or in a world with no subjects or no values, is pending and counted."
+held_by = ["corpus-engine eliminate_laws_tests::e1_elimination_is_only_within_a_document_s_declared_records"]
+
+[[law]]
+id = "E2"
+status = "ratified"
+statement = "An unknown is never a negative: a field the source does not support is no fact, and a one-of group or a count it might change is set aside."
+held_by = ["corpus-engine eliminate_laws_tests::e2_an_unknown_field_is_never_a_negative"]
+
+[[law]]
+id = "E3"
+status = "ratified"
+statement = "Every outcome cites the statements it rests on, each with its quote, and its support is minimal: no statement of it can be dropped and the outcome still follow (minimal by deletion, not the smallest such set)."
+held_by = ["corpus-engine eliminate_laws_tests::e3_every_outcome_cites_its_statements_and_its_support_is_minimal", "sovereign-enrichment-build layer_contract_tests::eliminate::a_closed_world_decides_narrows_refutes_and_conflicts_with_its_receipts"]
+
+[[law]]
+id = "E4"
+status = "ratified"
+statement = "A conflict is typed and names its statements; nothing is dropped to make a world consistent, and no value is written."
+held_by = ["corpus-engine eliminate_laws_tests::e4_a_conflict_is_typed_names_its_statements_and_drops_nothing", "sovereign-enrichment-build layer_contract_tests::eliminate::a_closed_world_decides_narrows_refutes_and_conflicts_with_its_receipts"]
+
+[[law]]
+id = "E5"
+status = "ratified"
+statement = "The fold is deterministic and calls no model: the same statements in any order give the same lines."
+held_by = ["corpus-engine eliminate_laws_tests::e5_the_fold_is_deterministic_in_any_order"]
+
+[[law]]
+id = "E6"
+status = "ratified"
+statement = "The polarity's words are the recipe's and the fact kinds are code's: other words give the same outcomes."
+held_by = ["corpus-engine eliminate_laws_tests::e6_the_words_are_the_recipe_s_and_the_fact_kinds_code_s"]
+
+[[law]]
+id = "E7"
+status = "ratified"
+statement = "The result is derived, never a decision: a decided subject's record holds its value beside its derivation, an undecided one holds none."
+held_by = ["corpus-engine eliminate_laws_tests::e7_the_result_is_derived_never_a_decision"]
+
+# ── Approved 2026-11-25: membership over time ────────────────────────────
+# An Addition (spec/ONTOLOGY.md §0, §4.3), approved by the operator's frame
+# act ("Approve") for promise 10's coalitions; the statements are drafted,
+# not yet ratified. Each Held-by is a test watched red on a plant: T1 the
+# title hook in `read_fields::record_named` removed (a 1955 paper's "THE
+# CHIEF" held the person its document's fields give the words); T2 the block
+# on a statement naming no member dropped (Ann derived beside "someone
+# dissents"); T3 the not-judged reason dropped (a side derived with one
+# document unjudged); T4 the opinion of the Court left out of a derived side's
+# receipt; T5 the subject's statements taken in the order given, not by claim
+# id (the receipt's lists, and the Court statement a derived side cites,
+# moved with the order). T5's plant was the first draft's own defect. T4's
+# second test (2026-11-25, promise 5) holds that "the coverage record it rests
+# on" names each text with its sha256: watched red on the rests-on judgement
+# dropped (a dissent added to another paper the rules read left the side held)
+# and on the transcripts no statement kind admits counted among its texts.
+
+[[law]]
+id = "T1"
+status = "approved"
+statement = "A title resolves only through the table and the paper's own date: no date, no row, or two holders is refused with its reason; nothing is minted."
+held_by = ["corpus-engine tenure_laws_tests::t1_a_title_resolves_only_through_the_table_and_the_papers_date"]
+
+[[law]]
+id = "T2"
+status = "approved"
+statement = "A member's side is stated or derived. Stated: a statement of the case gives it. Derived: the opinion of the Court speaks for the bench, and every document of the case was judged (read or nothing applicable) and none states otherwise for that member; this is \"searched, not found\", never \"not searched\" (E2 holds: an unknown is no negative)."
+held_by = ["corpus-engine tenure_laws_tests::t2_a_side_is_stated_or_derived_and_an_unknown_is_no_negative"]
+
+[[law]]
+id = "T3"
+status = "approved"
+statement = "A case with any document not judged derives no side for anyone not stated, and says so with the count. Where every statement kind of the bench is read only by its rules (4.4, of which this is a consequence, not a new act), a document is judged for them when their rules read its text, and the coverage lists the documents the rules read with the reader's own verdicts beside; one such a kind admits whose text the rules could not read (not loaded, empty, or admitted by no rule's `documents`) leaves the case unsearched."
+held_by = ["corpus-engine tenure_laws_tests::t3_a_case_not_fully_judged_derives_nothing_and_says_so", "corpus-engine tenure_laws_tests::t3_a_kind_read_only_by_its_rules_is_searched_where_its_rules_read"]
+
+[[law]]
+id = "T4"
+status = "approved"
+statement = "Every derived side cites the tenure row, the opinion of the Court and the coverage record it rests on; a stated side cites its statement."
+held_by = ["corpus-engine tenure_laws_tests::t4_every_side_cites_what_it_rests_on", "corpus-engine tenure_laws_tests::t4_a_derived_side_names_every_text_it_rests_on"]
+
+[[law]]
+id = "T5"
+status = "approved"
+statement = "The derivation is deterministic and calls no model."
+held_by = ["corpus-engine tenure_laws_tests::t5_the_bench_is_deterministic_and_asks_no_model"]
+
+# ── Approved 2026-11-25: a kind read only by its rules ───────────────────
+# An Addition (spec/ONTOLOGY.md §0, §4.4), approved by the operator's frame
+# act ("Approve") for promise 10's coalitions; the statement is drafted, not
+# yet ratified. Held by a test watched red on two plants: the refusal's
+# record dropped (the reader's two ballots gone, 0 failures recorded), and the
+# rule-attribute check dropped (the rules' four ballots refused with them).
+
+[[law]]
+id = "R1"
+status = "approved"
+statement = "A kind read only by its rules holds no claim the reader read, and every such claim the reader wrote is recorded as refused, never dropped silently."
+held_by = ["corpus-engine read_by_laws_tests::r1_a_kind_read_only_by_its_rules_holds_no_reader_claim_and_records_each_refusal"]
+
+# ── Approved 2026-11-26: two readers' disagreements ─────────────────────
+# An Addition (spec/ONTOLOGY.md §0, §4.5), approved by the operator's frame
+# act of 2026-11-26 for promise 14's disagreement records; the statements are
+# drafted, not yet ratified. D1 held by three tests, watched red on four
+# plants: shared claims recorded too, pairs taken least overlap first, a
+# touching span counted as overlap, a failed window given as not read. D2
+# watched red on a write into atoms.json beside the records. The operator's
+# extension of 2026-11-26 (derived sides compared by conclusion and
+# grounding) adds four D1 tests, watched red on six plants: grounding
+# ignored, grounding as one union, a shared derived pair recorded, the side
+# left out of the conclusion, pairing not one to one, a pending bench unread.
+
+[[law]]
+id = "D1"
+status = "approved"
+statement = "One disagreement record for every unshared claim, none for a shared one; a claim pairs at most once, and spans that only touch are not shared."
+held_by = ["ceek-enrich disagreements::tests::one_record_per_unshared_claim_and_none_per_shared", "ceek-enrich disagreements::tests::overlapping_spans_are_shared_and_adjacent_ones_are_not", "ceek-enrich disagreements::tests::a_failed_window_on_the_other_side_gives_other_read_failed", "ceek-enrich disagreements::tests::a_shared_derived_pair_gives_no_record", "ceek-enrich disagreements::tests::a_different_grounding_gives_two_derived_on_other_papers_records", "ceek-enrich disagreements::tests::a_stance_difference_or_a_pending_bench_gives_not_derived_by_the_other", "ceek-enrich disagreements::tests::derived_sides_pair_one_to_one"]
+
+[[law]]
+id = "D2"
+status = "approved"
+statement = "The comparison settles nothing into the graph: the graph is B's alone, its atoms and edges are never written, and the records sit beside it."
+held_by = ["ceek-enrich disagreements::tests::the_records_sit_beside_the_graph_and_leave_it_as_it_was"]
+
+# ── Approved 2026-11-30: table-named records ────────────────────────────
+# An Addition (spec/ONTOLOGY.md §0, §4.9), approved by the operator's frame
+# act ("Add table-named records") for promise 9's whole-record answers; the
+# statement is drafted, not yet ratified. Held by a test watched red before
+# the behaviour landed (made 1, named 0, unmatched to 3 against 3, 1, 1).
+
+[[law]]
+id = "TN1"
+status = "approved"
+statement = "A table-named record is named by its table only: it carries the pin of a row that names it, no document holds it, and no text claim is about it. A record no table and no document names is never made."
+held_by = ["corpus-engine enrichment::atlas::resolution_tables::tests::a_relation_table_may_make_the_endpoint_records_it_names"]
+
+# ── Approved 2026-11-30: surface forms folded by evidence ───────────────
+# An Addition (spec/ONTOLOGY.md §0, §4.10), approved by the operator's frame
+# act ("Approve alias Addition") for promise 10's identity part; the
+# statements are drafted, not yet ratified. Held by tests watched red on
+# plants (a tie folded; a mention in code counted).
+
+[[law]]
+id = "SA1"
+status = "approved"
+statement = "A surface form folds into a keyed record only by a strict majority of the votes the documents it is read from give, each vote the form itself or that document's own text; a tie, or no vote, leaves it a record of its own, and a form never splits."
+held_by = ["corpus-engine enrichment::atlas::resolution_sources::same_as::tests::a_form_folds_by_strict_majority_and_never_on_a_tie"]
+
+[[law]]
+id = "SA2"
+status = "approved"
+statement = "A name written in text, outside its code, names only a record a key field keys; it makes no record and is no participant of its document."
+held_by = ["corpus-engine enrichment::atlas::resolution_sources::same_as::tests::a_mention_names_a_keyed_record_outside_code_and_makes_none"]
+
+# ── Approved 2026-11-30: stances that state a relation ──────────────────
+# An Addition (spec/ONTOLOGY.md §0, §4.11), approved by the operator's frame
+# act ("Approve") for promise 10's attribution; the statement is drafted, not
+# yet ratified. Held by a test watched red on a plant (the stance ignored).
+
+[[law]]
+id = "SR1"
+status = "approved"
+statement = "A claim whose stance its kind does not declare stating keeps the stance and states no relation; no relation is stated, or reported read, by it."
+held_by = ["corpus-engine enrichment::atlas::resolution_attest::tests::only_a_stance_the_kind_declares_stating_states_a_relation"]
+
+# ── Ratified 2026-10-24: the proof on the wire (OICP v0.7) ─────────────────
+# An Addition (spec/ONTOLOGY.md §0, §4.2; docs/oicp-v0.7.md §2.19), ratified
+# by the operator's approval of zoracite order c3-proof ("Approved": P1 and
+# Z0 "ratified as written", 2026-10-24), the zoracite side's ontology
+# proposal ratified the same day ("Ratify"). Row c3-proof-p1. V1-V3 were each
+# watched red on a plant before they counted; PL14's check is P2's, and its
+# law test was ignored until P2a built the check (c3-proof-p2a).
+
+[[law]]
+id = "V1"
+status = "ratified"
+statement = "A verified claim without a proof encodes exactly as in v0.6, byte for byte."
+held_by = ["oicp-types proof_laws::v1_a_claim_without_a_proof_encodes_exactly_as_v0_6"]
+
+[[law]]
+id = "V2"
+status = "ratified"
+statement = "A proof reads back as it was encoded, alone and on its claim."
+held_by = ["oicp-types proof_laws::v2_a_proof_reads_back_as_it_was_encoded"]
+
+[[law]]
+id = "V3"
+status = "ratified"
+statement = "Every closed set of a proof is spelled by one table; a name outside it, a member outside its object's shape or a missing one is refused, never defaulted."
+held_by = ["oicp-types proof_laws::v3_every_closed_set_is_spelled_by_its_one_table_and_an_unknown_name_is_refused", "oicp-types proof_laws::v3_a_proof_out_of_shape_is_refused_never_defaulted"]
+
+[[law]]
+id = "PL14"
+status = "ratified"
+statement = "A verified claim that carries a proof follows from it: every operand span dereferences to its quote, every read term's words lie inside its operand's quote, its readings are those its terms admit, every step re-solves, and its conclusion and grade are the ones that follow; it is contradicted only when the figure fails, and supported only when the figure holds under every result or under a reading."
+held_by = ["oicp-types proof_laws::pl14_a_verified_claim_follows_from_its_proof", "ceek-serve prove_equivalence::every_development_decision_is_reproduced_from_its_proposal_and_ledger", "ceek-serve main oicp_verify_prove_e2e::walden_01_and_its_planted_twin_replay_offline_with_their_proofs"]
+
+# ── P2a, 2026-10-24: the frozen instrument's deterministic half ─────────────
+# Approved with zoracite order c3-proof ("Approved", 2026-10-24; P2's
+# equivalence test is the order's gate for P2). Row c3-proof-p2a, watched red
+# on plants (years_apart 0, a month's 2-or-fewer boundary, the unconfirmed
+# hold dropped) before it counted. No development claim sits on
+# YEARS_APART's boundary, so a vector does, decided by the instrument
+# itself: 100 years apart holds under a reading, 101 is contradicted
+# (watched red on the range off by one either way).
+#
+# P2b (c3-proof-p2b) fills held_by: the instrument's calls send distill.py's
+# requests byte for byte and read its ledgers (a scripted conformance store
+# written by distill.py itself), and a recorded live run over Walden replays
+# offline through verify's judge tier, its proofs checked before the reply.
+
+[[law]]
+id = "P2"
+status = "ratified"
+statement = "judge/prove decides as the instrument c2-general froze: every development claim of its recorded runs, decided again from the same proposal and ledger under policies/c2.json, keeps its verdict, tier and value, and an attested judgement that contradicts is held, never a flag, without the falsifier line."
+held_by = ["ceek-serve prove_equivalence::every_development_decision_is_reproduced_from_its_proposal_and_ledger", "ceek-serve prove::tests::an_attested_judgement_that_contradicts_is_held", "ceek-serve prove::tests::unread_years_reach_exactly_years_apart_and_no_further", "ceek-serve prove_calls::tests::the_calls_send_distill_pys_requests_and_read_its_ledgers", "ceek-serve main oicp_verify_prove_e2e::walden_01_and_its_planted_twin_replay_offline_with_their_proofs"]
+
+# ── F1, 2026-10-26: the falsifier line as judge/falsify ─────────────────────
+# zoracite order c5-facts, row F1 (approved 2026-10-25; the order's gate for
+# F1 is this equivalence). Unratified: the operator ratifies the statement.
+# Watched red on plants before it counted: the confirm dropped (7 rows
+# moved), the paragraph cap at 1,100 (210), the quote repair dropped (5),
+# windows never merged (138), titles cut as sentence ends (16); the en dash,
+# the right single quote and NFKC each red in the unit test on its own line.
+
+[[law]]
+id = "F1"
+statement = "judge/falsify decides as the falsifier line c5-facts F0 read: every row of its recorded ruler run, decided again from the same searches and replies, keeps each stage's shown passages and verdict, the confirm, the verdict and the cited passage; a contradiction stands only when its quote is the cited passage's words and the judge, shown that passage alone, contradicts again."
+held_by = ["ceek-serve falsify_equivalence::the_recorded_ruler_run_decided_again_moves_nothing", "ceek-serve falsify::tests::a_quote_is_the_passage_s_words_typography_aside_and_its_ellipsis_in_order", "ceek-serve falsify::tests::the_v3_walk_keeps_titles_regnal_years_locators_and_old_money_whole", "ceek-serve main oicp_verify_falsify_e2e::a_misattributed_fact_is_contradicted_with_its_passage_and_a_true_one_is_not", "ceek-serve main oicp_verify_falsify_e2e::a_claim_with_a_figure_goes_to_judge_prove"]

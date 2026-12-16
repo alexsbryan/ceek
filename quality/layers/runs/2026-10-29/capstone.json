@@ -1,0 +1,16 @@
+{
+  "root": "demo/capstone/clean-hf/indexes/federalist-capstone",
+  "repo": false,
+  "documents": 85,
+  "chunks": 1624,
+  "embeddings": 1624,
+  "text_bytes": 1164068,
+  "missing_documents": 0,
+  "missing_embeddings": 0,
+  "wrong_dimensions": 0,
+  "bad_text_hashes": 0,
+  "placed": 1624,
+  "unplaced": 0,
+  "bad_spans": 0,
+  "passed": true
+}

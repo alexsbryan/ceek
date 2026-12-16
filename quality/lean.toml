@@ -1,0 +1,18 @@
+# The lean gate's one home of the caps and the floor (docs/OPEN_LAYERS.md §7).
+# `ceek-enrich lean-gate` builds quality/lean/fixture with the replay embedder,
+# measures the local and published footprints and served recall, and compares
+# them here. A cap only goes down: a measurement more than 1% under a cap is
+# stale and fails until the cap is lowered. A raise is the operator's, and its
+# commit carries a `Footprint:` line with the reason, the economizing pass
+# that came before it, and what that pass cut.
+#
+# Each value's commit gives the measurement that set it.
+[fixture]
+k = 10
+
+[cap]                  # fixture footprint: bytes kept ÷ text bytes
+local = 7.88
+published = 3.40
+
+[floor]
+recall_at_k = 1.0

@@ -1,0 +1,11 @@
+[alias]
+xtask = "run --package xtask --"
+
+# The source-tree env knobs the lifted tests read instead of climbing out of
+# their crate (`tests/main/source_tree.rs`; upstream `.cargo/config.toml`
+# carries the same `[env]` block). `relative = true` resolves against this
+# file's directory — the campaign workspace root, which is "a directory
+# holding crates by name".
+[env]
+SOVEREIGN_WORKSPACE_ROOT = { value = ".", relative = true }
+CORPUS_ENGINE_RECIPES_DIR = { value = "crates/corpus-engine-recipes", relative = true }

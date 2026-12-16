@@ -1,0 +1,13 @@
+# The notbuilt ratchet: `NotBuilt::new(Layer::…)` call sites per layer.
+# Lowered by `cargo xtask notbuilt --tighten`; raised only by hand, in review.
+
+[layers]
+U = 0
+Dr = 0
+Stores = 0
+Source = 0
+Pass = 0
+Serve = 0
+Live = 0
+Golden = 0
+Periphery = 0

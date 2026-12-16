@@ -1,0 +1,48 @@
+[corpus]
+id = "finer-139"
+name = "FiNER-139"
+description = """
+FiNER-139, sentences from SEC filings with XBRL tags on their numbers, one document per sentence, all three splits (train, validation, test). The tokens read as text by a stated rule ("$11 million", "Credco’s"), and each tagged number is a span with its XBRL label in the metadata's `spans` (`{text: "11", label: "DebtInstrumentFaceAmount", start, end}`). Evidence-studies recipe; see quality/evidence-studies/RECIPES.md."""
+# Verified on the Hugging Face card. ShareAlike: whatever is shared must carry the
+# same licence, and a corpus is published as one licence, so keep this its own recipe.
+license = "CC-BY-SA-4.0"
+# Fetched from the open web under a licence that releases it (operator Addition,
+# 2026-11-07).
+custody = "public-web"
+mesh_sharing = true
+query_sharing = true
+size_compressed_gb = 0.1
+size_indexed_gb = 0.5
+
+# The native route (operator Additions, 2026-11-07, second and third batches).
+# huggingface_dataset finds no parquet in the repo, so this downloads the zip and
+# `members` names all three splits (and not its __MACOSX shadow), read as one
+# folder; each record's file is its `source_file`. Ids do not repeat across the
+# splits (train 0-900383, validation 900384-1012877, test 1012878-1121255).
+[acquire]
+type = "bulk_download"
+url = "https://huggingface.co/datasets/nlpaueb/finer-139/resolve/main/finer139.zip"
+members = ["train.jsonl", "validation.jsonl", "test.jsonl"]
+
+# `content_tokens` joins the tokens by the rule in
+# crates/corpus-engine/src/extractors/tokens.rs: no space before closing
+# punctuation (, . ; : % ) ’ ”), none after opening ($ ( “), "’ s" as "’s", a
+# hyphen or slash between two words or numbers joined ("long-term", "2016-13"),
+# straight quotes paired. `token_labels` reads `ner_tags`, already the label
+# strings in the zip (`O`, `B-<tag>`, `I-<tag>`, all 279 in the loading script's
+# _LABELS: the 139 XBRL tags), as IOB2 runs: each becomes a span of the text with
+# its tag. Neither list is repeated in the metadata.
+[extract]
+type = "jsonl"
+content_tokens = "tokens"
+token_labels = "ner_tags"
+
+[chunk]
+type = "passthrough"
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true

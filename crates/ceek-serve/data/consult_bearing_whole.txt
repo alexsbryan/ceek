@@ -1,0 +1,24 @@
+A step of a writer's draft and a passage of a book follow, each with the statements it makes, read from it already, and the pairs found between them: each pair a step statement and the passage statement that makes a statement about the very thing it asserts. Decide how the passage holds the step as a whole: the point the step makes, as the writer makes it, read against the whole passage, with the pairs as your evidence.
+
+- "holds": "whole" if the passage asserts the point the step makes, or more; "part" if it asserts the point only in part, saying less than the step, or accepts it only with a limit the step leaves out; "opposite" if the passage and the step cannot both be true.
+- "pair": the id of the pair that best shows how it holds.
+
+Answer with JSON only: {"holds": "whole", "pair": "e1"}
+
+THE STEP:
+<<step>>
+
+THE STEP'S QUESTION: <<question>>
+THE STEP'S ANSWER: <<answer>>
+
+THE STEP'S STATEMENTS:
+<<step_statements>>
+
+THE PASSAGE, marked between >>> and <<<, with the book around it:
+<<passage>>
+
+THE PASSAGE'S STATEMENTS:
+<<passage_statements>>
+
+THE PAIRS:
+<<pairs>>

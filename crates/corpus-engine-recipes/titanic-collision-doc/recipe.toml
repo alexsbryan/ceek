@@ -1,0 +1,115 @@
+# Two survivors' accounts of the night the Titanic struck the iceberg, read by
+# the document reader: every statement pinned to its words, so an answer's rows
+# carry citation tokens. Each account is its own document (accounts/ is read as
+# a directory, one document per .md file), so the deep-research audit's
+# two-source rule can count them as two origins:
+#   accounts/beesley-collision.md  Lawrence Beesley, "The Loss of the S. S.
+#     Titanic" (1912), Chapter III, Project Gutenberg #6675
+#   accounts/gracie-iceberg.md     Archibald Gracie, "The Truth about the
+#     Titanic" (1913), Chapter II, Project Gutenberg #67584
+# Both public domain, Gutenberg bodies only (licence header and footer
+# dropped, illustration captions removed), each cut at the last paragraph
+# break under 30 KB. Neither chapter cites the other author (Gracie first
+# quotes Beesley in his Chapter III, which is left out for that reason).
+# `ceek-enrich install titanic-collision-doc` builds the graph.
+[corpus]
+id = "titanic-collision-doc"
+name = "The Titanic's collision, two survivors' accounts (document reader, read pins)"
+description = "Lawrence Beesley's and Archibald Gracie's accounts of the night of 14-15 April 1912, from the collision to the lowering of the boats, each its own document, read claim by claim with each claim pinned to its words."
+license = "Public Domain"
+mesh_sharing = true
+schema_version = 1
+
+[acquire]
+type = "local_file"
+path = "accounts"
+
+[extract]
+type = "markdown"
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200
+
+[index]
+fts = true
+vector = true
+
+[enrichment]
+domain = "history"
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+reader = "document"
+guidance = """
+Two first-person accounts by survivors of the Titanic: Lawrence Beesley, a
+second-class passenger, and Colonel Archibald Gracie, a first-class passenger.
+Each tells, in his own voice, what he saw and did from the collision with the
+iceberg late on Sunday 14 April 1912 to the lowering of the lifeboats. Record
+each event the text says happened on the ship (when, where on board, who took
+part), each thing a person did, and each observation the author reports of the
+ship, the sea and the weather, each with the words that state it. The author of
+an account is a person in it.
+"""
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "person"
+description = "A named or described individual: the author, a passenger, an officer or member of the crew (Lawrence Beesley, Colonel Gracie, Captain Smith, the second officer, a steward)."
+identity_criterion = "Two mentions are one person when they name the same individual, by full name, surname, rank or role where only one person holds it (Captain Smith, the Captain)."
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "vessel"
+description = "A ship or a boat: the Titanic, another steamer, a numbered lifeboat or collapsible."
+identity_criterion = "Two mentions are one vessel when they name the same ship or boat (the Titanic, the ship; boat 13, No. 13)."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "event"
+force = "assertive"
+subject = "vessel"
+description = "Something the text says happened to or on a ship or boat: the collision, the engines stopping, steam blowing off, a list, a boat lowered or launched, a rocket fired."
+
+[[enrichment.ontology.types.attributes]]
+name = "time"
+type = "text"
+description = "When it happened, as the text gives it (about 11.45 p.m., Sunday night, a few minutes after the collision)."
+
+[[enrichment.ontology.types.attributes]]
+name = "witness"
+type = "ref"
+of = "person"
+description = "Who the text says saw or heard it, where it says."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "action"
+force = "assertive"
+subject = "person"
+description = "Something the text says a person did or said that night: dressed, went on deck, gave an order, helped load a boat, got into a boat."
+
+[[enrichment.ontology.types.attributes]]
+name = "vessel"
+type = "ref"
+of = "vessel"
+description = "The ship or boat the action was on or concerned, where the text names one."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "report"
+force = "assertive"
+subject = "person"
+description = "What the author or another person reports of the conditions: the sea, the sky, the cold, the ice, the lights, the noise, the behaviour of the people on deck."
+
+[[enrichment.ontology.types.attributes]]
+name = "concerning"
+type = "text"
+values = ["sea", "sky", "cold", "ice", "lights", "noise", "people", "ship"]
+description = "What the observation is about."
+
+[enrichment.ontology.change]
+clock = "narrative"

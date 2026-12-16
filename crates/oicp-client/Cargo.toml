@@ -1,0 +1,39 @@
+# ported from commonwealth-ai shared/crates/oicp-client/Cargo.toml@4b029d3d0
+[package]
+name = "oicp-client"
+description = "Open Inference Capabilities Protocol (OICP) — pure-HTTP client (OpenAI-compatible + OICP manifest routing)"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# The contract vocabulary (InferenceProvider, CompletionRequest/Response,
+# Error/Result) and the OICP protocol types. These two are the entire
+# non-leaf dependency budget — the point of the crate.
+sovereign-contracts = { workspace = true }
+
+async-trait = { workspace = true }
+futures = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+# `complete_stream_with_finish` bridges the SSE parser's channel into a
+# `Stream` (`ReceiverStream`).
+tokio-stream = { workspace = true }
+tracing = { workspace = true }
+reqwest = { workspace = true, features = ["stream"] }
+# `zai`: a recorded request is named by the sha256 of its body (Sha256Hash).
+kernel-types = { workspace = true }
+
+[dev-dependencies]
+# `zai`'s store tests write a store in a throwaway dir.
+tempfile = { workspace = true }
+# The kept outbound/shed tests stand up a fake OpenAI-shaped host
+# (`/v1/chat/completions`, `/v1/embeddings`) on a loopback port.
+axum = "0.8"
+# `double::TestProvider` for the embed-local path's fixture.
+sovereign-contracts = { workspace = true, features = ["test-fixtures"] }
+
+[lints]
+workspace = true

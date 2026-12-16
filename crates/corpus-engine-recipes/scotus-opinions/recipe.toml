@@ -1,0 +1,170 @@
+[corpus]
+id = "scotus-opinions"
+name = "Supreme Court of the United States — Opinions"
+description = """
+Supreme Court opinions filed on or after 2023-11-20 (the default `start_date`), from CourtListener's v4 API (Free Law \
+Project), one document per opinion, each carrying its case name, date filed, docket number, \
+citations, author (where CourtListener records one) and opinion type. The cold-cases bulk \
+files that `scotus-opinions-bulk` reads end there (their latest Supreme Court date_filed is \
+2023-11-20), so the two span the Court's dates: the bulk files to 2023-11-20, this recipe \
+from it, the one day in both. The bulk recipe keeps the argued cases SCDB lists; this one \
+keeps every opinion CourtListener holds, orders included. CourtListener counted 507 \
+opinions in this range on 2026-11-07: about 52 requests, inside one day of a free key's 125.\
+"""
+# Checked 2026-11-07 (quality/evidence-studies/RECIPES.md, third batch): the
+# opinions are works of the federal judiciary, not under copyright (17 USC §105).
+# CourtListener's terms (wiki.free.law/c/terms/courtlistener/courtlistenercom-
+# terms-of-service-and-policies, last modified 2026-08-05) name no licence for
+# API data and forbid no redistribution; they say "judicial opinions, motions,
+# and other filings are generally in the public domain", bar more than one
+# account or key to exceed the rate limits, and ask a republisher not to suggest
+# Free Law Project endorses its use. Its bulk files carry the Public Domain Mark
+# ("free of known copyright restrictions"). The names, dates and citations
+# copied from its search are facts.
+license = "Public Domain (17 USC §105)"
+custody = "public-web"
+mesh_sharing = true
+query_sharing = true
+size_compressed_gb = 0.01
+size_indexed_gb = 0.05
+
+# ─── Build-time parameters ───────────────────────────────────────────
+#
+# Pass the token without printing it: `ceek-enrich install <recipe> --param-env
+# api_token=COURT_LISTENER_KEY ...`; it reaches the Authorization header and
+# appears in no log, journal, error or layer.
+[parameters.api_token]
+type = "string"
+description = "CourtListener API token. Free; register at https://www.courtlistener.com/sign-in/. Required — the opinions endpoint rejects unauthenticated requests."
+required = true
+
+# The date floor defaults to the last day of the cold-cases bulk files
+# (`scotus-opinions-bulk`; their latest Supreme Court date_filed is
+# 2023-11-20, one case, Griffin v. HM Florida-Orl), taken inclusive so a case
+# filed that day after the bulk snapshot is not lost. Before it, the same
+# opinions come from the bulk files. An earlier date pulls more: from
+# 1791-01-01 it is 521,844 opinions and over a year of a free key's budget
+# (quality/evidence-studies/RECIPES.md, lane B and fourth batch).
+[parameters.start_date]
+type = "date"
+description = "Earliest cluster.date_filed to ingest (YYYY-MM-DD). Default 2023-11-20, the last day of the cold-cases bulk files that scotus-opinions-bulk reads; with it the two span the Court's dates. 1791-01-01 is every Supreme Court opinion in CourtListener (521,844, over a year at a free key's budget)."
+default = "2023-11-20"
+
+# The opinions query, filtered by its case's date and court, walks opinion ids
+# from the lowest: on 2026-11-07 its first page timed out at CourtListener's
+# gateway (HTTP 504 after 180 s) five times running, and once more with
+# `id__gte=9300000`. With `id__gte=9890000` it answered in 126 s. CourtListener
+# numbers an opinion when it takes it in, and its recent cases are taken in
+# within days of filing: in the bulk files, the opinions of the cases filed in
+# November 2023 are 9,896,511 to 9,900,773, and none filed after 2023-10-10 is
+# below 9,890,000. The floor is checked, not assumed: the pull's count is
+# compared with CourtListener's count for the date and court alone, no floor
+# (quality/evidence-studies/RECIPES.md, fourth batch). An earlier `start_date`
+# needs a lower floor; 0 is none.
+[parameters.min_opinion_id]
+type = "int"
+description = "Lowest opinion id asked for, to bound CourtListener's walk (its query times out without one). Default 9890000, below every opinion of a case filed after 2023-10-10; lower it with an earlier start_date (0 is no floor)."
+default = "9890000"
+
+# ─── Acquisition ─────────────────────────────────────────────────────
+#
+# CourtListener v4 REST: /opinions/ filtered by court, 20 to a page whatever
+# page_size says, oldest id first so a page's place never moves. `fields`
+# leaves out the HTML and XML copies of each text (a page of 20 had taken 78 s
+# with them, 2.5 s without). A free key allows 5 requests a minute, 50 an hour
+# and 125 a day on a rolling window
+# (wiki.free.law/c/courtlistener/help/api/rest/v4/overview): one request every
+# 72 s keeps under the hour, and the daily budget stops the pull with 5 to
+# spare, naming when the window frees the next request. Each day's run reads
+# every page and case already fetched from disk and starts at the next.
+[acquire]
+type = "http_api"
+base_url = "https://www.courtlistener.com/api/rest/v4"
+user_agent = "corpus-engine-core/0.1 (scotus-opinions via CourtListener)"
+rate_limit_per_second = 0.0138
+daily_request_budget = 120
+timeout_secs = 300
+
+[acquire.headers]
+Authorization = "Token {api_token}"
+
+[[acquire.requests]]
+url = "{base_url}/opinions/?cluster__docket__court=scotus&cluster__date_filed__gte={start_date}&id__gte={min_opinion_id}&order_by=id&fields=id,cluster_id,absolute_url,author_id,author_str,joined_by_str,type,per_curiam,page_count,date_created,download_url,opinions_cited,plain_text"
+
+[acquire.pagination]
+type = "next_url"
+response_path = "$.next"
+
+# An opinion names its case by `cluster_id`. The case's name, date, docket
+# number and citations come from CourtListener's search, which takes a list of
+# cluster ids in one query (the clusters endpoint takes none): one request per
+# page of opinions, each case fetched once (2026-11-07, `[[acquire.link]]`).
+# The search answers only precedential cases unless asked for every status:
+# on 2026-11-07 the first page of 2023-11-20 onward named 20 cases and the
+# search answered 9; the other 11 were orders, status "Relating-to", which the
+# stat_ keys below bring in (all seven of CourtListener's statuses).
+[[acquire.link]]
+records = "$.results[*]"
+field = "cluster_id"
+url = "{base_url}/search/?type=o&court=scotus&q=cluster_id:({ids})&stat_Published=on&stat_Unpublished=on&stat_Errata=on&stat_Separate=on&stat_In-chambers=on&stat_Relating-to=on&stat_Unknown=on"
+ids_separator = " OR "
+results = "$.results[*]"
+key = "cluster_id"
+keep = ["caseName", "caseNameFull", "dateFiled", "docketNumber", "docket_id", "citation", "judge", "scdb_id"]
+prefix = "case_"
+
+# ─── Extraction ──────────────────────────────────────────────────────
+#
+# One document per opinion: `plain_text` is its text, the case name its title.
+# Metadata: the case's fields (`case_caseName`, `case_dateFiled`,
+# `case_docketNumber`, `case_citation`, `case_judge`, `case_scdb_id`), the
+# opinion's `type`, `author_str`, `author_id`, `joined_by_str`, `per_curiam`
+# and `opinions_cited`.
+[extract]
+type = "json"
+document_path = "$.results[*]"
+content_field = "plain_text"
+title_field = "case_caseName"
+url_field = "absolute_url"
+id_field = "id"
+
+[chunk]
+# `semantic` would be the ideal chunker for opinions — section
+# structure (Syllabus, Opinion of the Court, Concurring, Dissenting)
+# is load-bearing for retrieval. v1 ships with paragraph for cross-
+# corpus consistency; revisit once SCOTUS retrieval evaluation
+# surfaces section-boundary signal.
+type = "paragraph"
+max_chars = 4096
+overlap_chars = 512
+
+[index]
+fts = true
+vector = true
+
+# ─── Enrichment ──────────────────────────────────────────────────────
+#
+# Atlas enrichment is high-value for opinions — entities are prior
+# cases, constitutional provisions, statutes; relations are
+# `cites_for`, `distinguishes`, `overrules`. CourtListener has
+# already pre-computed much of the citation graph (their opinion
+# objects carry citation arrays). For v1 atlas stays off.
+[enrichment]
+enabled = false
+type = "atlas"
+pipeline = "referential_atlas"
+domain = "legal"
+prompt_version = "1.0.0-legal"
+
+[enrichment.clustering]
+min_cluster_size = 50
+epsilon = 0.10
+label_sample_size = 5
+
+[enrichment.alignment]
+alignment_threshold = 0.65
+min_chunks_for_discovery = 100
+
+[enrichment.fault_lines]
+proximity_threshold = 0.60
+min_confidence = 0.70

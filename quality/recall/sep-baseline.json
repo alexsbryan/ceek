@@ -1,0 +1,465 @@
+{
+  "corpus": "sep",
+  "corpus_version": 2949,
+  "k": 10,
+  "questions": "quality/recall/sep-questions.json",
+  "method": "Five fresh rebuilds of sep from its existing vectors, no model call (the vector index only; keyword indexes are not part of the recall figure). Served recall@k is CorpusIndex::search_vector \u2014 ann_params' nprobes 50 and refine 30, no keyword leg, no coverage selection \u2014 scored against exact f32-cosine top-k over the same rows. The floor is the lowest build, because IVF training is random.",
+  "builds": [
+    {
+      "k": 10,
+      "per_question": [
+        {
+          "id": "argument_consequence_against_compatibilism",
+          "recall": 1.0
+        },
+        {
+          "id": "concept_modality_necessary_aposteriori",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_locke_reid_personal_identity",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_gettier_lottery",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_internalism_externalism_justification",
+          "recall": 1.0
+        },
+        {
+          "id": "concept_qualia_physicalism",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_hard_problem_illusionism",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_content_narrow_wide_burge",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_trolley_doctrine_double_effect",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_virtue_ethics_function",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_kripke_reference_causal_historical",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_putnam_twin_earth_meaning",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_godel_incompleteness",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_rawls_original_position",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_berlin_liberty",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_no_miracles_scientific_realism",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_kant_hume_causation",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_aristotle_hylomorphism",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_husserl_heidegger",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_mencius_xunzi_human_nature",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_bioethics_principlism",
+          "recall": 1.0
+        }
+      ],
+      "recall": 1.0
+    },
+    {
+      "k": 10,
+      "per_question": [
+        {
+          "id": "argument_consequence_against_compatibilism",
+          "recall": 1.0
+        },
+        {
+          "id": "concept_modality_necessary_aposteriori",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_locke_reid_personal_identity",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_gettier_lottery",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_internalism_externalism_justification",
+          "recall": 1.0
+        },
+        {
+          "id": "concept_qualia_physicalism",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_hard_problem_illusionism",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_content_narrow_wide_burge",
+          "recall": 0.9
+        },
+        {
+          "id": "contested_trolley_doctrine_double_effect",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_virtue_ethics_function",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_kripke_reference_causal_historical",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_putnam_twin_earth_meaning",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_godel_incompleteness",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_rawls_original_position",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_berlin_liberty",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_no_miracles_scientific_realism",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_kant_hume_causation",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_aristotle_hylomorphism",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_husserl_heidegger",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_mencius_xunzi_human_nature",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_bioethics_principlism",
+          "recall": 0.9
+        }
+      ],
+      "recall": 0.9904761904761903
+    },
+    {
+      "k": 10,
+      "per_question": [
+        {
+          "id": "argument_consequence_against_compatibilism",
+          "recall": 1.0
+        },
+        {
+          "id": "concept_modality_necessary_aposteriori",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_locke_reid_personal_identity",
+          "recall": 0.8
+        },
+        {
+          "id": "dialectical_gettier_lottery",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_internalism_externalism_justification",
+          "recall": 1.0
+        },
+        {
+          "id": "concept_qualia_physicalism",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_hard_problem_illusionism",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_content_narrow_wide_burge",
+          "recall": 0.9
+        },
+        {
+          "id": "contested_trolley_doctrine_double_effect",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_virtue_ethics_function",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_kripke_reference_causal_historical",
+          "recall": 0.9
+        },
+        {
+          "id": "dialectical_putnam_twin_earth_meaning",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_godel_incompleteness",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_rawls_original_position",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_berlin_liberty",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_no_miracles_scientific_realism",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_kant_hume_causation",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_aristotle_hylomorphism",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_husserl_heidegger",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_mencius_xunzi_human_nature",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_bioethics_principlism",
+          "recall": 0.9
+        }
+      ],
+      "recall": 0.9761904761904762
+    },
+    {
+      "k": 10,
+      "per_question": [
+        {
+          "id": "argument_consequence_against_compatibilism",
+          "recall": 1.0
+        },
+        {
+          "id": "concept_modality_necessary_aposteriori",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_locke_reid_personal_identity",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_gettier_lottery",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_internalism_externalism_justification",
+          "recall": 1.0
+        },
+        {
+          "id": "concept_qualia_physicalism",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_hard_problem_illusionism",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_content_narrow_wide_burge",
+          "recall": 0.9
+        },
+        {
+          "id": "contested_trolley_doctrine_double_effect",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_virtue_ethics_function",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_kripke_reference_causal_historical",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_putnam_twin_earth_meaning",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_godel_incompleteness",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_rawls_original_position",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_berlin_liberty",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_no_miracles_scientific_realism",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_kant_hume_causation",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_aristotle_hylomorphism",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_husserl_heidegger",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_mencius_xunzi_human_nature",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_bioethics_principlism",
+          "recall": 1.0
+        }
+      ],
+      "recall": 0.9952380952380951
+    },
+    {
+      "k": 10,
+      "per_question": [
+        {
+          "id": "argument_consequence_against_compatibilism",
+          "recall": 1.0
+        },
+        {
+          "id": "concept_modality_necessary_aposteriori",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_locke_reid_personal_identity",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_gettier_lottery",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_internalism_externalism_justification",
+          "recall": 1.0
+        },
+        {
+          "id": "concept_qualia_physicalism",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_hard_problem_illusionism",
+          "recall": 1.0
+        },
+        {
+          "id": "dialectical_content_narrow_wide_burge",
+          "recall": 0.8
+        },
+        {
+          "id": "contested_trolley_doctrine_double_effect",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_virtue_ethics_function",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_kripke_reference_causal_historical",
+          "recall": 0.7
+        },
+        {
+          "id": "dialectical_putnam_twin_earth_meaning",
+          "recall": 0.9
+        },
+        {
+          "id": "argument_godel_incompleteness",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_rawls_original_position",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_berlin_liberty",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_no_miracles_scientific_realism",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_kant_hume_causation",
+          "recall": 1.0
+        },
+        {
+          "id": "argument_aristotle_hylomorphism",
+          "recall": 1.0
+        },
+        {
+          "id": "position_summary_husserl_heidegger",
+          "recall": 1.0
+        },
+        {
+          "id": "comparative_mencius_xunzi_human_nature",
+          "recall": 1.0
+        },
+        {
+          "id": "contested_bioethics_principlism",
+          "recall": 1.0
+        }
+      ],
+      "recall": 0.9714285714285713
+    }
+  ],
+  "floor": 0.9714285714285713,
+  "spread": {
+    "max": 1.0,
+    "mean": 0.9866666666666666,
+    "min": 0.9714285714285713
+  }
+}

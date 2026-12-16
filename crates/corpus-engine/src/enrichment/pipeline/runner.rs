@@ -1,0 +1,1948 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// ported from commonwealth-ai upstream/ingest/crates/corpus-engine/src/enrichment/pipeline/runner.rs@4b029d3d0
+//! Per-phase runner — glues the `Pipeline` trait, `ExemplarBank`,
+//! `PhaseCache`, `RunOutputWriter`, and injected `EmbedFn` +
+//! `InferenceFn` into an executor the CLI calls per subcommand.
+//!
+//! Landing 2 implements phase 1 (per-chapter question extraction).
+//! Subsequent phases land incrementally; each `phase_N_*` method is
+//! additive and does not break the others.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use futures::StreamExt;
+
+use super::atlas::{SectionExtraction, SeedEntities, SeedOrigin, SeedStrategy};
+use super::document_read::{
+    runner_cache_text, runner_load_exemplar_bank, runner_missing_source_documents,
+    runner_phase1_inputs, runner_validate_response,
+};
+use super::exemplar_bank::{Exemplar, ExemplarBank};
+use super::phase_cache::PhaseCache;
+use super::run_output::RunOutputWriter;
+use super::trait_def::Pipeline;
+use super::types::*;
+use super::vector_clustering::cluster_vectors;
+use crate::error::{Error, Result};
+use crate::types::EmbedFn;
+
+/// Which chapters the developer wants phase 1 to run against.
+#[derive(Debug, Clone)]
+pub enum ChapterSelection {
+    /// Just the given chapter IDs. Output lands in `runs/` but the
+    /// cache is NOT updated — subset runs are diagnostic, not ground
+    /// truth for phases 2+.
+    Subset(Vec<String>),
+    /// Every chapter in the manifest. Overwrites the cache in one
+    /// shot.
+    Full,
+    /// A recovery run targeting chapter IDs that failed in a prior
+    /// pass. Semantically a subset, but successful results are merged
+    /// into the existing cache (matching chapters overwritten, those
+    /// chapters dropped from cached failures). Distinguishes
+    /// retry-of-failed from ad-hoc diagnostic subsets so the operator
+    /// doesn't have to hand-merge the run file after a successful
+    /// retry.
+    RetryFailed(Vec<String>),
+}
+
+impl ChapterSelection {
+    pub fn mode_label(&self) -> &'static str {
+        match self {
+            Self::Subset(_) => "subset",
+            Self::Full => "full",
+            Self::RetryFailed(_) => "retry",
+        }
+    }
+
+    /// True when a successful run should *overwrite* the cache in
+    /// full (`Full` only).
+    pub fn should_update_cache(&self) -> bool {
+        matches!(self, Self::Full)
+    }
+
+    /// True when a successful run should *merge* into the existing
+    /// cache (replace matching chapters, drop matching failures)
+    /// rather than overwriting it. A subset merges too: with no cache yet
+    /// the merge is a no-op, and over an existing one it keeps every
+    /// chapter the subset did not re-run.
+    pub fn should_merge_into_cache(&self) -> bool {
+        matches!(self, Self::RetryFailed(_) | Self::Subset(_))
+    }
+}
+
+mod checkpoint;
+use checkpoint::append_phase1_checkpoint;
+mod phase1_chapter;
+pub use checkpoint::{
+    begin_phase1_checkpoint, checkpoint_processed_ids, collapse_phase1_checkpoint,
+    read_phase1_checkpoint, Phase1CheckpointEntry,
+};
+#[cfg(test)]
+pub(crate) use phase1_chapter::in_flight_from as phase1_chapter_in_flight_from;
+pub use phase1_chapter::{window_in_flight, IN_FLIGHT_ENV, WINDOW_IN_FLIGHT};
+
+/// Streaming progress events for phase 1.
+#[derive(Debug, Clone)]
+pub enum Phase1Progress<'a> {
+    Start {
+        total: usize,
+        exemplars_loaded: usize,
+    },
+    ChapterStart {
+        i: usize,
+        total: usize,
+        chapter_id: &'a str,
+    },
+    ChapterDone {
+        chapter_id: &'a str,
+        question_count: usize,
+        entity_count: usize,
+        /// The entity type names this chapter produced that are NOT one of
+        /// the six base kinds — i.e. the ones the recipe declared — deduped
+        /// in first-seen order. Empty for a corpus that declares nothing.
+        ///
+        /// Carried because it is the only question the author of a declared
+        /// ontology is actually asking while a build runs: did MY nouns come
+        /// out? Answering it needed the checkpoint jsonl opened by hand
+        /// (observed 2026-09-02: twenty chapters reported as `1 q`, and the
+        /// `sceatta` and `mint` atoms behind them were invisible).
+        declared_types: &'a [String],
+    },
+    ChapterFailed {
+        chapter_id: &'a str,
+        reason: &'a str,
+    },
+    /// `--dry-run`: the prompt this chapter WOULD have been sent, composed
+    /// through the same exemplar selection and seed lookup the real pass
+    /// uses. No chat call was made.
+    ///
+    /// This exists so the cheap probe loop and the run it predicts cannot
+    /// disagree. Until 2026-09-03 the probe was `examples/phase1_dump.rs`,
+    /// which re-implemented the runner's `ChapterInput` shaping by hand and
+    /// composed with an EMPTY exemplar list and no seed — which is why its
+    /// own doc had to tell you to diff it against the runner's debug log
+    /// before trusting a result (§18.4: validate the instrument first).
+    ChapterPrompt {
+        chapter_id: &'a str,
+        prompt: &'a ChatPrompt,
+    },
+    Done {
+        produced: usize,
+        failed: usize,
+        run_path: &'a Path,
+    },
+}
+
+/// Outcome of one phase-1 call.
+#[derive(Debug, Clone)]
+pub struct Phase1RunResult {
+    pub output: Phase1Output,
+    pub run_path: PathBuf,
+    pub cache_updated: bool,
+    pub failures: Vec<Phase1Failure>,
+}
+
+/// Cap on how much of a failing model response we carry forward.
+///
+/// We capture the *post-thinking* content — the substring the parser
+/// actually tried to deserialize — not the reasoning preamble (see
+/// `truncate_response_head`). 2 KB comfortably fits a full atlas JSON
+/// response (typical size 0.8–1.6 KB) plus fenced markers, while
+/// keeping a run file small even when dozens of chapters fail.
+const FAILURE_HEAD_CHAR_CAP: usize = 2048;
+
+/// Below this word count, a chapter is almost certainly a `Part`
+/// heading or other front-matter section the regex picked up but
+/// that has no body for the model to think about. Sending such a
+/// chapter to chat produces either a refusal or a schema-template
+/// echo — both wasted roundtrips. A real chapter, even a terse one,
+/// comfortably clears this bar. It is the DEFAULT: a corpus sets its own
+/// floor through [`PhaseRunner::with_min_body_words`] — its
+/// `min_section_body_words`, the floor the section detector applies — and a
+/// catalogue whose complete entries run 17-33 words needs a lower one.
+const MIN_PHASE1_CHAPTER_WORDS: usize = 40;
+
+/// Output-token budget used for seed-threaded Phase 1 calls. The
+/// seed block enlarges the prompt by a few hundred tokens of input,
+/// but the real cost is in the reasoning trace the model produces
+/// in response — it swells to match the new context, and the
+/// six-facet JSON output starts to truncate on the standard
+/// 16384 cap (observed in Landing 1 smoke test as `parse_drift` on
+/// 3/5 chapters). 24576 gives the JSON enough headroom to finish.
+/// Only applied when the pipeline has a seed to thread AND the
+/// runner has a token-aware chat closure configured.
+const PHASE1_SEED_OUTPUT_BUDGET: u32 = 24576;
+
+/// First-pass output budget for the default Phase 1 path (no seed,
+/// no retry). Sized to fit inside the daemon's per-request inference
+/// deadline (~300s by default) on a fast chat slot generating at
+/// ~10-15 tok/s — historically chapters that wanted more than this
+/// budget were the ones that drifted parse/think anyway, and the
+/// orchestrator's auto-retry pass (`run_extract_step` in build.rs)
+/// already promotes those failures to a 16384 terse retry with a
+/// different system prompt. Tuned against SEP document enrichment:
+/// matches the seed prompt's headroom (4096) since both are doing
+/// "extract a list of structured atoms from a section of prose."
+/// Sections that legitimately need more headroom get caught by the
+/// auto-retry; one wide budget for everyone was wasting hours
+/// per run on the 95% case to accommodate the 5%.
+const PHASE1_DEFAULT_OUTPUT_BUDGET: u32 = 4096;
+
+/// Count whitespace-separated tokens. Good-enough proxy for "words";
+/// the threshold only needs to be in the right order of magnitude.
+fn approx_word_count(text: &str) -> usize {
+    text.split_whitespace().count()
+}
+
+/// Classify a Phase 1 parse failure into a `PhaseFailureKind` the
+/// CLI can route on. Structured, not string-sniffed — the raw model
+/// response is the source of truth for whether the failure was a
+/// think-truncation (unclosed `<think>` → no answer), schema drift
+/// (JSON parsed at the envelope level but failed validation), empty
+/// extraction (well-formed envelope, zero atoms), or generic parse
+/// drift (malformed JSON after the thinking preamble).
+///
+/// The `reason` string is untouched; callers keep it for display
+/// while the enum drives recovery decisions.
+fn classify_phase1_parse_failure(response: &str, err: &Error) -> PhaseFailureKind {
+    // The cheapest-and-strongest signal first: did the model ever
+    // close its <think> block? If not, nothing past the preamble
+    // could have landed — that's specifically a think-truncation.
+    if is_truncated_thinking_response(response) {
+        return PhaseFailureKind::ThinkTruncated;
+    }
+
+    // Otherwise classify by the error text the pipeline's parser
+    // produced. We emit these strings from the atlas pipeline (see
+    // `literary_atlas::parse_phase1`); the classifier maps them
+    // into the enum without changing the reason the operator sees.
+    let msg = format!("{err}");
+    if msg.contains("did not extract anything") {
+        PhaseFailureKind::EmptyExtraction
+    } else {
+        PhaseFailureKind::ParseDrift
+    }
+}
+
+/// Capture the most diagnostically useful slice of a failing model
+/// response, capped at `FAILURE_HEAD_CHAR_CAP` characters.
+///
+/// Thinking-capable models (Qwen3, DeepSeek R1, o1-family) emit a
+/// 2–4 KB `<think>…</think>` reasoning trace followed by their actual
+/// answer. When the parser fails on such a response, the reasoning
+/// trace is almost always noise: what failed to parse lives *after*
+/// `</think>`. Truncating from the front captures only the reasoning
+/// and throws away the evidence.
+///
+/// This function prefers the post-thinking content — the substring
+/// the parser actually tried to deserialise — and falls back to the
+/// reasoning preamble only when thinking was truncated mid-trace
+/// (an unclosed `<think>` with no answer emitted), flagging the case
+/// so an operator reading the run file sees immediately which failure
+/// mode hit.
+///
+/// Returns `None` when the input is entirely whitespace.
+pub(super) fn truncate_response_head(text: &str) -> Option<String> {
+    if text.trim().is_empty() {
+        return None;
+    }
+
+    // Normal path: capture what the parser saw, i.e. the reasoning-
+    // stripped body. `strip_reasoning_tags` removes every complete
+    // `<think>…</think>` span and drops an unclosed tail.
+    let stripped = strip_reasoning_tags(text);
+    let stripped_trim = stripped.trim();
+    if !stripped_trim.is_empty() {
+        return Some(cap_chars(stripped_trim, FAILURE_HEAD_CHAR_CAP));
+    }
+
+    // Fallback: nothing remained after stripping. Either the response
+    // was pure reasoning with no answer, or `<think>` opened and never
+    // closed (truncation mid-trace). In either case we want *some*
+    // signal — show the reasoning head so the operator can see the
+    // model was thinking when the budget ran out.
+    let marker = if is_truncated_thinking_response(text) {
+        "<think block truncated — answer never emitted>"
+    } else {
+        "<reasoning-only response — no answer after </think>>"
+    };
+    let preview = cap_chars(
+        text.trim(),
+        FAILURE_HEAD_CHAR_CAP.saturating_sub(marker.len() + 2),
+    );
+    Some(format!("{marker}\n{preview}"))
+}
+
+/// Truncate `s` to at most `cap` characters (NOT bytes — must not
+/// split a UTF-8 codepoint), appending a marker that records how many
+/// characters were dropped.
+fn cap_chars(s: &str, cap: usize) -> String {
+    let total = s.chars().count();
+    if total <= cap {
+        return s.to_string();
+    }
+    let head: String = s.chars().take(cap).collect();
+    let dropped = total - cap;
+    format!("{head}… [+{dropped} chars]")
+}
+
+/// Flatten whitespace and cap at ~200 chars so a parse-failure line in
+/// the CLI's progress stream stays on one terminal row. The full head
+/// is still persisted to the run file.
+fn one_line_excerpt(text: &str) -> String {
+    const EXCERPT_CHAR_CAP: usize = 200;
+    let flat: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if flat.chars().count() <= EXCERPT_CHAR_CAP {
+        flat
+    } else {
+        let head: String = flat.chars().take(EXCERPT_CHAR_CAP).collect();
+        format!("{head}…")
+    }
+}
+
+/// Executor for one admin-harness pipeline run.
+///
+/// The CLI constructs a `PhaseRunner` once per subcommand (cheap)
+/// and invokes the phase method matching its command. Heavy state
+/// (loaded exemplars, LanceDB handles) lives behind the injected
+/// closures and the `Arc<dyn Pipeline>` so this struct stays cheap
+/// to clone.
+pub struct PhaseRunner {
+    pipeline: Arc<dyn Pipeline>,
+    embed: EmbedFn,
+    chat: InferenceFn,
+    /// Optional per-call token override closure. When a retry mode
+    /// requests a specific `max_output_tokens` (e.g. a terse retry
+    /// bumping from 4096 to 16384), the runner calls this closure
+    /// instead of `chat` so the cap applies to the retry only —
+    /// without mutating the shared client.
+    ///
+    /// Configured via `with_chat_with_tokens`. When unset, retries
+    /// fall back to `chat` with its existing cap; the runner still
+    /// swaps the prompt variant.
+    chat_with_tokens: Option<InferenceFn>,
+    /// Compose every phase-1 prompt and dispatch none — `enrich extract
+    /// --dry-run`. Set through [`PhaseRunner::with_dry_run`].
+    dry_run: bool,
+    /// Sections with fewer body words are skipped without a chat call. Set
+    /// through [`PhaseRunner::with_min_body_words`]; [`MIN_PHASE1_CHAPTER_WORDS`]
+    /// otherwise.
+    min_body_words: usize,
+    cache: PhaseCache,
+    runs: RunOutputWriter,
+    exemplars_dir: PathBuf,
+    /// When set, the Phase 1 loop appends one JSONL line per chapter
+    /// (success or failure) to this path immediately after the chapter
+    /// completes, BEFORE moving on to the next. Lets a long run
+    /// survive a crash mid-flight: on restart, the caller reads the
+    /// checkpoint, builds the set of already-processed chapter ids,
+    /// and runs only the remainder. See
+    /// `Phase1CheckpointEntry` for the on-disk shape.
+    checkpoint_path: Option<PathBuf>,
+    /// Cross-cutting post-process chain applied to every Phase 1
+    /// extraction after parse and before persistence. Defaults to
+    /// the production chain (anchor snap-to-source + backtick
+    /// augmentation) — override via [`with_atom_post_processors`]
+    /// in tests that need to pin a specific transform set.
+    atom_post_processors: super::atom_normalizer::AtomPostProcessorRegistry,
+    /// Move 6 P4: section-level LLM cache config. When `Some`, the
+    /// Phase 1 loop computes a cache key per chapter and consults
+    /// the section cache at `<atlas_dir>/section_cache/` before
+    /// dispatching the LLM call. Hits short-circuit the round-trip;
+    /// misses persist the response after a successful parse.
+    section_cache: Option<SectionCacheConfig>,
+    /// How many window reads run at once ([`window_in_flight`] unless
+    /// [`PhaseRunner::with_in_flight`] says). Phase 1 off the window reader
+    /// reads one chapter at a time whatever this is.
+    in_flight: usize,
+}
+
+/// Move 6 P4: configuration for the Phase 1 section-level LLM cache.
+/// Built via [`PhaseRunner::with_section_cache`].
+#[derive(Debug, Clone)]
+pub struct SectionCacheConfig {
+    /// Atlas directory; cache files land at
+    /// `<atlas_dir>/section_cache/<key>.json`.
+    pub atlas_dir: PathBuf,
+    /// Identifier for the chat model that produced the cached
+    /// outputs. Part of the cache key so a model swap silently
+    /// invalidates stale entries.
+    pub model_id: String,
+    /// Prompt-version token. Bumped by the pipeline author when the
+    /// Phase 1 prompt template changes semantically; cached entries
+    /// produced under the old version no longer match.
+    pub prompt_version: String,
+}
+
+impl PhaseRunner {
+    pub fn new(
+        pipeline: Arc<dyn Pipeline>,
+        embed: EmbedFn,
+        chat: InferenceFn,
+        cache: PhaseCache,
+        runs: RunOutputWriter,
+        exemplars_dir: impl AsRef<Path>,
+    ) -> Self {
+        Self {
+            pipeline,
+            embed,
+            chat,
+            chat_with_tokens: None,
+            dry_run: false,
+            min_body_words: MIN_PHASE1_CHAPTER_WORDS,
+            cache,
+            runs,
+            exemplars_dir: exemplars_dir.as_ref().to_path_buf(),
+            checkpoint_path: None,
+            atom_post_processors: super::atom_normalizer::AtomPostProcessorRegistry::default_chain(
+            ),
+            section_cache: None,
+            in_flight: window_in_flight(),
+        }
+    }
+
+    /// Read `n` windows at once (at least one). The bytes a run writes do
+    /// not depend on it; only its wall time does.
+    pub fn with_in_flight(mut self, n: usize) -> Self {
+        self.in_flight = n.max(1);
+        self
+    }
+
+    /// Move 6 P4: install a section-level LLM cache. The Phase 1
+    /// loop reads `<atlas_dir>/section_cache/<key>.json` before
+    /// dispatching the LLM call. Hits return the cached response
+    /// verbatim; misses persist the new response on success.
+    ///
+    /// `model_id` and `prompt_version` are part of the cache key —
+    /// they must change in lockstep with whatever the runner sends
+    /// as the LLM prompt body, so a re-run after a prompt edit
+    /// doesn't return a semantically-stale response.
+    pub fn with_section_cache(
+        mut self,
+        atlas_dir: impl Into<PathBuf>,
+        model_id: impl Into<String>,
+        prompt_version: impl Into<String>,
+    ) -> Self {
+        self.section_cache = Some(SectionCacheConfig {
+            atlas_dir: atlas_dir.into(),
+            model_id: model_id.into(),
+            prompt_version: prompt_version.into(),
+        });
+        self
+    }
+
+    /// Override the cross-cutting post-process chain. Tests use this
+    /// to pin a deterministic transform set or to skip
+    /// normalization entirely.
+    pub fn with_atom_post_processors(
+        mut self,
+        registry: super::atom_normalizer::AtomPostProcessorRegistry,
+    ) -> Self {
+        self.atom_post_processors = registry;
+        self
+    }
+
+    /// Append per-chapter results to `path` as JSONL while Phase 1
+    /// runs. The append happens after each chapter is processed, so a
+    /// crash mid-flight loses at most one chapter (the one in flight
+    /// at the moment of the crash). Resume reads the file via
+    /// [`read_phase1_checkpoint`] and skips the recorded chapter ids.
+    ///
+    /// Set this on long runs (Wikipedia-scale Tier-2 enrichment).
+    /// Short runs can leave it unset; the legacy "single run-file
+    /// at the end" behaviour is preserved.
+    pub fn with_checkpoint_path(mut self, path: impl AsRef<Path>) -> Self {
+        self.checkpoint_path = Some(path.as_ref().to_path_buf());
+        self
+    }
+
+    /// Best-effort: append a successful chapter to the checkpoint
+    /// file. A write failure is logged but not fatal — the in-memory
+    /// `extracted` vec still holds the result for the final run-file.
+    /// Resume after a crash would lose this chapter, but the run can
+    /// continue.
+    fn persist_success_checkpoint(&self, ch: &ExtractedQuestion) {
+        let Some(path) = self.checkpoint_path.as_deref() else {
+            return;
+        };
+        let entry = Phase1CheckpointEntry::Success {
+            chapter_id: ch.chapter_id.clone(),
+            extracted: ch.clone(),
+        };
+        if let Err(e) = append_phase1_checkpoint(path, &entry) {
+            tracing::warn!(
+                error = %e,
+                chapter_id = %ch.chapter_id,
+                "phase1: checkpoint append (success) failed; run continues but resume may re-process this chapter"
+            );
+        }
+    }
+
+    /// Companion to `persist_success_checkpoint` for failures.
+    fn persist_failure_checkpoint(&self, f: &Phase1Failure) {
+        let Some(path) = self.checkpoint_path.as_deref() else {
+            return;
+        };
+        let entry = Phase1CheckpointEntry::Failure {
+            chapter_id: f.chapter_id.clone(),
+            failure: f.clone(),
+        };
+        if let Err(e) = append_phase1_checkpoint(path, &entry) {
+            tracing::warn!(
+                error = %e,
+                chapter_id = %f.chapter_id,
+                "phase1: checkpoint append (failure) failed; run continues but resume may re-process this chapter"
+            );
+        }
+    }
+
+    /// Configure an optional per-call token-aware chat closure so
+    /// retry modes (e.g. `RetryMode::Terse`) can raise the output
+    /// budget for a single retry without rebuilding the chat client.
+    pub fn with_chat_with_tokens(mut self, chat: InferenceFn) -> Self {
+        self.chat_with_tokens = Some(chat);
+        self
+    }
+
+    /// Compose each selected chapter's phase-1 prompt, report it as
+    /// [`Phase1Progress::ChapterPrompt`], and make no chat call.
+    ///
+    /// Exemplar selection and the Stage-1a seed lookup still run, because
+    /// they are IN the prompt: a probe that skipped them would answer a
+    /// question about a prompt the real pass never sends.
+    pub fn with_dry_run(mut self, dry_run: bool) -> Self {
+        self.dry_run = dry_run;
+        self
+    }
+
+    /// The corpus's body-word floor for Phase 1 (`min_section_body_words`);
+    /// `0` sends every section. The document reader is never floored.
+    pub fn with_min_body_words(mut self, words: usize) -> Self {
+        self.min_body_words = words;
+        self
+    }
+
+    pub fn pipeline(&self) -> &Arc<dyn Pipeline> {
+        &self.pipeline
+    }
+
+    pub fn cache(&self) -> &PhaseCache {
+        &self.cache
+    }
+
+    pub fn runs(&self) -> &RunOutputWriter {
+        &self.runs
+    }
+
+    pub fn exemplar_path(&self, phase: PipelinePhase) -> PathBuf {
+        self.exemplars_dir.join(format!("{}.json", phase.id()))
+    }
+
+    /// Run Stage 1a — seed entity extraction. Dispatches on the
+    /// pipeline's `seed_strategy()`:
+    ///
+    /// - `Llm`: calls `compose_seed_prompt` on the first section,
+    ///   hands the prompt to the chat closure, parses the response
+    ///   via `parse_seed_response`, and returns the typed seed
+    ///   list wrapped in a `SeedEntities` record.
+    /// - `Structural`: calls `extract_seed_structural` with the
+    ///   supplied `CorpusContext`. No chat call.
+    /// - `None`: returns `Ok(None)` — the pipeline does not need a
+    ///   seed list.
+    ///
+    /// On success the result is written to `cache/seed.json` so
+    /// subsequent `phase_1_extract_questions_with_retry` calls can
+    /// read it without re-running Stage 1a. `force_refresh = true`
+    /// skips the cache-read optimisation and always recomputes.
+    pub async fn phase_1a_extract_seed(
+        &self,
+        corpus_id: &str,
+        ctx: &CorpusContext,
+        force_refresh: bool,
+    ) -> Result<Option<SeedEntities>> {
+        // Fast path: cache hit + not forced.
+        if !force_refresh {
+            if let Some(cached) = self
+                .cache
+                .read::<SeedEntities>(PipelinePhase::SeedExtraction)?
+            {
+                return Ok(Some(cached));
+            }
+        }
+
+        match self.pipeline.seed_strategy() {
+            SeedStrategy::None => Ok(None),
+            SeedStrategy::Llm => {
+                let first_chapter = ctx.chapters.first().ok_or_else(|| {
+                    Error::InvalidInput(
+                        "cannot run Stage 1a seed extraction: corpus has no chapters".into(),
+                    )
+                })?;
+                let prompt = self
+                    .pipeline
+                    .compose_seed_prompt(first_chapter)
+                    .ok_or_else(|| {
+                        Error::InvalidInput(format!(
+                            "pipeline `{}` declares SeedStrategy::Llm but compose_seed_prompt \
+                             returned None — override the method or declare a different strategy",
+                            self.pipeline.id()
+                        ))
+                    })?;
+                let response = (self.chat)(&prompt, None).await?;
+                let entries = self.pipeline.parse_seed_response(&response)?;
+                let seed = SeedEntities {
+                    schema_version: SeedEntities::SCHEMA_VERSION,
+                    corpus_id: corpus_id.to_string(),
+                    origin: SeedOrigin::Llm,
+                    entries,
+                    written_at: now_rfc3339(),
+                };
+                self.cache.write(PipelinePhase::SeedExtraction, &seed)?;
+                Ok(Some(seed))
+            }
+            SeedStrategy::Structural => {
+                let entries = self.pipeline.extract_seed_structural(ctx)?;
+                let seed = SeedEntities {
+                    schema_version: SeedEntities::SCHEMA_VERSION,
+                    corpus_id: corpus_id.to_string(),
+                    origin: SeedOrigin::Structural,
+                    entries,
+                    written_at: now_rfc3339(),
+                };
+                self.cache.write(PipelinePhase::SeedExtraction, &seed)?;
+                Ok(Some(seed))
+            }
+        }
+    }
+
+    /// Run phase 1 against the supplied chapters with no retry mode —
+    /// the default path for `sovereign enrich extract`.
+    ///
+    /// Thin shim over
+    /// [`phase_1_extract_questions_with_retry`] that passes `None`.
+    pub async fn phase_1_extract_questions<F>(
+        &self,
+        chapters: &[ChapterInput],
+        selection: &ChapterSelection,
+        progress: F,
+    ) -> Result<Phase1RunResult>
+    where
+        F: Fn(Phase1Progress<'_>),
+    {
+        self.phase_1_extract_questions_with_retry(chapters, selection, None, progress)
+            .await
+    }
+
+    /// Run phase 1 against the supplied chapters, optionally with a
+    /// retry mode that selects an alternate prompt variant and/or
+    /// token budget.
+    ///
+    /// `retry_mode = None` is the default path (system prompt from
+    /// `pipeline.compose_phase1`, shared chat closure).
+    /// `retry_mode = Some(Terse { max_output_tokens })` dispatches to
+    /// `pipeline.compose_phase1_terse` and, when the runner has a
+    /// `chat_with_tokens` closure configured, uses it with the
+    /// requested cap. A pipeline that doesn't implement
+    /// `compose_phase1_terse` (returns `None`) causes an immediate
+    /// error — the runner will not silently fall back to the default
+    /// prompt for a terse retry.
+    pub async fn phase_1_extract_questions_with_retry<F>(
+        &self,
+        chapters: &[ChapterInput],
+        selection: &ChapterSelection,
+        retry_mode: Option<RetryMode>,
+        progress: F,
+    ) -> Result<Phase1RunResult>
+    where
+        F: Fn(Phase1Progress<'_>),
+    {
+        // Resolve which chapters to run.
+        let targets: Vec<&ChapterInput> = match selection {
+            ChapterSelection::Full => chapters.iter().collect(),
+            ChapterSelection::Subset(ids) | ChapterSelection::RetryFailed(ids) => {
+                let mut picked = Vec::with_capacity(ids.len());
+                for id in ids {
+                    let found = chapters
+                        .iter()
+                        .find(|c| c.chapter_id == *id)
+                        .ok_or_else(|| {
+                            Error::InvalidInput(format!("chapter not found in manifest: {id}"))
+                        })?;
+                    picked.push(found);
+                }
+                picked
+            }
+        };
+        if targets.is_empty() {
+            return Err(Error::InvalidInput(
+                "phase 1 was asked to run with zero target chapters".into(),
+            ));
+        }
+
+        // Load the exemplar bank. Bank presence is optional — phase 1
+        // runs with an empty bank (no few-shot context) the first time
+        // through.
+        let policies = self.pipeline.declaration();
+        let document_reading = policies.reads_documents();
+        // The reader's line classes need every document a run reads, so they
+        // are indexed over all chapters, whichever are targeted.
+        let line_classes = if document_reading {
+            super::document_read::LineClasses::of(
+                chapters.iter().flat_map(|c| c.source_documents.iter()),
+                &policies,
+            )
+        } else {
+            super::document_read::LineClasses::default()
+        };
+        let exemplar_path = self.exemplar_path(PipelinePhase::Questions);
+        let bank =
+            runner_load_exemplar_bank(document_reading, targets.len(), &exemplar_path, &self.embed)
+                .await?;
+        let k = self.pipeline.top_k_exemplars(PipelinePhase::Questions);
+
+        progress(Phase1Progress::Start {
+            total: targets.len(),
+            exemplars_loaded: bank.as_ref().map_or(0, ExemplarBank::len),
+        });
+
+        // Read the Stage 1a seed list once per map loop. A cache
+        // miss is non-fatal — the pipeline's compose_phase1_with_seed
+        // default falls through to the seedless prompt. Pipelines
+        // with `SeedStrategy::None` never write this cache entry.
+        let (seed_opt, focus) = runner_phase1_inputs(document_reading, &self.cache, &policies)?;
+
+        let mut extracted: Vec<ExtractedQuestion> = Vec::with_capacity(targets.len());
+        let mut failures: Vec<Phase1Failure> = Vec::new();
+        // Fail-fast counter: when the daemon dies mid-run, every
+        // remaining chapter immediately errors with the same
+        // connection-refused HTTP signature, racing through 50+
+        // chapters in milliseconds and burying the real cause (daemon
+        // down) under derivative noise. Trip the breaker after a few
+        // consecutive identical chat-error failures and bail with a
+        // clear daemon-suspect message — the operator should restart
+        // the daemon, not retry-failed against a corpse.
+        let mut consecutive_chat_errors: u32 = 0;
+        const CONSECUTIVE_CHAT_ERROR_THRESHOLD: u32 = 3;
+        // Parallel breaker for "the daemon is up but the model+schema
+        // combination is stuck in a pathological mask state". The
+        // daemon emits a 503 with the literal phrase "pathological
+        // JSON-Schema mask state" / "inference deadline exceeded" each
+        // time generation hits the per-request deadline (~300s by
+        // default). Three of these in a row means the configured chat
+        // model cannot satisfy the grammar — chugging through 50+
+        // more chapters at 5min each is hours of waste. Bail with a
+        // clear "switch chat models" diagnosis.
+        let mut consecutive_deadline_errors: u32 = 0;
+        const CONSECUTIVE_DEADLINE_ERROR_THRESHOLD: u32 = 3;
+
+        // Window reads run `in_flight` chapters at once; every other
+        // phase-1 read, and a dry run, one at a time as before. The
+        // stream is `buffered`: chapters are read concurrently and handed
+        // back in chapter order, and everything a run keeps (progress,
+        // checkpoint, the breakers, `extracted`, the answers a chapter was
+        // given) happens below in that order, so the bytes written do not
+        // depend on `in_flight` (`phase1_concurrency_tests`).
+        let in_flight = if document_reading && !self.dry_run {
+            self.in_flight.max(1)
+        } else {
+            1
+        };
+        let ctx = phase1_chapter::Phase1Ctx {
+            document_reading,
+            policies: &policies,
+            line_classes: &line_classes,
+            bank: bank.as_ref(),
+            k,
+            seed: seed_opt.as_ref(),
+            focus: focus.as_ref(),
+            retry_mode,
+        };
+        // One hold per chapter: the answers its read was given wait there
+        // until its turn, then go to the store in chapter order.
+        let holds: Vec<crate::enrichment::asker::HeldAnswers> = (0..targets.len())
+            .map(|_| crate::enrichment::asker::HeldAnswers::default())
+            .collect();
+        // At one in flight the start line prints before the read, as it
+        // always has; at more, a chapter's lines print together in its turn.
+        let start = |i: usize, chapter: &ChapterInput| {
+            progress(Phase1Progress::ChapterStart {
+                i: i + 1,
+                total: targets.len(),
+                chapter_id: &chapter.chapter_id,
+            });
+        };
+        let outcome: Result<()> = {
+            let ctx = &ctx;
+            let holds = &holds;
+            let start = &start;
+            let mut steps = futures::stream::iter(targets.iter().enumerate())
+                .map(|(i, chapter)| {
+                    if in_flight == 1 {
+                        start(i, chapter);
+                    }
+                    let read = self.read_phase1_chapter(chapter, ctx);
+                    async move { (i, holds[i].holding(read).await) }
+                })
+                .buffered(in_flight);
+            loop {
+                let Some((i, step)) = steps.next().await else {
+                    break Ok(());
+                };
+                let chapter = targets[i];
+                if in_flight > 1 {
+                    start(i, chapter);
+                }
+                // The chapter's answers go to the store before its
+                // checkpoint entry: a resumed run that skips the chapter
+                // finds them.
+                if let Err(e) = holds[i].release() {
+                    break Err(e);
+                }
+                let step = match step {
+                    Ok(step) => step,
+                    Err(e) => break Err(e),
+                };
+                match step {
+                    phase1_chapter::ChapterStep::Prompt(prompt) => {
+                        progress(Phase1Progress::ChapterPrompt {
+                            chapter_id: &chapter.chapter_id,
+                            prompt: &prompt,
+                        });
+                    }
+                    phase1_chapter::ChapterStep::Done {
+                        entry,
+                        entity_count,
+                        declared_types,
+                    } => {
+                        consecutive_chat_errors = 0;
+                        consecutive_deadline_errors = 0;
+                        progress(Phase1Progress::ChapterDone {
+                            chapter_id: &chapter.chapter_id,
+                            question_count: entry.questions.len(),
+                            entity_count,
+                            declared_types: &declared_types,
+                        });
+                        self.persist_success_checkpoint(&entry);
+                        extracted.push(entry);
+                    }
+                    phase1_chapter::ChapterStep::Failed(failure, signal) => {
+                        progress(Phase1Progress::ChapterFailed {
+                            chapter_id: &chapter.chapter_id,
+                            reason: &failure.reason,
+                        });
+                        self.persist_failure_checkpoint(&failure);
+                        failures.push(failure);
+                        // Fail-fast counters: race-through-the-corpus
+                        // protection when the daemon is genuinely down
+                        // (HTTP connection refused) or when every chapter
+                        // is hitting the inference deadline (configured
+                        // chat model can't meet the budget for this
+                        // schema). 50+ chapters at 300s each is hours of
+                        // wasted time — bail with a precise diagnosis.
+                        let err_str = match signal {
+                            phase1_chapter::ChatSignal::NotAsked => continue,
+                            phase1_chapter::ChatSignal::Answered => {
+                                consecutive_chat_errors = 0;
+                                consecutive_deadline_errors = 0;
+                                continue;
+                            }
+                            phase1_chapter::ChatSignal::Failed(err_str) => err_str,
+                        };
+                        if phase1_chapter::looks_like_daemon_down(&err_str) {
+                            consecutive_chat_errors = consecutive_chat_errors.saturating_add(1);
+                            consecutive_deadline_errors = 0;
+                            if consecutive_chat_errors >= CONSECUTIVE_CHAT_ERROR_THRESHOLD {
+                                // Bail with a precise diagnosis. The
+                                // operator should restart the daemon
+                                // (`sovereign daemon start`) before
+                                // retrying — running --retry-failed
+                                // against a dead daemon just produces
+                                // more chat errors.
+                                break Err(Error::InvalidInput(format!(
+                                    "daemon appears unreachable: {CONSECUTIVE_CHAT_ERROR_THRESHOLD} consecutive \
+                                     chat dispatches failed with connection-refused / HTTP send errors. \
+                                     Last error: {err_str}. \
+                                     Restart the daemon (`sovereign daemon start`) and re-run, optionally \
+                                     with `--retry-failed` to pick up where this run left off."
+                                )));
+                            }
+                        } else if phase1_chapter::looks_like_deadline(&err_str) {
+                            consecutive_deadline_errors =
+                                consecutive_deadline_errors.saturating_add(1);
+                            consecutive_chat_errors = 0;
+                            if consecutive_deadline_errors >= CONSECUTIVE_DEADLINE_ERROR_THRESHOLD {
+                                break Err(Error::InvalidInput(format!(
+                                    "phase 1 hit {CONSECUTIVE_DEADLINE_ERROR_THRESHOLD} consecutive inference-deadline \
+                                     timeouts — the configured chat model cannot satisfy the schema-constrained \
+                                     generation within the daemon's per-request deadline. \
+                                     Last error: {err_str}. \
+                                     Try a larger chat model (e.g. `--chat-model primary` if you ran with `fast`), \
+                                     or raise the deadline via `SOVEREIGN_INFERENCE_TIMEOUT_SECS`. Re-run with \
+                                     `--retry-failed` to pick up the chapters that already succeeded."
+                                )));
+                            }
+                        } else {
+                            consecutive_chat_errors = 0;
+                            consecutive_deadline_errors = 0;
+                        }
+                    }
+                }
+            }
+        };
+        // A run that stops early drops its reads in flight (the stream above
+        // is gone); the answers they were already given are recorded still,
+        // in chapter order.
+        for hold in &holds {
+            hold.release()?;
+        }
+        outcome?;
+
+        // Assemble the Phase1Output. Failures land in the output so
+        // the run file is self-contained for post-mortem debugging.
+        let output = Phase1Output {
+            schema_version: Phase1Output::SCHEMA_VERSION,
+            pipeline_id: self.pipeline.id().to_string(),
+            questions_by_chapter: extracted.clone(),
+            failures: failures.clone(),
+            written_at: now_rfc3339(),
+        };
+
+        // Write the run file + apply cache semantics. Mode label
+        // reflects the retry mode when one is active so run files
+        // are distinguishable at a glance
+        // (`questions-terse-retry-NNN.json`,
+        // `questions-retry-NNN.json`). Cache semantics split four
+        // ways:
+        //
+        //   - Full run, no retry mode → overwrite the cache in one
+        //     shot. Existing behaviour.
+        //   - Terse retry → merge successes into the existing
+        //     cache (replace matching chapter entries; drop those
+        //     chapters from the cached failures list). No existing
+        //     cache means nothing to merge into — the flag is a
+        //     no-op rather than an error, which lets an operator
+        //     re-run without worrying about order.
+        //   - RetryFailed selection (any retry mode) → same
+        //     merge-into-cache behaviour as terse retry. The point
+        //     of `--retry-failed` is that a successful recovery
+        //     promotes those chapters into the cache without
+        //     requiring a hand-merge.
+        //   - Subset run → merge into an existing cache; with none, the
+        //     cache stays untouched (the build step seeds it).
+        let mode_label: &'static str = match retry_mode {
+            Some(RetryMode::Terse { .. }) => "terse-retry",
+            None => selection.mode_label(),
+        };
+        let run_path = self
+            .runs
+            .write(PipelinePhase::Questions, mode_label, &output)?;
+        let should_merge = matches!(retry_mode, Some(RetryMode::Terse { .. }))
+            || selection.should_merge_into_cache();
+        let cache_updated = if should_merge {
+            merge_phase1_into_cache(&self.cache, &extracted)?
+        } else if retry_mode.is_none() && selection.should_update_cache() {
+            self.cache.write(PipelinePhase::Questions, &output)?;
+            true
+        } else {
+            false
+        };
+
+        progress(Phase1Progress::Done {
+            produced: extracted.len(),
+            failed: failures.len(),
+            run_path: &run_path,
+        });
+
+        Ok(Phase1RunResult {
+            output,
+            run_path,
+            cache_updated,
+            failures,
+        })
+    }
+}
+
+// ── Phases 2-7 result types ───────────────────────────────
+
+#[derive(Debug, Clone)]
+pub struct PhaseRunResult<T> {
+    pub output: T,
+    pub run_path: std::path::PathBuf,
+    pub cache_updated: bool,
+    pub failures: Vec<PhaseFailure>,
+}
+
+// ── PhaseFailure (unified) ──────────────────────────────────
+//
+// The canonical `PhaseFailure` type lives in
+// `pipeline::types::PhaseFailure` so every phase's output shares one
+// shape and the `sovereign enrich errors` aggregator groups across
+// phases without adapters. The runner's older context-string-only
+// shape was replaced in Landing 3.A; all construction sites now
+// populate `phase`, `subject`, and `kind` explicitly.
+pub use super::types::PhaseFailure;
+
+pub type Phase2RunResult = PhaseRunResult<Phase2Output>;
+pub type Phase3RunResult = PhaseRunResult<Phase3Output>;
+pub type Phase4RunResult = PhaseRunResult<Phase4Output>;
+pub type Phase5RunResult = PhaseRunResult<Phase5Output>;
+pub type Phase6RunResult = PhaseRunResult<Phase6Output>;
+pub type Phase7RunResult = PhaseRunResult<Phase7Output>;
+
+/// Result of an atlas-pipeline Phase 2 run. Separate from
+/// `Phase2RunResult` because the atlas output shape differs — one
+/// list of facet-tagged clusters rather than the v1 question-only
+/// clusters. Phase 2 atlas has no per-item failure concept (HDBSCAN
+/// can't fail per-point), so there's no `failures` field.
+#[derive(Debug, Clone)]
+pub struct Phase2AtlasRunResult {
+    pub output: Phase2AtlasOutput,
+    pub run_path: std::path::PathBuf,
+    pub cache_updated: bool,
+}
+
+/// A single cascade step's outcome, one variant per phase that can run.
+#[derive(Debug, Clone)]
+pub enum CascadeStep {
+    Phase1(Phase1RunResult),
+    Phase2(Phase2RunResult),
+    Phase3(Phase3RunResult),
+    Phase4(Phase4RunResult),
+    Phase5(Phase5RunResult),
+    Phase6(Phase6RunResult),
+    Phase7(Phase7RunResult),
+}
+
+#[derive(Debug, Clone)]
+pub struct CascadeResult {
+    pub steps: Vec<CascadeStep>,
+}
+
+// ── PhaseRunner phase 2-7 + cascade ───────────────────────────
+
+impl PhaseRunner {
+    /// Phase 2 — cluster every question from phase 1 by embedding
+    /// similarity. Reads `Questions` cache, embeds each question,
+    /// runs HDBSCAN, writes `QuestionClusters` cache.
+    pub async fn phase_2_cluster_questions(&self) -> Result<Phase2RunResult> {
+        let phase1: Phase1Output = self
+            .cache
+            .read(PipelinePhase::Questions)?
+            .ok_or_else(|| missing_upstream(PipelinePhase::Questions))?;
+
+        // Flatten into (ref, text) pairs.
+        let mut refs: Vec<(QuestionRef, String)> = Vec::new();
+        for entry in &phase1.questions_by_chapter {
+            for (idx, q) in entry.questions.iter().enumerate() {
+                refs.push((
+                    QuestionRef {
+                        chapter_id: entry.chapter_id.clone(),
+                        question_index: idx,
+                    },
+                    q.clone(),
+                ));
+            }
+        }
+        if refs.is_empty() {
+            return Err(Error::InvalidInput(
+                "phase 1 cache has no questions to cluster".into(),
+            ));
+        }
+
+        // Embed.
+        let mut embeddings: Vec<Vec<f32>> = Vec::with_capacity(refs.len());
+        for (_, text) in &refs {
+            embeddings.push((self.embed)(text).await?);
+        }
+
+        // Cluster.
+        let config = self.pipeline.question_clustering_config();
+        let result = cluster_vectors(&embeddings, &config)?;
+
+        // Group.
+        let mut clusters: std::collections::HashMap<i32, Vec<QuestionRef>> =
+            std::collections::HashMap::new();
+        let mut unclustered: Vec<QuestionRef> = Vec::new();
+        for (i, label) in result.labels.iter().enumerate() {
+            let r = refs[i].0.clone();
+            if *label < 0 {
+                unclustered.push(r);
+            } else {
+                clusters.entry(*label).or_default().push(r);
+            }
+        }
+        let mut cluster_vec: Vec<QuestionCluster> = clusters
+            .into_iter()
+            .map(|(id, members)| QuestionCluster {
+                id: format!("qc_{:04}", id + 1),
+                question_refs: members,
+            })
+            .collect();
+        cluster_vec.sort_by(|a, b| a.id.cmp(&b.id));
+
+        let output = Phase2Output {
+            schema_version: Phase2Output::SCHEMA_VERSION,
+            pipeline_id: self.pipeline.id().to_string(),
+            clusters: cluster_vec,
+            unclustered,
+            failures: Vec::new(),
+            written_at: now_rfc3339(),
+        };
+        let run_path = self
+            .runs
+            .write(PipelinePhase::QuestionClusters, "full", &output)?;
+        self.cache.write(PipelinePhase::QuestionClusters, &output)?;
+        Ok(PhaseRunResult {
+            output,
+            run_path,
+            cache_updated: true,
+            failures: Vec::new(),
+        })
+    }
+
+    /// Phase 2 (atlas) — cluster every facet of Phase 1's atlas
+    /// sketches. Reads `Questions` cache, pulls `section_extraction`
+    /// payloads from each chapter, runs HDBSCAN per facet with the
+    /// facet-specific secondary-signal post-pass, and writes
+    /// `AtlasClusters` cache.
+    ///
+    /// Returns a descriptive error when the cache is empty or when
+    /// no chapter carries a `section_extraction` — both mean the
+    /// current pipeline isn't producing atlas output and the
+    /// operator should re-init with an atlas-shaped pipeline.
+    pub async fn phase_2_cluster_atlas(&self) -> Result<Phase2AtlasRunResult> {
+        use crate::enrichment::pipeline::atlas_clustering::cluster_all_facets;
+
+        let phase1: Phase1Output = self
+            .cache
+            .read(PipelinePhase::Questions)?
+            .ok_or_else(|| missing_upstream(PipelinePhase::Questions))?;
+
+        let sections: Vec<SectionExtraction> = phase1
+            .questions_by_chapter
+            .iter()
+            .filter_map(|c| c.section_extraction.clone())
+            .collect();
+        if sections.is_empty() {
+            return Err(Error::InvalidInput(
+                "phase 1 cache has no section_extraction payloads — re-init with an \
+                 atlas pipeline (e.g. literary_atlas) and re-run extract before \
+                 clustering"
+                    .into(),
+            ));
+        }
+
+        let config = self.pipeline.question_clustering_config();
+        let facet_results = cluster_all_facets(&sections, &self.embed, &config).await?;
+
+        // Flatten per-facet results into the shared output shape.
+        // Every cluster keeps its facet tag; the `clusters_by_facet`
+        // accessor on `Phase2AtlasOutput` gives O(N) per-facet views
+        // without sacrificing the single source of truth.
+        let mut clusters: Vec<AtlasCluster> = Vec::new();
+        let mut unclustered: Vec<SketchRef> = Vec::new();
+        for r in facet_results {
+            clusters.extend(r.clusters);
+            unclustered.extend(r.unclustered);
+        }
+
+        let output = Phase2AtlasOutput {
+            schema_version: Phase2AtlasOutput::SCHEMA_VERSION,
+            pipeline_id: self.pipeline.id().to_string(),
+            clusters,
+            unclustered,
+            failures: Vec::new(),
+            written_at: now_rfc3339(),
+        };
+        let run_path = self
+            .runs
+            .write(PipelinePhase::AtlasClusters, "full", &output)?;
+        self.cache.write(PipelinePhase::AtlasClusters, &output)?;
+
+        Ok(Phase2AtlasRunResult {
+            output,
+            run_path,
+            cache_updated: true,
+        })
+    }
+
+    /// Phase 3 — name the canonical concern for each question cluster.
+    pub async fn phase_3_name_concerns(&self, ctx: &CorpusContext) -> Result<Phase3RunResult> {
+        let phase1: Phase1Output = self
+            .cache
+            .read(PipelinePhase::Questions)?
+            .ok_or_else(|| missing_upstream(PipelinePhase::Questions))?;
+        let phase2: Phase2Output = self
+            .cache
+            .read(PipelinePhase::QuestionClusters)?
+            .ok_or_else(|| missing_upstream(PipelinePhase::QuestionClusters))?;
+
+        let bank = ExemplarBank::load_embedded(
+            &self.exemplar_path(PipelinePhase::Concerns),
+            PipelinePhase::Concerns,
+            &self.embed,
+        )
+        .await?;
+        let k = self.pipeline.top_k_exemplars(PipelinePhase::Concerns);
+
+        let mut concerns: Vec<CanonicalConcern> = Vec::with_capacity(phase2.clusters.len());
+        let mut failures: Vec<PhaseFailure> = Vec::new();
+
+        for (ci, cluster) in phase2.clusters.iter().enumerate() {
+            // Pull chapter excerpts for the first few refs.
+            let excerpts: Vec<&ChapterInput> = cluster
+                .question_refs
+                .iter()
+                .take(3)
+                .filter_map(|r| ctx.chapters.iter().find(|c| c.chapter_id == r.chapter_id))
+                .collect();
+
+            // Query text for exemplar selection = the first question's text.
+            let query_text = first_question_text(&phase1, &cluster.question_refs)
+                .unwrap_or_else(|| "canonical concern".to_string());
+            let picked: Vec<&Exemplar> = if bank.is_empty() {
+                Vec::new()
+            } else {
+                let query_emb = (self.embed)(&query_text).await?;
+                bank.select_top_k(&query_emb, k)
+            };
+
+            let prompt = self.pipeline.compose_phase3(cluster, &excerpts, &picked);
+            let response = match (self.chat)(&prompt, None).await {
+                Ok(r) => r,
+                Err(e) => {
+                    failures.push(PhaseFailure {
+                        phase: PipelinePhase::Concerns,
+                        subject: format!("cluster:{}", cluster.id),
+                        kind: PhaseFailureKind::ChatError,
+                        reason: format!("chat: {e}"),
+                        raw_response_head: None,
+                    });
+                    continue;
+                }
+            };
+            let parsed = match self.pipeline.parse_phase3(&response) {
+                Ok(p) => p,
+                Err(e) => {
+                    let head = truncate_response_head(&response);
+                    let excerpt = head
+                        .as_deref()
+                        .map(one_line_excerpt)
+                        .unwrap_or_else(|| "<empty response>".into());
+                    let kind = classify_phase1_parse_failure(&response, &e);
+                    failures.push(PhaseFailure {
+                        phase: PipelinePhase::Concerns,
+                        subject: format!("cluster:{}", cluster.id),
+                        kind,
+                        reason: format!("parse: {e} | response[head]: {excerpt}"),
+                        raw_response_head: head,
+                    });
+                    continue;
+                }
+            };
+            concerns.push(CanonicalConcern {
+                id: format!("cc_{:04}", ci + 1),
+                cluster_id: cluster.id.clone(),
+                concern_text: parsed.concern_text,
+                scope: parsed.scope,
+                primary_arcs: parsed.primary_arcs,
+            });
+        }
+
+        let output = Phase3Output {
+            schema_version: Phase3Output::SCHEMA_VERSION,
+            pipeline_id: self.pipeline.id().to_string(),
+            concerns,
+            failures: failures.clone(),
+            written_at: now_rfc3339(),
+        };
+        let run_path = self.runs.write(PipelinePhase::Concerns, "full", &output)?;
+        self.cache.write(PipelinePhase::Concerns, &output)?;
+        Ok(PhaseRunResult {
+            output,
+            run_path,
+            cache_updated: true,
+            failures,
+        })
+    }
+
+    /// Phase 4 — cluster paragraph-level chunk embeddings. Embeds every
+    /// chunk on-the-fly (can be slow; admin corpora are in the low
+    /// thousands of chunks).
+    pub async fn phase_4_cluster_chunks(&self, ctx: &CorpusContext) -> Result<Phase4RunResult> {
+        if ctx.chunks.is_empty() {
+            return Err(Error::InvalidInput(
+                "phase 4 requires paragraph chunks in the corpus context".into(),
+            ));
+        }
+
+        let mut embeddings: Vec<Vec<f32>> = Vec::with_capacity(ctx.chunks.len());
+        for chunk in &ctx.chunks {
+            embeddings.push((self.embed)(&chunk.text).await?);
+        }
+
+        let config = self.pipeline.chunk_clustering_config();
+        let result = cluster_vectors(&embeddings, &config)?;
+
+        // Group into ChunkClusters with centroids.
+        let members = result.members_by_cluster();
+        let mut clusters: Vec<ChunkCluster> = Vec::with_capacity(members.len());
+        for (label, indices) in &members {
+            let chunk_ids: Vec<u64> = indices.iter().map(|&i| ctx.chunks[i].id).collect();
+            let centroid = mean_vector(
+                &indices
+                    .iter()
+                    .map(|&i| embeddings[i].clone())
+                    .collect::<Vec<_>>(),
+            );
+            clusters.push(ChunkCluster {
+                id: format!("kc_{:04}", label + 1),
+                chunk_ids,
+                noise: false,
+                centroid,
+            });
+        }
+        clusters.sort_by(|a, b| a.id.cmp(&b.id));
+
+        // Collect noise as a synthetic "kc_noise" cluster (optional, for audit).
+        let noise_ids: Vec<u64> = result
+            .labels
+            .iter()
+            .enumerate()
+            .filter_map(|(i, l)| if *l < 0 { Some(ctx.chunks[i].id) } else { None })
+            .collect();
+        if !noise_ids.is_empty() {
+            clusters.push(ChunkCluster {
+                id: "kc_noise".into(),
+                chunk_ids: noise_ids,
+                noise: true,
+                centroid: Vec::new(),
+            });
+        }
+
+        let output = Phase4Output {
+            schema_version: Phase4Output::SCHEMA_VERSION,
+            pipeline_id: self.pipeline.id().to_string(),
+            clusters,
+            failures: Vec::new(),
+            written_at: now_rfc3339(),
+        };
+        let run_path = self
+            .runs
+            .write(PipelinePhase::ChunkClusters, "full", &output)?;
+        self.cache.write(PipelinePhase::ChunkClusters, &output)?;
+        Ok(PhaseRunResult {
+            output,
+            run_path,
+            cache_updated: true,
+            failures: Vec::new(),
+        })
+    }
+
+    /// Phase 5 — extract grounded positions. For each canonical concern,
+    /// align to the top-K chunk clusters by centroid cosine similarity
+    /// (embedding of the concern text vs cluster centroid), then for
+    /// each aligned cluster compose+call+parse.
+    pub async fn phase_5_extract_positions(&self, ctx: &CorpusContext) -> Result<Phase5RunResult> {
+        let concerns_out: Phase3Output = self
+            .cache
+            .read(PipelinePhase::Concerns)?
+            .ok_or_else(|| missing_upstream(PipelinePhase::Concerns))?;
+        let chunks_out: Phase4Output = self
+            .cache
+            .read(PipelinePhase::ChunkClusters)?
+            .ok_or_else(|| missing_upstream(PipelinePhase::ChunkClusters))?;
+
+        if concerns_out.concerns.is_empty() {
+            return Err(Error::InvalidInput(
+                "phase 3 cache has no canonical concerns — re-run `sovereign enrich name-concerns`"
+                    .into(),
+            ));
+        }
+        let usable_clusters: Vec<&ChunkCluster> =
+            chunks_out.clusters.iter().filter(|c| !c.noise).collect();
+        if usable_clusters.is_empty() {
+            return Err(Error::InvalidInput(
+                "phase 4 cache has no non-noise chunk clusters".into(),
+            ));
+        }
+
+        let bank = ExemplarBank::load_embedded(
+            &self.exemplar_path(PipelinePhase::Positions),
+            PipelinePhase::Positions,
+            &self.embed,
+        )
+        .await?;
+        let k_exemplars = self.pipeline.top_k_exemplars(PipelinePhase::Positions);
+        const ALIGN_TOP_K: usize = 3;
+
+        // Map chunk id → text for grounding lookups.
+        let chunk_lookup: std::collections::HashMap<u64, &ChunkRecord> =
+            ctx.chunks.iter().map(|c| (c.id, c)).collect();
+
+        let mut positions: Vec<Position> = Vec::new();
+        let mut failures: Vec<PhaseFailure> = Vec::new();
+        let mut pos_ordinal = 0usize;
+
+        for concern in &concerns_out.concerns {
+            let concern_emb = (self.embed)(&concern.concern_text).await?;
+
+            // Score each cluster by centroid cosine; take top-K.
+            let mut scored: Vec<(f32, &ChunkCluster)> = usable_clusters
+                .iter()
+                .map(|cl| (cosine_similarity(&concern_emb, &cl.centroid), *cl))
+                .collect();
+            scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+            scored.truncate(ALIGN_TOP_K);
+
+            for (_, cluster) in scored {
+                // Build (chunk_id, text) pairs for the cluster.
+                let texts: Vec<(u64, String)> = cluster
+                    .chunk_ids
+                    .iter()
+                    .take(8)
+                    .filter_map(|id| chunk_lookup.get(id).map(|c| (*id, c.text.clone())))
+                    .collect();
+                if texts.is_empty() {
+                    continue;
+                }
+
+                let picked: Vec<&Exemplar> = if bank.is_empty() {
+                    Vec::new()
+                } else {
+                    bank.select_top_k(&concern_emb, k_exemplars)
+                };
+
+                let prompt = self
+                    .pipeline
+                    .compose_phase5(concern, cluster, &texts, &picked);
+                let response = match (self.chat)(&prompt, None).await {
+                    Ok(r) => r,
+                    Err(e) => {
+                        failures.push(PhaseFailure {
+                            phase: PipelinePhase::Positions,
+                            subject: format!("pair:{}:{}", concern.id, cluster.id),
+                            kind: PhaseFailureKind::ChatError,
+                            reason: format!("chat: {e}"),
+                            raw_response_head: None,
+                        });
+                        continue;
+                    }
+                };
+                let parsed = match self.pipeline.parse_phase5(&response) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        let head = truncate_response_head(&response);
+                        let excerpt = head
+                            .as_deref()
+                            .map(one_line_excerpt)
+                            .unwrap_or_else(|| "<empty response>".into());
+                        let kind = classify_phase1_parse_failure(&response, &e);
+                        failures.push(PhaseFailure {
+                            phase: PipelinePhase::Positions,
+                            subject: format!("pair:{}:{}", concern.id, cluster.id),
+                            kind,
+                            reason: format!("parse: {e} | response[head]: {excerpt}"),
+                            raw_response_head: head,
+                        });
+                        continue;
+                    }
+                };
+                // Backfill section_id on grounding entries when the
+                // model omitted it.
+                let grounding: Vec<Grounding> = parsed
+                    .grounding
+                    .into_iter()
+                    .map(|mut g| {
+                        if g.section_id.is_empty() {
+                            if let Some(rec) = chunk_lookup.get(&g.chunk_id) {
+                                g.section_id = rec.section_id.clone();
+                            }
+                        }
+                        g
+                    })
+                    .collect();
+
+                pos_ordinal += 1;
+                positions.push(Position {
+                    id: format!("pos_{:04}", pos_ordinal),
+                    concern_id: concern.id.clone(),
+                    chunk_cluster_id: cluster.id.clone(),
+                    position_text: parsed.position_text,
+                    grounding,
+                    extensions: parsed.extensions,
+                });
+            }
+        }
+
+        let output = Phase5Output {
+            schema_version: Phase5Output::SCHEMA_VERSION,
+            pipeline_id: self.pipeline.id().to_string(),
+            positions,
+            failures: failures.clone(),
+            written_at: now_rfc3339(),
+        };
+        let run_path = self.runs.write(PipelinePhase::Positions, "full", &output)?;
+        self.cache.write(PipelinePhase::Positions, &output)?;
+        Ok(PhaseRunResult {
+            output,
+            run_path,
+            cache_updated: true,
+            failures,
+        })
+    }
+
+    /// Phase 6 — pairwise tension detection between positions aligned
+    /// to the SAME canonical concern. Positions from different concerns
+    /// are not paired (no structural signal there).
+    pub async fn phase_6_detect_tensions(&self) -> Result<Phase6RunResult> {
+        let pos_out: Phase5Output = self
+            .cache
+            .read(PipelinePhase::Positions)?
+            .ok_or_else(|| missing_upstream(PipelinePhase::Positions))?;
+
+        let bank = ExemplarBank::load_embedded(
+            &self.exemplar_path(PipelinePhase::Tensions),
+            PipelinePhase::Tensions,
+            &self.embed,
+        )
+        .await?;
+        let k = self.pipeline.top_k_exemplars(PipelinePhase::Tensions);
+
+        // Group positions by concern_id.
+        let mut by_concern: std::collections::BTreeMap<String, Vec<&Position>> =
+            std::collections::BTreeMap::new();
+        for p in &pos_out.positions {
+            by_concern.entry(p.concern_id.clone()).or_default().push(p);
+        }
+
+        let mut tensions: Vec<Tension> = Vec::new();
+        let mut failures: Vec<PhaseFailure> = Vec::new();
+        let mut t_ordinal = 0usize;
+
+        for positions in by_concern.values() {
+            if positions.len() < 2 {
+                continue;
+            }
+            for i in 0..positions.len() {
+                for j in (i + 1)..positions.len() {
+                    let a = positions[i];
+                    let b = positions[j];
+
+                    let picked: Vec<&Exemplar> = if bank.is_empty() {
+                        Vec::new()
+                    } else {
+                        // Query = concatenation of the two position texts.
+                        let query = format!("{}\n\n{}", a.position_text, b.position_text);
+                        let q_emb = (self.embed)(&query).await?;
+                        bank.select_top_k(&q_emb, k)
+                    };
+
+                    let prompt = self.pipeline.compose_phase6(a, b, &picked);
+                    let response = match (self.chat)(&prompt, None).await {
+                        Ok(r) => r,
+                        Err(e) => {
+                            failures.push(PhaseFailure {
+                                phase: PipelinePhase::Tensions,
+                                subject: format!("pair:{}:{}", a.id, b.id),
+                                kind: PhaseFailureKind::ChatError,
+                                reason: format!("chat: {e}"),
+                                raw_response_head: None,
+                            });
+                            continue;
+                        }
+                    };
+                    let parsed = match self.pipeline.parse_phase6(&response) {
+                        Ok(p) => p,
+                        Err(e) => {
+                            let head = truncate_response_head(&response);
+                            let excerpt = head
+                                .as_deref()
+                                .map(one_line_excerpt)
+                                .unwrap_or_else(|| "<empty response>".into());
+                            let kind = classify_phase1_parse_failure(&response, &e);
+                            failures.push(PhaseFailure {
+                                phase: PipelinePhase::Tensions,
+                                subject: format!("pair:{}:{}", a.id, b.id),
+                                kind,
+                                reason: format!("parse: {e} | response[head]: {excerpt}"),
+                                raw_response_head: head,
+                            });
+                            continue;
+                        }
+                    };
+                    if let Some(t) = parsed {
+                        t_ordinal += 1;
+                        tensions.push(Tension {
+                            id: format!("t_{:04}", t_ordinal),
+                            position_a_id: a.id.clone(),
+                            position_b_id: b.id.clone(),
+                            description: t.description,
+                            specific_disagreement: t.specific_disagreement,
+                            structural_type: t.structural_type,
+                        });
+                    }
+                }
+            }
+        }
+
+        let output = Phase6Output {
+            schema_version: Phase6Output::SCHEMA_VERSION,
+            pipeline_id: self.pipeline.id().to_string(),
+            tensions,
+            failures: failures.clone(),
+            written_at: now_rfc3339(),
+        };
+        let run_path = self.runs.write(PipelinePhase::Tensions, "full", &output)?;
+        self.cache.write(PipelinePhase::Tensions, &output)?;
+        Ok(PhaseRunResult {
+            output,
+            run_path,
+            cache_updated: true,
+            failures,
+        })
+    }
+
+    /// Phase 7 — gap detection. Single call; model sees concerns,
+    /// positions, and chapter titles.
+    pub async fn phase_7_detect_gaps(&self, ctx: &CorpusContext) -> Result<Phase7RunResult> {
+        let concerns_out: Phase3Output = self
+            .cache
+            .read(PipelinePhase::Concerns)?
+            .ok_or_else(|| missing_upstream(PipelinePhase::Concerns))?;
+        let pos_out: Phase5Output = self
+            .cache
+            .read(PipelinePhase::Positions)?
+            .ok_or_else(|| missing_upstream(PipelinePhase::Positions))?;
+        // Tensions are part of the atlas too but the prompt doesn't strictly
+        // require them; check cache exists for staleness but don't block on
+        // empty tensions.
+        let _tensions_exists = self.cache.read::<Phase6Output>(PipelinePhase::Tensions)?;
+
+        let bank = ExemplarBank::load_embedded(
+            &self.exemplar_path(PipelinePhase::Gaps),
+            PipelinePhase::Gaps,
+            &self.embed,
+        )
+        .await?;
+        let k = self.pipeline.top_k_exemplars(PipelinePhase::Gaps);
+
+        let picked: Vec<&Exemplar> = if bank.is_empty() {
+            Vec::new()
+        } else {
+            // Query: "gap detection" summary — cheap & stable.
+            let q = "gap detection across canonical concerns".to_string();
+            let q_emb = (self.embed)(&q).await?;
+            bank.select_top_k(&q_emb, k)
+        };
+
+        let prompt = self.pipeline.compose_phase7(
+            &concerns_out.concerns,
+            &pos_out.positions,
+            &ctx.chapter_titles,
+            &picked,
+        );
+        let response = (self.chat)(&prompt, None).await?;
+        let parsed = self.pipeline.parse_phase7(&response)?;
+
+        let gaps: Vec<ExtractedGap> = parsed
+            .into_iter()
+            .enumerate()
+            .map(|(i, p)| ExtractedGap {
+                id: format!("gap_{:04}", i + 1),
+                gap_text: p.gap_text,
+                evidence: p.evidence,
+                significance: p.significance,
+            })
+            .collect();
+
+        let output = Phase7Output {
+            schema_version: Phase7Output::SCHEMA_VERSION,
+            pipeline_id: self.pipeline.id().to_string(),
+            gaps,
+            failures: Vec::new(),
+            written_at: now_rfc3339(),
+        };
+        let run_path = self.runs.write(PipelinePhase::Gaps, "full", &output)?;
+        self.cache.write(PipelinePhase::Gaps, &output)?;
+        Ok(PhaseRunResult {
+            output,
+            run_path,
+            cache_updated: true,
+            failures: Vec::new(),
+        })
+    }
+
+    /// Run every phase downstream of (and including) `from` in
+    /// ordinal order. Phase 1 needs a chapter selection — when
+    /// `from == Questions`, the caller must pass a non-empty
+    /// `selection`. Other phases derive their inputs from `ctx` +
+    /// upstream caches.
+    pub async fn cascade(
+        &self,
+        from: PipelinePhase,
+        ctx: &CorpusContext,
+        phase1_selection: Option<ChapterSelection>,
+    ) -> Result<CascadeResult> {
+        let mut steps = Vec::new();
+
+        for phase in PipelinePhase::ALL {
+            if phase.ordinal() < from.ordinal() {
+                continue;
+            }
+            match phase {
+                PipelinePhase::Ingest => {
+                    // Ingest is not an LLM phase; skip silently.
+                }
+                PipelinePhase::Questions => {
+                    let sel = phase1_selection.clone().unwrap_or(ChapterSelection::Full);
+                    let r = self
+                        .phase_1_extract_questions(&ctx.chapters, &sel, |_| {})
+                        .await?;
+                    steps.push(CascadeStep::Phase1(r));
+                }
+                PipelinePhase::QuestionClusters => {
+                    let r = self.phase_2_cluster_questions().await?;
+                    steps.push(CascadeStep::Phase2(r));
+                }
+                PipelinePhase::Concerns => {
+                    let r = self.phase_3_name_concerns(ctx).await?;
+                    steps.push(CascadeStep::Phase3(r));
+                }
+                PipelinePhase::ChunkClusters => {
+                    let r = self.phase_4_cluster_chunks(ctx).await?;
+                    steps.push(CascadeStep::Phase4(r));
+                }
+                PipelinePhase::Positions => {
+                    let r = self.phase_5_extract_positions(ctx).await?;
+                    steps.push(CascadeStep::Phase5(r));
+                }
+                PipelinePhase::Tensions => {
+                    let r = self.phase_6_detect_tensions().await?;
+                    steps.push(CascadeStep::Phase6(r));
+                }
+                PipelinePhase::Gaps => {
+                    let r = self.phase_7_detect_gaps(ctx).await?;
+                    steps.push(CascadeStep::Phase7(r));
+                }
+                PipelinePhase::AtlasClusters | PipelinePhase::AtlasNamedClusters => {
+                    // Atlas phases are driven by their dedicated
+                    // subcommands (`atlas-cluster`, `name-atlas-clusters`)
+                    // rather than the v1 cascade. Skipping here keeps
+                    // `cascade` focused on the original
+                    // questions→positions→tensions flow and avoids
+                    // implicitly re-running atlas work that was
+                    // intentionally diagnostic.
+                }
+                PipelinePhase::SeedExtraction => {
+                    // Seed extraction is a Stage 1a pre-map step.
+                    // Cascade is a v1 flow; seed is the atlas pipeline's
+                    // business and gets run by the CLI's extract path
+                    // before calling phase_1_extract_questions.
+                    // Skipping here keeps v1 cascade behaviour stable.
+                }
+                PipelinePhase::Resolve => {
+                    // Not in `ALL` (no phase cache); RESOLVE is its own verb.
+                }
+            }
+        }
+
+        Ok(CascadeResult { steps })
+    }
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+
+fn missing_upstream(phase: PipelinePhase) -> Error {
+    Error::InvalidInput(format!(
+        "phase '{}' cache is missing — run its upstream command first \
+         (see `sovereign enrich status <corpus>` for phase states)",
+        phase.id()
+    ))
+}
+
+fn first_question_text(phase1: &Phase1Output, refs: &[QuestionRef]) -> Option<String> {
+    let first = refs.first()?;
+    let entry = phase1
+        .questions_by_chapter
+        .iter()
+        .find(|e| e.chapter_id == first.chapter_id)?;
+    entry.questions.get(first.question_index).cloned()
+}
+
+fn mean_vector(vecs: &[Vec<f32>]) -> Vec<f32> {
+    if vecs.is_empty() {
+        return Vec::new();
+    }
+    let dims = vecs[0].len();
+    let mut sum = vec![0.0_f64; dims];
+    for v in vecs {
+        for (i, &x) in v.iter().enumerate() {
+            sum[i] += x as f64;
+        }
+    }
+    let n = vecs.len() as f64;
+    sum.into_iter().map(|s| (s / n) as f32).collect()
+}
+
+fn cosine_similarity(a: &[f32], b: &[f32]) -> f32 {
+    if a.len() != b.len() || a.is_empty() {
+        return 0.0;
+    }
+    let mut dot = 0.0f32;
+    let mut na = 0.0f32;
+    let mut nb = 0.0f32;
+    for (x, y) in a.iter().zip(b.iter()) {
+        dot += x * y;
+        na += x * x;
+        nb += y * y;
+    }
+    if na == 0.0 || nb == 0.0 {
+        0.0
+    } else {
+        dot / (na.sqrt() * nb.sqrt())
+    }
+}
+
+/// Build the query-side text a chapter is scored against when picking
+/// exemplars. We want a short, shape-agnostic handle — the chapter
+/// title plus its opening prose. Longer bodies don't improve
+/// selection and cost extra embed time.
+fn phase1_query_text(chapter: &ChapterInput) -> String {
+    let mut out = String::new();
+    out.push_str(&chapter.title);
+    out.push_str("\n\n");
+    let mut budget = 800usize;
+    for ch in chapter.text.chars() {
+        if budget == 0 {
+            break;
+        }
+        out.push(ch);
+        budget -= 1;
+    }
+    out
+}
+
+fn now_rfc3339() -> String {
+    chrono::Utc::now().to_rfc3339()
+}
+
+/// Merge a batch of Phase-1 successes into the existing
+/// `cache/questions.json`.
+///
+/// Each extracted chapter replaces any cached entry with the same id
+/// (or is appended if new), and the corresponding entry is dropped
+/// from the cached failures list — a retry that succeeds resolves
+/// that failure by construction.
+///
+/// Returns `true` when at least one chapter was merged and the cache
+/// was rewritten; `false` when no cache exists yet (nothing to merge
+/// into) or `extracted` is empty. The empty-cache branch is
+/// deliberately a no-op rather than an error: an operator running
+/// `--retry-failed` before a first full run gets a clean skip
+/// instead of a cryptic failure.
+fn merge_phase1_into_cache(cache: &PhaseCache, extracted: &[ExtractedQuestion]) -> Result<bool> {
+    if extracted.is_empty() {
+        return Ok(false);
+    }
+    let Some(mut existing) = cache.read::<Phase1Output>(PipelinePhase::Questions)? else {
+        return Ok(false);
+    };
+    let mut merged = 0usize;
+    for q in extracted {
+        if let Some(slot) = existing
+            .questions_by_chapter
+            .iter_mut()
+            .find(|e| e.chapter_id == q.chapter_id)
+        {
+            *slot = q.clone();
+        } else {
+            existing.questions_by_chapter.push(q.clone());
+        }
+        existing.failures.retain(|f| f.chapter_id != q.chapter_id);
+        merged += 1;
+    }
+    existing.written_at = now_rfc3339();
+    cache.write(PipelinePhase::Questions, &existing)?;
+    Ok(merged > 0)
+}
+
+/// Run the optional Phase 1b coverage check for one chapter and
+/// merge any newly-surfaced entities into `sx.entities_introduced`.
+///
+/// Best-effort: if the pipeline doesn't opt in (returns `None` from
+/// either compose method), or if any chat / parse step fails, we
+/// log and proceed — the chapter keeps its original Phase 1 atoms.
+/// Dedup is a case-insensitive canonical-name match against the
+/// existing list, so a coverage-pass repeat of an atom the first
+/// pass already lifted is silently dropped.
+async fn run_phase1b_coverage(
+    pipeline: &dyn Pipeline,
+    chapter: &ChapterInput,
+    sx: &mut SectionExtraction,
+    chat: &InferenceFn,
+) {
+    use std::collections::HashSet;
+    let mut seen: HashSet<String> = sx
+        .entities_introduced
+        .iter()
+        .map(|e| e.canonical_name.trim().to_lowercase())
+        .collect();
+    let mut new_total: usize = 0;
+    let prompts = [
+        (
+            "entity",
+            pipeline.compose_phase1b_entity_coverage(chapter, sx),
+        ),
+        (
+            "concept",
+            pipeline.compose_phase1b_concept_coverage(chapter, sx),
+        ),
+    ];
+    for (label, maybe_prompt) in prompts {
+        let Some(prompt) = maybe_prompt else { continue };
+        let response = match (chat)(&prompt, None).await {
+            Ok(r) => r,
+            Err(e) => {
+                tracing::warn!(
+                    chapter = %chapter.chapter_id,
+                    pass = %label,
+                    "phase 1b coverage chat failed: {e}"
+                );
+                continue;
+            }
+        };
+        let atoms = match pipeline.parse_phase1b_coverage(&response) {
+            Ok(a) => a,
+            Err(e) => {
+                tracing::warn!(
+                    chapter = %chapter.chapter_id,
+                    pass = %label,
+                    "phase 1b coverage parse failed: {e}"
+                );
+                continue;
+            }
+        };
+        for atom in atoms {
+            let key = atom.canonical_name.trim().to_lowercase();
+            if key.is_empty() || seen.contains(&key) {
+                continue;
+            }
+            seen.insert(key);
+            sx.entities_introduced.push(atom);
+            new_total += 1;
+        }
+    }
+    if new_total > 0 {
+        tracing::debug!(
+            chapter = %chapter.chapter_id,
+            "phase 1b coverage added {new_total} entity sketch(es)"
+        );
+    }
+}
+
+#[cfg(test)]
+#[path = "tests/runner.rs"]
+mod tests;

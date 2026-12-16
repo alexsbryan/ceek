@@ -1,0 +1,22 @@
+capabilities: Ok([Search, Verify, Align, Dereference, Install, Progress, Capabilities])
+install: Ok(())
+progress: Ok([DocumentStatus { source: ContentHash(c35a121215205a0ec74c87b5d3f8dc34a74afda6fb5b548728714a1f626a5dfc), state: Ready, unread: [], record: None, text: Some(ContentHash(91279be3bb4639da7e8aa712019cee51b27c712eec241c7a621a6aa33998d685)) }, DocumentStatus { source: ContentHash(c3af659184e0681a26b6ecaf9bdbf625e113170192132fdc4c5474b0e36a0c1d), state: Ready, unread: [], record: None, text:
+PL1   Evidence spans            passed          4 spans dereference to their quotes; not judged: align answered OperationMissing(Align); search answered OperationMissing(Search); verify answered OperationMissing(Verify)
+PL2   Evidence decided claims   could not judge no reply was Supported or Contradicted: verify answered OperationMissing(Verify)
+PL3   Evidence on every reply   passed          5 replies, 1 of them alignments, each report the verifier or aligner identity and the digest of every corpus in scope; not judged: verify answered OperationMissing(Verify); align answered OperationMissing(Align)
+PL3   Evidence as an event      could not judge PL3 as an event: the port has no subscription operation, so no change of verifier identity or library digest can be observed as one
+PL4   Evidence by difference    passed          the same request got the same reply after the project's own text changed
+PL5   Evidence scoped spans     could not judge align answered OperationMissing(Align)
+PL6   Evidence claims           could not judge no claim came back could-not-judge: verify answered OperationMissing(Verify)
+PL13  Evidence periods          could not judge the claim about change over time was not judged
+PL7   Evidence where served     could not judge PL7: no Evidence operation reports where its call was served
+PL6   Ingest   documents        passed          every installed item has a status, and a failed one its reason
+PL11  Ingest   unread sections  passed          6 documents report every section they did not read, and none that skipped one is complete
+PL7   Ingest   where served     could not judge PL7: no Ingest operation reports where its call was served
+PL8   Atlas    returns stored   could not judge atoms answered OperationMissing(Atoms)
+PL8   Atlas    writes nothing   could not judge PL8 writes nothing: no operation observes a write
+PL9   Atlas    supersession     could not judge atoms answered OperationMissing(Atoms)
+PL10  Atlas    atoms            could not judge atoms answered OperationMissing(Atoms)
+PL12  Atlas    tension pairs    could not judge atoms answered OperationMissing(Atoms)
+PL7   Atlas    where served     could not judge PL7: no Atlas operation reports where its call was served
+PL7   Witness  where served     could not judge PL7: no Witness operation reports where its call was served

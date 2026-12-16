@@ -1,0 +1,39 @@
+# ported from commonwealth-ai shared/crates/oicp-types/Cargo.toml@4b029d3d0
+[package]
+name = "oicp-types"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+rust-version.workspace = true
+description = "The OICP evidence slice: stored texts, spans, alignment and the verify/align wire types (v0.5 §2, v0.6 §2)."
+
+# Campaign cut (lift-evidence; queue.toml `lift_evidence`): the evidence and
+# verify modules, with the closure they name — knowledge (verify's
+# `RequestPriority`; the whole module, its search/mesh-gossip types and tests
+# riding along), and the two leaf record types evidence's `Document` and
+# `Span` carry (`record::MergedRecord`, `locator::SpanLocator`). The two
+# `#[cfg(doc)]` manifest imports are cut with it; named beside the cut in
+# evidence.rs and knowledge.rs.
+#
+# Later rows grew the slice, each naming its modules in lib.rs: lift-dr
+# (as-found) the completion/requirements/capability/scoring/manifest/ingest/
+# error/version vocabulary the loop's custody policy and contract types
+# re-export, and (this row) `origin`, `capabilities` (the daemon rails wire)
+# and `inference_service` (the local-inference FIM vocabulary the contracts
+# leaf's local_inference names). Upstream's remaining modules (activity, job,
+# jsonrpc, model_aliases, slot, tenant, work, …) are still not in the slice.
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+# `inference_service`'s `FimStreamStart` carries a `futures::Stream` (upstream
+# pins the same workspace dep).
+futures = { workspace = true }
+# `capabilities`' node view spells its process handle `kernel_types::ProcessId`
+# (lift-dr's rails_status wire closure). `quality-registry` is upstream's own
+# feature spelling for this edge; the campaign kernel-types carries the same
+# feature gate.
+kernel-types = { workspace = true, features = ["quality-registry"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,2541 @@
+{
+ "anyOf": [
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "target_type": {
+     "const": "hoard"
+    },
+    "filters": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "attribute",
+       "op",
+       "value",
+       "negate",
+       "asked_by"
+      ],
+      "properties": {
+       "attribute": {
+        "enum": [
+         "name",
+         "findspot",
+         "found",
+         "buried",
+         "igch"
+        ]
+       },
+       "op": {
+        "enum": [
+         "eq",
+         "lt",
+         "gt",
+         "contains"
+        ]
+       },
+       "value": {
+        "type": [
+         "string",
+         "number"
+        ]
+       },
+       "negate": {
+        "type": "boolean"
+       },
+       "asked_by": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "relations": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "relation",
+         "other_type",
+         "other_name",
+         "negate",
+         "asked_by",
+         "where"
+        ],
+        "properties": {
+         "relation": {
+          "const": "coin.hoard"
+         },
+         "other_type": {
+          "const": "coin"
+         },
+         "other_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "negate": {
+          "type": "boolean"
+         },
+         "asked_by": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "where": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "filters",
+             "relations"
+            ],
+            "properties": {
+             "filters": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [
+                "attribute",
+                "op",
+                "value",
+                "negate",
+                "asked_by"
+               ],
+               "properties": {
+                "attribute": {
+                 "enum": [
+                  "name",
+                  "denomination",
+                  "metal",
+                  "weight",
+                  "struck"
+                 ]
+                },
+                "op": {
+                 "enum": [
+                  "eq",
+                  "lt",
+                  "gt",
+                  "contains"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "number"
+                 ]
+                },
+                "negate": {
+                 "type": "boolean"
+                },
+                "asked_by": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "relations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "anyOf": [
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.ruler"
+                  },
+                  "other_type": {
+                   "const": "ruler"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.mint"
+                  },
+                  "other_type": {
+                   "const": "mint"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.hoard"
+                  },
+                  "other_type": {
+                   "const": "hoard"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "attribution.subject"
+                  },
+                  "other_type": {
+                   "const": "attribution"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "relation",
+         "other_type",
+         "other_name",
+         "negate",
+         "asked_by",
+         "where"
+        ],
+        "properties": {
+         "relation": {
+          "const": "holds_coins_of"
+         },
+         "other_type": {
+          "const": "mint"
+         },
+         "other_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "negate": {
+          "type": "boolean"
+         },
+         "asked_by": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "where": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "filters",
+             "relations"
+            ],
+            "properties": {
+             "filters": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [
+                "attribute",
+                "op",
+                "value",
+                "negate",
+                "asked_by"
+               ],
+               "properties": {
+                "attribute": {
+                 "enum": [
+                  "name"
+                 ]
+                },
+                "op": {
+                 "enum": [
+                  "eq",
+                  "lt",
+                  "gt",
+                  "contains"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "number"
+                 ]
+                },
+                "negate": {
+                 "type": "boolean"
+                },
+                "asked_by": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "relations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "anyOf": [
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.mint"
+                  },
+                  "other_type": {
+                   "const": "coin"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "holds_coins_of"
+                  },
+                  "other_type": {
+                   "const": "hoard"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "aggregate": {
+     "enum": [
+      "none",
+      "count",
+      "argmax",
+      "argmin"
+     ]
+    },
+    "aggregate_over": {
+     "enum": [
+      null,
+      "found",
+      "buried",
+      "coin",
+      "mint"
+     ]
+    },
+    "not_expressed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 4
+    }
+   },
+   "required": [
+    "target_type",
+    "filters",
+    "relations",
+    "aggregate",
+    "aggregate_over",
+    "not_expressed"
+   ]
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "target_type": {
+     "const": "coin"
+    },
+    "filters": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "attribute",
+       "op",
+       "value",
+       "negate",
+       "asked_by"
+      ],
+      "properties": {
+       "attribute": {
+        "enum": [
+         "name",
+         "denomination",
+         "metal",
+         "weight",
+         "struck"
+        ]
+       },
+       "op": {
+        "enum": [
+         "eq",
+         "lt",
+         "gt",
+         "contains"
+        ]
+       },
+       "value": {
+        "type": [
+         "string",
+         "number"
+        ]
+       },
+       "negate": {
+        "type": "boolean"
+       },
+       "asked_by": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "relations": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "relation",
+         "other_type",
+         "other_name",
+         "negate",
+         "asked_by",
+         "where"
+        ],
+        "properties": {
+         "relation": {
+          "const": "coin.ruler"
+         },
+         "other_type": {
+          "const": "ruler"
+         },
+         "other_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "negate": {
+          "type": "boolean"
+         },
+         "asked_by": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "where": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "filters",
+             "relations"
+            ],
+            "properties": {
+             "filters": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [
+                "attribute",
+                "op",
+                "value",
+                "negate",
+                "asked_by"
+               ],
+               "properties": {
+                "attribute": {
+                 "enum": [
+                  "name"
+                 ]
+                },
+                "op": {
+                 "enum": [
+                  "eq",
+                  "lt",
+                  "gt",
+                  "contains"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "number"
+                 ]
+                },
+                "negate": {
+                 "type": "boolean"
+                },
+                "asked_by": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "relations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "anyOf": [
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.ruler"
+                  },
+                  "other_type": {
+                   "const": "coin"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "relation",
+         "other_type",
+         "other_name",
+         "negate",
+         "asked_by",
+         "where"
+        ],
+        "properties": {
+         "relation": {
+          "const": "coin.mint"
+         },
+         "other_type": {
+          "const": "mint"
+         },
+         "other_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "negate": {
+          "type": "boolean"
+         },
+         "asked_by": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "where": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "filters",
+             "relations"
+            ],
+            "properties": {
+             "filters": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [
+                "attribute",
+                "op",
+                "value",
+                "negate",
+                "asked_by"
+               ],
+               "properties": {
+                "attribute": {
+                 "enum": [
+                  "name"
+                 ]
+                },
+                "op": {
+                 "enum": [
+                  "eq",
+                  "lt",
+                  "gt",
+                  "contains"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "number"
+                 ]
+                },
+                "negate": {
+                 "type": "boolean"
+                },
+                "asked_by": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "relations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "anyOf": [
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.mint"
+                  },
+                  "other_type": {
+                   "const": "coin"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "holds_coins_of"
+                  },
+                  "other_type": {
+                   "const": "hoard"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "relation",
+         "other_type",
+         "other_name",
+         "negate",
+         "asked_by",
+         "where"
+        ],
+        "properties": {
+         "relation": {
+          "const": "coin.hoard"
+         },
+         "other_type": {
+          "const": "hoard"
+         },
+         "other_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "negate": {
+          "type": "boolean"
+         },
+         "asked_by": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "where": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "filters",
+             "relations"
+            ],
+            "properties": {
+             "filters": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [
+                "attribute",
+                "op",
+                "value",
+                "negate",
+                "asked_by"
+               ],
+               "properties": {
+                "attribute": {
+                 "enum": [
+                  "name",
+                  "findspot",
+                  "found",
+                  "buried",
+                  "igch"
+                 ]
+                },
+                "op": {
+                 "enum": [
+                  "eq",
+                  "lt",
+                  "gt",
+                  "contains"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "number"
+                 ]
+                },
+                "negate": {
+                 "type": "boolean"
+                },
+                "asked_by": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "relations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "anyOf": [
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.hoard"
+                  },
+                  "other_type": {
+                   "const": "coin"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "holds_coins_of"
+                  },
+                  "other_type": {
+                   "const": "mint"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "relation",
+         "other_type",
+         "other_name",
+         "negate",
+         "asked_by",
+         "where"
+        ],
+        "properties": {
+         "relation": {
+          "const": "attribution.subject"
+         },
+         "other_type": {
+          "const": "attribution"
+         },
+         "other_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "negate": {
+          "type": "boolean"
+         },
+         "asked_by": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "where": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "filters",
+             "relations"
+            ],
+            "properties": {
+             "filters": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [
+                "attribute",
+                "op",
+                "value",
+                "negate",
+                "asked_by"
+               ],
+               "properties": {
+                "attribute": {
+                 "enum": [
+                  "name",
+                  "proposed_date"
+                 ]
+                },
+                "op": {
+                 "enum": [
+                  "eq",
+                  "lt",
+                  "gt",
+                  "contains"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "number"
+                 ]
+                },
+                "negate": {
+                 "type": "boolean"
+                },
+                "asked_by": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "relations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "anyOf": [
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "attribution.subject"
+                  },
+                  "other_type": {
+                   "const": "coin"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "aggregate": {
+     "enum": [
+      "none",
+      "count",
+      "argmax",
+      "argmin"
+     ]
+    },
+    "aggregate_over": {
+     "enum": [
+      null,
+      "weight",
+      "struck",
+      "attribution",
+      "hoard",
+      "mint",
+      "ruler"
+     ]
+    },
+    "not_expressed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 4
+    }
+   },
+   "required": [
+    "target_type",
+    "filters",
+    "relations",
+    "aggregate",
+    "aggregate_over",
+    "not_expressed"
+   ]
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "target_type": {
+     "const": "ruler"
+    },
+    "filters": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "attribute",
+       "op",
+       "value",
+       "negate",
+       "asked_by"
+      ],
+      "properties": {
+       "attribute": {
+        "enum": [
+         "name"
+        ]
+       },
+       "op": {
+        "enum": [
+         "eq",
+         "lt",
+         "gt",
+         "contains"
+        ]
+       },
+       "value": {
+        "type": [
+         "string",
+         "number"
+        ]
+       },
+       "negate": {
+        "type": "boolean"
+       },
+       "asked_by": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "relations": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "relation",
+         "other_type",
+         "other_name",
+         "negate",
+         "asked_by",
+         "where"
+        ],
+        "properties": {
+         "relation": {
+          "const": "coin.ruler"
+         },
+         "other_type": {
+          "const": "coin"
+         },
+         "other_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "negate": {
+          "type": "boolean"
+         },
+         "asked_by": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "where": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "filters",
+             "relations"
+            ],
+            "properties": {
+             "filters": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [
+                "attribute",
+                "op",
+                "value",
+                "negate",
+                "asked_by"
+               ],
+               "properties": {
+                "attribute": {
+                 "enum": [
+                  "name",
+                  "denomination",
+                  "metal",
+                  "weight",
+                  "struck"
+                 ]
+                },
+                "op": {
+                 "enum": [
+                  "eq",
+                  "lt",
+                  "gt",
+                  "contains"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "number"
+                 ]
+                },
+                "negate": {
+                 "type": "boolean"
+                },
+                "asked_by": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "relations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "anyOf": [
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.ruler"
+                  },
+                  "other_type": {
+                   "const": "ruler"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.mint"
+                  },
+                  "other_type": {
+                   "const": "mint"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.hoard"
+                  },
+                  "other_type": {
+                   "const": "hoard"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "attribution.subject"
+                  },
+                  "other_type": {
+                   "const": "attribution"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "aggregate": {
+     "enum": [
+      "none",
+      "count",
+      "argmax",
+      "argmin"
+     ]
+    },
+    "aggregate_over": {
+     "enum": [
+      null,
+      "coin"
+     ]
+    },
+    "not_expressed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 4
+    }
+   },
+   "required": [
+    "target_type",
+    "filters",
+    "relations",
+    "aggregate",
+    "aggregate_over",
+    "not_expressed"
+   ]
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "target_type": {
+     "const": "mint"
+    },
+    "filters": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "attribute",
+       "op",
+       "value",
+       "negate",
+       "asked_by"
+      ],
+      "properties": {
+       "attribute": {
+        "enum": [
+         "name"
+        ]
+       },
+       "op": {
+        "enum": [
+         "eq",
+         "lt",
+         "gt",
+         "contains"
+        ]
+       },
+       "value": {
+        "type": [
+         "string",
+         "number"
+        ]
+       },
+       "negate": {
+        "type": "boolean"
+       },
+       "asked_by": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "relations": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "relation",
+         "other_type",
+         "other_name",
+         "negate",
+         "asked_by",
+         "where"
+        ],
+        "properties": {
+         "relation": {
+          "const": "coin.mint"
+         },
+         "other_type": {
+          "const": "coin"
+         },
+         "other_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "negate": {
+          "type": "boolean"
+         },
+         "asked_by": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "where": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "filters",
+             "relations"
+            ],
+            "properties": {
+             "filters": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [
+                "attribute",
+                "op",
+                "value",
+                "negate",
+                "asked_by"
+               ],
+               "properties": {
+                "attribute": {
+                 "enum": [
+                  "name",
+                  "denomination",
+                  "metal",
+                  "weight",
+                  "struck"
+                 ]
+                },
+                "op": {
+                 "enum": [
+                  "eq",
+                  "lt",
+                  "gt",
+                  "contains"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "number"
+                 ]
+                },
+                "negate": {
+                 "type": "boolean"
+                },
+                "asked_by": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "relations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "anyOf": [
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.ruler"
+                  },
+                  "other_type": {
+                   "const": "ruler"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.mint"
+                  },
+                  "other_type": {
+                   "const": "mint"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.hoard"
+                  },
+                  "other_type": {
+                   "const": "hoard"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "attribution.subject"
+                  },
+                  "other_type": {
+                   "const": "attribution"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "relation",
+         "other_type",
+         "other_name",
+         "negate",
+         "asked_by",
+         "where"
+        ],
+        "properties": {
+         "relation": {
+          "const": "holds_coins_of"
+         },
+         "other_type": {
+          "const": "hoard"
+         },
+         "other_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "negate": {
+          "type": "boolean"
+         },
+         "asked_by": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "where": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "filters",
+             "relations"
+            ],
+            "properties": {
+             "filters": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [
+                "attribute",
+                "op",
+                "value",
+                "negate",
+                "asked_by"
+               ],
+               "properties": {
+                "attribute": {
+                 "enum": [
+                  "name",
+                  "findspot",
+                  "found",
+                  "buried",
+                  "igch"
+                 ]
+                },
+                "op": {
+                 "enum": [
+                  "eq",
+                  "lt",
+                  "gt",
+                  "contains"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "number"
+                 ]
+                },
+                "negate": {
+                 "type": "boolean"
+                },
+                "asked_by": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "relations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "anyOf": [
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.hoard"
+                  },
+                  "other_type": {
+                   "const": "coin"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "holds_coins_of"
+                  },
+                  "other_type": {
+                   "const": "mint"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "aggregate": {
+     "enum": [
+      "none",
+      "count",
+      "argmax",
+      "argmin"
+     ]
+    },
+    "aggregate_over": {
+     "enum": [
+      null,
+      "coin",
+      "hoard"
+     ]
+    },
+    "not_expressed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 4
+    }
+   },
+   "required": [
+    "target_type",
+    "filters",
+    "relations",
+    "aggregate",
+    "aggregate_over",
+    "not_expressed"
+   ]
+  },
+  {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "target_type": {
+     "const": "attribution"
+    },
+    "filters": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "attribute",
+       "op",
+       "value",
+       "negate",
+       "asked_by"
+      ],
+      "properties": {
+       "attribute": {
+        "enum": [
+         "name",
+         "proposed_date"
+        ]
+       },
+       "op": {
+        "enum": [
+         "eq",
+         "lt",
+         "gt",
+         "contains"
+        ]
+       },
+       "value": {
+        "type": [
+         "string",
+         "number"
+        ]
+       },
+       "negate": {
+        "type": "boolean"
+       },
+       "asked_by": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "relations": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "relation",
+         "other_type",
+         "other_name",
+         "negate",
+         "asked_by",
+         "where"
+        ],
+        "properties": {
+         "relation": {
+          "const": "attribution.subject"
+         },
+         "other_type": {
+          "const": "coin"
+         },
+         "other_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "negate": {
+          "type": "boolean"
+         },
+         "asked_by": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "where": {
+          "anyOf": [
+           {
+            "type": "null"
+           },
+           {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "filters",
+             "relations"
+            ],
+            "properties": {
+             "filters": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "type": "object",
+               "additionalProperties": false,
+               "required": [
+                "attribute",
+                "op",
+                "value",
+                "negate",
+                "asked_by"
+               ],
+               "properties": {
+                "attribute": {
+                 "enum": [
+                  "name",
+                  "denomination",
+                  "metal",
+                  "weight",
+                  "struck"
+                 ]
+                },
+                "op": {
+                 "enum": [
+                  "eq",
+                  "lt",
+                  "gt",
+                  "contains"
+                 ]
+                },
+                "value": {
+                 "type": [
+                  "string",
+                  "number"
+                 ]
+                },
+                "negate": {
+                 "type": "boolean"
+                },
+                "asked_by": {
+                 "type": [
+                  "string",
+                  "null"
+                 ]
+                }
+               }
+              }
+             },
+             "relations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+               "anyOf": [
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.ruler"
+                  },
+                  "other_type": {
+                   "const": "ruler"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.mint"
+                  },
+                  "other_type": {
+                   "const": "mint"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "coin.hoard"
+                  },
+                  "other_type": {
+                   "const": "hoard"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                },
+                {
+                 "type": "object",
+                 "additionalProperties": false,
+                 "required": [
+                  "relation",
+                  "other_type",
+                  "other_name",
+                  "negate",
+                  "asked_by",
+                  "where"
+                 ],
+                 "properties": {
+                  "relation": {
+                   "const": "attribution.subject"
+                  },
+                  "other_type": {
+                   "const": "attribution"
+                  },
+                  "other_name": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "negate": {
+                   "type": "boolean"
+                  },
+                  "asked_by": {
+                   "type": [
+                    "string",
+                    "null"
+                   ]
+                  },
+                  "where": {
+                   "type": "null"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "aggregate": {
+     "enum": [
+      "none",
+      "count",
+      "argmax",
+      "argmin"
+     ]
+    },
+    "aggregate_over": {
+     "enum": [
+      null,
+      "proposed_date",
+      "coin"
+     ]
+    },
+    "not_expressed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 4
+    }
+   },
+   "required": [
+    "target_type",
+    "filters",
+    "relations",
+    "aggregate",
+    "aggregate_over",
+    "not_expressed"
+   ]
+  }
+ ]
+}

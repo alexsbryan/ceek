@@ -1,0 +1,61 @@
+# A fixture whose one document is carried inline and declares its metadata
+# (OICP v0.5 §4.1): the players of a card game, named nowhere but there, and
+# the document's id and date. The declared metadata reaches the document's
+# stored record and no chunk row, so the window reader and the stamps see it
+# only when the build reads it from the record (layer_contract_tests/declared.rs).
+
+[corpus]
+id = "layer-declared"
+name = "Layer fixture: a card game's notes, its players declared"
+description = "One inline transcript of a card game whose players are declared as document metadata."
+license = "private"
+schema_version = 1
+mesh_sharing = false
+
+[acquire]
+type = "inline"
+
+[extract]
+type = "plaintext"
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 0
+
+[index]
+fts = true
+vector = false
+
+[enrichment]
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+
+[[enrichment.ontology.types]]
+name = "player"
+kind = "entity"
+attributes = [{ name = "name", type = "text" }]
+identity = ["name"]
+source = { metadata = ["holders"], attributes = { name = "value" } }
+
+[[enrichment.ontology.types]]
+name = "holding"
+kind = "claim"
+description = "a statement of a card a player holds"
+force = "assertive"
+subject = "player"
+attributes = [{ name = "card", type = "text", description = "the card the statement names" }]
+
+[enrichment.ontology.change]
+document = { date = "date", id = "id" }
+
+[[document]]
+name = "game-1"
+text = '''Ann Rowe showed the rope card to the table.
+
+Bo Lake kept the candlestick card hidden all evening.
+'''
+metadata = '''{"id":"game-1","date":"2026-10-01","holders":["Ann Rowe","Bo Lake"]}'''

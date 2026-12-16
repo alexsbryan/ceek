@@ -1,0 +1,11 @@
+error[E0599]: no function or associated item named `new` found for struct `corpus_engine::Evidence` in the current scope
+ --> tests/ui/evidence_has_no_public_constructor.rs:6:23
+  |
+6 |     let _ = Evidence::new("the text", Custody::Personal, 0.9);
+  |                       ^^^ function or associated item not found in `corpus_engine::Evidence`
+  |
+help: there is a method `ne` with a similar name, but with different arguments
+ --> $RUST/core/src/cmp.rs
+  |
+  |     fn ne(&self, other: &Rhs) -> bool {
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

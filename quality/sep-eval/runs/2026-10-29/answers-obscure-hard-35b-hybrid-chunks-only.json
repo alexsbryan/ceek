@@ -1,0 +1,1338 @@
+{
+  "bank": "sep-obscure-hard-v1",
+  "bank_sha": "229e30a67c03d14ca0356d40df96cbd11c75d7f7d619117a121fa5524b110f9e",
+  "retrieval": "quality/sep-eval/runs/2026-10-29/obscure-hard-retrieval.json",
+  "endpoint": "http://127.0.0.1:8080/v1",
+  "model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
+  "model": "Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
+  "server_model": "qwen3.6-35b",
+  "flags": {
+    "reasoning_budget": 4096,
+    "reasoning_budget_message": "The thinking budget is exhausted. Close the thinking and answer now.",
+    "reasoning_format": "deepseek",
+    "max_tokens": 6144,
+    "temperature": 0.0,
+    "limit": 30,
+    "highlights": false,
+    "closed_book": false
+  },
+  "prompt_template": "quality/sep-eval/answer_prompt_hybrid_v1.md",
+  "prompt_template_sha": "45599ae218faa44fbf5946a010e80307e761c3c296a4180faf5a3ab9c127ccea",
+  "rows": [
+    {
+      "question_id": "obscure_albert_saxony",
+      "question": "According to the SEP entry on Albert of Saxony, what were his academic and\necclesiastical positions, and which Parisian natural philosopher did he\nwork alongside?\n",
+      "answer": "According to the SEP entry, Albert of Saxony held several prominent academic positions throughout his career. He began as a Master of Arts at the University of Paris, where he studied and taught within the Faculty of Arts [1, 3]. Later in his career, he relocated to Austria and served as the Rector of the University of Vienna [1]. His academic output was highly influential, particularly in logic and natural philosophy, with works like his *Perutilis logica* and commentaries on Aristotle’s *Physics* becoming standard texts across Europe [2].\n\nIn addition to his university roles, Albert of Saxony held a major ecclesiastical office. He was eventually appointed as the Bishop of Halberstadt in Germany, a position he held toward the end of his life [1]. This combination of high-ranking academic and church positions was characteristic of many leading medieval scholars, allowing him to wield significant intellectual and institutional influence.\n\nThe Parisian natural philosopher with whom Albert of Saxony worked alongside was John Buridan [1]. Both operated within the same intellectual circle at the University of Paris, collaborating in the development and dissemination of the new Parisian physics [1]. While Albert was once traditionally viewed as a direct pupil or follower of Buridan, modern scholarship has largely questioned this hierarchical relationship [3]. In fact, Albert’s own works on logic and physics were sometimes composed before Buridan’s final lectures on those subjects, and Buridan himself engaged with Albert’s ideas, either to critique or adopt them [3]. Together, they helped transform medieval logic and natural philosophy, with Albert playing a crucial role in transmitting Parisian scientific ideas to Italy and Central Europe [1, 5].",
+      "reasoning_chars": 7687,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "45599ae218faa44fbf5946a010e80307e761c3c296a4180faf5a3ab9c127ccea",
+      "rendered_prompt_sha": "20b40cb0a79f2375c0712de7a3ed626157ed022f4ae3c4b5ee602b710d925dbc",
+      "retrieved": [
+        {
+          "chunk_id": 6521,
+          "title": "albert-saxony",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 6544,
+          "title": "albert-saxony",
+          "score": 0.031513646
+        },
+        {
+          "chunk_id": 6525,
+          "title": "albert-saxony",
+          "score": 0.031280547
+        },
+        {
+          "chunk_id": 6523,
+          "title": "albert-saxony",
+          "score": 0.030550372
+        },
+        {
+          "chunk_id": 6537,
+          "title": "albert-saxony",
+          "score": 0.029957524
+        },
+        {
+          "chunk_id": 6545,
+          "title": "albert-saxony",
+          "score": 0.029726775
+        },
+        {
+          "chunk_id": 6524,
+          "title": "albert-saxony",
+          "score": 0.02837022
+        },
+        {
+          "chunk_id": 6536,
+          "title": "albert-saxony",
+          "score": 0.027692895
+        },
+        {
+          "chunk_id": 173982,
+          "title": "sophismata",
+          "score": 0.027272727
+        },
+        {
+          "chunk_id": 6558,
+          "title": "albert-great",
+          "score": 0.027212143
+        },
+        {
+          "chunk_id": 6528,
+          "title": "albert-saxony",
+          "score": 0.026547117
+        },
+        {
+          "chunk_id": 6559,
+          "title": "albert-great",
+          "score": 0.02619863
+        },
+        {
+          "chunk_id": 6555,
+          "title": "albert-great",
+          "score": 0.025991563
+        },
+        {
+          "chunk_id": 6586,
+          "title": "albert-great",
+          "score": 0.025151515
+        },
+        {
+          "chunk_id": 6526,
+          "title": "albert-saxony",
+          "score": 0.02501516
+        },
+        {
+          "chunk_id": 6540,
+          "title": "albert-saxony",
+          "score": 0.024264706
+        },
+        {
+          "chunk_id": 6541,
+          "title": "albert-saxony",
+          "score": 0.023931624
+        },
+        {
+          "chunk_id": 6560,
+          "title": "albert-great",
+          "score": 0.022721438
+        },
+        {
+          "chunk_id": 6534,
+          "title": "albert-saxony",
+          "score": 0.022044573
+        },
+        {
+          "chunk_id": 6547,
+          "title": "albert-saxony",
+          "score": 0.021418879
+        },
+        {
+          "chunk_id": 6575,
+          "title": "albert-great",
+          "score": 0.02126545
+        },
+        {
+          "chunk_id": 6554,
+          "title": "albert-great",
+          "score": 0.020673487
+        },
+        {
+          "chunk_id": 6543,
+          "title": "albert-saxony",
+          "score": 0.020634921
+        },
+        {
+          "chunk_id": 6531,
+          "title": "albert-saxony",
+          "score": 0.020517677
+        },
+        {
+          "chunk_id": 98404,
+          "title": "insolubles",
+          "score": 0.018154763
+        },
+        {
+          "chunk_id": 60083,
+          "title": "duhem",
+          "score": 0.016826598
+        },
+        {
+          "chunk_id": 6569,
+          "title": "albert-great",
+          "score": 0.016244685
+        },
+        {
+          "chunk_id": 165210,
+          "title": "sylvan-routley",
+          "score": 0.015625
+        },
+        {
+          "chunk_id": 123935,
+          "title": "marsilius-inghen",
+          "score": 0.013888889
+        },
+        {
+          "chunk_id": 11193,
+          "title": "arcesilaus",
+          "score": 0.012345679
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 48367
+    },
+    {
+      "question_id": "obscure_wodeham",
+      "question": "What dates and academic setting does the SEP entry give for Adam of\nWodeham, whose student was he, and what is he best known for?\n",
+      "answer": "According to the SEP entry, Adam of Wodeham lived from approximately 1295 to 1358 [186866]. His academic career was primarily centered at Oxford University, where he worked during the second quarter of the fourteenth century [186866]. His educational and professional trajectory was deeply tied to the Franciscan order; he received his earliest philosophical training at the Franciscan studium in London before being sent to Oxford to complete his studies [186867]. At Oxford, he served as the 61st lector at the Greyfriars convent and delivered influential lectures on Peter Lombard’s *Sentences* [186868].\n\nWodeham was a direct student of William of Ockham, having studied under him at Oxford between 1320 and 1324 [186867]. Prior to his studies with Ockham, he also studied under Walter Chatton [186867]. During his time with Ockham, Wodeham collaborated closely with his teacher, assisting in editing and preparing Ockham’s *Summa logicae* for publication before Ockham departed for Avignon in the summer of 1324 [186867].\n\nHe is best known for developing the theory of the *complexe significabile* (complex significables), a medieval logical and epistemological concept that he originally formulated [186866]. This theory, which examines what propositions signify, sparked extensive debate in later medieval philosophy and was notably adopted and adapted by later thinkers like Gregory of Rimini [186907]. Additionally, Wodeham is recognized for his distinctively English approach to philosophical theology and as a leading representative of the *theologia Anglicana*, a group of Oxford thinkers who integrated natural philosophy with theological inquiry [186866], [186924].",
+      "reasoning_chars": 12177,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "45599ae218faa44fbf5946a010e80307e761c3c296a4180faf5a3ab9c127ccea",
+      "rendered_prompt_sha": "5e1045857c59f00dc8323e8510ef9ff347776360630e488ff628d5d6c8725d3e",
+      "retrieved": [
+        {
+          "chunk_id": 186866,
+          "title": "wodeham",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 186867,
+          "title": "wodeham",
+          "score": 0.030679155
+        },
+        {
+          "chunk_id": 186950,
+          "title": "wodeham",
+          "score": 0.03028233
+        },
+        {
+          "chunk_id": 186873,
+          "title": "wodeham",
+          "score": 0.030158732
+        },
+        {
+          "chunk_id": 186874,
+          "title": "wodeham",
+          "score": 0.03001792
+        },
+        {
+          "chunk_id": 186919,
+          "title": "wodeham",
+          "score": 0.02848485
+        },
+        {
+          "chunk_id": 186876,
+          "title": "wodeham",
+          "score": 0.026137304
+        },
+        {
+          "chunk_id": 186907,
+          "title": "wodeham",
+          "score": 0.025575448
+        },
+        {
+          "chunk_id": 186935,
+          "title": "wodeham",
+          "score": 0.025418276
+        },
+        {
+          "chunk_id": 186924,
+          "title": "wodeham",
+          "score": 0.025073517
+        },
+        {
+          "chunk_id": 186869,
+          "title": "wodeham",
+          "score": 0.023328735
+        },
+        {
+          "chunk_id": 186875,
+          "title": "wodeham",
+          "score": 0.023119394
+        },
+        {
+          "chunk_id": 186868,
+          "title": "wodeham",
+          "score": 0.022689475
+        },
+        {
+          "chunk_id": 186870,
+          "title": "wodeham",
+          "score": 0.02154216
+        },
+        {
+          "chunk_id": 186878,
+          "title": "wodeham",
+          "score": 0.02085213
+        },
+        {
+          "chunk_id": 186885,
+          "title": "wodeham",
+          "score": 0.020456906
+        },
+        {
+          "chunk_id": 186880,
+          "title": "wodeham",
+          "score": 0.019651402
+        },
+        {
+          "chunk_id": 154481,
+          "title": "propositions",
+          "score": 0.018524459
+        },
+        {
+          "chunk_id": 186940,
+          "title": "wodeham",
+          "score": 0.017302286
+        },
+        {
+          "chunk_id": 186934,
+          "title": "wodeham",
+          "score": 0.01658385
+        },
+        {
+          "chunk_id": 186944,
+          "title": "wodeham",
+          "score": 0.015384615
+        },
+        {
+          "chunk_id": 111488,
+          "title": "leucippus",
+          "score": 0.015151516
+        },
+        {
+          "chunk_id": 99340,
+          "title": "phenomenal-intentionality",
+          "score": 0.014925373
+        },
+        {
+          "chunk_id": 123947,
+          "title": "marsilius-inghen",
+          "score": 0.01464457
+        },
+        {
+          "chunk_id": 173145,
+          "title": "skepticism-medieval",
+          "score": 0.014084507
+        },
+        {
+          "chunk_id": 98336,
+          "title": "insolubles",
+          "score": 0.01369863
+        },
+        {
+          "chunk_id": 83834,
+          "title": "genomics",
+          "score": 0.012987013
+        },
+        {
+          "chunk_id": 146821,
+          "title": "philo-larissa",
+          "score": 0.012820513
+        },
+        {
+          "chunk_id": 58310,
+          "title": "divine-freedom",
+          "score": 0.0125
+        },
+        {
+          "chunk_id": 7767,
+          "title": "ammonius",
+          "score": 0.009615385
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 72436
+    },
+    {
+      "question_id": "obscure_bessarion",
+      "question": "What does the SEP entry on Basil Bessarion say about his defense of Plato\nagainst George of Trebizond?\n",
+      "answer": "The conflict between Basil Bessarion and George of Trebizond originated in earlier philological and theological disputes but culminated in a major philosophical controversy sparked by George’s *Comparatio philosophorum Platonis et Aristotelis* around 1458 [21479]. In this work, George viciously attacked Plato as ignorant, impious, and vicious while elevating Aristotle as the supreme authority for Christian theology [21479]. Perceiving this as a direct threat to both his own reputation and Plato’s standing, Bessarion spent roughly a decade composing his magnum opus, the *In calumniatorem Platonis* (Against the Slanderer of Plato), to systematically defend the ancient philosopher [21480].\n\nBessarion’s primary defensive strategy involved introducing a Christianized reading of Plato, characterizing him as the pagan philosopher most compatible with Roman theology and true faith [21467]. To reconcile the apparent conflict between the two ancient giants, Bessarion adopted a conciliatory approach modeled on the late-antique commentator Simplicius, arguing that Aristotle and Plato only seemed to disagree because they addressed different subject matters and levels of reality [21482]. By casting Aristotle as a natural philosopher and Plato as a theologian, Bessarion could maintain Plato’s intellectual superiority without directly attacking Aristotelianism, while also leveraging Scholastic authorities like Thomas Aquinas to support his interpretative goals [21482]. This framework allowed him to present Plato’s doctrines on creation, the soul, and matter as more aligned with Christian dogma, resolving potentially problematic passages in works like the *Timaeus* through allegory and philosophical distinctions [21486].\n\nIn the *In calumniatorem*, Bessarion systematically dismantled George’s accusations across multiple books. In Book 1, he defended Plato’s wisdom and comprehensive knowledge against claims of ignorance, invoking the Pythagorean practice of secrecy to explain the dialogical structure of Plato’s works [21485]. Book 2 focused on piety, using Neoplatonic and patristic sources to show how Plato’s ideas on the soul and creation resonated with Christian teachings, while arguing that Aristotle merely critiqued Plato’s surface-level phrasing rather than his core doctrines [21486]. Book 4 addressed Plato’s virtue, offering spiritual interpretations of love in the *Symposium* and *Phaedrus* to counter George’s sexualized readings, and defended Plato’s political proposals in the *Republic* [21488]. Furthermore, Bessarion exposed George’s incompetence in both Platonic and Aristotelian philosophy, noting that George’s translations and interpretations were riddled with errors and that he misunderstood key Aristotelian and Scholastic traditions [21489, 21477, 21483].\n\nUltimately, Bessarion’s defense transcended mere polemic; it served a broader cultural and intellectual mission. Aware that Latin Europeans had limited knowledge of Plato, Bessarion provided new translations and alternative commentaries to bridge this gap, while also introducing previously obscure Greek authors like Alexander of Aphrodisias to highlight the theological limitations of strict Aristotelianism [21489]. By leveraging the printing press, the *In calumniatorem* achieved wide circulation and quickly became a foundational text for sixteenth-century philosophers, heavily influencing figures like Marsilio Ficino [21491, 21492]. Bessarion’s work not only rescued Plato’s reputation in the West but also paved the way for a more nuanced, anti-metaphysical approach to Aristotelianism and cemented the return of Platonism to Renaissance thought [21467, 21493].",
+      "reasoning_chars": 16987,
+      "budget_hit": true,
+      "finish_reason": "stop",
+      "prompt_template_sha": "45599ae218faa44fbf5946a010e80307e761c3c296a4180faf5a3ab9c127ccea",
+      "rendered_prompt_sha": "8ae1172bc7c6a0082aae00515715b356f686d94d0b59d1d87e902f55f7f0a86a",
+      "retrieved": [
+        {
+          "chunk_id": 21467,
+          "title": "bessarion",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 21489,
+          "title": "bessarion",
+          "score": 0.031778056
+        },
+        {
+          "chunk_id": 21480,
+          "title": "bessarion",
+          "score": 0.031746034
+        },
+        {
+          "chunk_id": 21479,
+          "title": "bessarion",
+          "score": 0.031009614
+        },
+        {
+          "chunk_id": 21475,
+          "title": "bessarion",
+          "score": 0.030834913
+        },
+        {
+          "chunk_id": 21482,
+          "title": "bessarion",
+          "score": 0.030679155
+        },
+        {
+          "chunk_id": 21488,
+          "title": "bessarion",
+          "score": 0.029850746
+        },
+        {
+          "chunk_id": 21486,
+          "title": "bessarion",
+          "score": 0.029286927
+        },
+        {
+          "chunk_id": 21476,
+          "title": "bessarion",
+          "score": 0.029040404
+        },
+        {
+          "chunk_id": 21485,
+          "title": "bessarion",
+          "score": 0.029040404
+        },
+        {
+          "chunk_id": 21492,
+          "title": "bessarion",
+          "score": 0.028778467
+        },
+        {
+          "chunk_id": 26695,
+          "title": "byzantine-philosophy",
+          "score": 0.028404512
+        },
+        {
+          "chunk_id": 21468,
+          "title": "bessarion",
+          "score": 0.028283227
+        },
+        {
+          "chunk_id": 21477,
+          "title": "bessarion",
+          "score": 0.028169014
+        },
+        {
+          "chunk_id": 21483,
+          "title": "bessarion",
+          "score": 0.027313266
+        },
+        {
+          "chunk_id": 21490,
+          "title": "bessarion",
+          "score": 0.026846848
+        },
+        {
+          "chunk_id": 21487,
+          "title": "bessarion",
+          "score": 0.026685644
+        },
+        {
+          "chunk_id": 21493,
+          "title": "bessarion",
+          "score": 0.026013514
+        },
+        {
+          "chunk_id": 21473,
+          "title": "bessarion",
+          "score": 0.025833335
+        },
+        {
+          "chunk_id": 21478,
+          "title": "bessarion",
+          "score": 0.025503574
+        },
+        {
+          "chunk_id": 21470,
+          "title": "bessarion",
+          "score": 0.024481267
+        },
+        {
+          "chunk_id": 21491,
+          "title": "bessarion",
+          "score": 0.023812898
+        },
+        {
+          "chunk_id": 21501,
+          "title": "bessarion",
+          "score": 0.021810506
+        },
+        {
+          "chunk_id": 12307,
+          "title": "simplicius",
+          "score": 0.019363638
+        },
+        {
+          "chunk_id": 148982,
+          "title": "plutarch",
+          "score": 0.018874284
+        },
+        {
+          "chunk_id": 21471,
+          "title": "bessarion",
+          "score": 0.018588897
+        },
+        {
+          "chunk_id": 21474,
+          "title": "bessarion",
+          "score": 0.018502332
+        },
+        {
+          "chunk_id": 147283,
+          "title": "quantum-field-theory",
+          "score": 0.011764706
+        },
+        {
+          "chunk_id": 147517,
+          "title": "plato",
+          "score": 0.011627907
+        },
+        {
+          "chunk_id": 83834,
+          "title": "genomics",
+          "score": 0.011363637
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 89997
+    },
+    {
+      "question_id": "obscure_olivi",
+      "question": "What does the SEP entry on Peter John Olivi say about his psychology and his\nconception of the will?\n",
+      "answer": "The SEP entry on Peter John Olivi highlights his highly original and active theory of psychology, which fundamentally challenges the standard Aristotelian model of cognition prevalent in the thirteenth century. Rather than viewing perception and intellectual understanding as passive receptions of external stimuli via sensible or intelligible species, Olivi argues that cognition is an active process [8]. Central to this active model is the cognitive power’s ability to direct its attention toward an object [10]. While Olivi acknowledges a physical connection between external objects and spiritual faculties through what he calls the *via colligantiae* (way of connection), he insists that true sensation or understanding only occurs when the mind actively focuses its attention on the object [3]. This emphasis on attention also extends to his critique of the standard theory of the mental word (*verbum*), shifting the focus from direct realism to the nature of concept formation [4]. Although his act theory innovatively places the intellect’s attention on the real character of common natures, the entry notes that Olivi leaves the metaphysical status of the intellect’s relationship to the external world somewhat unclear and fundamentally incomplete [5].\n\nRegarding his conception of the will, Olivi is celebrated for his radical voluntarism and his defense of a robust, libertarian freedom of the will [1]. He explicitly rejects the idea that the will is determined by intellectual judgments or emotional impulses, arguing instead that the will is absolutely free and can always reject the conclusion of a practical syllogism [16]. This voluntarist framework allows him to reinterpret Aristotelian *akrasia* (weakness of will) as a genuine case where an agent knowingly chooses against better judgment, demonstrating that the will operates independently of reason and passion [16]. Furthermore, Olivi locates all moral virtues firmly within the will itself, defining them as stable dispositions generated by repeated voluntary actions that make good choices easier for the agent [14]. He also emphasizes that moral motivation must stem from a pure love of justice and a desire for others to move themselves voluntarily toward the good, rather than from manipulation or external coercion [9].\n\nFinally, the SEP entry connects Olivi’s psychology and voluntarism to his innovative metaphysical and moral theories, particularly his novel conception of personhood. For Olivi, personhood is defined by self-consciousness and the will’s capacity for free, reflexive self-movement—essentially, possessing oneself through free reflection [18]. This self-reflective, self-moving will not only grounds his account of human freedom but also serves to absolve God of moral responsibility for human sin, as Olivi insists that created causes, including the human will, operate with genuine autonomy in causal processes [7]. Overall, the entry portrays Olivi as a provocative thinker whose active psychology and radical voluntarism anticipated later developments in early modern philosophy, particularly in his formulation of personhood and self-awareness [18].",
+      "reasoning_chars": 9074,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "45599ae218faa44fbf5946a010e80307e761c3c296a4180faf5a3ab9c127ccea",
+      "rendered_prompt_sha": "b21ad45bccefc9b07bc7ba206de884e06cc585c831661c8189b92cf96130686b",
+      "retrieved": [
+        {
+          "chunk_id": 141239,
+          "title": "olivi",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 58445,
+          "title": "illumination",
+          "score": 0.030117754
+        },
+        {
+          "chunk_id": 141289,
+          "title": "olivi",
+          "score": 0.028068138
+        },
+        {
+          "chunk_id": 141290,
+          "title": "olivi",
+          "score": 0.028039217
+        },
+        {
+          "chunk_id": 141301,
+          "title": "olivi",
+          "score": 0.025003906
+        },
+        {
+          "chunk_id": 141241,
+          "title": "olivi",
+          "score": 0.024908425
+        },
+        {
+          "chunk_id": 141253,
+          "title": "olivi",
+          "score": 0.024785802
+        },
+        {
+          "chunk_id": 141283,
+          "title": "olivi",
+          "score": 0.024160525
+        },
+        {
+          "chunk_id": 141261,
+          "title": "olivi",
+          "score": 0.021031747
+        },
+        {
+          "chunk_id": 127501,
+          "title": "representation-medieval",
+          "score": 0.020454545
+        },
+        {
+          "chunk_id": 141337,
+          "title": "olivi",
+          "score": 0.01724138
+        },
+        {
+          "chunk_id": 80820,
+          "title": "medieval-futcont",
+          "score": 0.016606988
+        },
+        {
+          "chunk_id": 54501,
+          "title": "determinate-determinables",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 141313,
+          "title": "olivi",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 28908,
+          "title": "causation-medieval",
+          "score": 0.016129032
+        },
+        {
+          "chunk_id": 141316,
+          "title": "olivi",
+          "score": 0.016129032
+        },
+        {
+          "chunk_id": 58474,
+          "title": "illumination",
+          "score": 0.015873017
+        },
+        {
+          "chunk_id": 141263,
+          "title": "olivi",
+          "score": 0.015625
+        },
+        {
+          "chunk_id": 146518,
+          "title": "philip-chancellor",
+          "score": 0.015384615
+        },
+        {
+          "chunk_id": 160624,
+          "title": "reasons-just-vs-expl",
+          "score": 0.015151516
+        },
+        {
+          "chunk_id": 28759,
+          "title": "causation-law",
+          "score": 0.014925373
+        },
+        {
+          "chunk_id": 49143,
+          "title": "dante",
+          "score": 0.014705882
+        },
+        {
+          "chunk_id": 83834,
+          "title": "genomics",
+          "score": 0.014492754
+        },
+        {
+          "chunk_id": 142269,
+          "title": "nicole-oresme",
+          "score": 0.014285714
+        },
+        {
+          "chunk_id": 57730,
+          "title": "justice-moral-psych",
+          "score": 0.014084507
+        },
+        {
+          "chunk_id": 140424,
+          "title": "numenius",
+          "score": 0.013888889
+        },
+        {
+          "chunk_id": 98895,
+          "title": "intentionality",
+          "score": 0.012987013
+        },
+        {
+          "chunk_id": 53577,
+          "title": "descartes-ideas",
+          "score": 0.012820513
+        },
+        {
+          "chunk_id": 21811,
+          "title": "biodiversity",
+          "score": 0.012658228
+        },
+        {
+          "chunk_id": 187469,
+          "title": "wilhelm-wundt",
+          "score": 0.010526316
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 49939
+    },
+    {
+      "question_id": "obscure_sriharsa",
+      "question": "What does the SEP entry on Śrīharṣa say about his philosophical affiliation\nand Advaita Vedānta?\n",
+      "answer": "According to the SEP entry, Śrīharṣa did not explicitly affiliate himself with any specific philosophical tradition active in classical India [175995]. Nevertheless, many scholars have argued that he was an advocate of Advaita Vedānta, the non-dualistic school that maintains only consciousness or Brahman is ultimately real [175995]. His only surviving philosophical work, *The Sweets of Refutation* (*Khaṇḍanakhaṇḍanakhādya*), is frequently interpreted as a defense of this non-dualistic position, even though he does not share all the standard commitments of Śaṃkara and his followers [175995]. Because of these doctrinal divergences, classifying him strictly as an Advaitin remains a matter of scholarly controversy [175995].\n\nŚrīharṣa’s relationship to Advaita Vedānta is best understood through his critical methodology rather than direct doctrinal exposition. In *The Sweets of Refutation*, he systematically attacks the Nyāya-Vaiśeṣika method of definition, demonstrating that attempts to define fundamental epistemological, logical, and ontological categories inevitably collapse under their own rational standards [175996]. By proving that the distinctions required for a pluralistic, dualistic worldview cannot be coherently established, his arguments render the perceptual world \"indeterminable\" and strip it of ultimate reality [176019]. In this indirect sense, his refutations are strategically designed to \"clear room for non-dualism\" favored by Advaita Vedānta proponents [176019].\n\nDespite these strategic alignments, Śrīharṣa’s philosophical project transcends strict sectarian boundaries. His primary aim is to demonstrate the inherent instability of rational inquiry itself, arguing that reason is perpetually vulnerable to rational defeat and therefore cannot reliably ground any philosophical view [175996]. While he appears personally committed to non-duality, he adopts a distinctive epistemological stance regarding how one apprehends it, notably arguing that he bears no burden to prove that the means of realizing non-duality qualifies as a standard means of knowledge [176113]. Ultimately, the entry emphasizes that the broader philosophical appeal of his work remains independent of whether he is formally classified as a defender of Advaita Vedānta [175996].",
+      "reasoning_chars": 8879,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "45599ae218faa44fbf5946a010e80307e761c3c296a4180faf5a3ab9c127ccea",
+      "rendered_prompt_sha": "d905621ed1d9cf656255ee259a9807331ebd4efbaa6b8226ee23c96c05f12df1",
+      "retrieved": [
+        {
+          "chunk_id": 175995,
+          "title": "sriharsa",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 175996,
+          "title": "sriharsa",
+          "score": 0.03226646
+        },
+        {
+          "chunk_id": 175997,
+          "title": "sriharsa",
+          "score": 0.03201844
+        },
+        {
+          "chunk_id": 176019,
+          "title": "sriharsa",
+          "score": 0.03175403
+        },
+        {
+          "chunk_id": 166544,
+          "title": "shankara",
+          "score": 0.030158732
+        },
+        {
+          "chunk_id": 166543,
+          "title": "shankara",
+          "score": 0.030090498
+        },
+        {
+          "chunk_id": 166546,
+          "title": "shankara",
+          "score": 0.030076887
+        },
+        {
+          "chunk_id": 101914,
+          "title": "jayaraasi",
+          "score": 0.027863778
+        },
+        {
+          "chunk_id": 176113,
+          "title": "sriharsa",
+          "score": 0.025561705
+        },
+        {
+          "chunk_id": 175999,
+          "title": "sriharsa",
+          "score": 0.024827586
+        },
+        {
+          "chunk_id": 95621,
+          "title": "personhood-india",
+          "score": 0.024643876
+        },
+        {
+          "chunk_id": 166595,
+          "title": "shankara",
+          "score": 0.02376262
+        },
+        {
+          "chunk_id": 176042,
+          "title": "sriharsa",
+          "score": 0.023410916
+        },
+        {
+          "chunk_id": 176054,
+          "title": "sriharsa",
+          "score": 0.022604423
+        },
+        {
+          "chunk_id": 176097,
+          "title": "sriharsa",
+          "score": 0.022021014
+        },
+        {
+          "chunk_id": 176116,
+          "title": "sriharsa",
+          "score": 0.021572646
+        },
+        {
+          "chunk_id": 166549,
+          "title": "shankara",
+          "score": 0.021296296
+        },
+        {
+          "chunk_id": 175998,
+          "title": "sriharsa",
+          "score": 0.020915033
+        },
+        {
+          "chunk_id": 176083,
+          "title": "sriharsa",
+          "score": 0.020189904
+        },
+        {
+          "chunk_id": 176080,
+          "title": "sriharsa",
+          "score": 0.020018797
+        },
+        {
+          "chunk_id": 136179,
+          "title": "mysticism",
+          "score": 0.019181287
+        },
+        {
+          "chunk_id": 176100,
+          "title": "sriharsa",
+          "score": 0.01840589
+        },
+        {
+          "chunk_id": 84681,
+          "title": "god-ultimates",
+          "score": 0.01830808
+        },
+        {
+          "chunk_id": 166569,
+          "title": "shankara",
+          "score": 0.017885037
+        },
+        {
+          "chunk_id": 176021,
+          "title": "sriharsa",
+          "score": 0.017720561
+        },
+        {
+          "chunk_id": 176012,
+          "title": "sriharsa",
+          "score": 0.015510839
+        },
+        {
+          "chunk_id": 95653,
+          "title": "personhood-india",
+          "score": 0.015151516
+        },
+        {
+          "chunk_id": 95577,
+          "title": "perception-india",
+          "score": 0.014492754
+        },
+        {
+          "chunk_id": 64750,
+          "title": "moral-epistemology",
+          "score": 0.012987013
+        },
+        {
+          "chunk_id": 83834,
+          "title": "genomics",
+          "score": 0.012820513
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 54718
+    },
+    {
+      "question_id": "obscure_kaspi",
+      "question": "What does the SEP entry on Joseph ibn Kaspi say about his works and his\nmethod of biblical exegesis?\n",
+      "answer": "According to the SEP entry, Joseph ibn Kaspi produced a substantial literary corpus of approximately thirty works, most of which were dedicated to biblical explanation [1]. His output spans running commentaries and supercommentaries on scriptural books, treatises on logic and linguistics designed to aid interpretation, and works addressing theological subjects [1]. Despite this extensive production, only a portion was ever published; much survives in manuscript form, and some texts are apparently lost [1]. Key surviving works include his philosophical treatise *Tirat Kesef*, his Hebrew dictionary *Sharshot Kesef*, and logical-grammatical works like *Tseror ha-Kesef* and *Retuqot Kesef* [5][8]. His relative historical obscurity, despite his originality, is attributed to his hybrid identity as both a philosopher and a commentator, his controversial ideas, and persistent difficulties with publication [11].\n\nKaspi’s method of biblical exegesis was fundamentally structured around philosophy, which he used both as an interpretive tool and as a compendium of truths he believed the biblical author intended to communicate [1]. He drew a sharp distinction between a “commentary” (*perush*) and an independent philosophical treatise (*chibbur*), insisting that a genuine commentary must successfully reveal the author’s true intention [6]. Acknowledging the epistemic limits of interpreting divine text, Kaspi did not claim infallibility but instead relied on logical rigor to justify his readings [6]. He explicitly criticized earlier exegetes for misunderstanding Scripture due to their neglect of formal logic [13]. Consequently, his interpretive technique systematically applied Aristotelian logical principles, including the classification of genera and species, the distinction between essential and accidental properties, the law of contradiction, and the identification of valid syllogisms and fallacies [6].\n\nIn addition to logic, Kaspi’s exegetical method integrated precise linguistic analysis and a rationalistic, naturalistic theological framework [7][16]. He operated on the premise that biblical Hebrew contains no true synonyms or homonyms, a conviction that shaped his lexicographical approach and his reading of specific terms [7]. His grammatical studies further posited that Hebrew morphology progresses from abstract to concrete, influencing how he organized his dictionary and analyzed verbal roots [15]. Theologically, Kaspi interpreted miracles not as supernatural breaches of natural law, but as rare natural events or the actions of highly knowledgeable prophets who mastered celestial and elemental forces [16]. He also embraced a naturalistic reading of creation and divine providence, aligning with Aristotelian and Maimonidean views on an eternal world [20]. Ultimately, Kaspi evaluated the correctness of his interpretations by their philosophical coherence rather than by appeals to mystical or supernatural revelation [14].",
+      "reasoning_chars": 9877,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "45599ae218faa44fbf5946a010e80307e761c3c296a4180faf5a3ab9c127ccea",
+      "rendered_prompt_sha": "9eebd56a21628b806ecaa442ada90c043711972bcceeb88f2ddc608e45f1960a",
+      "retrieved": [
+        {
+          "chunk_id": 105801,
+          "title": "kaspi-joseph",
+          "score": 0.03306011
+        },
+        {
+          "chunk_id": 105828,
+          "title": "kaspi-joseph",
+          "score": 0.032291666
+        },
+        {
+          "chunk_id": 105818,
+          "title": "kaspi-joseph",
+          "score": 0.031513646
+        },
+        {
+          "chunk_id": 105806,
+          "title": "kaspi-joseph",
+          "score": 0.031054404
+        },
+        {
+          "chunk_id": 105804,
+          "title": "kaspi-joseph",
+          "score": 0.030303031
+        },
+        {
+          "chunk_id": 105811,
+          "title": "kaspi-joseph",
+          "score": 0.029726775
+        },
+        {
+          "chunk_id": 105814,
+          "title": "kaspi-joseph",
+          "score": 0.029418126
+        },
+        {
+          "chunk_id": 105805,
+          "title": "kaspi-joseph",
+          "score": 0.029386532
+        },
+        {
+          "chunk_id": 105802,
+          "title": "kaspi-joseph",
+          "score": 0.029138513
+        },
+        {
+          "chunk_id": 105803,
+          "title": "kaspi-joseph",
+          "score": 0.029083245
+        },
+        {
+          "chunk_id": 105829,
+          "title": "kaspi-joseph",
+          "score": 0.028191384
+        },
+        {
+          "chunk_id": 105831,
+          "title": "kaspi-joseph",
+          "score": 0.027692895
+        },
+        {
+          "chunk_id": 105810,
+          "title": "kaspi-joseph",
+          "score": 0.027272727
+        },
+        {
+          "chunk_id": 105808,
+          "title": "kaspi-joseph",
+          "score": 0.02705156
+        },
+        {
+          "chunk_id": 105817,
+          "title": "kaspi-joseph",
+          "score": 0.027046785
+        },
+        {
+          "chunk_id": 105821,
+          "title": "kaspi-joseph",
+          "score": 0.026153848
+        },
+        {
+          "chunk_id": 105826,
+          "title": "kaspi-joseph",
+          "score": 0.025989268
+        },
+        {
+          "chunk_id": 105823,
+          "title": "kaspi-joseph",
+          "score": 0.023931624
+        },
+        {
+          "chunk_id": 92624,
+          "title": "tibbon",
+          "score": 0.023184132
+        },
+        {
+          "chunk_id": 105820,
+          "title": "kaspi-joseph",
+          "score": 0.023138298
+        },
+        {
+          "chunk_id": 105822,
+          "title": "kaspi-joseph",
+          "score": 0.022961818
+        },
+        {
+          "chunk_id": 71810,
+          "title": "ibn-ezra",
+          "score": 0.02003127
+        },
+        {
+          "chunk_id": 105824,
+          "title": "kaspi-joseph",
+          "score": 0.019931607
+        },
+        {
+          "chunk_id": 6594,
+          "title": "albo-joseph",
+          "score": 0.018924627
+        },
+        {
+          "chunk_id": 10891,
+          "title": "arabic-islamic-judaic",
+          "score": 0.017167699
+        },
+        {
+          "chunk_id": 71862,
+          "title": "ibn-ezra",
+          "score": 0.016519282
+        },
+        {
+          "chunk_id": 10858,
+          "title": "arabic-islamic-judaic",
+          "score": 0.016098484
+        },
+        {
+          "chunk_id": 10854,
+          "title": "arabic-islamic-judaic",
+          "score": 0.011764706
+        },
+        {
+          "chunk_id": 49691,
+          "title": "abraham-daud",
+          "score": 0.011494253
+        },
+        {
+          "chunk_id": 105830,
+          "title": "kaspi-joseph",
+          "score": 0.011363637
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 59699
+    },
+    {
+      "question_id": "obscure_crathorn",
+      "question": "What does the SEP entry on William Crathorn say about his philosophy and its\nresemblance to Descartes?\n",
+      "answer": "According to the SEP entry, William Crathorn was a fourteenth-century Oxford nominalist and a key figure in the first generation of philosophers to critically engage with and develop William of Ockham’s thought [1]. His philosophical system is marked by a radical ontology and a highly original form of reductionism, placing him alongside other anti-Aristotelian thinkers like Nicholas of Autrecourt [2]. Central to Crathorn’s epistemology is the claim that the human mind cannot access external reality directly; instead, we only perceive mental likenesses or representations (species) that resemble external things [7]. These mental entities are classified as qualities that share the exact same nature as the non-mental qualities they represent, existing subjectively within the brain [7].\n\nThis representationalist framework inevitably forced Crathorn to confront severe skeptical problems. Because the qualities we experience inside the mind are indistinguishable in nature from those supposedly existing outside it, we cannot be naturally certain that the external world exists exactly as we conceive it [4]. To resolve this doubt, Crathorn appealed to a self-evident theological principle: God does not supernaturally produce effects with the intent to deceive or lead humans into error [4]. By invoking God’s non-deceptive nature, Crathorn sought to bridge the epistemic gap between internal representations and external reality, effectively pulling himself back from the skeptical abyss [3].\n\nThe SEP entry explicitly highlights that Crathorn’s anti-skeptical strategy bears striking philosophical similarities to René Descartes’ arguments in the *Meditations* [1]. Both philosophers confront the same fundamental problem: how to justify belief in an external world when our only immediate access is to mental representations [3]. Both ultimately resolve this by appealing to God’s veracity to guarantee that our cognitive faculties are not systematically deceived [4]. While the entry notes that Crathorn’s rhetorical delivery is less compelling than Descartes’ famous *deceiver* (*Dieu trompeur*) thought experiment, the underlying philosophical architecture is remarkably parallel [3]. Crathorn’s use of divine non-deception to secure empirical knowledge centuries before Descartes underscores a significant, often overlooked continuity between late medieval and early modern epistemology [4].",
+      "reasoning_chars": 8816,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "45599ae218faa44fbf5946a010e80307e761c3c296a4180faf5a3ab9c127ccea",
+      "rendered_prompt_sha": "054840e732ad3d05368eafefea01e80af64ce84da75a131b56d77756a623912c",
+      "retrieved": [
+        {
+          "chunk_id": 47614,
+          "title": "crathorn",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 47635,
+          "title": "crathorn",
+          "score": 0.031746034
+        },
+        {
+          "chunk_id": 173147,
+          "title": "skepticism-medieval",
+          "score": 0.030090498
+        },
+        {
+          "chunk_id": 47624,
+          "title": "crathorn",
+          "score": 0.029827662
+        },
+        {
+          "chunk_id": 47616,
+          "title": "crathorn",
+          "score": 0.029462365
+        },
+        {
+          "chunk_id": 47618,
+          "title": "crathorn",
+          "score": 0.028814262
+        },
+        {
+          "chunk_id": 47619,
+          "title": "crathorn",
+          "score": 0.027382452
+        },
+        {
+          "chunk_id": 47628,
+          "title": "crathorn",
+          "score": 0.02572601
+        },
+        {
+          "chunk_id": 77369,
+          "title": "fitzralph",
+          "score": 0.02527822
+        },
+        {
+          "chunk_id": 53561,
+          "title": "descartes-ideas",
+          "score": 0.021821924
+        },
+        {
+          "chunk_id": 47617,
+          "title": "crathorn",
+          "score": 0.020375106
+        },
+        {
+          "chunk_id": 186337,
+          "title": "williams-bernard",
+          "score": 0.01745598
+        },
+        {
+          "chunk_id": 53577,
+          "title": "descartes-ideas",
+          "score": 0.016393442
+        },
+        {
+          "chunk_id": 53201,
+          "title": "descartes-modal",
+          "score": 0.015712947
+        },
+        {
+          "chunk_id": 142269,
+          "title": "nicole-oresme",
+          "score": 0.015625
+        },
+        {
+          "chunk_id": 62061,
+          "title": "elisabeth-bohemia",
+          "score": 0.015604128
+        },
+        {
+          "chunk_id": 83834,
+          "title": "genomics",
+          "score": 0.015384615
+        },
+        {
+          "chunk_id": 78313,
+          "title": "foucault",
+          "score": 0.015151516
+        },
+        {
+          "chunk_id": 31362,
+          "title": "walter-chatton",
+          "score": 0.014705882
+        },
+        {
+          "chunk_id": 34417,
+          "title": "chinese-translate-interpret",
+          "score": 0.014492754
+        },
+        {
+          "chunk_id": 52406,
+          "title": "descartes",
+          "score": 0.014285714
+        },
+        {
+          "chunk_id": 186949,
+          "title": "wodeham",
+          "score": 0.014285714
+        },
+        {
+          "chunk_id": 63090,
+          "title": "enlightenment",
+          "score": 0.014084507
+        },
+        {
+          "chunk_id": 36585,
+          "title": "clarke",
+          "score": 0.013513514
+        },
+        {
+          "chunk_id": 72865,
+          "title": "feminist-philosophy",
+          "score": 0.013157895
+        },
+        {
+          "chunk_id": 22725,
+          "title": "biology-philosophy",
+          "score": 0.012987013
+        },
+        {
+          "chunk_id": 53221,
+          "title": "descartes-modal",
+          "score": 0.012820513
+        },
+        {
+          "chunk_id": 27182,
+          "title": "carnap",
+          "score": 0.0125
+        },
+        {
+          "chunk_id": 64750,
+          "title": "moral-epistemology",
+          "score": 0.0121951215
+        },
+        {
+          "chunk_id": 97872,
+          "title": "innate-acquired",
+          "score": 0.011904762
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 52204
+    },
+    {
+      "question_id": "obscure_abhidharma",
+      "question": "What does the SEP entry on Abhidharma say about the term's derivation and\nthe scholastic movement?\n",
+      "answer": "According to the SEP entry, the Sanskrit term *abhidharma* is etymologically derived from the prefix *abhi* and the root *dharma* (teaching or phenomenon) [167]. Scholarly interpretations of the prefix *abhi* generally fall into two camps: it either means “with regard to” or “concerning,” framing Abhidharma as a discipline whose subject matter is the Buddha’s teachings, or it conveys a sense of “preponderance” or “distinction,” suggesting a higher or more definitive teaching [174]. While the literal etymology points to a textually focused discipline, the Buddhist exegetical tradition itself came to interpret the term as meaning “higher” or “further” teaching [167]. This reflects its function as a systematic, technical exposition that moves beyond the colloquial and figurative language of the earlier sūtras [174].\n\nThe Abhidharma emerged as the doctrinal core of a new scholastic movement that developed within Buddhist monastic communities during the first centuries after Śākyamuni Buddha’s death [167]. As the Buddhist community expanded across the Indian subcontinent, distinct scholarly lineages arose with specific theoretical and practical interests, prompting a concerted effort to organize, interpret, and reexamine the Buddha’s scattered discourses [167]. This scholastic evolution initially grew out of mnemonic lists (*mātṛka*) designed to summarize canonical topics, which gradually expanded into comprehensive analytical frameworks [25937]. The movement was deeply engaged in institutionalization, transitioning from oral transmission to written texts and responding to the demands of an increasingly polemical environment marked by internal doctrinal disputes and external debates with Jain, Brahmanical, and grammatical schools [176].\n\nCharacterized by rigorous analytical exactitude, the Abhidharma scholastic movement sought to provide a systematic theoretical counterpart to Buddhist meditation practice [168]. It achieved this by deconstructing sentient experience into discrete, momentary mental and physical events known as *dharmas*, and by mapping their complex causal relationships into a unified metaphysical and epistemological framework [168]. This scholastic turn away from traditional metaphysical speculation toward the study of cognition, logic, and language set the stage for later Indian Buddhist philosophy, directly influencing the development of the Yogācāra and Madhyamaka schools [216]. Ultimately, the Abhidharma scholastic movement transformed early Buddhist thought into a sophisticated systematic philosophy and hermeneutics that defined the agenda for subsequent Buddhist intellectual history [168].",
+      "reasoning_chars": 13796,
+      "budget_hit": false,
+      "finish_reason": "stop",
+      "prompt_template_sha": "45599ae218faa44fbf5946a010e80307e761c3c296a4180faf5a3ab9c127ccea",
+      "rendered_prompt_sha": "6b0ecbddaf621bd43fe0e15568001f0106c4d8537e0a97217bc1dc61cf11e561",
+      "retrieved": [
+        {
+          "chunk_id": 167,
+          "title": "abhidharma",
+          "score": 0.033333335
+        },
+        {
+          "chunk_id": 168,
+          "title": "abhidharma",
+          "score": 0.032522473
+        },
+        {
+          "chunk_id": 216,
+          "title": "abhidharma",
+          "score": 0.0305789
+        },
+        {
+          "chunk_id": 174,
+          "title": "abhidharma",
+          "score": 0.029726775
+        },
+        {
+          "chunk_id": 176,
+          "title": "abhidharma",
+          "score": 0.029273504
+        },
+        {
+          "chunk_id": 25937,
+          "title": "mind-indian-buddhism",
+          "score": 0.027651515
+        },
+        {
+          "chunk_id": 25933,
+          "title": "mind-indian-buddhism",
+          "score": 0.024393786
+        },
+        {
+          "chunk_id": 25994,
+          "title": "mind-indian-buddhism",
+          "score": 0.02376934
+        },
+        {
+          "chunk_id": 186,
+          "title": "abhidharma",
+          "score": 0.023306232
+        },
+        {
+          "chunk_id": 25932,
+          "title": "mind-indian-buddhism",
+          "score": 0.02149123
+        },
+        {
+          "chunk_id": 25907,
+          "title": "mind-indian-buddhism",
+          "score": 0.021072375
+        },
+        {
+          "chunk_id": 178,
+          "title": "abhidharma",
+          "score": 0.020512821
+        },
+        {
+          "chunk_id": 204,
+          "title": "abhidharma",
+          "score": 0.020340707
+        },
+        {
+          "chunk_id": 34417,
+          "title": "chinese-translate-interpret",
+          "score": 0.01888277
+        },
+        {
+          "chunk_id": 112858,
+          "title": "linguistics",
+          "score": 0.016129032
+        },
+        {
+          "chunk_id": 83834,
+          "title": "genomics",
+          "score": 0.015873017
+        },
+        {
+          "chunk_id": 27671,
+          "title": "medieval-categories",
+          "score": 0.015625
+        },
+        {
+          "chunk_id": 56505,
+          "title": "disability-health",
+          "score": 0.015384615
+        },
+        {
+          "chunk_id": 145770,
+          "title": "perception-problem",
+          "score": 0.014925373
+        },
+        {
+          "chunk_id": 53577,
+          "title": "descartes-ideas",
+          "score": 0.014492754
+        },
+        {
+          "chunk_id": 132214,
+          "title": "phil-multimodallogic",
+          "score": 0.014285714
+        },
+        {
+          "chunk_id": 64750,
+          "title": "moral-epistemology",
+          "score": 0.014084507
+        },
+        {
+          "chunk_id": 30415,
+          "title": "ceteris-paribus",
+          "score": 0.01369863
+        },
+        {
+          "chunk_id": 152995,
+          "title": "probability-medieval-renaissance",
+          "score": 0.013513514
+        },
+        {
+          "chunk_id": 199,
+          "title": "abhidharma",
+          "score": 0.012987013
+        },
+        {
+          "chunk_id": 56787,
+          "title": "disability-justice",
+          "score": 0.012820513
+        },
+        {
+          "chunk_id": 21654,
+          "title": "biodiversity",
+          "score": 0.012658228
+        },
+        {
+          "chunk_id": 66969,
+          "title": "eternity",
+          "score": 0.012345679
+        },
+        {
+          "chunk_id": 163254,
+          "title": "scientific-representation",
+          "score": 0.011904762
+        },
+        {
+          "chunk_id": 99340,
+          "title": "phenomenal-intentionality",
+          "score": 0.008333334
+        }
+      ],
+      "highlights": [],
+      "elapsed_ms": 82766
+    }
+  ],
+  "budget_hits": 1,
+  "budget_hit_fraction": 0.125,
+  "started_at_unix": 1793478655
+}

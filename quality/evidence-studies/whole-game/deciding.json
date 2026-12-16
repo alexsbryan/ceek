@@ -1,0 +1,113 @@
+{
+ "history": [
+  {
+   "at": "2026-11-13T09:40",
+   "kind": "first",
+   "corpus": "whole-game-base-30.jsonl (30 cases; later grown to 60 for power)",
+   "questions_sha256": "14e6f6e194ba1fd88be33a445361803aff5d83e803bc8745fa406887ebb90946",
+   "families": [
+    "dissenters",
+    "dissents-across",
+    "dissent-from"
+   ],
+   "rates": null,
+   "why": "first cut (families.py): aggregation and multi-hop over the 30-case corpus, later grown to 60 cases for power"
+  },
+  {
+   "at": "2026-11-13T10:55",
+   "kind": "cut",
+   "corpus": "whole-game-base-30.jsonl (where check 7 fired), applied to the 60-case base",
+   "questions_sha256": "14e6f6e194ba1fd88be33a445361803aff5d83e803bc8745fa406887ebb90946",
+   "families": [
+    "dissents-across",
+    "authors-across",
+    "dissent-from",
+    "co-dissenters",
+    "dissented-authors"
+   ],
+   "rates": {
+    "source": "F-R run 3, 30-case dev set",
+    "dissenters": "17/21",
+    "dissents-across": "6/14",
+    "dissent-from": "5/7"
+   },
+   "why": "re-cut 1 of 2: check 7 found `dissenters` at ceiling on F-R (0.81); it moved to single-fact, and three cross-case families were added (commit 9286805a)"
+  },
+  {
+   "at": "2026-11-13T12:14",
+   "kind": "confirmation",
+   "corpus": "whole-game-base.jsonl (60 cases)",
+   "questions_sha256": "13785016412ece2b6555bd3340ab0acd32c45d2a3894b7bfc1e98748bee4b9ae",
+   "families": [
+    "dissents-across",
+    "authors-across",
+    "dissent-from",
+    "co-dissenters",
+    "dissented-authors"
+   ],
+   "rates": {
+    "source": "F-R best complete run per family (F2, F3; commit ee0ffc2f)",
+    "authors-across": "15/20",
+    "co-dissenters": "8/12",
+    "dissent-from": "8/13",
+    "dissented-authors": "7/12",
+    "dissents-across": "13/19"
+   },
+   "why": "the auditor's ruling on check 7, F-R: no family at ceiling; no cut made, so the set is unchanged. Provisional until F-Q"
+  },
+  {
+   "at": "2026-11-15T20:55",
+   "kind": "scope",
+   "corpus": "whole-game-base.jsonl (60 cases); the sealed draw's questions",
+   "questions_sha256": "13785016412ece2b6555bd3340ab0acd32c45d2a3894b7bfc1e98748bee4b9ae",
+   "families": [
+    "dissents-across",
+    "authors-across"
+   ],
+   "out_of_scope": [
+    "dissent-from",
+    "co-dissenters",
+    "dissented-authors"
+   ],
+   "rates": null,
+   "sealed_counts": "oc-x94dkx, from the sealed questions: aggregation 37 all / 28 treated (authors-across 18/15, dissents-across 19/13); multi-hop 31 / 20 (dissent-from 11/9, dissented-authors 10/6, co-dissenters 10/5)",
+   "why": "pre-registered cause 3, before any arm ran: arm_g reads only the records a question names (one hop), so every gold fact of the three multi-hop families needs a record G is never shown. The operator chose to run pilot 1 frozen and pre-register this (2026-11-15), so the verdict is read on the aggregation families only; the multi-hop families are run and reported per arm, outside the verdict. Not a check-7 cut: no rate moved it (oc-x94dkx's ruling)"
+  },
+  {
+   "at": "2026-11-15T21:30",
+   "kind": "rule",
+   "corpus": "whole-game-base.jsonl (60 cases); the sealed draw's questions",
+   "questions_sha256": "13785016412ece2b6555bd3340ab0acd32c45d2a3894b7bfc1e98748bee4b9ae",
+   "families": [
+    "dissents-across",
+    "authors-across"
+   ],
+   "out_of_scope": [
+    "dissent-from",
+    "co-dissenters",
+    "dissented-authors"
+   ],
+   "rates": null,
+   "why": "the arms run G and F on the 48 treated deciding questions, C on all 197 treated (oc-x94dkx's sizing). decide.py counted G's stale answers over all treated, scoring an unasked question as not stale, so the win's stale <= 1 would pass trivially. The stale set is now the asked set, a missing G answer is a hard failure, and the unasked remainder is reported as unknown, not zero. Ruled before any arm ran (oc-x94dkx)",
+   "stale_checked": "the treated questions of families + out_of_scope (the questions G and F are asked: 48 sealed treated); G must answer every one in every run, or decide.py exits"
+  },
+  {
+   "at": "2026-11-16T00:30",
+   "kind": "diagnostic",
+   "corpus": "whole-game-base.jsonl (60 cases); the sealed draw's questions",
+   "questions_sha256": "13785016412ece2b6555bd3340ab0acd32c45d2a3894b7bfc1e98748bee4b9ae",
+   "families": [
+    "dissents-across",
+    "authors-across"
+   ],
+   "out_of_scope": [
+    "dissent-from",
+    "co-dissenters",
+    "dissented-authors"
+   ],
+   "rates": null,
+   "why": "for list families, precision and recall are reported beside the verified rate, as diagnostics, because a strict-subset answer reads as one failure in a rate; never a gate, and the verdict does not read them. Taught by dev: G's first noise pass named 24 of 62 key cases on its 10 wrong dissents-across lists and 0 wrong ones. Ruled before any arm ran (oc-x94dkx); a change that lets them move the verdict is pilot 2's",
+   "list_diagnostics": "per arm and list family (answer_type names or cases) over the treated questions: precision hits/named, recall hits/keyed, strict subsets, pooled over runs"
+  }
+ ]
+}

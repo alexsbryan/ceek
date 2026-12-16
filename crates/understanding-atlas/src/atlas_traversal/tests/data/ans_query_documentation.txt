@@ -1,0 +1,97 @@
+KNOWLEDGE BASE SCHEMA
+
+This corpus is numismatic scholarship on the coinage of Alexander the Great and the
+Hellenistic kingdoms: hoard reports, mint studies and dating arguments. A hoard is a
+group of coins buried together and found together; the books name a hoard by where and
+when it was found (the Demanhur hoard, Asia Minor 1964, Armenak) and the later books add
+an IGCH number. A hoard report lists the coins the hoard held, mint by mint. Each coin or
+group of coins is a thing in its own right: the ruler in whose name it was struck, the
+mint that struck it, its denomination (stater, tetradrachm, drachm), metal, weight, when
+it was struck, and the hoard it came from when the text says so. A mint is a city where
+coins were struck. A ruler is the king or dynast named on the coin. Attributions are
+claims a scholar makes about a coin's mint or date, graded by the kind of evidence
+offered; a later book may dispute an earlier attribution, and the dispute is worth
+surfacing.
+
+Entity types and their attributes:
+- hoard: A group of coins buried and found together, named by findspot and year of discovery: the Demanhur hoard, Asia Minor 1964.
+    findspot (text): the place where the hoard was found (a place name, region or country)
+    found (time): when the hoard was discovered (a year)
+    buried (time range): when the hoard was buried (a year, or a span of years)
+    igch (text): the hoard's IGCH catalogue number, digits only: 1441 for "IGCH 1441"
+- coin: A coin type or group of coins: ruler, mint, denomination, metal, and the hoard it came from.
+    denomination (text): the coin's denomination (stater, tetradrachm, drachm ...)
+    metal (text, one of ['gold', 'silver', 'billon', 'copper']): the coin's metal
+    weight (quantity, unit g): the coin's weight
+    struck (time range): when the coin was struck (a year, or a span of years)
+- ruler:
+- mint: A city where coins were struck: Amphipolis, Babylon, Lampsacus.
+
+Statement types (each a statement a document makes, queried like an entity type; `<type>.subject` reaches the record it is about):
+- attribution:
+    proposed_date (time range): 
+
+Relations (each usable from either end; `other_type` names the far end):
+- from a hoard: relation `coin.hoard`, other_type `coin` — that coin's hoard is this hoard
+- from a hoard: relation `holds_coins_of`, other_type `mint` — this hoard holds_coins_of that mint
+- from a coin: relation `coin.ruler`, other_type `ruler` — this coin's ruler is that ruler
+- from a coin: relation `coin.mint`, other_type `mint` — this coin's mint is that mint
+- from a coin: relation `coin.hoard`, other_type `hoard` — this coin's hoard is that hoard
+- from a coin: relation `attribution.subject`, other_type `attribution` — that attribution is about this coin
+- from a ruler: relation `coin.ruler`, other_type `coin` — that coin's ruler is this ruler
+- from a mint: relation `coin.mint`, other_type `coin` — that coin's mint is this mint
+- from a mint: relation `holds_coins_of`, other_type `hoard` — that hoard holds_coins_of this mint
+- from a attribution: relation `attribution.subject`, other_type `coin` — this attribution is about that coin
+  `holds_coins_of` means: The hoard contains coins struck at this mint. A hoard report lists its coins mint by mint; every mint named for a hoard is one of these, even when no single coin is described.
+
+QUERY GRAMMAR (answer with exactly one JSON object):
+- target_type: the kind of thing the question asks for.
+- filters: conditions on the target's OWN attributes, or on `name` (the entity's own name).
+  op `eq` = equals, `contains` = the attribute's text mentions the value, `lt` / `gt` =
+  earlier/smaller or later/larger than the value. negate=true keeps the targets that do NOT
+  meet the condition. A time is a date ("2026-10-20"), a month ("2026-10") or a year as a
+  signed number (318 B.C. = -318, A.D. positive); `lt` / `gt` = wholly before / after it,
+  `eq` = within it. Instead of a value, `value` may name another attribute of the same kind,
+  compared by `eq` / `lt` / `gt`: {"attribute": "<attr>"} = of the same entity; inside `where`,
+  {"target": "<attr>"} = of the target.
+- relations: the target must (negate=false) or must not (negate=true) be linked by `relation`
+  to an entity of `other_type` named `other_name` (null = to any such entity) that also meets
+  `where` (null = no further condition). `where` holds that linked entity's own filters and
+  its own relations, so a relation can reach entities that are described rather than named.
+  A relation inside `where` may have a `where` of its own, up to four levels of relations in
+  all: two entities joined through a statement about one that names the other are two levels
+  apart (entity -> statement -> entity).
+- asked_by: on every filter, the question's own words that ask for the condition, copied from the
+  question ("before 1600", "gold"); on every filter and relation with negate=true, the words that ask
+  for the exclusion ("not", "never", "without", "except", "other than", "no"); otherwise null. A
+  question that asks for no exclusion has no negated condition. A name (`name`, `other_name`) is
+  written as the question writes it, on the one record the question names it for; a statement type
+  has no name.
+- aggregate: none = list every target that matches; count = how many targets match;
+  argmax / argmin = the matching target with the largest / smallest `aggregate_over`, which is
+  one of the target's time or quantity attributes, or a related type (= how many distinct
+  linked entities of that type the target has, counting only those that meet the `where` of
+  the query's relation to that type); sum = the total of `aggregate_over`, a quantity attribute
+  of the target, over the matching targets, one total per value of `group_by`: one of the
+  target's attributes, or the `attr` of a relation `<target>.<attr>` to total per linked entity
+  (null = one total). Only sum takes `group_by`.
+- not_expressed: each part of the question this query does not express, in the question's own
+  words: a condition, qualifier or name the schema has no attribute or relation for, or that you
+  could not place. [] when the query expresses the whole question. Never drop a part of the
+  question silently, and never stand in a weaker condition for it: name it here.
+
+EXAMPLES (a different knowledge base: books, authors, libraries):
+Q: Which books printed before 1600 are held by the Bodleian?
+A: {"target_type": "book", "filters": [{"attribute": "printed", "op": "lt", "value": 1600, "negate": false, "asked_by": "before 1600"}], "relations": [{"relation": "held_by", "other_type": "library", "other_name": "Bodleian", "negate": false, "where": null}], "aggregate": "none", "aggregate_over": null, "not_expressed": []}
+Q: Which author has written the most books?
+A: {"target_type": "author", "filters": [], "relations": [], "aggregate": "argmax", "aggregate_over": "book", "not_expressed": []}
+Q: Which authors wrote a book printed before 1500?
+A: {"target_type": "author", "filters": [], "relations": [{"relation": "wrote", "other_type": "book", "other_name": null, "negate": false, "where": {"filters": [{"attribute": "printed", "op": "lt", "value": 1500, "negate": false, "asked_by": "before 1500"}], "relations": []}}], "aggregate": "none", "aggregate_over": null, "not_expressed": []}
+Q: Which libraries hold a book written by Austen?
+A: {"target_type": "library", "filters": [], "relations": [{"relation": "held_by", "other_type": "book", "other_name": null, "negate": false, "where": {"filters": [], "relations": [{"relation": "wrote", "other_type": "author", "other_name": "Austen", "negate": false}]}}], "aggregate": "none", "aggregate_over": null, "not_expressed": []}
+Q: Which libraries hold a book written by an author born before 1700?
+A: {"target_type": "library", "filters": [], "relations": [{"relation": "held_by", "other_type": "book", "other_name": null, "negate": false, "where": {"filters": [], "relations": [{"relation": "wrote", "other_type": "author", "other_name": null, "negate": false, "where": {"filters": [{"attribute": "born", "op": "lt", "value": 1700, "negate": false, "asked_by": "born before 1700"}], "relations": []}}]}}], "aggregate": "none", "aggregate_over": null, "not_expressed": []}
+Q: Which books not held by the Bodleian were printed before 1600?
+A: {"target_type": "book", "filters": [{"attribute": "printed", "op": "lt", "value": 1600, "negate": false, "asked_by": "before 1600"}], "relations": [{"relation": "held_by", "other_type": "library", "other_name": "Bodleian", "negate": true, "asked_by": "not", "where": null}], "aggregate": "none", "aggregate_over": null, "not_expressed": []}
+Q: Which books printed before 1600 are bound in red leather?
+A: {"target_type": "book", "filters": [{"attribute": "printed", "op": "lt", "value": 1600, "negate": false, "asked_by": "before 1600"}], "relations": [], "aggregate": "none", "aggregate_over": null, "not_expressed": ["bound in red leather"]}

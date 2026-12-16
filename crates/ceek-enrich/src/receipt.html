@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- The receipt: the one view of an answer (docs/UI_LAYER_SPEC.md §3). It draws the result it is handed and calls
+     nothing: inline in an MCP Apps host (the result arrives as ui/notifications/tool-result), or opened from
+     `ceek-enrich mcp`'s /receipt with an `ask` or `check` result file. No network, no external resource. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1d1d1f; --muted: #6b6b70; --line: #d9d9de; --bg: #fff;
+          --held: #1f7a3a; --fault: #b3261e; --warn: #8a5a00; --quote: #f4f4f6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg: #ececf0; --muted: #a0a0a8; --line: #3a3a40; --bg: #18181b;
+            --held: #5cc27a; --fault: #ff8a80; --warn: #e0b050; --quote: #232327; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 16px; font: 14px/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  h1 { font-size: 15px; margin: 0 0 4px; }
+  .word { display: inline-block; padding: 1px 8px; border-radius: 10px; font-weight: 600; font-size: 13px; border: 1px solid; }
+  .stated, .held { color: var(--held); } .derived, .warn { color: var(--warn); }
+  .absent, .refused, .fault { color: var(--fault); }
+  .why, .meta { color: var(--muted); font-size: 12.5px; }
+  ol { padding-left: 20px; margin: 10px 0; } li { margin: 0 0 10px; }
+  blockquote { margin: 4px 0; padding: 6px 10px; background: var(--quote); border-left: 3px solid var(--line);
+               white-space: pre-wrap; font-size: 13px; }
+  code { font-size: 11.5px; word-break: break-all; color: var(--muted); }
+  .sentence { margin: 0 0 10px; } .sentence b { margin-right: 6px; }
+  #empty { color: var(--muted); }
+  label { display: inline-block; margin-top: 8px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  input[type=file] { display: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="out"><p id="empty">Waiting for an answer from the evidence engine.</p></div>
+<label id="open" hidden>Open a result file<input type="file" accept=".json,application/json"></label>
+<script>
+"use strict";
+const out = document.getElementById("out");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const WORD = { "stated": "stated", "derived": "derived", "searched, not found": "absent", "not searched": "absent" };
+const SAY = {
+  "stated": "The record states this.",
+  "derived": "Derived by a rule from what the record states; no document states it in these words.",
+  "searched, not found": "The record was searched and does not state this.",
+  "not searched": "The record was not searched for this, so its silence means nothing.",
+};
+
+function cite(c) {
+  const pin = c.pin || {};
+  const where = [c.doc && `in ${esc(c.doc)}`, pin.revision && `revision ${esc(pin.revision)}`,
+                 c.pin_status && esc(c.pin_status)].filter(Boolean).join(" · ");
+  return `<blockquote>${esc((c.quote || "").trim())}</blockquote>
+    <div class="meta">${where}${c.derived ? ' · <span class="warn">derived</span>' : ""}</div>
+    ${c.token ? `<code>[${esc(c.token)}]</code>` : '<div class="meta fault">cannot be reopened: no pin to its words</div>'}`;
+}
+
+function drawAsk(r) {
+  if (r.refusal) {
+    return `<h1><span class="word refused">refused</span></h1><p>${esc(r.message)}</p>`;
+  }
+  const rows = r.rows || [];
+  const cov = r.coverage || {};
+  let h = `<h1><span class="word ${WORD[r.answer] || ""}">${esc(r.answer)}</span> ${esc(r.headline || "")}</h1>
+    <div class="why">${esc(SAY[r.answer] || "")} ${esc(r.answer_why || "")}</div>`;
+  if (cov.documents_naming != null) {
+    h += `<div class="meta">Searched: ${cov.documents_naming} document(s) name the records this rests on; a reader judged ${cov.documents_judged ?? 0}.</div>`;
+  }
+  if (r.asked_as) h += `<div class="meta">Asked as: ${esc(r.asked_as)}.</div>`;
+  if (r.as_of) h += `<div class="meta">As the record stood at snapshot ${esc(r.as_of.source_snapshot || "")}.</div>`;
+  h += `<ol start="${(r.rows_from || 0) + 1}">` + rows.map(row => `<li><b>${esc(row.name || row.atom_id || "")}</b>${(row.cites || []).map(cite).join("")}${row.mentions_not_listed ? `<div class="meta">${row.mentions_not_listed} more passage(s) about it not shown here.</div>` : ""}</li>`).join("") + "</ol>";
+  if (r.rows_not_listed) h += `<p class="meta">${r.rows_not_listed.count} more row(s) not shown here.</p>`;
+  for (const n of r.notes || []) h += `<p class="meta warn">${esc(n)}</p>`;
+  return h;
+}
+
+function drawCheck(r) {
+  const c = r.checked || r;
+  const sentences = c.sentences || [];
+  const faults = c.faults ?? 0;
+  let h = `<h1><span class="word ${faults ? "fault" : "held"}">${faults ? faults + " fault(s)" : "every sentence held"}</span></h1>
+    <div class="why">Each sentence of the answer beside the words it cites. Whether a sentence follows from its words is yours to judge.</div><ol>`;
+  for (const s of sentences) {
+    const f = s.faults || [];
+    h += `<li class="sentence"><b class="${f.length ? "fault" : "held"}">${f.length ? "not held" : "held"}</b>${esc(s.text)}
+      ${f.map(x => `<div class="meta fault">${esc(x)}</div>`).join("")}
+      ${(s.cited || []).map(o => typeof o.opened === "string" ? `<blockquote>${esc(o.opened)}</blockquote>` : "").join("")}</li>`;
+  }
+  return h + "</ol>";
+}
+
+function draw(result) {
+  const r = (result && result.structuredContent) || result;
+  if (!r || typeof r !== "object") return;
+  out.innerHTML = (r.checked || (r.sentences && "faults" in r)) ? drawCheck(r) : drawAsk(r);
+  size();
+}
+
+// MCP Apps (2026-01-26): initialize with the host, then draw each tool result it sends.
+let nextId = 1;
+const host = window.parent !== window ? window.parent : null;
+function send(msg) { host && host.postMessage(Object.assign({ jsonrpc: "2.0" }, msg), "*"); }
+function size() {
+  send({ method: "ui/notifications/size-changed",
+         params: { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight } });
+}
+window.addEventListener("message", e => {
+  const m = e.data;
+  if (!m || m.jsonrpc !== "2.0") return;
+  if (m.id === 1 && m.result) send({ method: "ui/notifications/initialized", params: {} });
+  if (m.method === "ui/notifications/tool-result") draw(m.params);
+});
+if (window.CEEK_RESULT) {
+  // Opened from the link a door answer carries (/receipt/<id>): the answer is in the page.
+  draw(window.CEEK_RESULT);
+} else if (host) {
+  send({ id: nextId++, method: "ui/initialize",
+         params: { protocolVersion: "2026-01-26", appInfo: { name: "ceek-receipt", version: "1" }, appCapabilities: {} } });
+} else {
+  // Standalone (/receipt): open a result the door returned, or a file handed on.
+  const open = document.getElementById("open");
+  open.hidden = false;
+  document.getElementById("empty").textContent = "Open an ask or check result (JSON) to see its receipt.";
+  open.querySelector("input").addEventListener("change", async ev => {
+    const f = ev.target.files[0];
+    if (f) draw(JSON.parse(await f.text()));
+  });
+}
+</script>
+</body>
+</html>

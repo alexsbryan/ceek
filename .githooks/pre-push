@@ -1,0 +1,4 @@
+#!/bin/sh
+# The repository's gate is the pre-push gate. Install once with
+# `git config core.hooksPath .githooks`.
+exec cargo xtask gate

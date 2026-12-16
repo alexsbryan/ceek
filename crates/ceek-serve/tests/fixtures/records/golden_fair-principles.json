@@ -1,0 +1,263 @@
+{
+  "csl": {
+    "id": "fair-principles",
+    "type": "article-journal",
+    "title": "A Title the Recipe Declares",
+    "DOI": "10.1038/sdata.2016.18",
+    "publisher": "Springer Science and Business Media LLC",
+    "issue": "1",
+    "volume": "3",
+    "author": [
+      {
+        "given": "Mark D.",
+        "family": "Wilkinson"
+      },
+      {
+        "given": "Michel",
+        "family": "Dumontier"
+      },
+      {
+        "given": "IJsbrand Jan",
+        "family": "Aalbersberg"
+      },
+      {
+        "given": "Gabrielle",
+        "family": "Appleton"
+      },
+      {
+        "given": "Myles",
+        "family": "Axton"
+      },
+      {
+        "given": "Arie",
+        "family": "Baak"
+      },
+      {
+        "given": "Niklas",
+        "family": "Blomberg"
+      },
+      {
+        "given": "Jan-Willem",
+        "family": "Boiten"
+      },
+      {
+        "given": "Luiz Bonino",
+        "family": "da Silva Santos"
+      },
+      {
+        "given": "Philip E.",
+        "family": "Bourne"
+      },
+      {
+        "given": "Jildau",
+        "family": "Bouwman"
+      },
+      {
+        "given": "Anthony J.",
+        "family": "Brookes"
+      },
+      {
+        "given": "Tim",
+        "family": "Clark"
+      },
+      {
+        "given": "Mercè",
+        "family": "Crosas"
+      },
+      {
+        "given": "Ingrid",
+        "family": "Dillo"
+      },
+      {
+        "given": "Olivier",
+        "family": "Dumon"
+      },
+      {
+        "given": "Scott",
+        "family": "Edmunds"
+      },
+      {
+        "given": "Chris T.",
+        "family": "Evelo"
+      },
+      {
+        "given": "Richard",
+        "family": "Finkers"
+      },
+      {
+        "given": "Alejandra",
+        "family": "Gonzalez-Beltran"
+      },
+      {
+        "given": "Alasdair J.G.",
+        "family": "Gray"
+      },
+      {
+        "given": "Paul",
+        "family": "Groth"
+      },
+      {
+        "given": "Carole",
+        "family": "Goble"
+      },
+      {
+        "given": "Jeffrey S.",
+        "family": "Grethe"
+      },
+      {
+        "given": "Jaap",
+        "family": "Heringa"
+      },
+      {
+        "given": "Peter A.C",
+        "family": "’t Hoen"
+      },
+      {
+        "given": "Rob",
+        "family": "Hooft"
+      },
+      {
+        "given": "Tobias",
+        "family": "Kuhn"
+      },
+      {
+        "given": "Ruben",
+        "family": "Kok"
+      },
+      {
+        "given": "Joost",
+        "family": "Kok"
+      },
+      {
+        "given": "Scott J.",
+        "family": "Lusher"
+      },
+      {
+        "given": "Maryann E.",
+        "family": "Martone"
+      },
+      {
+        "given": "Albert",
+        "family": "Mons"
+      },
+      {
+        "given": "Abel L.",
+        "family": "Packer"
+      },
+      {
+        "given": "Bengt",
+        "family": "Persson"
+      },
+      {
+        "given": "Philippe",
+        "family": "Rocca-Serra"
+      },
+      {
+        "given": "Marco",
+        "family": "Roos"
+      },
+      {
+        "given": "Rene",
+        "family": "van Schaik"
+      },
+      {
+        "given": "Susanna-Assunta",
+        "family": "Sansone"
+      },
+      {
+        "given": "Erik",
+        "family": "Schultes"
+      },
+      {
+        "given": "Thierry",
+        "family": "Sengstag"
+      },
+      {
+        "given": "Ted",
+        "family": "Slater"
+      },
+      {
+        "given": "George",
+        "family": "Strawn"
+      },
+      {
+        "given": "Morris A.",
+        "family": "Swertz"
+      },
+      {
+        "given": "Mark",
+        "family": "Thompson"
+      },
+      {
+        "given": "Johan",
+        "family": "van der Lei"
+      },
+      {
+        "given": "Erik",
+        "family": "van Mulligen"
+      },
+      {
+        "given": "Jan",
+        "family": "Velterop"
+      },
+      {
+        "given": "Andra",
+        "family": "Waagmeester"
+      },
+      {
+        "given": "Peter",
+        "family": "Wittenburg"
+      },
+      {
+        "given": "Katherine",
+        "family": "Wolstencroft"
+      },
+      {
+        "given": "Jun",
+        "family": "Zhao"
+      },
+      {
+        "given": "Barend",
+        "family": "Mons"
+      }
+    ],
+    "container-title": "Scientific Data",
+    "language": "en",
+    "issued": {
+      "date-parts": [
+        [
+          2016,
+          3,
+          15
+        ]
+      ]
+    },
+    "URL": "http://dx.doi.org/10.1038/sdata.2016.18",
+    "ISSN": "2052-4463",
+    "container-title-short": "Sci Data"
+  },
+  "origins": {
+    "DOI": "declared",
+    "ISSN": "crossref",
+    "URL": "crossref",
+    "author": "crossref",
+    "container-title": "crossref",
+    "container-title-short": "crossref",
+    "id": "declared",
+    "issue": "crossref",
+    "issued": "crossref",
+    "language": "crossref",
+    "publisher": "crossref",
+    "title": "declared",
+    "type": "declared",
+    "volume": "crossref"
+  },
+  "lookups": [
+    {
+      "identifier": "DOI",
+      "value": "10.1038/sdata.2016.18",
+      "resolver": "crossref",
+      "outcome": "resolved"
+    }
+  ]
+}

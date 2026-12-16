@@ -1,0 +1,1486 @@
+{
+  "bank": "sep-core-v1.1",
+  "bank_sha": "d75c212d63fb1564844ab67d0b913e2ddf515c5977294fdd36a764399e0971d6",
+  "saved": "/Users/alexsbryan/dev/commonwealth-ai/bench/lanes/sep/baselines/questions-synth/latest.json",
+  "endpoint": "http://127.0.0.1:8081/v1",
+  "model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.8-27B-UD-Q6_K_XL.gguf",
+  "model": "Qwen3.8-27B-UD-Q6_K_XL.gguf",
+  "server_model": "",
+  "flags": {
+    "reasoning_budget": 2048,
+    "reasoning_budget_message": "The thinking budget is exhausted. Close the thinking and answer now.",
+    "reasoning_format": "deepseek",
+    "max_tokens": 2560,
+    "temperature": 0.0
+  },
+  "prompt_sha": "d099cb896655b3347fa53364c2c7055e4b44b6e99a491f9394458e2c8a023a6d",
+  "rows": [
+    {
+      "question_id": "argument_consequence_against_compatibilism",
+      "answer_chars": 4675,
+      "facts": [
+        {
+          "fact": "consequence argument",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Peter van Inwagen introduced the **Consequence Argument**",
+          "agree": true,
+          "elapsed_ms": 14953
+        },
+        {
+          "fact": "van Inwagen",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Peter van Inwagen introduced the **Consequence Argument**",
+          "agree": true,
+          "elapsed_ms": 12409
+        },
+        {
+          "fact": "no choice about",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "We have no control over the laws of nature or how the world was in the distant past (the \"No Choice\" principle)",
+          "agree": true,
+          "elapsed_ms": 25721
+        },
+        {
+          "fact": "rule beta",
+          "old_present": false,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": true,
+          "elapsed_ms": 16094
+        },
+        {
+          "fact": "compatibilism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The most prominent strategy used by compatibilists to respond to the Consequence Argument",
+          "agree": true,
+          "elapsed_ms": 21263
+        },
+        {
+          "fact": "Frankfurt",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Frankfurt-style cases",
+          "agree": true,
+          "elapsed_ms": 10127
+        },
+        {
+          "fact": "alternative possibilities",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "not having alternative possibilities",
+          "agree": true,
+          "elapsed_ms": 15450
+        }
+      ],
+      "agree": 7,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "concept_modality_necessary_aposteriori",
+      "answer_chars": 313,
+      "facts": [
+        {
+          "fact": "rigid designator",
+          "old_present": false,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": true,
+          "elapsed_ms": 26603
+        },
+        {
+          "fact": "necessary a posteriori",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "necessary truths that are known a posteriori",
+          "agree": true,
+          "elapsed_ms": 22310
+        },
+        {
+          "fact": "Kripke",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Kripke also argued",
+          "agree": true,
+          "elapsed_ms": 13571
+        },
+        {
+          "fact": "metaphysical possibility",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 51948
+        },
+        {
+          "fact": "epistemic possibility",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 33210
+        },
+        {
+          "fact": "water is H2O",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "such as that water is H O.",
+          "agree": true,
+          "elapsed_ms": 24432
+        },
+        {
+          "fact": "natural kind",
+          "old_present": false,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": true,
+          "elapsed_ms": 36154
+        }
+      ],
+      "agree": 5,
+      "disagree": 2,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "comparative_locke_reid_personal_identity",
+      "answer_chars": 241,
+      "facts": [
+        {
+          "fact": "memory criterion",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 25359
+        },
+        {
+          "fact": "Locke",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Locke's theory",
+          "agree": true,
+          "elapsed_ms": 12022
+        },
+        {
+          "fact": "Reid",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 14743
+        },
+        {
+          "fact": "brave officer",
+          "old_present": false,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": true,
+          "elapsed_ms": 15830
+        },
+        {
+          "fact": "transitivity",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "transitivity of the personal identity relation",
+          "agree": true,
+          "elapsed_ms": 18165
+        },
+        {
+          "fact": "personal identity",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "personal identity relation",
+          "agree": true,
+          "elapsed_ms": 19245
+        },
+        {
+          "fact": "consciousness",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 18340
+        }
+      ],
+      "agree": 4,
+      "disagree": 3,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "dialectical_gettier_lottery",
+      "answer_chars": 3714,
+      "facts": [
+        {
+          "fact": "Gettier",
+          "old_present": true,
+          "new_verdict": "could_not_judge",
+          "evidence": null,
+          "agree": null,
+          "elapsed_ms": 33311
+        },
+        {
+          "fact": "reliabilism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Reliabilist analyses of knowledge handle Gettier cases",
+          "agree": true,
+          "elapsed_ms": 30206
+        },
+        {
+          "fact": "lottery paradox",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The provided sources do not explicitly detail the mechanics of the \"lottery paradox\"",
+          "agree": true,
+          "elapsed_ms": 27009
+        },
+        {
+          "fact": "justified true belief",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "justified true belief (JTB)",
+          "agree": true,
+          "elapsed_ms": 20514
+        },
+        {
+          "fact": "process reliabilism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Traditional process reliabilists historically focused",
+          "agree": true,
+          "elapsed_ms": 23049
+        },
+        {
+          "fact": "safety",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "adding further conditions such as safety, sensitivity, robustness, or stability",
+          "agree": true,
+          "elapsed_ms": 21970
+        },
+        {
+          "fact": "sensitivity",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "adding further conditions such as safety, sensitivity, robustness, or stability",
+          "agree": true,
+          "elapsed_ms": 19566
+        }
+      ],
+      "agree": 6,
+      "disagree": 0,
+      "could_not_judge": 1
+    },
+    {
+      "question_id": "argument_internalism_externalism_justification",
+      "answer_chars": 2541,
+      "facts": [
+        {
+          "fact": "new evil demon",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The New Evil Demon problem",
+          "agree": true,
+          "elapsed_ms": 14432
+        },
+        {
+          "fact": "internalism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "justification is determined by what is \"inside\" the mind.",
+          "agree": true,
+          "elapsed_ms": 28318
+        },
+        {
+          "fact": "externalism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "challenges externalist theories of justification",
+          "agree": true,
+          "elapsed_ms": 15048
+        },
+        {
+          "fact": "epistemic justification",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "the person in the demon world still has epistemic justification for their beliefs",
+          "agree": true,
+          "elapsed_ms": 20972
+        },
+        {
+          "fact": "reliabilism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Externalist accounts (such as reliabilism) argue",
+          "agree": true,
+          "elapsed_ms": 19798
+        },
+        {
+          "fact": "mentalism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "justification is determined by what is \"inside\" the mind.",
+          "agree": true,
+          "elapsed_ms": 32269
+        },
+        {
+          "fact": "BonJour",
+          "old_present": false,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": true,
+          "elapsed_ms": 20510
+        }
+      ],
+      "agree": 7,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "concept_qualia_physicalism",
+      "answer_chars": 3484,
+      "facts": [
+        {
+          "fact": "Block",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "introduced by Ned Block in 1995",
+          "agree": true,
+          "elapsed_ms": 17460
+        },
+        {
+          "fact": "phenomenal consciousness",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Phenomenal Consciousness (P-consciousness): This refers to \"raw experience\" or subjective feeling",
+          "agree": true,
+          "elapsed_ms": 18652
+        },
+        {
+          "fact": "access consciousness",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The distinction between phenomenal and access consciousness",
+          "agree": true,
+          "elapsed_ms": 17398
+        },
+        {
+          "fact": "Mary's room",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Mary, who knows all the physical facts about color vision while living in a black-and-white room",
+          "agree": true,
+          "elapsed_ms": 26035
+        },
+        {
+          "fact": "Jackson",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Frank Jackson's thought experiment",
+          "agree": true,
+          "elapsed_ms": 16126
+        },
+        {
+          "fact": "what it is like",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "subjective feeling—the actual qualitative character of an experience",
+          "agree": true,
+          "elapsed_ms": 28639
+        },
+        {
+          "fact": "knowledge argument",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The \"Knowledge Argument\" against physicalism",
+          "agree": true,
+          "elapsed_ms": 23806
+        }
+      ],
+      "agree": 7,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "position_summary_hard_problem_illusionism",
+      "answer_chars": 2602,
+      "facts": [
+        {
+          "fact": "hard problem",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "the hard problem of consciousness",
+          "agree": true,
+          "elapsed_ms": 13369
+        },
+        {
+          "fact": "Chalmers",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "David Chalmers",
+          "agree": true,
+          "elapsed_ms": 17284
+        },
+        {
+          "fact": "illusionism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Illusionism—associated with philosopher Daniel Dennett—proposes to dissolve rather than solve the hard problem",
+          "agree": true,
+          "elapsed_ms": 28311
+        },
+        {
+          "fact": "Frankish",
+          "old_present": false,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": true,
+          "elapsed_ms": 16986
+        },
+        {
+          "fact": "phenomenal consciousness",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "phenomenal consciousness involves subjective experience",
+          "agree": true,
+          "elapsed_ms": 17894
+        },
+        {
+          "fact": "explanatory gap",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "creating what is known as the explanatory gap",
+          "agree": true,
+          "elapsed_ms": 15732
+        },
+        {
+          "fact": "easy problems",
+          "old_present": false,
+          "new_verdict": "yes",
+          "evidence": "only complex functional processes that mimic the appearance of inner life",
+          "agree": false,
+          "elapsed_ms": 54453
+        }
+      ],
+      "agree": 6,
+      "disagree": 1,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "dialectical_content_narrow_wide_burge",
+      "answer_chars": 3726,
+      "facts": [
+        {
+          "fact": "narrow content",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Narrow mental content is a kind of content that does not depend on an individual's environment",
+          "agree": true,
+          "elapsed_ms": 25762
+        },
+        {
+          "fact": "wide content",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Narrow and wide content are distinguished by their dependence on the individual’s environment.",
+          "agree": true,
+          "elapsed_ms": 26093
+        },
+        {
+          "fact": "Burge",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Burge's arthritis thought experiment",
+          "agree": true,
+          "elapsed_ms": 19837
+        },
+        {
+          "fact": "arthritis",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Burge's arthritis thought experiment",
+          "agree": true,
+          "elapsed_ms": 23708
+        },
+        {
+          "fact": "content externalism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "intentional contents are not fully determined individualistically; they rely on external causal relations to the environment and social arrangements",
+          "agree": true,
+          "elapsed_ms": 31366
+        },
+        {
+          "fact": "twin earth",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 21926
+        },
+        {
+          "fact": "individualism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "not fully determined individualistically",
+          "agree": true,
+          "elapsed_ms": 18150
+        }
+      ],
+      "agree": 6,
+      "disagree": 1,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "contested_trolley_doctrine_double_effect",
+      "answer_chars": 3241,
+      "facts": [
+        {
+          "fact": "doctrine of double effect",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Doctrine of Double Effect (DDE)",
+          "agree": true,
+          "elapsed_ms": 21681
+        },
+        {
+          "fact": "trolley problem",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Trolley and Footbridge cases",
+          "agree": true,
+          "elapsed_ms": 22215
+        },
+        {
+          "fact": "footbridge",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "pushing someone off a footbridge",
+          "agree": true,
+          "elapsed_ms": 16594
+        },
+        {
+          "fact": "intended versus foreseen",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "death is merely foreseen but not intended as a means",
+          "agree": true,
+          "elapsed_ms": 23569
+        },
+        {
+          "fact": "Foot",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 182465
+        },
+        {
+          "fact": "Thomson",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 45707
+        },
+        {
+          "fact": "deontological",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The Deontological Constraint Position",
+          "agree": true,
+          "elapsed_ms": 17272
+        }
+      ],
+      "agree": 5,
+      "disagree": 2,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "position_summary_virtue_ethics_function",
+      "answer_chars": 4524,
+      "facts": [
+        {
+          "fact": "function argument",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Aristotle's function argument",
+          "agree": true,
+          "elapsed_ms": 24520
+        },
+        {
+          "fact": "ergon",
+          "old_present": false,
+          "new_verdict": "yes",
+          "evidence": "life consists in the excellent performance of our distinctively human function.",
+          "agree": false,
+          "elapsed_ms": 41676
+        },
+        {
+          "fact": "eudaimonia",
+          "old_present": false,
+          "new_verdict": "yes",
+          "evidence": "Aristotle's Concept of Eudaimonia",
+          "agree": false,
+          "elapsed_ms": 20410
+        },
+        {
+          "fact": "virtue",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Virtue ethics",
+          "agree": true,
+          "elapsed_ms": 24335
+        },
+        {
+          "fact": "MacIntyre",
+          "old_present": false,
+          "new_verdict": "yes",
+          "evidence": "MacIntyre's communitarian update in *After Virtue*",
+          "agree": false,
+          "elapsed_ms": 25547
+        },
+        {
+          "fact": "After Virtue",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "MacIntyre's communitarian update in *After Virtue*.",
+          "agree": true,
+          "elapsed_ms": 21111
+        },
+        {
+          "fact": "practice",
+          "old_present": false,
+          "new_verdict": "yes",
+          "evidence": "MacIntyre grounds virtue ethics in social practices embedded within a narrative unity of life",
+          "agree": false,
+          "elapsed_ms": 21397
+        },
+        {
+          "fact": "tradition",
+          "old_present": false,
+          "new_verdict": "yes",
+          "evidence": "Utilitarian/Kantian traditions",
+          "agree": false,
+          "elapsed_ms": 23587
+        }
+      ],
+      "agree": 3,
+      "disagree": 5,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "position_summary_kripke_reference_causal_historical",
+      "answer_chars": 3877,
+      "facts": [
+        {
+          "fact": "causal-historical",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Kripke’s causal-historical theory of reference",
+          "agree": true,
+          "elapsed_ms": 19154
+        },
+        {
+          "fact": "Kripke",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Kripke’s causal-historical theory of reference",
+          "agree": true,
+          "elapsed_ms": 18634
+        },
+        {
+          "fact": "rigid designator",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "proper names are \"rigid designators.\"",
+          "agree": true,
+          "elapsed_ms": 25785
+        },
+        {
+          "fact": "initial baptism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Initial Baptism: A name is introduced via an original act",
+          "agree": true,
+          "elapsed_ms": 30131
+        },
+        {
+          "fact": "reference borrowing",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "same reference as those from whom they heard it",
+          "agree": true,
+          "elapsed_ms": 33858
+        },
+        {
+          "fact": "qua-problem",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 48605
+        },
+        {
+          "fact": "descriptivism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Kripke's theory replaces descriptivist criteria with a historical-causal mechanism",
+          "agree": true,
+          "elapsed_ms": 25200
+        }
+      ],
+      "agree": 6,
+      "disagree": 1,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "dialectical_putnam_twin_earth_meaning",
+      "answer_chars": 3102,
+      "facts": [
+        {
+          "fact": "twin earth",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Putnam’s Twin Earth thought experiment",
+          "agree": true,
+          "elapsed_ms": 16221
+        },
+        {
+          "fact": "Putnam",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Putnam’s Twin Earth thought experiment",
+          "agree": true,
+          "elapsed_ms": 15033
+        },
+        {
+          "fact": "XYZ",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "has a different chemical composition, designated as XYZ",
+          "agree": true,
+          "elapsed_ms": 15049
+        },
+        {
+          "fact": "water",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "while water on Earth has the chemical composition H₂O",
+          "agree": true,
+          "elapsed_ms": 28186
+        },
+        {
+          "fact": "meanings just ain't in the head",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The slogan \"meaning just ain't in the head\" encapsulates this thesis",
+          "agree": true,
+          "elapsed_ms": 28608
+        },
+        {
+          "fact": "semantic externalism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "semantic externalism—the claim that the meanings of terms are determined by factors outside the mind",
+          "agree": true,
+          "elapsed_ms": 35169
+        },
+        {
+          "fact": "wide content",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Thus, the location of mental content is not confined strictly within the head; it relies on the external world",
+          "agree": true,
+          "elapsed_ms": 55613
+        }
+      ],
+      "agree": 7,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "argument_godel_incompleteness",
+      "answer_chars": 3890,
+      "facts": [
+        {
+          "fact": "first incompleteness",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "the first theorem establishes",
+          "agree": true,
+          "elapsed_ms": 26661
+        },
+        {
+          "fact": "second incompleteness",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The second incompleteness theorem follows directly from the first",
+          "agree": true,
+          "elapsed_ms": 23608
+        },
+        {
+          "fact": "Gödel",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Gödel's two incompleteness theorems",
+          "agree": true,
+          "elapsed_ms": 19505
+        },
+        {
+          "fact": "Hilbert's program",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Hilbert’s Program was David Hilbert’s proposal",
+          "agree": true,
+          "elapsed_ms": 24153
+        },
+        {
+          "fact": "logicism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Logicism is the view that mathematics can be reduced entirely to logic",
+          "agree": true,
+          "elapsed_ms": 25981
+        },
+        {
+          "fact": "consistency",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "the system cannot prove its own consistency",
+          "agree": true,
+          "elapsed_ms": 18513
+        },
+        {
+          "fact": "arithmetic",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "capable of expressing arithmetic",
+          "agree": true,
+          "elapsed_ms": 17540
+        },
+        {
+          "fact": "self-reference",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "the system cannot prove its own consistency",
+          "agree": true,
+          "elapsed_ms": 24813
+        }
+      ],
+      "agree": 8,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "argument_rawls_original_position",
+      "answer_chars": 3900,
+      "facts": [
+        {
+          "fact": "original position",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "known as the \"original position,\"",
+          "agree": true,
+          "elapsed_ms": 25049
+        },
+        {
+          "fact": "veil of ignorance",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "behind a \"veil of ignorance\"",
+          "agree": true,
+          "elapsed_ms": 17317
+        },
+        {
+          "fact": "Rawls",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Rawls constructs his theory of justice using a thought experiment known as the \"original position\"",
+          "agree": true,
+          "elapsed_ms": 15989
+        },
+        {
+          "fact": "two principles",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "select Rawls's two principles",
+          "agree": true,
+          "elapsed_ms": 16830
+        },
+        {
+          "fact": "difference principle",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The second includes the \"difference principle,\" which permits social and economic inequalities only if they benefit the least advantaged",
+          "agree": true,
+          "elapsed_ms": 28770
+        },
+        {
+          "fact": "Nozick",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Nozick’s Entitlement-Theory Objection",
+          "agree": true,
+          "elapsed_ms": 21437
+        },
+        {
+          "fact": "entitlement theory",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Nozick's entitlement-theory objection",
+          "agree": true,
+          "elapsed_ms": 19243
+        },
+        {
+          "fact": "patterned",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "pursue \"patterned\" principles of distributive justice",
+          "agree": true,
+          "elapsed_ms": 25547
+        }
+      ],
+      "agree": 8,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "comparative_berlin_liberty",
+      "answer_chars": 2821,
+      "facts": [
+        {
+          "fact": "negative liberty",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Negative Liberty: Freedom From Interference",
+          "agree": true,
+          "elapsed_ms": 13994
+        },
+        {
+          "fact": "positive liberty",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Positive Liberty: Self-Mastery and Collective Ends",
+          "agree": true,
+          "elapsed_ms": 20327
+        },
+        {
+          "fact": "Berlin",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Isaiah Berlin’s distinction between negative and positive liberty",
+          "agree": true,
+          "elapsed_ms": 14755
+        },
+        {
+          "fact": "Two Concepts of Liberty",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "articulated in his 1958 lecture \"Two Concepts of Liberty,\"",
+          "agree": true,
+          "elapsed_ms": 22216
+        },
+        {
+          "fact": "self-mastery",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Berlin maintained that it could be thought of as self-mastery",
+          "agree": true,
+          "elapsed_ms": 18448
+        },
+        {
+          "fact": "authoritarian",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The Risk of Authoritarian Inversion",
+          "agree": true,
+          "elapsed_ms": 17570
+        },
+        {
+          "fact": "MacCallum",
+          "old_present": false,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": true,
+          "elapsed_ms": 17707
+        }
+      ],
+      "agree": 7,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "contested_no_miracles_scientific_realism",
+      "answer_chars": 5420,
+      "facts": [
+        {
+          "fact": "no miracles argument",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The no-miracles argument",
+          "agree": true,
+          "elapsed_ms": 17908
+        },
+        {
+          "fact": "Putnam",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Hilary Putnam formulated his own indispensability version",
+          "agree": true,
+          "elapsed_ms": 20214
+        },
+        {
+          "fact": "pessimistic meta-induction",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "The pessimistic meta-induction response",
+          "agree": true,
+          "elapsed_ms": 20459
+        },
+        {
+          "fact": "Laudan",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 55378
+        },
+        {
+          "fact": "scientific realism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Scientific realism holds that we ought to believe in the unobservable entities posited by our most successful scientific theories",
+          "agree": true,
+          "elapsed_ms": 20628
+        },
+        {
+          "fact": "constructive empiricism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Constructive empiricism was reinvented for the scientific context by Bas van Fraassen (1980)",
+          "agree": true,
+          "elapsed_ms": 28401
+        },
+        {
+          "fact": "van Fraassen",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Constructive empiricism was reinvented for the scientific context by Bas van Fraassen (1980)",
+          "agree": true,
+          "elapsed_ms": 29054
+        },
+        {
+          "fact": "structural realism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "structural realism",
+          "agree": true,
+          "elapsed_ms": 23239
+        },
+        {
+          "fact": "Worrall",
+          "old_present": true,
+          "new_verdict": "no",
+          "evidence": "(absent)",
+          "agree": false,
+          "elapsed_ms": 24468
+        }
+      ],
+      "agree": 7,
+      "disagree": 2,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "comparative_kant_hume_causation",
+      "answer_chars": 2576,
+      "facts": [
+        {
+          "fact": "constant conjunction",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "what we observe are merely constant conjunctions—events regularly succeeding one another.",
+          "agree": true,
+          "elapsed_ms": 16745
+        },
+        {
+          "fact": "necessary connection",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "we never perceive a necessary connection between events",
+          "agree": true,
+          "elapsed_ms": 18248
+        },
+        {
+          "fact": "transcendental",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "a transcendental solution",
+          "agree": true,
+          "elapsed_ms": 13745
+        },
+        {
+          "fact": "synthetic a priori",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "synthetic a priori knowledge",
+          "agree": true,
+          "elapsed_ms": 13337
+        },
+        {
+          "fact": "regularity theory",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "events regularly succeeding one another",
+          "agree": true,
+          "elapsed_ms": 21725
+        },
+        {
+          "fact": "categories of understanding",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "categories of understanding such as causality",
+          "agree": true,
+          "elapsed_ms": 15237
+        },
+        {
+          "fact": "Hume",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Hume’s account of causation",
+          "agree": true,
+          "elapsed_ms": 19682
+        },
+        {
+          "fact": "Kant",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Kant took Hume to have exposed “the general problem of pure reason”",
+          "agree": true,
+          "elapsed_ms": 24039
+        }
+      ],
+      "agree": 8,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "argument_aristotle_hylomorphism",
+      "answer_chars": 4849,
+      "facts": [
+        {
+          "fact": "hylomorphism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Aristotle's hylomorphic account",
+          "agree": true,
+          "elapsed_ms": 22045
+        },
+        {
+          "fact": "form",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "matter and form",
+          "agree": true,
+          "elapsed_ms": 20784
+        },
+        {
+          "fact": "matter",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "compound (synolon) of matter and form",
+          "agree": true,
+          "elapsed_ms": 17671
+        },
+        {
+          "fact": "Aristotle",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Aristotle's hylomorphic account of substance",
+          "agree": true,
+          "elapsed_ms": 18007
+        },
+        {
+          "fact": "substance",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Aristotle's hylomorphic account of substance",
+          "agree": true,
+          "elapsed_ms": 23778
+        },
+        {
+          "fact": "De Anima",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Following Aristotle’s *De Anima*",
+          "agree": true,
+          "elapsed_ms": 23045
+        },
+        {
+          "fact": "soul",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "he explicitly identifies the soul as",
+          "agree": true,
+          "elapsed_ms": 23260
+        },
+        {
+          "fact": "actuality",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "form provides actuality",
+          "agree": true,
+          "elapsed_ms": 18631
+        }
+      ],
+      "agree": 8,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "position_summary_husserl_heidegger",
+      "answer_chars": 1994,
+      "facts": [
+        {
+          "fact": "epoché",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Husserl’s transcendental reduction (the epoché) is a method",
+          "agree": true,
+          "elapsed_ms": 17048
+        },
+        {
+          "fact": "transcendental reduction",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Husserl’s transcendental reduction (the epoché)",
+          "agree": true,
+          "elapsed_ms": 18337
+        },
+        {
+          "fact": "Husserl",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Husserl’s transcendental reduction",
+          "agree": true,
+          "elapsed_ms": 14004
+        },
+        {
+          "fact": "phenomenology",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "For Heidegger, phenomenology resolves into",
+          "agree": true,
+          "elapsed_ms": 22378
+        },
+        {
+          "fact": "Heidegger",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Heidegger’s analysis in *Being and Time* departs from these commitments",
+          "agree": true,
+          "elapsed_ms": 14186
+        },
+        {
+          "fact": "being-in-the-world",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "we are always already \"in the world\" (*being-in-the-world*)",
+          "agree": true,
+          "elapsed_ms": 21317
+        },
+        {
+          "fact": "Dasein",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "consciousness is peripheral to *Dasein* (human existence)",
+          "agree": true,
+          "elapsed_ms": 19927
+        },
+        {
+          "fact": "ready-to-hand",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "equipment is understood not as isolated objects but through their transparent, practical engagement",
+          "agree": true,
+          "elapsed_ms": 22647
+        }
+      ],
+      "agree": 8,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "comparative_mencius_xunzi_human_nature",
+      "answer_chars": 3473,
+      "facts": [
+        {
+          "fact": "Mencius",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Mencius and Xunzi stand in sharp contrast",
+          "agree": true,
+          "elapsed_ms": 21116
+        },
+        {
+          "fact": "Xunzi",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Mencius and Xunzi stand in sharp contrast",
+          "agree": true,
+          "elapsed_ms": 17599
+        },
+        {
+          "fact": "human nature",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "fundamental question of human nature",
+          "agree": true,
+          "elapsed_ms": 16087
+        },
+        {
+          "fact": "xing",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "human nature (*xing*)",
+          "agree": true,
+          "elapsed_ms": 18462
+        },
+        {
+          "fact": "ritual",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "divergent prescriptions for ritual (*li*) as the engine of moral cultivation",
+          "agree": true,
+          "elapsed_ms": 21490
+        },
+        {
+          "fact": "li",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "ritual (*li*)",
+          "agree": true,
+          "elapsed_ms": 15948
+        },
+        {
+          "fact": "four sprouts",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "innate \"Four Beginnings\" or sprouts—compassion, shame, respect, and right-and-wrong",
+          "agree": true,
+          "elapsed_ms": 29402
+        },
+        {
+          "fact": "moral cultivation",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "as the engine of moral cultivation.",
+          "agree": true,
+          "elapsed_ms": 20645
+        },
+        {
+          "fact": "Confucian",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Mencius and Xunzi stand in sharp contrast",
+          "agree": true,
+          "elapsed_ms": 59506
+        }
+      ],
+      "agree": 9,
+      "disagree": 0,
+      "could_not_judge": 0
+    },
+    {
+      "question_id": "contested_bioethics_principlism",
+      "answer_chars": 1822,
+      "facts": [
+        {
+          "fact": "autonomy",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "respect for autonomy",
+          "agree": true,
+          "elapsed_ms": 13699
+        },
+        {
+          "fact": "beneficence",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "beneficence",
+          "agree": true,
+          "elapsed_ms": 13377
+        },
+        {
+          "fact": "non-maleficence",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "non-maleficence",
+          "agree": true,
+          "elapsed_ms": 14972
+        },
+        {
+          "fact": "justice",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "justice",
+          "agree": true,
+          "elapsed_ms": 25807
+        },
+        {
+          "fact": "Beauchamp",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Beauchamp-Childress framework",
+          "agree": true,
+          "elapsed_ms": 14990
+        },
+        {
+          "fact": "Childress",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Beauchamp-Childress framework",
+          "agree": true,
+          "elapsed_ms": 18569
+        },
+        {
+          "fact": "principlism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Regarding objections to principlism as a methodology",
+          "agree": true,
+          "elapsed_ms": 19164
+        },
+        {
+          "fact": "casuistry",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "particularist and casuistic",
+          "agree": true,
+          "elapsed_ms": 19211
+        },
+        {
+          "fact": "particularism",
+          "old_present": true,
+          "new_verdict": "yes",
+          "evidence": "Moral particularists argue that there are no defensible moral principles",
+          "agree": true,
+          "elapsed_ms": 18389
+        }
+      ],
+      "agree": 9,
+      "disagree": 0,
+      "could_not_judge": 0
+    }
+  ],
+  "facts": 159,
+  "agree": 141,
+  "disagree": 17,
+  "could_not_judge": 1,
+  "could_not_judge_fraction": 0.006289308,
+  "started_at_unix": 1793292633
+}

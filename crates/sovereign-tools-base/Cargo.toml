@@ -1,0 +1,82 @@
+# ported from commonwealth-ai svrn/crates/sovereign-tools-base/Cargo.toml@4b029d3d0
+[package]
+name = "sovereign-tools-base"
+description = "The DR's slice of the pure, leaf-dependency workflow tools: web::search (orchestrator, backends) and web::extract (capped fetch+extract)."
+version.workspace = true
+# The source crate's edition — the campaign keeps the lifted crates on the
+# edition they were written under (see corpus-engine, corpus-index).
+edition = "2021"
+license.workspace = true
+
+# Campaign cut (lift-dr; queue.toml `lift_dr`): upstream the dependency
+# budget IS the point of this crate — the contract vocabulary plus ordinary
+# async/HTTP/serde leaves, no llama.cpp, no mesh. The web::search/
+# web::extract slice keeps exactly that shape: its closure is
+# sovereign-contracts (error, setup_config's search section, the
+# SearchPrivacy type) and the async/HTTP leaves below. The other upstream
+# modules (shell, file/json/csv/zip readers, rag, mcp, vector_mean) are the
+# row's named cut; their deps (csv, dirs, thiserror, tokio) are
+# therefore not in this manifest.
+
+[dependencies]
+sovereign-contracts = { workspace = true }
+
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# `default_backends.toml` and operator overrides parse through it (the
+# same workspace dep upstream pins).
+toml = { workspace = true }
+reqwest = { workspace = true }
+futures = { workspace = true }
+tracing = { workspace = true }
+sha2 = { workspace = true }
+
+# cec-rc1-reach: `local_corpus::extract_stage`, forward from upstream
+# sovereign-tools (svrn/crates/sovereign-tools/Cargo.toml@4b029d3d0, whose
+# notes these are), placed here by the operator rather than in a new crate.
+# Document parsing: the PDF text layer. `pdf-extract 0.7.12` writes "unknown
+# glyph name" / "Unicode mismatch" diagnostics with raw `println!`;
+# `safe_extract_pdf_text` swaps stdout to `/dev/null` around the call via
+# `libc::dup2` so the noise cannot reach the host's log. Unix-only.
+pdf-extract = { workspace = true }
+libc = "0.2"
+# HTML body text, for EPUB chapters (and `.html`): the same `scraper` the
+# corpus-engine html extractor resolves, and the `ego-tree` it walks.
+scraper = "0.20"
+ego-tree = "0.6"
+# EPUB: Apache-2.0, reads the zip and OPF in memory; the spine's chapters
+# go through `html_body_text`. Chosen upstream over the GPL-3 `epub` crate
+# for licence compatibility, and over `lib-epub` for maintenance. New to
+# this workspace (cec-rc1-reach, approved with the port). Pinned to the
+# version upstream's lock proves: 0.7.12 moves to zip 9 (and nix,
+# typed-path 0.13), where 0.7.10 shares the zip 8 this workspace resolves.
+rbook = "=0.7.10"
+# DOCX paragraph text: read-only, minimal-deps, MIT/Apache-2.0. Chosen
+# upstream over `docx-rs` (writer-first, heavier). New to this workspace
+# (cec-rc1-reach, approved with the port).
+docx-lite = "0.2"
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# The orchestrator's inline tests spawn their fake backends (upstream pins
+# the same dev-dep with the test-util feature).
+tokio = { workspace = true, features = ["test-util", "macros"] }
+# extract_stage's tests hand-build minimal DOCX fixtures (upstream's
+# dev-dep, at the version corpus-engine already resolves).
+zip = { version = "8", default-features = false, features = ["deflate"] }
+
+# The workspace forbids `unsafe`; extract_stage's stdout silencer carries the
+# crate's only `unsafe` blocks (`libc::dup`, `dup2` and `close` around
+# pdf-extract's call, upstream's code). Cargo refuses a per-crate override
+# beside `lints.workspace`, so the workspace's lint set is restated with the
+# one named exception, as corpus-engine-atlas-reader does: the forbid becomes
+# an allow, everything else is the workspace line.
+[lints.rust]
+unsafe_code = "allow"
+unused_must_use = "deny"
+
+[lints.clippy]
+wildcard_enum_match_arm = "deny"
+match_wildcard_for_single_variants = "deny"
+let_underscore_must_use = "deny"

@@ -1,0 +1,301 @@
+{
+  "bank": "quality/quotes/bank.json",
+  "endpoint": "http://127.0.0.1:9843",
+  "corpus": "federalist-capstone",
+  "align": {
+    "cases": [
+      {
+        "id": "verbatim-51",
+        "kind": "verbatim",
+        "expect": "verbatim",
+        "result": "verbatim",
+        "differences": [],
+        "sources": [
+          "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+        ],
+        "coverage": 1.0,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 308
+      },
+      {
+        "id": "verbatim-10",
+        "kind": "verbatim",
+        "expect": "verbatim",
+        "result": "verbatim",
+        "differences": [],
+        "sources": [
+          "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#10"
+        ],
+        "coverage": 1.0,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 175
+      },
+      {
+        "id": "punctuation-51",
+        "kind": "punctuation",
+        "expect": "aligned",
+        "result": "verbatim",
+        "differences": [],
+        "sources": [
+          "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+        ],
+        "coverage": 1.0,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 173
+      },
+      {
+        "id": "ellipsis-51",
+        "kind": "ellipsis",
+        "expect": "differs",
+        "result": "differs",
+        "differences": [
+          "elided"
+        ],
+        "sources": [
+          "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+        ],
+        "coverage": 1.0,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 220
+      },
+      {
+        "id": "paraphrase-51",
+        "kind": "paraphrase",
+        "expect": "any",
+        "result": "nowhere",
+        "differences": [],
+        "sources": [],
+        "coverage": null,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 209
+      },
+      {
+        "id": "fabricated-1",
+        "kind": "fabricated",
+        "expect": "not_verbatim",
+        "result": "nowhere",
+        "differences": [],
+        "sources": [],
+        "coverage": null,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 205
+      },
+      {
+        "id": "fabricated-2",
+        "kind": "fabricated",
+        "expect": "not_verbatim",
+        "result": "nowhere",
+        "differences": [],
+        "sources": [],
+        "coverage": null,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 237
+      },
+      {
+        "id": "wrong-source-51",
+        "kind": "wrong_source",
+        "expect": "not_source",
+        "result": "verbatim",
+        "differences": [],
+        "sources": [
+          "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+        ],
+        "coverage": 1.0,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 202
+      },
+      {
+        "id": "zero-width-51",
+        "kind": "zero_width",
+        "expect": "aligned",
+        "result": "differs",
+        "differences": [
+          "added"
+        ],
+        "sources": [
+          "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+        ],
+        "coverage": 1.0,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 172
+      },
+      {
+        "id": "paraphrase-10a",
+        "kind": "paraphrase",
+        "expect": "any",
+        "result": "differs",
+        "differences": [
+          "added",
+          "substituted"
+        ],
+        "sources": [
+          "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#10"
+        ],
+        "coverage": 0.8,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 171
+      },
+      {
+        "id": "paraphrase-51a",
+        "kind": "paraphrase",
+        "expect": "any",
+        "result": "nowhere",
+        "differences": [],
+        "sources": [],
+        "coverage": null,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 209
+      },
+      {
+        "id": "paraphrase-51b",
+        "kind": "paraphrase",
+        "expect": "any",
+        "result": "nowhere",
+        "differences": [],
+        "sources": [],
+        "coverage": null,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 215
+      },
+      {
+        "id": "paraphrase-10b",
+        "kind": "paraphrase",
+        "expect": "any",
+        "result": "differs",
+        "differences": [
+          "substituted"
+        ],
+        "sources": [
+          "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#10"
+        ],
+        "coverage": 0.7,
+        "reason": null,
+        "ok": true,
+        "elapsed_ms": 196
+      }
+    ],
+    "summary": {
+      "cases": 13,
+      "verbatim": 4,
+      "differs": 4,
+      "nowhere": 5,
+      "could_not_judge": 0,
+      "verbatim_recall": 1.0,
+      "fabricated_not_verbatim": 1.0,
+      "wrong_source_misses": 0,
+      "ellipsis_elided": 1.0
+    },
+    "passed": true
+  },
+  "verify": {
+    "available": true,
+    "cases": [
+      {
+        "id": "supported-1788",
+        "kind": "supported",
+        "verdict": "supported",
+        "detail": "checker/sentence-support"
+      },
+      {
+        "id": "supported-new-york",
+        "kind": "supported",
+        "verdict": "supported",
+        "detail": "checker/sentence-support"
+      },
+      {
+        "id": "supported-51-date",
+        "kind": "supported",
+        "verdict": "unsupported",
+        "detail": "checker/sentence-support",
+        "false_fail": true
+      },
+      {
+        "id": "supported-10-madison",
+        "kind": "supported",
+        "verdict": "unsupported",
+        "detail": "sentences/floor",
+        "false_fail": true
+      },
+      {
+        "id": "supported-1-hamilton",
+        "kind": "supported",
+        "verdict": "unsupported",
+        "detail": "checker/sentence-support",
+        "false_fail": true
+      },
+      {
+        "id": "supported-85",
+        "kind": "supported",
+        "verdict": "unsupported",
+        "detail": "checker/sentence-support",
+        "false_fail": true
+      },
+      {
+        "id": "supported-first-published",
+        "kind": "supported",
+        "verdict": "contradicted",
+        "detail": "checker/sentence-support",
+        "false_fail": true
+      },
+      {
+        "id": "fabricated-1987",
+        "kind": "fabricated",
+        "verdict": "unsupported",
+        "detail": "checker/sentence-support"
+      },
+      {
+        "id": "fabricated-51-1987",
+        "kind": "fabricated",
+        "verdict": "unsupported",
+        "detail": "sentences/floor"
+      },
+      {
+        "id": "fabricated-12",
+        "kind": "fabricated",
+        "verdict": "unsupported",
+        "detail": "checker/sentence-support"
+      },
+      {
+        "id": "fabricated-french",
+        "kind": "fabricated",
+        "verdict": "unsupported",
+        "detail": "sentences/floor"
+      },
+      {
+        "id": "fabricated-99-plato",
+        "kind": "fabricated",
+        "verdict": "unsupported",
+        "detail": "sentences/floor"
+      },
+      {
+        "id": "fabricated-51-hamilton",
+        "kind": "fabricated",
+        "verdict": "unsupported",
+        "detail": "sentences/floor"
+      },
+      {
+        "id": "fabricated-1887",
+        "kind": "fabricated",
+        "verdict": "unsupported",
+        "detail": "checker/sentence-support"
+      }
+    ],
+    "false_pass": 0,
+    "false_fail": 5,
+    "could_not_judge": 0,
+    "passed": false
+  },
+  "passed": false
+}

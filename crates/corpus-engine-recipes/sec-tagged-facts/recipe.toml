@@ -1,0 +1,358 @@
+[corpus]
+id = "sec-tagged-facts"
+name = "SEC tagged facts (XBRL mirror)"
+description = """
+Company facts from a third-party Hugging Face mirror of SEC XBRL data. Its Facts_Invest file (21,635 facts) is one document per fact, written as a sentence for search: company, tag, value, unit, period end, fiscal period and form; each is also a typed record. All seven of the mirror's files are typed records (company and CIK, tag, value as a number, unit, period start and end as dates, fiscal year and period, form, filing date, accession number): Facts_Invest beside its documents, and the other six, 125M facts with Facts_UsGaap's 122M, as tables read straight from their files, no document made of them. `ceek-enrich records` filters them by value, groups and sums. Evidence-studies recipe; see quality/evidence-studies/RECIPES.md."""
+# Checked 2026-11-07. The mirror's card
+# (https://huggingface.co/api/datasets/DenyTranDFW/edgar_xbrl_companyfacts) says
+# `license: gpl` with no version or text, its README has no body, and it does not
+# say where the data came from. The facts are the SEC's companyfacts data, and
+# sec.gov says "Information presented on sec.gov is considered public information
+# and may be copied or further distributed by users of the web site without the
+# SEC's permission" (https://www.sec.gov/privacy). So the facts themselves are
+# free to share; this copy came through a mirror whose own tag is unclear, so it is
+# held back: no custody, and no sharing, until the facts are taken from sec.gov.
+license = "GPL (unversioned tag on the Hugging Face mirror; facts originate with the SEC, public information per sec.gov)"
+mesh_sharing = false
+query_sharing = false
+size_compressed_gb = 1.55
+size_indexed_gb = 0
+
+# The native route (operator Additions, 2026-11-07, second and third batches).
+# A document is one fact written as a sentence by the content template, for search
+# and citation; the row's columns ride as metadata. The template names `end`, not
+# `start`: `start` is null on 17,274 of the 21,635 facts (instants, a balance on a
+# date), and a template's null field skips the record. `[records]` below keeps
+# `start` where it exists, as a date, and null where it does not. The template
+# names no fiscal year or period either: `fp` is null on 66 facts and `fy` on 54,
+# and naming them skipped those facts (the second batch's 66 skips); both are in
+# the metadata and the records, so every fact is a document and a record.
+#
+# Documents: file_indices = [4] is Facts_Invest.parquet (21,635 rows), one of the
+# mirror's seven files, by its place in the sorted file list. The others are typed
+# records only ([[records.table]] below, fourth batch): 122M facts in
+# Facts_UsGaap alone would be far past this disk as documents.
+[acquire]
+type = "huggingface_dataset"
+repo = "DenyTranDFW/edgar_xbrl_companyfacts"
+file_indices = [4]
+
+[extract]
+type = "parquet"
+content_template = "{source_folder} reported {label} ({item}) = {val_text} {unit_type} for the period ending {end} ({form}, filed {filed}, accession {accn})"
+
+# The typed records (operator Addition, 2026-11-07, third batch): one row per
+# fact at records/records.parquet in the partition. `val_dec` is the mirror's
+# DECIMAL(38,9), read as a 64-bit float (exact for whole amounts to 2^53).
+[records]
+
+[[records.column]]
+name = "cik"
+from = "source_folder"
+type = "int"
+pattern = "^CIK(\\d+)_"
+
+[[records.column]]
+name = "company"
+from = "source_folder"
+type = "string"
+pattern = "^CIK\\d+_(.+)$"
+
+[[records.column]]
+name = "tag"
+from = "item"
+type = "string"
+
+[[records.column]]
+name = "label"
+from = "label"
+type = "string"
+
+[[records.column]]
+name = "value"
+from = "val_dec"
+type = "float"
+
+[[records.column]]
+name = "unit"
+from = "unit_type"
+type = "string"
+
+[[records.column]]
+name = "start"
+from = "start"
+type = "date"
+
+[[records.column]]
+name = "end"
+from = "end"
+type = "date"
+
+[[records.column]]
+name = "fy"
+from = "fy"
+type = "int"
+
+[[records.column]]
+name = "fp"
+from = "fp"
+type = "string"
+
+[[records.column]]
+name = "form"
+from = "form"
+type = "string"
+
+[[records.column]]
+name = "filed"
+from = "filed"
+type = "date"
+
+[[records.column]]
+name = "accn"
+from = "accn"
+type = "string"
+
+[[records.column]]
+name = "frame"
+from = "frame"
+type = "string"
+
+# The mirror's other six files, each a table of its own (operator Addition,
+# 2026-11-07, fourth batch), downloaded once from the mirror's main branch
+# (revision e4088db1b103 on 2026-11-07) and pinned by the sha256 the Hub's LFS
+# pointer gives for each. Facts_UsGaap, Facts_IfrsFull and Facts_Srt share
+# Facts_Invest's shape, so they take [records]' columns (Facts_IfrsFull types
+# its `label` as an integer, all null, so its labels are null). The three
+# Entity* files are dei facts in another shape: `unit` for `unit_type`, no
+# `item` (the tag is the file's), and `start` only in the par-value file.
+[[records.table]]
+name = "usgaap"
+url = "https://huggingface.co/datasets/DenyTranDFW/edgar_xbrl_companyfacts/resolve/main/Facts_UsGaap.parquet"
+sha256 = "a6ab4fef2aaddaa6c9324dadccf80f057e2fcae0d80bdaadf4ed1f2483faed81"
+
+[[records.table]]
+name = "ifrs_full"
+url = "https://huggingface.co/datasets/DenyTranDFW/edgar_xbrl_companyfacts/resolve/main/Facts_IfrsFull.parquet"
+sha256 = "5f9005b0bebc264def210a3412693baf316428ad9e8b299f53715cb5ed84ddd4"
+
+[[records.table]]
+name = "srt"
+url = "https://huggingface.co/datasets/DenyTranDFW/edgar_xbrl_companyfacts/resolve/main/Facts_Srt.parquet"
+sha256 = "c13ef9fccd785a071c20d532fcfc8ffe73fa1a46ff8619120cd0ac12ceac62b2"
+
+[[records.table]]
+name = "entity_shares_outstanding"
+url = "https://huggingface.co/datasets/DenyTranDFW/edgar_xbrl_companyfacts/resolve/main/EntityCommonStockSharesOutstanding.parquet"
+sha256 = "667ca18bcb482394336ad504769d7ee78bb39e0de3c2308274bf2df660bb3340"
+
+[[records.table.column]]
+name = "cik"
+from = "source_folder"
+type = "int"
+pattern = "^CIK(\\d+)_"
+
+[[records.table.column]]
+name = "company"
+from = "source_folder"
+type = "string"
+pattern = "^CIK\\d+_(.+)$"
+
+[[records.table.column]]
+name = "label"
+from = "label"
+type = "string"
+
+[[records.table.column]]
+name = "value"
+from = "val_dec"
+type = "float"
+
+[[records.table.column]]
+name = "unit"
+from = "unit"
+type = "string"
+
+[[records.table.column]]
+name = "end"
+from = "end"
+type = "date"
+
+[[records.table.column]]
+name = "fy"
+from = "fy"
+type = "int"
+
+[[records.table.column]]
+name = "fp"
+from = "fp"
+type = "string"
+
+[[records.table.column]]
+name = "form"
+from = "form"
+type = "string"
+
+[[records.table.column]]
+name = "filed"
+from = "filed"
+type = "date"
+
+[[records.table.column]]
+name = "accn"
+from = "accn"
+type = "string"
+
+[[records.table.column]]
+name = "frame"
+from = "frame"
+type = "string"
+
+[[records.table]]
+name = "entity_par_value"
+url = "https://huggingface.co/datasets/DenyTranDFW/edgar_xbrl_companyfacts/resolve/main/EntityListingParValuePerShare.parquet"
+sha256 = "c66dcbf4e13fc5c88c13ecbee94810b96bfc94dab19e333008b50bcd991fc548"
+
+[[records.table.column]]
+name = "cik"
+from = "source_folder"
+type = "int"
+pattern = "^CIK(\\d+)_"
+
+[[records.table.column]]
+name = "company"
+from = "source_folder"
+type = "string"
+pattern = "^CIK\\d+_(.+)$"
+
+[[records.table.column]]
+name = "label"
+from = "label"
+type = "string"
+
+[[records.table.column]]
+name = "value"
+from = "val_dec"
+type = "float"
+
+[[records.table.column]]
+name = "unit"
+from = "unit"
+type = "string"
+
+[[records.table.column]]
+name = "start"
+from = "start"
+type = "date"
+
+[[records.table.column]]
+name = "end"
+from = "end"
+type = "date"
+
+[[records.table.column]]
+name = "fy"
+from = "fy"
+type = "int"
+
+[[records.table.column]]
+name = "fp"
+from = "fp"
+type = "string"
+
+[[records.table.column]]
+name = "form"
+from = "form"
+type = "string"
+
+[[records.table.column]]
+name = "filed"
+from = "filed"
+type = "date"
+
+[[records.table.column]]
+name = "accn"
+from = "accn"
+type = "string"
+
+[[records.table.column]]
+name = "frame"
+from = "frame"
+type = "string"
+
+[[records.table]]
+name = "entity_public_float"
+url = "https://huggingface.co/datasets/DenyTranDFW/edgar_xbrl_companyfacts/resolve/main/EntityPublicFloat.parquet"
+sha256 = "c3f4bce28e2dc700900f6377ebc1aa2c58cfae5bcb5d523178dac644875d1525"
+
+[[records.table.column]]
+name = "cik"
+from = "source_folder"
+type = "int"
+pattern = "^CIK(\\d+)_"
+
+[[records.table.column]]
+name = "company"
+from = "source_folder"
+type = "string"
+pattern = "^CIK\\d+_(.+)$"
+
+[[records.table.column]]
+name = "label"
+from = "label"
+type = "string"
+
+[[records.table.column]]
+name = "value"
+from = "val_dec"
+type = "float"
+
+[[records.table.column]]
+name = "unit"
+from = "unit"
+type = "string"
+
+[[records.table.column]]
+name = "end"
+from = "end"
+type = "date"
+
+[[records.table.column]]
+name = "fy"
+from = "fy"
+type = "int"
+
+[[records.table.column]]
+name = "fp"
+from = "fp"
+type = "string"
+
+[[records.table.column]]
+name = "form"
+from = "form"
+type = "string"
+
+[[records.table.column]]
+name = "filed"
+from = "filed"
+type = "date"
+
+[[records.table.column]]
+name = "accn"
+from = "accn"
+type = "string"
+
+[[records.table.column]]
+name = "frame"
+from = "frame"
+type = "string"
+
+[chunk]
+type = "passthrough"
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true

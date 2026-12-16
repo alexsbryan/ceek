@@ -1,0 +1,600 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// ported from commonwealth-ai ingest/crates/sovereign-enrichment-build/src/layer_contract_tests.rs@4b029d3d0
+//! The six contracts of campaign ontology-layer (ONTOLOGY_METHOD §Invariants),
+//! each a test on fixtures of the three shapes (`tests/fixtures/layer/`: mail,
+//! an issue tracker, news), run through the default path's own code: the
+//! windows `enrich init` cuts from the rows (one document each, `run_as`),
+//! Phase 1 through the `PhaseRunner` (the window reader), and
+//! `atlas-resolve`'s whole layer (`resolve_with_inputs`: 3a, 3b, stamps,
+//! RESOLVE, derived folds), with the model answered by a scripted oracle
+//! through the Asker.
+//!
+//! The oracle reads only what a question shows and never a type or attribute
+//! name: a window read is answered by `window_answer`'s rules (a statement is
+//! a line of its own of six words or more); RESOLVE's choice takes the first
+//! candidate when one is shown, and any other forced choice its first label;
+//! RESOLVE's card partition, the default path's since 2026-11-01, answers by
+//! the same rule (`cards_answer`). So a contract that fails is the code's.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use corpus_engine::enrichment::asker::{answering, Asker};
+use corpus_engine::enrichment::atlas::{DocumentMetadata, DocumentTexts};
+use corpus_engine::enrichment::ontology::OntologyPolicies;
+use corpus_engine::enrichment::pipeline::{
+    ChapterSelection, ChatPrompt, CustomAtlasSpec, PhaseCache, PhaseRunner, RunOutputWriter,
+};
+use corpus_engine::index::EnrichmentChunkRow;
+use corpus_engine::types::EmbedFn;
+use corpus_engine::{InferenceFn, Recipe};
+use serde_json::{json, Map, Value};
+
+use super::atlas_resolve::{collect_section_extractions, resolve_with_inputs, ResolvePhase};
+use super::atlas_resolve_documents::{from_documents, DECISIONS_FILE, DERIVED_FILE};
+use super::config::{EnrichConfig, CONFIG_SCHEMA_VERSION};
+use super::corpus_io::{hydrate_corpus_chapters_from_rows, manifest_documents};
+use super::window_manifest::build_window_manifest;
+
+#[path = "layer_contract_tests/contracts.rs"]
+mod contracts;
+#[path = "layer_contract_tests/declared.rs"]
+mod declared;
+#[path = "layer_contract_tests/eliminate.rs"]
+mod eliminate;
+#[path = "layer_contract_tests/identity.rs"]
+mod identity;
+#[path = "layer_contract_tests/mailraw.rs"]
+mod mailraw;
+#[path = "layer_contract_tests/parts.rs"]
+mod parts;
+#[path = "layer_contract_tests/protocol.rs"]
+mod protocol;
+#[path = "layer_contract_tests/reader.rs"]
+mod reader;
+#[path = "layer_contract_tests/records.rs"]
+mod records;
+#[path = "layer_contract_tests/window_oracle.rs"]
+mod window_oracle;
+
+use window_oracle::{listed_fields, own_lines, shown_documents, window_answer};
+
+const SHAPES: [&str; 3] = ["mail", "issues", "news"];
+
+/// A window cap no two documents fit under: each document its own window.
+const ONE_DOCUMENT: usize = 1;
+
+fn fixture_dir(shape: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/fixtures/layer/{shape}"))
+}
+
+/// A fixture: its recipe's text and its documents, one JSON object each.
+#[derive(Clone)]
+struct Fixture {
+    recipe: String,
+    documents: Vec<Map<String, Value>>,
+    /// A fixture of raw files (`Fixture::ingest`): what the engine's own
+    /// ingest of its recipe wrote. `documents` is then empty.
+    ingested: Option<Ingested>,
+}
+
+/// The rows, stored texts and declared metadata an ingest wrote, read back as
+/// a build reads them.
+#[derive(Clone)]
+struct Ingested {
+    rows: Vec<EnrichmentChunkRow>,
+    texts: DocumentTexts,
+    meta: DocumentMetadata,
+}
+
+impl Fixture {
+    fn load(shape: &str) -> Self {
+        let dir = fixture_dir(shape);
+        let recipe = std::fs::read_to_string(dir.join("recipe.toml")).unwrap();
+        let documents = std::fs::read_to_string(dir.join("documents.jsonl"))
+            .unwrap()
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        Self {
+            recipe,
+            documents,
+            ingested: None,
+        }
+    }
+
+    /// A fixture of raw files: its recipe ingested by `CorpusEngine::ingest`
+    /// (the recipe's extractor, filters, chunker and text store) into a
+    /// scratch index, its acquire path read relative to its own directory as
+    /// `corpus install` reads it, and the rows and texts read back through
+    /// the build's own readers. An inline recipe (`[[document]]`) names no
+    /// path and is ingested as written.
+    async fn ingest(shape: &str) -> Self {
+        let dir = fixture_dir(shape);
+        let recipe = std::fs::read_to_string(dir.join("recipe.toml")).unwrap();
+        let relative = recipe
+            .lines()
+            .find(|l| l.trim_start().starts_with("path = "))
+            .and_then(|l| l.split('"').nth(1));
+        let absolute = match relative {
+            Some(relative) => recipe.replacen(
+                &format!("path = \"{relative}\""),
+                &format!("path = \"{}\"", dir.join(relative).display()),
+                1,
+            ),
+            None => recipe.clone(),
+        };
+        let parsed = Recipe::from_toml(&absolute).unwrap();
+        let corpus_id = parsed.corpus.id.clone();
+        let scratch = tempfile::tempdir().unwrap();
+        let engine = corpus_engine::CorpusEngine::new(
+            scratch.path().join("recipes"),
+            scratch.path().join("indexes"),
+            embedder(),
+        )
+        .with_embedding_model("fixture");
+        engine
+            .ingest(&corpus_engine::CorpusSpec::Inline(Box::new(parsed)), None)
+            .await
+            .unwrap();
+        let index = engine.open_index_for_corpus(&corpus_id).await.unwrap();
+        let rows = index.all_chunks_full().await.unwrap();
+        let texts = super::corpus_io::document_texts(&index).await.unwrap();
+        let meta = super::corpus_io::document_metadata(&index).await.unwrap();
+        Self {
+            recipe,
+            documents: Vec::new(),
+            ingested: Some(Ingested { rows, texts, meta }),
+        }
+    }
+
+    fn spec(&self) -> CustomAtlasSpec {
+        Recipe::from_toml(&self.recipe)
+            .unwrap()
+            .custom_atlas_spec()
+            .expect("every layer fixture declares an ontology")
+    }
+
+    fn policies(&self) -> OntologyPolicies {
+        self.spec().policies()
+    }
+
+    /// The rows the index holds for these documents, as the jsonl extractor
+    /// writes them: the content and title fields consumed, every other field
+    /// metadata, `id` the source document id. One chunk per document (each
+    /// body is under the chunker's cap); ids in document order.
+    fn rows(&self) -> Vec<EnrichmentChunkRow> {
+        if let Some(ingested) = &self.ingested {
+            return ingested.rows.clone();
+        }
+        let (content, title) = self.fields();
+        self.documents
+            .iter()
+            .enumerate()
+            .map(|(i, d)| {
+                let mut metadata = d.clone();
+                let body = metadata.remove(&content).unwrap();
+                let heading = metadata.remove(&title);
+                EnrichmentChunkRow {
+                    id: i as u64 + 1,
+                    content: body.as_str().unwrap().to_string(),
+                    title: heading.and_then(|t| t.as_str().map(str::to_string)),
+                    url: None,
+                    source_doc_id: d.get("id").and_then(Value::as_str).map(str::to_string),
+                    metadata_raw: Some(Value::Object(metadata).to_string()),
+                }
+            })
+            .collect()
+    }
+
+    /// The `[extract]` block's content and title fields.
+    fn fields(&self) -> (String, String) {
+        let field = |k: &str| {
+            let line = self
+                .recipe
+                .lines()
+                .find(|l| l.trim_start().starts_with(k))
+                .unwrap_or_else(|| panic!("the fixture's [extract] names `{k}`"));
+            line.split('"').nth(1).unwrap().to_string()
+        };
+        (field("content_field"), field("title_field"))
+    }
+}
+
+/// Everything one run asked, and what it wrote.
+struct Run {
+    prompts: Vec<ChatPrompt>,
+    /// atoms.json, edges.json, the reported failures, the RESOLVE decisions
+    /// and the derived values.
+    files: BTreeMap<&'static str, String>,
+}
+
+impl Run {
+    fn atoms(&self) -> Vec<Value> {
+        serde_json::from_str::<Value>(&self.files["atoms.json"]).unwrap()["atoms"]
+            .as_array()
+            .unwrap()
+            .clone()
+    }
+
+    fn lines(&self, file: &str) -> Vec<Value> {
+        self.files[file]
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect()
+    }
+}
+
+/// How the window oracle reads a closed value: the first, or (`Spread`) one
+/// picked from the statement's bytes and its document's declared facts', so
+/// different documents read different values while the oracle reads no name;
+/// or (`Named`) by what each line names (`window_oracle::named_answer`).
+#[derive(Clone, Copy, PartialEq)]
+enum Choose {
+    First,
+    Spread,
+    Named,
+}
+
+/// What a fixture knows of its particulars, for a model that answers RESOLVE
+/// right: per declared type, words that place a statement (a company's name in
+/// the statement's own words; for any other type, words in its document) and
+/// the mark of the candidate a right answer picks (as a candidate shows it).
+type Parties = &'static [(&'static str, &'static str, &'static str)];
+
+/// The candidate records a RESOLVE question shows, each with its quoted lines.
+fn candidate_blocks(user: &str, labels: &[String]) -> Vec<String> {
+    let mut blocks: Vec<String> = Vec::new();
+    let shown = user
+        .split_once("Candidate records:\n")
+        .and_then(|(_, rest)| rest.split_once("\nStatement, its words"))
+        .map_or("", |(shown, _)| shown);
+    for line in shown.lines() {
+        if labels
+            .get(blocks.len())
+            .is_some_and(|l| line.starts_with(&format!("{l} ")))
+        {
+            blocks.push(String::new());
+        }
+        if let Some(block) = blocks.last_mut() {
+            block.push_str(line);
+            block.push('\n');
+        }
+    }
+    blocks
+}
+
+/// The cards of a card partition question (`resolve_records::cards`): each
+/// statement card's text, then each existing record's, in card number order.
+fn cards_shown(user: &str) -> (Vec<(usize, String)>, Vec<(usize, String)>) {
+    let shown = user
+        .split_once("Cards:\n")
+        .and_then(|(_, rest)| rest.split_once("\nAnswer the groups"))
+        .map_or("", |(shown, _)| shown);
+    let mut cards: Vec<(usize, String)> = Vec::new();
+    for line in shown.lines() {
+        let number = line
+            .split_once(". ")
+            .and_then(|(k, _)| k.parse::<usize>().ok())
+            .filter(|_| !line.starts_with(' '));
+        match (number, cards.last_mut()) {
+            (Some(k), _) => cards.push((k, line.to_string())),
+            (None, Some((_, text))) => {
+                text.push('\n');
+                text.push_str(line);
+            }
+            (None, None) => {}
+        }
+    }
+    cards
+        .into_iter()
+        .partition(|(_, text)| !text.contains(". existing record"))
+}
+
+/// The oracle's card partition, by its forced choice's rule: a statement the
+/// fixture places goes with the record card showing its mark, and with the
+/// other statements of its particular; every other statement with the first
+/// record card, as the forced choice took the first candidate, and with each
+/// other.
+fn cards_answer(user: &str, parties: Parties) -> Value {
+    let of = user
+        .strip_prefix("Type: ")
+        .and_then(|rest| rest.split_whitespace().next())
+        .unwrap_or("");
+    let (statements, records) = cards_shown(user);
+    let mut groups: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (k, text) in &statements {
+        let placed = parties.iter().find(|(t, key, _)| {
+            *t == of
+                && if of == "company" {
+                    text.contains(key)
+                } else {
+                    text.to_lowercase().contains(&key.to_lowercase())
+                }
+        });
+        let at = match placed {
+            Some((_, _, mark)) => format!("party:{mark}"),
+            None => "first".to_string(),
+        };
+        groups.entry(at).or_default().push(*k);
+    }
+    let mut used: BTreeSet<usize> = BTreeSet::new();
+    for (at, members) in groups.iter_mut() {
+        let record = match at.strip_prefix("party:") {
+            Some(mark) => records
+                .iter()
+                .find(|(_, text)| text.to_lowercase().contains(&mark.to_lowercase())),
+            None => records.first(),
+        };
+        if let Some((r, _)) = record.filter(|(r, _)| !used.contains(r)) {
+            used.insert(*r);
+            members.push(*r);
+        }
+    }
+    let mut out: Vec<Vec<usize>> = groups.into_values().collect();
+    out.extend(
+        records
+            .iter()
+            .filter(|(r, _)| !used.contains(r))
+            .map(|(r, _)| vec![*r]),
+    );
+    json!({ "groups": out })
+}
+
+/// The scripted oracle (module doc), recording every question it is asked.
+fn oracle(asked: Arc<Mutex<Vec<ChatPrompt>>>, choose: Choose, parties: Parties) -> InferenceFn {
+    Arc::new(move |prompt: &ChatPrompt, _| {
+        asked.lock().unwrap().push(prompt.clone());
+        let labels: Vec<String> = prompt
+            .response_schema
+            .as_ref()
+            .and_then(|s| s["enum"].as_array())
+            .map(|a| a.iter().map(|l| l.as_str().unwrap().to_string()).collect())
+            .unwrap_or_default();
+        let phase = prompt.phase_id.clone().unwrap_or_default();
+        // RESOLVE's reasoning before its choice: words the choice is read after,
+        // which the oracle's choice does not read.
+        let answer = if phase == "resolve_reason" {
+            Ok("Under the rule, the statement's own words decide.".to_string())
+        } else if phase == "document_window" {
+            Ok(window_answer(&prompt.user, choose, parties).to_string())
+        } else if phase == "resolve_cards" {
+            Ok(cards_answer(&prompt.user, parties).to_string())
+        } else if labels.is_empty() {
+            Err(corpus_engine::Error::Extraction(format!(
+                "the oracle answers forced choices only; `{phase}` is not one"
+            )))
+        } else {
+            let pick = match phase.as_str() {
+                // A statement the fixture places is answered right: the
+                // candidate showing its mark, or none when none does.
+                // Every other one, the first.
+                "resolve_select" if !parties.is_empty() => {
+                    let of = prompt
+                        .user
+                        .strip_prefix("Type: ")
+                        .and_then(|rest| rest.split_whitespace().next())
+                        .unwrap_or("");
+                    let statement = prompt
+                        .user
+                        .split_once("its words in [[ ]]:")
+                        .map_or("", |(_, statement)| statement);
+                    let words = statement
+                        .split_once("[[")
+                        .and_then(|(_, rest)| rest.split_once("]]"))
+                        .map_or("", |(words, _)| words);
+                    let document = prompt
+                        .user
+                        .split_once("Document titled")
+                        .and_then(|(_, rest)| rest.split_once("\n>>>"))
+                        .map_or("", |(document, _)| document);
+                    let placed = parties.iter().find(|(t, key, _)| {
+                        *t == of
+                            && if of == "company" {
+                                words.contains(key)
+                            } else {
+                                document.to_lowercase().contains(&key.to_lowercase())
+                            }
+                    });
+                    match placed {
+                        Some((_, _, mark)) => candidate_blocks(&prompt.user, &labels)
+                            .iter()
+                            .position(|block| block.to_lowercase().contains(&mark.to_lowercase()))
+                            .unwrap_or(labels.len() - 1),
+                        None => 0,
+                    }
+                }
+                _ => 0,
+            };
+            let rest = 0.1 / labels.len() as f64;
+            let dist: Map<String, Value> = labels
+                .iter()
+                .enumerate()
+                .map(|(i, l)| (l.clone(), json!(if i == pick { 0.9 } else { rest })))
+                .collect();
+            Ok(Value::Object(dist).to_string())
+        };
+        Box::pin(async move { answer })
+    })
+}
+
+/// A deterministic embedding of the text alone.
+fn embedder() -> EmbedFn {
+    Arc::new(|text: &str| {
+        let mut v = vec![0f32; 8];
+        for (i, b) in text.bytes().enumerate() {
+            v[i % 8] += f32::from(b) / 255.0;
+        }
+        Box::pin(async move { Ok(v) })
+    })
+}
+
+fn config(corpus_id: &str, spec: CustomAtlasSpec) -> EnrichConfig {
+    EnrichConfig {
+        schema_version: CONFIG_SCHEMA_VERSION,
+        corpus_id: corpus_id.into(),
+        pipeline_id: "custom_atlas".into(),
+        source_path: format!("corpus:{corpus_id}").into(),
+        chapter_regex: String::new(),
+        chat_model: "oracle".into(),
+        chat_models: None,
+        embed_model: "oracle".into(),
+        base_url: "http://127.0.0.1:9".into(),
+        embed_base_url: None,
+        min_section_body_words: 0,
+        toc_markers: None,
+        max_output_tokens: 4096,
+        phase1b_max_output_tokens: None,
+        phase_overrides: None,
+        ontology: Some(spec),
+        created_at: "2026-10-09T00:00:00Z".into(),
+    }
+}
+
+/// The default path over `fixture`'s documents in their order, answered by
+/// `asker` (the oracle under `daemon`, the store under `replay`), its store in
+/// `store`.
+async fn run_with(fixture: &Fixture, asker: Asker, store: &Path) -> Run {
+    run_choosing(fixture, asker, store, Choose::First).await
+}
+
+async fn run_choosing(fixture: &Fixture, asker: Asker, store: &Path, choose: Choose) -> Run {
+    run_as(fixture, asker, store, choose, &[]).await
+}
+
+/// The default path over `fixture` with a model that answers RESOLVE right
+/// for the companies `parties` names (`oracle`).
+async fn run_knowing(fixture: &Fixture, parties: Parties) -> Run {
+    let store = tempfile::tempdir().unwrap();
+    run_as(fixture, Asker::Daemon, store.path(), Choose::First, parties).await
+}
+
+async fn run_as(
+    fixture: &Fixture,
+    asker: Asker,
+    store: &Path,
+    choose: Choose,
+    parties: Parties,
+) -> Run {
+    let spec = fixture.spec();
+    let corpus_id = "layer-fixture";
+    let cfg = config(corpus_id, spec.clone());
+    let rows = fixture.rows();
+    let (texts, meta) = fixture
+        .ingested
+        .as_ref()
+        .map(|i| (i.texts.clone(), i.meta.clone()))
+        .unwrap_or_default();
+    // Windows as `enrich init` cuts them for a recipe that reads documents,
+    // one document each (at `WINDOW_CHARS` a fixture is one window): the
+    // window reader reads every document and RESOLVE decides every identity
+    // across them. One window's particulars across its documents are
+    // corpus-engine's (`window_tests.rs`). A fixture that declares its
+    // `window_chars` is cut at it, as `enrich init` cuts it.
+    let policies = spec.policies();
+    let date = policies
+        .change
+        .document
+        .as_ref()
+        .and_then(|d| d.date.as_deref());
+    let max_chars = policies.shape.window_chars.unwrap_or(ONE_DOCUMENT);
+    let manifest = build_window_manifest(corpus_id, rows.clone(), &texts, date, max_chars);
+    let chapters =
+        hydrate_corpus_chapters_from_rows(&manifest, &rows, &texts, &meta, &Default::default());
+    let documents = manifest_documents(&manifest, &rows, &texts, &meta, &Default::default());
+
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let (embed, chat) = answering(
+        asker,
+        store,
+        Arc::new(|_, _| "fixture-oracle".to_string()),
+        Arc::new(|_| None),
+        embedder(),
+        oracle(Arc::clone(&asked), choose, parties),
+    )
+    .unwrap();
+    let work = tempfile::tempdir().unwrap();
+    let pipeline = super::pipeline_resolve::resolve_pipeline(&cfg).unwrap();
+    let runner = PhaseRunner::new(
+        pipeline,
+        embed.clone(),
+        chat.clone(),
+        PhaseCache::new(work.path().join("cache")),
+        RunOutputWriter::new(work.path().join("runs")),
+        work.path().join("exemplars"),
+    )
+    .with_min_body_words(0);
+    let phase1 = runner
+        .phase_1_extract_questions(&chapters, &ChapterSelection::Full, |_| {})
+        .await
+        .unwrap();
+    let sections = collect_section_extractions(&phase1.output.questions_by_chapter);
+
+    let inputs = from_documents(|| Ok(documents), &policies, corpus_id, true).unwrap();
+    let atlas = work.path().join("atlas");
+    std::fs::create_dir_all(&atlas).unwrap();
+    resolve_with_inputs(
+        &cfg,
+        &sections,
+        inputs,
+        &embed,
+        &chat,
+        &atlas,
+        ResolvePhase::All,
+    )
+    .await
+    .unwrap();
+    let mut files = BTreeMap::new();
+    for name in [
+        "atoms.json",
+        "edges.json",
+        "resolution_failures.json",
+        DECISIONS_FILE,
+        DERIVED_FILE,
+    ] {
+        files.insert(
+            name,
+            std::fs::read_to_string(atlas.join(name)).unwrap_or_default(),
+        );
+    }
+    let prompts = asked.lock().unwrap().clone();
+    Run { prompts, files }
+}
+
+async fn run(fixture: &Fixture) -> Run {
+    let store = tempfile::tempdir().unwrap();
+    run_with(fixture, Asker::Daemon, store.path()).await
+}
+
+#[tokio::test]
+async fn every_fixture_runs_the_default_path_and_resolve_makes_records() {
+    for shape in SHAPES {
+        let f = Fixture::load(shape);
+        let run = run(&f).await;
+        let decided: Vec<String> = f
+            .policies()
+            .shape
+            .types
+            .iter()
+            .filter(|t| t.identity_criterion.is_some() && t.source.is_none())
+            .map(|t| t.name.clone())
+            .collect();
+        let records = run
+            .atoms()
+            .into_iter()
+            .filter(|a| {
+                let ty = a["data"]["entity_type"]
+                    .as_str()
+                    .or(a["data"]["event_type"].as_str());
+                ty.is_some_and(|t| decided.iter().any(|d| d == t))
+            })
+            .count();
+        assert!(records > 0, "{shape}: RESOLVE made no record");
+        assert!(
+            !run.lines(DECISIONS_FILE).is_empty(),
+            "{shape}: no decision"
+        );
+    }
+}

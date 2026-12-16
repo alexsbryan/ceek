@@ -1,0 +1,1282 @@
+{
+  "bank": "sep-summarize-obscure-v1",
+  "bank_sha": "bedc3c8ae4043586411e77537f021dc195b6b86ec564513ded3a959e285cd88e",
+  "corpus": "sep",
+  "limit": 30,
+  "vectors": "quality/recall/sep-questions.json",
+  "index": "/tmp/sep-hf-data/indexes/sep",
+  "rows": [
+    {
+      "question_id": "summary_proof_theory",
+      "question": "Provide a comprehensive overview of proof theory. Cover its central methods and\nresults, its historical motivation, the principal figures, and its main\nsubfields. Aim for breadth across the whole topic rather than depth on any\nsingle point.\n",
+      "fact": {
+        "matched": [
+          "Gentzen",
+          "natural deduction",
+          "sequent calculus",
+          "Hilbert's program",
+          "consistency proofs",
+          "ordinal analysis",
+          "consistency of arithmetic",
+          "structural proof theory",
+          "Gödel incompleteness"
+        ],
+        "missing": [
+          "cut elimination"
+        ],
+        "unscorable": [],
+        "total_expected": 10
+      },
+      "source": {
+        "matched": [
+          "proof-theory"
+        ],
+        "missing": [],
+        "total_expected": 1
+      },
+      "retrieved": [
+        {
+          "chunk_id": 119929,
+          "title": "proof-theory-development",
+          "score": 0.026511315,
+          "content": "proof-theory-development\n\nFor Gentzen, the aims were, along with those of Hilbert, to  understand the structure of mathematical proofs. This program was a  complete success as far as pure logic and arithmetic are concerned.  The methods of sequent calculus, especially, permit the analysis of  proofs with profound results. The grand aim of proof theory, a proof  of the consistency of analysis as in Hilbert's second Paris problem,  has not been carried through but is not excluded, either."
+        },
+        {
+          "chunk_id": 154005,
+          "title": "proof-theory",
+          "score": 0.026041668,
+          "content": "proof-theory\n\nProof theory has become a large subject with many specialized branches that can be mathematically quite complex. So we have tried to present developments close to the main artery of its body, starting with its inception at the beginning of the twentieth century and ending with results from the close of the century. The theorems mentioned at the end of section 5 foreshadow investigations in the twenty-first century that are presented in Rathjen (2018) and concern relationships between Feferman’s systems of explicit mathematics and Martin-Löf type theories; the paper touches also on the completely new developments of homotopy type theory (see Awodey 2012). Some additional contemporary proof theoretic developments are described in appendices  D,  E and  F.  The theme of  Appendix E,  the extraction of computational information from proofs in particular formal theories, is the central topic of Schwichtenberg and Wainer’s 2012. They deal with theories of arithmetic and analysis up to \\((\\Pi^1_1{\\Hy}\\bCA)_0\\). Standard texts on proof theory covering ordinal analysis are Takeuti 1985 and Schütte 1977. First steps into ordinal analysis are taken in Pohlers 2009. Finally, some new directions of proof theoretic work are taken in contributions to both Kahle and Rathjen 2015 and Jäger and Sieg 2018."
+        },
+        {
+          "chunk_id": 119928,
+          "title": "proof-theory-development",
+          "score": 0.024594992,
+          "content": "proof-theory-development\n\nTo what extent has proof theory achieved its original aims? For  Hilbert, the aims were a complete clarification of the foundational  problems through finitary proofs of consistency, etc, aims in which  proof theory failed. Hilbert in his program was not interested in the study of mathematical proofs in themselves, but only in clearing the  central foundational problems (and then to forget about them). A  recently found note by Hilbert gives a different picture: the note  states that Hilbert wanted to add as a 24th and last problem in his  famous Paris list of open mathematical problems of 1900 the  development of “a theory of proof methods in  mathematics”. This was before his metamathematical program for  the development of a proof theory emerged."
+        },
+        {
+          "chunk_id": 153740,
+          "title": "proof-theory",
+          "score": 0.024410775,
+          "content": "proof-theory\n\nThe main part of our article covers these exciting investigations for an expanded Hilbert Program through 1999—with special, detailed attention to results and techniques that by now can be called “classical” and are of continued interest. Newer, but still closely connected developments are sketched in Appendices: the proof theory of set theories in Appendix D, combinatorial independence results in Appendix E, and provably total functions in Appendix F. Here (infinitary) sequent calculi and suitable systems of ordinal notations are crucial proof theoretic tools. However, we discuss in section 4.2 also Gödel’s Dialectica Interpretation and some of its extensions as an alternative for obtaining relative consistency proofs and describe in section 5.2.1 the systematic attempt of completing the incomplete through recursive progressions. Both topics are analyzed further in Appendix C.2 and Appendix B, respectively. To complete this bird’s eye view of our article, we mention that the Epilogue, section 6, not only indicates further proof theoretic topics, but also some directions of current research that are connected to proof theory and of deep intrinsic interest. We have tried to convey the vibrancy of a subject that thrives on concrete computational and (meta-) mathematical work, but also invites and is grounded in general philosophical reflection."
+        },
+        {
+          "chunk_id": 154007,
+          "title": "proof-theory",
+          "score": 0.022896115,
+          "content": "proof-theory\n\nBack to proof theory: We have to admit that we neglected some classical topics. One is the study of different proof systems and their relationships going back to Gentzen’s dissertation (1935). In their Basic Proof Theory, Troelstra and Schwichtenberg (2000) give an excellent selection, but some important calculi such as the Schütte proof systems are not covered (see, for example, Schütte 1960b, 1977). They also do not cover proof systems for temporal and modal logic, neither are substructural logics  presented.[33]"
+        },
+        {
+          "chunk_id": 79865,
+          "title": "recursive-functions",
+          "score": 0.02207526,
+          "content": "recursive-functions\n\nSection 1 of this entry provides an overview of the foundational developments in logic and mathematics which led to the founding of recursive function theory in the 1930s.  Section 2 surveys different forms of recursive definitions, inclusive of the primitive and partial recursive functions which are most central to the classical development of this subject.  Section 3 provides an overview of computability theory, inclusive of the so-called Recursion Theorem (Section 3.4)—a result which highlights the centrality of recursion to computation in general as well as its relationship to self-reference.  Subsequent updates to this entry will provide an overview of subrecursive hierarchies employed in proof theory and computer science as well as a more comprehensive treatment of contemporary computability theory."
+        },
+        {
+          "chunk_id": 153910,
+          "title": "proof-theory",
+          "score": 0.01828828,
+          "content": "proof-theory\n\nTakeuti’s work on his conjecture instead focused on partial results. A major breakthrough that galvanized research in proof theory, especially ordinal-theoretic investigations, was made by him in 1967. In Takeuti 1967 he gave a consistency proof for \\(\\Pi^1_1\\)-comprehension and thereby for the first time obtained an ordinal analysis of an impredicative theory. For this Takeuti vastly extended Gentzen’s method of assigning ordinals (ordinal diagrams, to be precise) to purported derivations of the empty sequent. It is worth quoting Takeuti’s own assessment of his achievements."
+        },
+        {
+          "chunk_id": 153738,
+          "title": "proof-theory",
+          "score": 0.016666668,
+          "content": "proof-theory\n\nProof theory is not an esoteric technical subject that was invented to support a formalist doctrine in the philosophy of mathematics; rather, it has been developed as an attempt to analyze aspects of mathematical experience and to isolate, possibly overcome, methodological problems in the foundations of mathematics. The origins of those problems, forcefully and sometimes contentiously formulated in the 1920s, are traceable to the transformation of mathematics in the nineteenth century: the emergence of abstract mathematics, its reliance on set theoretic notions, and its focus on logic in a broad, foundational sense. Substantive issues came to the fore already in the mathematical work and the foundational essays of Dedekind and Kronecker; they concerned the legitimacy of undecidable concepts, the existence of infinite mathematical objects, and the sense of non-constructive proofs of existential statements."
+        },
+        {
+          "chunk_id": 43222,
+          "title": "consciousness-neuroscience",
+          "score": 0.016666668,
+          "content": "consciousness-neuroscience\n\nGiven the breadth of neuroscience so conceived, an overview of sufficient depth must restrict breadth. On the neuroscience side, this review focuses on the central nervous system and the electrical properties of neurons, particularly in the cerebral cortex. On the side of consciousness, it focuses on perceptual consciousness, with emphasis on vision. This is not because visual consciousness is more important than other forms of consciousness. Rather, the level of detail in empirical work on vision often speaks more comprehensively to the issues that we shall confront."
+        },
+        {
+          "chunk_id": 119870,
+          "title": "proof-theory-development",
+          "score": 0.016393442,
+          "content": "proof-theory-development\n\nThe development of   -->proof theory-->  can be naturally divided into: the prehistory of the notion of proof  in ancient logic and mathematics; the discovery by   Frege  that mathematical proofs, and not only the propositions of  mathematics, can (and should) be represented in a logical system;   Hilbert's old axiomatic proof theory;  failure of the aims of Hilbert through Gödel's incompleteness  theorems; Gentzen's creation of the two main types of logical systems of contemporary proof theory, natural deduction and sequent calculus  (see the entry on   automated reasoning);  applications and extensions of natural deduction and sequent  calculus, up to the computational interpretation of natural deduction and its connections with computer science."
+        },
+        {
+          "chunk_id": 180619,
+          "title": "truth",
+          "score": 0.016129032,
+          "content": "truth\n\nIt would be impossible to survey all there is to say about truth in any coherent way. Instead, this essay will concentrate on the main themes in the study of truth in the contemporary philosophical literature. It will attempt to survey the key problems and theories of current interest, and show how they relate to one-another. A number of other entries investigate many of these topics in greater depth. Generally, discussion of the principal arguments is left to them. The goal of this essay is only to provide an overview of the current Theories. Many of the papers mentioned in this essay can be found in the anthologies edited by Blackburn and Simmons (1999) and Lynch (2001b). There are a number of book-length surveys of the topics discussed here, including Burgess and Burgess (2011), Kirkham (1992), and Künne (2003). Also, a number of the topics discussed here, and many further ones, are surveyed at more length in papers in Glanzberg (2018)."
+        },
+        {
+          "chunk_id": 41516,
+          "title": "counterfactuals",
+          "score": 0.015873017,
+          "content": "counterfactuals\n\nCounterfactuals have played an equally central role in metaphysics and the philosophy of science. They have featured in metaphysical theories of causation, supervenience, grounding, ontological dependence, and dispositions. They have also featured in issues at the intersection of metaphysics and philosophy of science like laws of nature and scientific explanation. This section will briefly overview these applications, largely linking to related entries that cover these applications in more depth. But, this overview is more than just a list of how counterfactuals have been applied in these areas. It helps identify a cluster of inter-related concepts (and/or properties) that are fruitfully studied together rather than in isolation."
+        },
+        {
+          "chunk_id": 93996,
+          "title": "imagination",
+          "score": 0.015625,
+          "content": "imagination\n\nBecause of the breadth of the topic, this entry focuses exclusively on contemporary discussions of imagination in the Anglo-American philosophical tradition. For an overview of historical discussions of imagination, see the sections on pre-twentieth century and early twentieth century accounts of entry on  mental imagery;  for notable historical accounts of imagination, see corresponding entries on  Aristotle,  Thomas Hobbes,  David Hume,  Immanuel Kant, and  Gilbert Ryle;  for a more detailed and comprehensive historical survey, see Brann 1991; and for a sophisticated and wide-ranging discussion of imagination in the phenomenological tradition, see Casey 2000."
+        },
+        {
+          "chunk_id": 177367,
+          "title": "johann-sturm",
+          "score": 0.015384615,
+          "content": "johann-sturm\n\nSturm’s scientific method aims at providing a complete system of natural philosophy in which (potentially) all natural phenomena can receive satisfying causal explanations based on available observations and by taking into account the most perspicuous hypotheses advanced. Sturm’s method consists of three main steps, which also provide the recurrent pattern used to discuss all topics covered in the Physica  Electiva.[2]"
+        },
+        {
+          "chunk_id": 49186,
+          "title": "daoism-religion",
+          "score": 0.015151516,
+          "content": "daoism-religion\n\nThis section does not intend to provide a historical overview of the Daoist tradition, but only brief notes on its principal schools and lineages. (The only book-length study of the history of Daoism in a Western language is Robinet 1997b, which however only covers the period from the origins to the 14th century. Shorter, reliable historical surveys include Schipper 2000 and Bokenkamp 2005a.)"
+        },
+        {
+          "chunk_id": 83949,
+          "title": "epistemology-geometry",
+          "score": 0.014925373,
+          "content": "epistemology-geometry\n\nIn all these editions Legendre took a firmly metrical point of view, taking as given algebra and the theory of proportions. His opening definition of the first edition proclaimed that “Geometry is a science that has as its object the measure of extent”. Extent, he explained, has three dimensions, length, breadth, and height; a line is a length without breadth, its extremities are called points and a point therefore has no extent. A straight line is the shortest path from one point to another; surfaces have length and breadth but no height or depth; and a plane is a surface in which if two arbitrary points are joined by a straight line this line lies entirely in the surface. Legendre then set out to prove even some truths that Euclid had preferred to assume, such as (Legendre’s first result): any two right angles are equal. The notion of congruence was central to his approach, and familiar congruence theorems follow in each edition until the parallel postulate could no longer be ignored. Once the existence of parallel lines was assured Legendre argued that they were equidistant."
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.014705882,
+          "content": "logics-for-games\n\nThe present entry provides a comprehensive survey of logics for analyzing games, arranged under a number of unifying themes and perspectives. Also, occasional connections are made with other strands at the interface of logic and games covered elsewhere in this Encyclopedia. This overview section is a brief tour d’horizon for topics that will return in more detail later on."
+        },
+        {
+          "chunk_id": 153683,
+          "title": "promises",
+          "score": 0.014492754,
+          "content": "promises\n\nOaths and vows partially fill out what I call the “breadth criterion”: Theories of promising should cover not only customary, interpersonal promises but also sibling phenomena, including oaths and vows. Promises, oaths, and vows are all forms of voluntary binding commitments; indeed, the terms are often used interchangeably. They should be taken up into theory together. The familiar and powerful grounds for this intuitive idea are at least twofold: It is more parsimonious to have a single theory that covers the entire family rather than developing distinct theories for each of the phenomena, and if there is such a theory, its explanatory power will compare favorably to theories that fail to cover some of the phenomena in question. A theory of promising that is silent about oaths and vows is one we have less reason to accept than one that can illuminate the capacity of oaths and vows to produce moral obligations. Provisionally at least, the breadth criterion should be applied to competing theories of promising. (Fruh 2019: 859)"
+        },
+        {
+          "chunk_id": 48105,
+          "title": "critical-theory",
+          "score": 0.014285714,
+          "content": "critical-theory\n\nThe second approach may be termed “Hegelian.” Here theorists seek to unify social scientific knowledge in broad comprehensive theories that produce a general history of modern societies. But general theories provide “general interpretive frameworks” on which it is possible to construct “critical histories of the present” (McCarthy in Hoy and McCarthy 1994, 229–230). Even this account of a comprehensive theory hardly eliminates competing histories that bring together different theories and methods. Rather than aiming at a single best history, “Hegelian” theories of this sort are seen as practical proposals whose critical purchase is seen in offering a comprehensive interpretation of the present situation. They do not rely on the criteria of a theory of rationality often appealed to in the Kantian approach, but still seem to justify particular moral claims, such as claims concerning justice and injustice."
+        },
+        {
+          "chunk_id": 44286,
+          "title": "consequence-medieval",
+          "score": 0.014084507,
+          "content": "consequence-medieval\n\nHowever, on closer scrutiny, this hypothesis fails to receive historical and textual confirmation. (Green-Pedersen 1984, chapter E in particular) is (still) the most comprehensive study on this subject, covering virtually every text known to us that is relevant for the hypothesis. Green-Pedersen argues (1984, 270) that the late 13th century literature on the Topics, that is, the period immediately preceding the emergence of treatises on consequences, gives absolutely no indication of what was to come. In other words, there are no significant similarities between the contents of these 13th century treatises on the Topics and the 14th century treatises on consequences. Therefore, we may conclude that the Topics could not have been the main, and in any case certainly not the only, source for the emergence of 14th century theories of consequences."
+        },
+        {
+          "chunk_id": 32636,
+          "title": "chinese-epistemology",
+          "score": 0.01369863,
+          "content": "chinese-epistemology\n\nThis entry will provide a systematic overview of the special features, the central methods and the main developmental streams of classical Chinese epistemological discourses that were based on a structurally ordered holistic worldview and rooted in axiological premises."
+        },
+        {
+          "chunk_id": 61418,
+          "title": "education-philosophy",
+          "score": 0.013513514,
+          "content": "education-philosophy\n\nAs was stressed at the outset, the field of education is huge and contains within it a virtually inexhaustible number of issues that are of philosophical interest. To attempt comprehensive coverage of how philosophers of education have been working within this thicket would be a quixotic task for a large single volume and is out of the question for a solitary encyclopedia entry. Nevertheless, a valiant attempt to give an overview was made in A Companion to the Philosophy of Education (Curren 2003), which contains more than six-hundred pages divided into forty-five chapters each of which surveys a subfield of work. The following random selection of chapter topics gives a sense of the enormous scope of the field: Sex education, special education, science education, aesthetic education, theories of teaching and learning, religious education, knowledge, truth and learning, cultivating reason, the measurement of learning, multicultural education, education and the politics of identity, education and standards of living, motivation and classroom management, feminism, critical theory, postmodernism, romanticism, the purposes of universities, affirmative action in higher education, and professional education. The Oxford Handbook of Philosophy of Education (Siegel 2009) contains a similarly broad range of articles on (among other things) the epistemic and moral aims of education, liberal education and its imminent demise, thinking and reasoning, fallibilism and fallibility, indoctrination, authenticity, the development of rationality, Socratic teaching, educating the imagination, caring and empathy in moral education, the limits of moral education, the cultivation of character, values education, curriculum and the value of knowledge, education and democracy, art and education, science education and religious toleration, constructivism and scientific methods, multicultural education, prejudice, authority and the interests of children, and on pragmatist, feminist, and postmodernist approaches to philosophy of education."
+        },
+        {
+          "chunk_id": 169908,
+          "title": "proof-theoretic-semantics",
+          "score": 0.013333334,
+          "content": "proof-theoretic-semantics\n\nProof-theoretic semantics has several roots, the most specific one being Gentzen’s remarks that the introduction rules in his calculus of natural deduction define the meanings of logical constants, while the elimination rules can be obtained as a consequence of this definition (see section  2.2.1).  More broadly, it belongs to what Prawitz called general proof theory (see section  1.1).  Even more broadly, it is part of the tradition according to which the meaning of a term should be explained by reference to the way it is used in our language."
+        },
+        {
+          "chunk_id": 136074,
+          "title": "music",
+          "score": 0.013333334,
+          "content": "music\n\nThis entry focuses almost exclusively on work in the philosophy of music that is recent—from within the last fifty years—and in an analytic vein (broadly construed). For a much broader introduction to philosophy of music, covering its history, major figures, connections with other disciplines, and a wider range of topics, see Gracyk &amp; Kania 2011. Useful single-author overviews include Scruton 1997, Kivy 2002, and Hamilton 2007."
+        },
+        {
+          "chunk_id": 53503,
+          "title": "emotions-17th18th",
+          "score": 0.013157895,
+          "content": "emotions-17th18th\n\nEarly modern philosophy in Europe and Great Britain is awash with discussions of the emotions: they figure not only in philosophical psychology and related fields, but also in theories of epistemic method, metaphysics, ethics, political theory and practical reasoning in general. Moreover, interest in the emotions links philosophy with work in other, sometimes unexpected areas, such as medicine, art, literature, and practical guides on everything from child-rearing to the treatment of subordinates. Because of the breadth of the topic, this article can offer only an overview, but perhaps it will be enough to give some idea how philosophically rich and challenging the conception of the emotions was in this period. Most attention will be devoted to the familiar figures of early modern philosophy and how they conceived of the emotions as valuable, even indispensable aspects of embodied human life, which were largely constitutive of the self and identity that matter to us practically."
+        },
+        {
+          "chunk_id": 109248,
+          "title": "learning-formal",
+          "score": 0.012987013,
+          "content": "learning-formal\n\nArticle Overview. Compared to traditional philosphical discussions of inductive inference, learning theory provides a radically new way of thinking about induction and scientific method. The main aim of this article is explain the main concepts of the theory through examples. Running examples are repeated throughout the entry; at the same time, the sections are meant to be as independent of each other as possible. We use the examples to illustrate some theorems of philosophical interest, and to highlight the key philosophical ideas and insights behind learning theory."
+        },
+        {
+          "chunk_id": 5034,
+          "title": "africana-contemporary",
+          "score": 0.012820513,
+          "content": "africana-contemporary\n\nA second broad category of activity in contemporary Africana philosophy involves something like the improvisational approach discussed above. Here we find scholars creatively reinventing mainstream philosophical traditions, schools, and methods using resources from Africana thought. For reasons of space, I can only mention a few examples here, and must do so swiftly, on the way to covering this category with nowhere near the depth or breadth it deserves."
+        },
+        {
+          "chunk_id": 112494,
+          "title": "life",
+          "score": 0.012658228,
+          "content": "life\n\nThis subsection briefly explores historical definitions of life. There are more in depth treatments of the matter, to which an interested reader should turn (Bedau &amp; Cleland 2010, Riskin 2015, Mix 2018). Approaches to this issue vary widely across historians, philosophers, and scientists, so some skepticism about any individual author’s approach to the topic is warranted."
+        },
+        {
+          "chunk_id": 184727,
+          "title": "voting-methods",
+          "score": 0.012345679,
+          "content": "voting-methods\n\nThis article introduces and critically examines a number of different voting methods. Deep and important results in the theory of social choice suggest that there is no single voting method that is best in all situations (see List 2013 for an overview). My objective in this article is to highlight and discuss the key results and issues that facilitate comparisons between voting methods."
+        },
+        {
+          "chunk_id": 29182,
+          "title": "causation-probabilistic",
+          "score": 0.0121951215,
+          "content": "causation-probabilistic\n\nThis entry surveys the main approaches to characterizing causation in terms of probability. Section 1 provides some of the motivation for probabilistic approaches to causation, and addresses a few preliminary issues. Section 2 surveys theories that aim to characterize causation in terms of probability-raising. Section 3 surveys developments in causal modeling. Section 4 covers probabilistic accounts of actual causation."
+        }
+      ]
+    },
+    {
+      "question_id": "summary_frege_theorem",
+      "question": "Provide a comprehensive overview of Frege's theorem and its philosophical\nsignificance. Cover the key logical result, the principles it relies on, the\nproblems it faces, and the program built around it. Aim for breadth across the\nwhole topic.\n",
+      "fact": {
+        "matched": [
+          "Hume's principle",
+          "Peano axioms",
+          "Basic Law V",
+          "Russell's paradox",
+          "neo-logicism",
+          "second-order logic",
+          "the Caesar problem",
+          "Grundgesetze",
+          "logicism"
+        ],
+        "missing": [
+          "abstraction principles"
+        ],
+        "unscorable": [],
+        "total_expected": 10
+      },
+      "source": {
+        "matched": [
+          "frege-theorem"
+        ],
+        "missing": [],
+        "total_expected": 1
+      },
+      "retrieved": [
+        {
+          "chunk_id": 79248,
+          "title": "frege-theorem",
+          "score": 0.029761907,
+          "content": "frege-theorem\n\nIn this section, we describe the language and logic of the second-order predicate calculus. We then extend this calculus with the classical comprehension principle for concepts and we introduce and explain \\(\\lambda\\)-notation, which allows one to turn open formulas into complex names of concepts. Although Frege’s own logic is rather different from the modern second-order predicate calculus, the latter’s comprehension principle for concepts and \\(\\lambda\\)-notation provide us with a logically perspicuous way of representing Frege’s Theorem. We shall sometimes remark on the differences between the calculus presented below and the calculus that Frege developed, but such remarks are not intended to be a scholarly guide to the many subtleties involved in understanding Frege’s original works."
+        },
+        {
+          "chunk_id": 79114,
+          "title": "frege",
+          "score": 0.028778467,
+          "content": "frege\n\nUsing this definition as a basis, Frege later derived many important theorems of number theory. Philosophers appreciated the importance of this work only relatively recently (C. Parsons 1965, Smiley 1981, Wright 1983, and Boolos 1987, 1990, 1995). Wright 1983 in particular showed how the Dedekind/Peano axioms for number might be derived from one of the consistent principles that Frege discussed in 1884, now known as Hume’s Principle (“The number of \\(F\\)s is equal to the number of \\(G\\)s if and only if there is a one-to-one correspondence between the \\(F\\)s and the \\(G\\)s”). It was recently shown by R. Heck [1993] that, despite the logical inconsistency in the system of Frege 1893/1903, Frege himself validly derived the Dedekind/Peano axioms from Hume’s Principle. Although Frege used Basic Law V (which yields an inconsistency when added to his second-order logic) to establish Hume’s Principle, once Hume’s Principle was established, the subsequent derivations of the Dedekind/Peano axioms make no further essential appeals to Basic Law V.  Following the lead of George Boolos, philosophers today call the derivation of the Dedekind/Peano Axioms from Hume’s Principle ‘Frege’s Theorem’. For a comprehensive introduction to the subtle and complex logical reasoning involved in this theorem, see the entry  Frege’s theorem and foundations for  arithmetic."
+        },
+        {
+          "chunk_id": 79599,
+          "title": "frege-theorem",
+          "score": 0.027583601,
+          "content": "frege-theorem\n\nBy replacing Fregean biconditionals such as Hume’s Principle with separate existence and identity principles, we reduce two problems to one and and isolate the real problem for Fregean foundations of arithmetic, namely, the problem of giving an epistemological justification for distinctive existence claims (e.g., Numbers) for abstract objects of a certain kind. For if anything like Frege’s program is to succeed, it must at some point assert (as an axiom or theorem) the existence of (logical) objects of some kind. Those separate existence claims should be the focus of attention."
+        },
+        {
+          "chunk_id": 79390,
+          "title": "frege-theorem",
+          "score": 0.027432807,
+          "content": "frege-theorem\n\nRecently, there has been a lot of interest in discovering ways of repairing the Fregean theory of extensions. The traditional view is that one must either restrict Basic Law V or restrict the Comprehension Principle for Concepts. Recently, Boolos (1986, 1993) developed one of the more interesting suggestions for revising Basic Law V without abandoning second-order logic and its comprehension principle for concepts. On the other hand, there have been many suggestions for restricting the Comprehension Principle for Concepts. The most severe of these is to abandon second-order logic (and the Comprehension Principle for Concepts) altogether. Schroeder-Heister (1987) conjectured that the first-order portion of Frege’s system (i.e., the system which results by adding Basic Law V to the first-order predicate calculus) was consistent and this was proved by T. Parsons (1987) and Burgess  (1998).[4]  Heck (1996), Wehmeier (1999), Ferreira &amp; Wehmeier (2002), and Ferreira (2005) consider less drastic moves. They investigate systems of second-order logic which have been extended by Basic Law V but in which the Comprehension Principle for Concepts is restricted in some way. See also Anderson &amp; Zalta (2004) and Antonelli &amp; May (2005) for different approaches to repairing Frege’s system. See Fine (2002) for a discussion of the limits of Frege’s method and see Burgess (2005) for a good general overview."
+        },
+        {
+          "chunk_id": 79567,
+          "title": "frege-theorem",
+          "score": 0.027222224,
+          "content": "frege-theorem\n\nGiven that the proof of Frege’s Theorem makes no appeal to Basic Law V, some philosophers have argued Frege’s best strategy for producing an epistemologically-justified foundation for arithmetic is to replace the primitive term \\(\\epsilon F\\) with the primitive term \\(\\#F\\), replace Basic Law V with Hume’s Principle, and argue that Hume’s Principle is an analytic principle of  logic.[17]  However, we have just seen one reason why such a strategy does not suffice. The claim that Hume’s Principle is an analytic principle of logic is subject to the same problem just posed for Basic Law V. A reason must be given as to why the claim:"
+        },
+        {
+          "chunk_id": 8385,
+          "title": "analytic-synthetic",
+          "score": 0.025396826,
+          "content": "analytic-synthetic\n\nBut, of course, many philosophers have wanted more than these essentially psychological gains. They have hoped that analytic claims might provide a basis for a priori knowledge of domains that exist independently of us and are not exhausted by our concepts. An important case in point would seem to be the very case of arithmetic that motivated much of the discussion of the analytic in the first place. Recent work of Crispin Wright (1983) and others on the logicist program has shown how a version of Frege’s program might be rescued by appealing not to his problematic Basic Law V, but instead merely to what is called “Hume’s Principle,” or the claim that for the number of Fs to be equal to the number of Gs is for there to be a “one-to-one correspondence” between the Fs and the Gs (as in the case of the fingers of a normal right and left hand), even in infinite cases. According to what is now regarded as “Frege’s Theorem,” the Peano axioms for arithmetic can be derived from this principle in standard second-order logic (see Frege’s theorem and foundations for arithmetic)."
+        },
+        {
+          "chunk_id": 121123,
+          "title": "logicism",
+          "score": 0.024523523,
+          "content": "logicism\n\nThis is nowadays called ‘Frege’s  Theorem’.[33]  Frege’s Theorem has Principle (A) as its hypothesis. Curiously, the stress Frege places, in the Grundlagen, on the importance of this principle (that two concepts have the same number just in case they are gleichzahlig) is dissipated in the Grundgesetze, where the two halves of the biconditional appear widely separated: in §53 Frege proves that if two concepts correspond 1–1, then their numbers are identical, and in §69 he proves the converse. But nowhere in the Grundgesetze does he re-assemble the biconditional and accord it prime philosophical importance. Had he done so, he might well have become the first neo-Fregean in response to Russell’s Paradox. In order to do so, however, he would have had to overcome his reluctance to view (A) as a logical  axiom.[34]"
+        },
+        {
+          "chunk_id": 79549,
+          "title": "frege-theorem",
+          "score": 0.024358975,
+          "content": "frege-theorem\n\nBoolos (1985) noted that the Rule of Substitution causes a problem of this kind for Frege’s program given that it is equivalent the Comprehension Principle for Concepts. Boolos suggests a defense for Frege with respect to this particular aspect of his logic, namely, to reinterpret (by paraphrasing) the second-order quantifiers so as to avoid commitment to concepts. (See Boolos (1985) for the details.) Boolos’s suggestion, however, is one which would require Frege to abandon his realist theory of concepts. Moreover, although Boolos’s suggestion might lead us to an epistemological justification of the Comprehension Principle for Concepts, it doesn’t do the same for the Comprehension Principle for Relations, for his reinterpretation of the quantifiers works only for the ‘monadic’ quantifiers (i.e., those ranging over concepts having one argument) and thus doesn’t offer a paraphrase for quantification over relational concepts."
+        },
+        {
+          "chunk_id": 79038,
+          "title": "frege",
+          "score": 0.023546062,
+          "content": "frege\n\nFriedrich Ludwig Gottlob Frege (b. 1848, d. 1925) was a German mathematician, logician, and philosopher who worked at the University of Jena. Frege essentially reconceived the discipline of logic by constructing a formal system which, in effect, constituted the first ‘predicate calculus’. In this formal system, Frege developed an analysis of quantified statements and formalized the notion of a ‘proof’ in terms that are still accepted today. Frege then demonstrated that one could use his system to resolve theoretical mathematical statements in terms of simpler logical and mathematical notions. One of the axioms that Frege later added to his system, in the attempt to derive significant parts of mathematics from logic, proved to be inconsistent. Nevertheless, his definitions (e.g., of the predecessor relation and of the concept of natural number) and methods (e.g., for deriving the axioms of number theory) constituted a significant advance. To ground his views about the relationship of logic and mathematics, Frege conceived a comprehensive philosophy of language that many philosophers still find insightful, though recent scholarship suggests that Frege borrowed a significant number of elements in his philosophy of language from the Stoics.  Moreover, his lifelong project, of showing that mathematics was reducible to logic, was not successful."
+        },
+        {
+          "chunk_id": 79121,
+          "title": "frege",
+          "score": 0.023401534,
+          "content": "frege\n\nMoreover, philosophers have questioned whether Frege’s Rule of Substitution (Grundgesetze I, 1893, §48, item 9) also required an appeal to intuition. The Rule of Substitution allows one to substitute complex formulas for free second-order variables in logical theorems to produce new logical theorems. Boolos argued (1985, 336–338) that since Frege’s Rule of Substitution is equivalent to a Comprehension Principle for Concepts, it is extralogical in character. The Comprehension Principle for Concepts asserts \\(\\exists F \\forall x(Fx \\equiv \\phi)\\), provided \\(\\phi\\) doesn’t have a free variable \\(F\\); the proviso blocks the instance \\(\\exists F\\forall x(Fx \\equiv \\neg Fx)\\), from which one can quickly derive a contradiction. Thus, the Comprehension Principle for Concepts asserts the existence of a concept corresponding to every expressible condition on objects. From Kant’s point of view, such existence claims were thought to be synthetic and in need of justification by the faculty of intuition. So, although it was one of Frege’s goals to avoid appeals to the faculty of intuition, there is a question as to whether his system of second-order logic (minus Basic Law V), which implies a principle asserting the existence of a wide range of concepts, really is limited in its scope to purely logical laws of an analytic nature."
+        },
+        {
+          "chunk_id": 79245,
+          "title": "frege-theorem",
+          "score": 0.023202615,
+          "content": "frege-theorem\n\nUntil late in the 20th century, the inconsistency in Frege’s Grundgesetze overshadowed a deep theoretical accomplishment that can be extracted from his work. The Grundgesetze contains all the essential steps of a valid proof (in second-order logic) of the fundamental propositions of arithmetic from a single consistent principle. This consistent principle, known in the literature as “Hume’s Principle”, asserts that for any concepts \\(F\\) and \\(G\\), the number of \\(F\\)-things is equal to the number \\(G\\)-things if and only if there is a one-to-one correspondence between the \\(F\\)-things and the \\(G\\)-things. Though Frege derived Hume’s Principle from Basic Law V in the Grundgesetze, the subsequent derivations of the fundamental propositions of arithmetic from Hume’s Principle do not essentially require Basic Law V. So by setting aside the problematic Basic Law V and the derivation of Hume’s Principle, one can focus on Frege’s derivations of the basic propositions of arithmetic using Hume’s Principle as an axiom. His theoretical accomplishment then becomes clear: his work shows us how to prove, as theorems, the Dedekind/Peano axioms for number theory from Hume’s Principle in second-order logic. This achievement, which involves some remarkably subtle chains of definitions and logical reasoning, has become known as Frege’s Theorem."
+        },
+        {
+          "chunk_id": 79573,
+          "title": "frege-theorem",
+          "score": 0.023128342,
+          "content": "frege-theorem\n\nMoreover, Frege had his own reasons for not replacing Basic Law V with Hume’s Principle. One reason was that he thought Hume’s Principle offered no answer to the epistemological question, ‘How do we grasp or apprehend logical objects, such as the numbers?’. A second reason is that Hume’s Principle is clearly subject to ‘the Julius Caesar problem’. Frege first raises this problem in connection with an inductive definition of ‘\\(n = \\#F\\)’ that he tries out in Gl, §55. Concerning this definition, Frege says:"
+        },
+        {
+          "chunk_id": 79281,
+          "title": "frege-theorem",
+          "score": 0.022705883,
+          "content": "frege-theorem\n\nFor the purposes of understanding Frege’s Theorem, we only need to introduce one axiom that governs \\(\\lambda\\)-notation, namely, the principle known as \\(\\lambda \\)-Conversion. Let \\(\\phi\\) be any formula and let \\(\\phi^y_x\\) be the result of substituting the variable \\(y\\) for free occurrences of \\(x\\) everywhere in \\(\\phi\\). Then the principle of \\(\\lambda\\)-Conversion is:"
+        },
+        {
+          "chunk_id": 79537,
+          "title": "frege-theorem",
+          "score": 0.022149023,
+          "content": "frege-theorem\n\nAs we’ve now seen, the proof of Frege’s Theorem can be carried out independently of the portion of Frege’s system which led to inconsistency. Frege himself never identified “Frege’s Theorem” as a “result”. As previously noted, he attempted to derive Hume’s Principle from Basic Law V in Gg, but once the contradiction became known to him, he never officially retreated to the ‘fall-back’ position of claiming that the proof of the Dedekind-Peano axioms from Hume’s Principle alone constituted an important result. One of several reasons why he didn’t adopt this fall-back position is that he didn’t regard Hume’s Principle as a sufficiently general principle – he didn’t believe it was strong enough, from an epistemological point of view, to help us answer the question, “How are numbers given to us?”. We discuss the thinking behind this attitude, and other things, in what follows."
+        },
+        {
+          "chunk_id": 79268,
+          "title": "frege-theorem",
+          "score": 0.020325202,
+          "content": "frege-theorem\n\nSimilarly the following is a Comprehension Principle for 2-place Relations:"
+        },
+        {
+          "chunk_id": 79272,
+          "title": "frege-theorem",
+          "score": 0.018693222,
+          "content": "frege-theorem\n\nThis asserts: there exists a concept \\(G\\) such that for every object \\(x\\), \\(x\\) falls under \\(G\\) if and only if \\(x\\) is odd and greater than 5. If our second-order language were extended to include the primitive predicates ‘\\(O\\)’ and ‘\\(\\gt\\)’ and the primitive object term ‘5’, then the above instance of the Comprehension Principle for Concepts would be an axiom (and hence, theorem) of second-order logic."
+        },
+        {
+          "chunk_id": 79142,
+          "title": "frege",
+          "score": 0.018378813,
+          "content": "frege\n\nWhile pursuing his investigations into mathematics and logic (and quite possibly, in order to ground those investigations), Frege was led to develop a philosophy of language. His philosophy of language has had just as much, if not more, impact than his contributions to logic and mathematics. However, Bobzien (2021) offers compelling documentation suggesting that significant elements of Frege’s philosophy of language were adapted from Stoic logic.  In this section, therefore, we first rehearse a key element of Frege’s philosophy of language, namely, the distinction between sense and denotation.  To motivate this distinction, we go through the two key puzzles Frege attempted to solve (Section 3.1) and then examine how the distinction between the sense and denotation of terms (and sentences) solve these puzzles (Section 3.2). Finally, we attempt to put Frege’s philosophy of language in context (Section 3.3), in light of new research arguing for the significant influence that (discussions of) Stoic texts had on his ideas."
+        },
+        {
+          "chunk_id": 79270,
+          "title": "frege-theorem",
+          "score": 0.017844886,
+          "content": "frege-theorem\n\nAlthough Frege didn’t explicitly formulate these comprehension principles, they are derivable in his system and constitute very important generalizations within his system that reveal its underlying theory of concepts and relations. We can see these principles at work by formulating the following instance of comprehension, where ‘\\(Ox\\)’ asserts that \\(x\\) is odd:"
+        },
+        {
+          "chunk_id": 79539,
+          "title": "frege-theorem",
+          "score": 0.01780627,
+          "content": "frege-theorem\n\nFrege’s strategy then was to show that no appeal to intuition is required for the derivation of the theorems of number theory. This in turn required that he show that the latter are derivable using only rules of inference, axioms, and definitions that are purely analytic principles of logic. This view has become known as ‘Logicism’. Here is what Frege says:"
+        },
+        {
+          "chunk_id": 151714,
+          "title": "principia-mathematica",
+          "score": 0.016393442,
+          "content": "principia-mathematica\n\nThis entry includes a presentation of the main definitions and theorems used in the development of the logicist project in PM. The entry indicates a path through the whole work presenting the basic results proved in Principia Mathematica (PM) in a somewhat more contemporary notation, so as to make it easy to compare the system of Whitehead and Russell with that of Frege, the other most prominent advocate of logicism in the foundations of mathematics. The aim of that program, as described by Russell in the opening lines of the preface to his 1903 book The Principles of Mathematics, namely to define mathematical notions in terms of logical notions, and to derive mathematical principles, so defined, from logical principles alone:"
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.016129032,
+          "content": "logics-for-games\n\nThe present entry provides a comprehensive survey of logics for analyzing games, arranged under a number of unifying themes and perspectives. Also, occasional connections are made with other strands at the interface of logic and games covered elsewhere in this Encyclopedia. This overview section is a brief tour d’horizon for topics that will return in more detail later on."
+        },
+        {
+          "chunk_id": 79244,
+          "title": "frege-theorem",
+          "score": 0.015873017,
+          "content": "frege-theorem\n\nOver the course of his life, Gottlob Frege formulated two logical systems in his attempts to define basic concepts of mathematics and to derive mathematical laws from the laws of logic. In his book of 1879, Begriffsschrift: eine der arithmetischen nachgebildete Formelsprache des reinen Denkens, he developed a second-order predicate calculus and used it both to define interesting mathematical concepts and to state and prove mathematically interesting propositions. However, in his two-volume work of 1893/1903, Grundgesetze der Arithmetik, Frege added (as an axiom) what he thought was a logical proposition (Basic Law V) and tried to derive the fundamental axioms and theorems of number theory from the resulting system. Unfortunately, not only did Basic Law V fail to be a logical proposition, but the resulting system proved to be inconsistent, for it was subject to Russell’s Paradox."
+        },
+        {
+          "chunk_id": 119353,
+          "title": "logic-higher-order",
+          "score": 0.015151516,
+          "content": "logic-higher-order\n\nReverse mathematics uses \\(Z_2\\) to isolate the exact axioms on which well-known theorems from mathematics rely. In a textbook such theorems are proved perhaps in an informal set theory, but how much set theory is actually needed in each case? For example, we may ask what is the weakest set of axioms from which the Bolzano-Weierstrass  Theorem[21]  can be proved? How much set theory, comprehension, choice, induction, etc is needed? Since \\(Z_2\\) is a natural and sufficient environment for many mathematical theorems, it is an appropriate framework for answering questions raised by the reverse mathematics program. The main (but not the only) distinctions that are made in reverse mathematics concern the amount of the Comprehension Principle that is needed in proving this or that mathematical result. In particular, the role of Arithmetic and \\(\\Pi^1_1\\)-Comprehension Principles is clarified. The basic theory of real numbers can be developed on the basis of Arithmetic Comprehension only, but proofs relying on the notion of a countable ordinal require the \\(\\Pi^1_1\\)-Comprehension Principle. Again, we refer to Simpson (1999 [2009]) for details."
+        },
+        {
+          "chunk_id": 79359,
+          "title": "frege-theorem",
+          "score": 0.014492754,
+          "content": "frege-theorem\n\n\\([\\lambda x \\, \\exists F (x\\eqclose \\epsilon F \\amp \\neg Fx)]\\)"
+        },
+        {
+          "chunk_id": 29311,
+          "title": "causation-probabilistic",
+          "score": 0.014084507,
+          "content": "causation-probabilistic\n\nThe entry on Causal Models covers all of the material in this section in greater detail. The most important works surveyed in this section are Pearl 2009 and Spirtes, Glymour, &amp; Scheines 2000. Pearl 2010 is a short overview of Pearl’s program, and Pearl et al. 2016 is a longer overview. The latter, in particular, assumes relatively little technical background. Scheines 1997 and the Introduction of Glymour &amp; Cooper 1999 are accessible introductions to the SGS program. Neapolitan 2004 is a text book that treats Bayes nets in causal and noncausal contexts. Neapolitan &amp; Jiang 2016 is a short overview of this topic. Hausman 1999, Glymour 2009, Hitchcock 2009, and Eberhardt 2017 are short overviews that cover some of the topics raised in this section. The entry on  causation and manipulability  contains extensive discussion of interventions, and some discussion of causal models."
+        },
+        {
+          "chunk_id": 79865,
+          "title": "recursive-functions",
+          "score": 0.01369863,
+          "content": "recursive-functions\n\nSection 1 of this entry provides an overview of the foundational developments in logic and mathematics which led to the founding of recursive function theory in the 1930s.  Section 2 surveys different forms of recursive definitions, inclusive of the primitive and partial recursive functions which are most central to the classical development of this subject.  Section 3 provides an overview of computability theory, inclusive of the so-called Recursion Theorem (Section 3.4)—a result which highlights the centrality of recursion to computation in general as well as its relationship to self-reference.  Subsequent updates to this entry will provide an overview of subrecursive hierarchies employed in proof theory and computer science as well as a more comprehensive treatment of contemporary computability theory."
+        },
+        {
+          "chunk_id": 64682,
+          "title": "epistemology-latin-america",
+          "score": 0.013333334,
+          "content": "epistemology-latin-america\n\nThere is a growing interest in epistemological topics and problems among members of what may be called, somewhat artificially, “the Latin American philosophical community”. However, it should be noted from the start that, despite the large size of that community and its connections with philosophers and research groups particularly from the United States and the United Kingdom, on the whole epistemological investigation in Latin America significantly differs in approach, breadth, and originality from mainstream Anglophone epistemology—which at present can reasonably be taken as emblematic owing to its depth, precision, innovation, and fecundity."
+        },
+        {
+          "chunk_id": 93996,
+          "title": "imagination",
+          "score": 0.012987013,
+          "content": "imagination\n\nBecause of the breadth of the topic, this entry focuses exclusively on contemporary discussions of imagination in the Anglo-American philosophical tradition. For an overview of historical discussions of imagination, see the sections on pre-twentieth century and early twentieth century accounts of entry on  mental imagery;  for notable historical accounts of imagination, see corresponding entries on  Aristotle,  Thomas Hobbes,  David Hume,  Immanuel Kant, and  Gilbert Ryle;  for a more detailed and comprehensive historical survey, see Brann 1991; and for a sophisticated and wide-ranging discussion of imagination in the phenomenological tradition, see Casey 2000."
+        },
+        {
+          "chunk_id": 109248,
+          "title": "learning-formal",
+          "score": 0.012820513,
+          "content": "learning-formal\n\nArticle Overview. Compared to traditional philosphical discussions of inductive inference, learning theory provides a radically new way of thinking about induction and scientific method. The main aim of this article is explain the main concepts of the theory through examples. Running examples are repeated throughout the entry; at the same time, the sections are meant to be as independent of each other as possible. We use the examples to illustrate some theorems of philosophical interest, and to highlight the key philosophical ideas and insights behind learning theory."
+        },
+        {
+          "chunk_id": 14329,
+          "title": "reasoning-automated",
+          "score": 0.012048192,
+          "content": "reasoning-automated\n\nA first important consideration in the design of an automated reasoning program is to delineate the class of problems that the program will be required to solve—the problem domain. The domain can be very large, as would be the case for a general-purpose theorem prover for first-order logic, or be more restricted in scope as in a special-purpose theorem prover for Tarski’s geometry, or the modal logic K. A typical approach in the design of an automated reasoning program is to provide it first with sufficient logical power (e.g., first-order logic) and then further demarcate its scope to the particular domain of interest defined by a set of domain axioms. To illustrate, EQP, a theorem-proving program for equational logic, was used to solve an open question in Robbins algebra (McCune 1997): Are all Robbins algebras Boolean? For this, the program was provided with the axioms defining a Robbins algebra:"
+        }
+      ]
+    },
+    {
+      "question_id": "summary_recursive_functions",
+      "question": "Provide a comprehensive overview of the theory of recursive functions. Cover the\nmain classes of functions, the central thesis connecting them to computability,\nthe key constructions, and the principal figures. Aim for breadth across the\nwhole topic.\n",
+      "fact": {
+        "matched": [
+          "primitive recursive functions",
+          "Church-Turing thesis",
+          "partial recursive functions",
+          "computability",
+          "general recursion"
+        ],
+        "missing": [
+          "minimization operator",
+          "Ackermann function",
+          "Kleene normal form",
+          "the halting problem",
+          "total versus partial functions"
+        ],
+        "unscorable": [],
+        "total_expected": 10
+      },
+      "source": {
+        "matched": [
+          "recursive-functions"
+        ],
+        "missing": [],
+        "total_expected": 1
+      },
+      "retrieved": [
+        {
+          "chunk_id": 79865,
+          "title": "recursive-functions",
+          "score": 0.032539684,
+          "content": "recursive-functions\n\nSection 1 of this entry provides an overview of the foundational developments in logic and mathematics which led to the founding of recursive function theory in the 1930s.  Section 2 surveys different forms of recursive definitions, inclusive of the primitive and partial recursive functions which are most central to the classical development of this subject.  Section 3 provides an overview of computability theory, inclusive of the so-called Recursion Theorem (Section 3.4)—a result which highlights the centrality of recursion to computation in general as well as its relationship to self-reference.  Subsequent updates to this entry will provide an overview of subrecursive hierarchies employed in proof theory and computer science as well as a more comprehensive treatment of contemporary computability theory."
+        },
+        {
+          "chunk_id": 79971,
+          "title": "recursive-functions",
+          "score": 0.03159204,
+          "content": "recursive-functions\n\nThis section presents definitions of the major classes of recursively defined functions studied in computability theory. Of these the primitive recursive functions \\(\\mathbf{PR}\\) and the partial recursive functions \\(\\mathbf{PartREC}\\) are the most fundamental. The former are based on a formalization of the process of recursion described in the introduction to this entry and include virtually all number theoretic functions studied in ordinary mathematics. The partial recursive functions are formed by closing the primitive recursive functions under the operation of unbounded minimization—i.e., that of searching for the smallest witness to a decidable predicate.  The class of  recursive functions  \\(\\mathbf{REC}\\)—i.e., the partial recursive functions which are defined on all inputs—has traditionally been taken to correspond via Church’s Thesis  (Section 1.6) to those which can be effectively computed by an algorithm."
+        },
+        {
+          "chunk_id": 79940,
+          "title": "recursive-functions",
+          "score": 0.031513646,
+          "content": "recursive-functions\n\nChurch’s Thesis corresponds to the claim that the class of functions which are computable by a finite mechanical procedure—or, as it is traditionally said, are effectively computable—coincides with the class of general recursive functions—i.e.,"
+        },
+        {
+          "chunk_id": 80094,
+          "title": "recursive-functions",
+          "score": 0.030834913,
+          "content": "recursive-functions\n\nComputability Theory is a subfield of contemporary mathematical logic devoted to the classification of functions and sets of natural numbers in terms of their absolute and relative computability and definability-theoretic properties. This subject is closely related in both origin and content to the study of recursive functions. This is reflected by the fact that computability theory was known as recursive function theory (or simply recursion theory) from the time of its inception in the 1930s until the late 1990s. It is also reflected in the formulation and proof of the so-called Recursion Theorem which provides a fundamental link between recursive definability and the sort of self-referential constructions which are at the core of many methods in computability theory (see  Section 3.4)."
+        },
+        {
+          "chunk_id": 39279,
+          "title": "computational-complexity",
+          "score": 0.028985508,
+          "content": "computational-complexity\n\nIt is evident, however, that our justification for such classifications can be no stronger than the stock we place in CT itself. One form of evidence often cited in favor of the thesis is that the coincidence of the class of functions computed by the members of \\(\\Lambda, \\mathfrak{R}\\) and \\(\\mathfrak{T}\\) points to the mathematical robustness of the class of recursive functions. Two related forms of inductive evidence are as follows: (i) many other independently motivated models of computation have subsequently been defined which describe the same class of functions; (ii) the thesis is generally thought to yield a classification of functions which has thus far coincided with our ability to compute them in the relevant ‘in principle’ sense."
+        },
+        {
+          "chunk_id": 79861,
+          "title": "recursive-functions",
+          "score": 0.02873912,
+          "content": "recursive-functions\n\nThe recursive functions are a class of functions on the natural numbers studied in computability theory, a branch of contemporary mathematical logic which was originally known as recursive function theory. Such functions take their name from the process of recursion by which the value of a function is defined by the application of the same function applied to smaller arguments."
+        },
+        {
+          "chunk_id": 80083,
+          "title": "recursive-functions",
+          "score": 0.02638889,
+          "content": "recursive-functions\n\nNote finally that if \\(f(\\vec{x})\\) is recursive it may be defined via some finite number of applications of composition, primitive recursion, and unbounded minimization in a manner which preserves the totality of intermediate functions in its definition. Thus although the specification of \\(f(\\vec{x})\\) may involve one or more applications of unbounded search, each search required to compute its value is guaranteed to terminate in a finite number of steps. It thus follows that all of functions in \\(\\mathbf{REC}\\) are computable by an algorithm (despite the fact that we will soon see that this class contains functions which are not primitive recursive). This constitutes part of the evidence for Church’s Thesis—i.e., the claim that \\(\\mathbf{REC}\\) coincides with the class of effectively computable functions—which was surveyed in  Section 1.6."
+        },
+        {
+          "chunk_id": 80197,
+          "title": "recursive-functions",
+          "score": 0.025418276,
+          "content": "recursive-functions\n\nA central topic in contemporary computability theory is the study of relative computability—i.e., if we assume that we are able to decide membership in a given set or compute a given function, which other sets or functions would we be able to decide or compute? This question may be studied using the notion of a reduction of one set \\(A\\) to another \\(B\\) which was introduced informally by Kolmogorov (1932) as a means of transforming a “solution” of \\(A\\) into a “solution” of  \\(B\\).[23]  Turing (1939) provided the first formal definition of a computational reduction in his study of ordinal logics. However, it was Post who first proposed to systematically study reducibility notions and their associated degree structures in his highly influential paper “Recursively enumerable sets of positive integers and their decision problems” (1944)."
+        },
+        {
+          "chunk_id": 79866,
+          "title": "recursive-functions",
+          "score": 0.025192883,
+          "content": "recursive-functions\n\nNB: This section assumes familiarity with some of the terminology introduced in  Section 2  and  Section 3.  Readers looking for a technical overview of recursive functions or computability theory are advised to start there."
+        },
+        {
+          "chunk_id": 79944,
+          "title": "recursive-functions",
+          "score": 0.02470642,
+          "content": "recursive-functions\n\nChurch’s Thesis underlies contemporary computability theory in the sense that it justifies the assumption that by studying computability relative to a single formalism (such as \\(\\mathbf{GR}\\)  or \\(\\mathbf{L}\\)) we are thereby providing a general account of which functions can and cannot be effectively computed in principle by an algorithm. In light of this, it will be useful to catalog some additional evidence for Church’s Thesis in the form of the equivalence of \\(\\mathbf{GR}\\)  with several other computational formalisms presented in the Stanford Encyclopedia:"
+        },
+        {
+          "chunk_id": 80394,
+          "title": "recursive-functions",
+          "score": 0.02463401,
+          "content": "recursive-functions\n\nHistorical surveys of the early development of recursive functions and computability theory are provided by Sieg (2009), Adams (2011), and Soare (2016, part V). Many of the original sources discussed in  §1  are anthologized in Davis (1965), Heijenoort (1967), and Ewald (1996). Textbook presentation of computability theory at an elementary and intermediate level include Hopcroft &amp; Ulman (1979), Cutland (1980), Davis, Sigal, &amp; Weyuker (1994), and Murawski (1999). The original textbook expositions of the material presented in  §2  and  §3  (up to the formulation of Post’s problem) include Kleene (1952), Shoenfield (1967), and Rogers (1987; first edition 1967). The structure of the many-one and Turing Degrees is presented in more advanced textbooks such as Sacks (1963a), Shoenfield (1971), Hinman (1978), Soare (1987), Cooper (2004), and Soare (2016). In addition to Shoenfield (1967, ch. 7) and Rogers (1987, ch. 16), the classic treatment of the hyperarithmetical and analytical hierarchies is Sacks (1990). Classical and effective descriptive set theory are developed in Y. Moschovakis (2009, first edition 1980) and Kechris (1995). Simpson (2009) develops connections between computability theory and Reverse Mathematics—i.e., the axiomatic study of subsystems of second-order arithmetic whose ω-models may often be characterized using computability theoretic methods. Treatment of sub-recursive hierarchies and connections to proof theory and theoretical computer science are provided by Péter (1967), Rose (1984), Clote (2002, ch. 6–7), and Schwichtenberg &amp; Wainer (2011). Many of the historical and mathematical topics surveyed in this entry are also presented in greater detail in the two volumes of Odifreddi’s Classical Recursion Theory (1989, 1999a), which contain many additional historical references."
+        },
+        {
+          "chunk_id": 35547,
+          "title": "church",
+          "score": 0.02409297,
+          "content": "church\n\nChurch was the first to devise a formalism—the λ-calculus—within which it was possible to define a class of functions that coincide, arguably, with the intuitively computable functions—those that can be evaluated by means of an algorithm, i.e., a computer program. He also provided, again arguably, the first example of a particular significant function that is not computable. (Other examples, due independently to Kleene (1936) and Turing (1936) followed quickly.) He did this by constructing a function that is provably not recursive in the sense defined slightly earlier by Gödel and Herbrand. He then appealed to the assumption that any intuitively computable function is recursive to conclude that the function in question is not computable—in Church’s terminology it is not effectively calculable. (We will continue to use the terms “computable” and “intuitively computable” rather than “effectively calculable” since they are more readily understood by non-specialists.) Given the nature of this function, this meant that a certain problem of elementary number theory is unsolvable: there is no way it could be solved by algorithmic means. It also implied a negative solution to the Entscheidungsproblem first enunciated by Hilbert and Ackerman (1928): the problem whether there is a decision procedure for first order logic. The italicized assumption later came to be known as “Church’s thesis” (Kleene 1952)."
+        },
+        {
+          "chunk_id": 39091,
+          "title": "computability",
+          "score": 0.023923445,
+          "content": "computability\n\nWe next define the class of Primitive Recursive Functions. This is a very interesting class of functions  described a in paper by Skolem (1923) and used by Gödel in his proof of the Incompleteness Theorem. We are interested in functions \\(f\\) from \\(\\mathbf{N}^{r}\\) to \\(\\mathbf{N}\\), for \\(r = 0, 1, 2,\\ldots\\) . Here \\(r\\) is called the arity of the function \\(f\\), i.e., the number of arguments that it takes. Gödel started with three very simple functions, the initial functions, and two natural closure operations, composition and primitive recursion, each of which take some already defined functions and use them to define a new one. We next explain his definitions in detail. This section is technical and can be safely skipped. The important idea is that the primitive recursive functions comprise a very large and powerful class of computable functions, all generated in an extremely simple way."
+        },
+        {
+          "chunk_id": 79910,
+          "title": "recursive-functions",
+          "score": 0.023823028,
+          "content": "recursive-functions\n\nOne of Gödel’s goals was thus to provide a mathematical definition of the term “recursive” which generalizes prior examples of recursive definability in a manner but also captures to as great an extent as possible the class of functions computable by a finite procedure. This led him to define the so-called general recursive functions (see  Section 1.5)  whose isolation in turn played an important role in the formulation of Church’s Thesis (see  Section 1.6).  However Gödel’s definition also took place against the backdrop of other work which had been inspired by Hilbert’s original consideration of different forms of recursive definitions. It will now be useful to examine these developments."
+        },
+        {
+          "chunk_id": 79950,
+          "title": "recursive-functions",
+          "score": 0.023431078,
+          "content": "recursive-functions\n\nEquivalence results of these forms testify to the mathematical robustness of the class \\(\\mathbf{GR}\\) and thereby also to that of the informal notion of effective computability itself. As we have seen, Gödel was originally led to the formulation of general recursiveness by attempting to analyze the background notion of recursive definition as a model of effective computation as inspired by the foundational developments of the late nineteenth and early twentieth  centuries.[17]  Further discussion of how the work of Church, Turing, and Post can be seen as providing independently motivated analyses of computability which also support Church’s Thesis can be found in Gandy (1980) and Sieg (1994, 1997, 2009)."
+        },
+        {
+          "chunk_id": 80052,
+          "title": "recursive-functions",
+          "score": 0.023026317,
+          "content": "recursive-functions\n\nThe primitive recursive functions and relations encompass a broad class including virtually all those encountered in ordinary mathematics outside of logic or computability theory. This is illustrated in part by the fact that \\(\\mathbf{PR}\\) contains functions such as \\(supexp(x,y)\\) which grow far faster than those whose values we can feasibly compute in practice in the sense studied in computational complexity theory. But the robustness of the class \\(\\mathbf{PR}\\) is also attested to by the fact that its definition is invariant with respect to a variety of modifications—e.g., with respect to the classes of initial functions \\(I_{\\mathbf{PR}}\\) and functionals \\(Op_{\\mathbf{PR}}\\) on which its definition is based."
+        },
+        {
+          "chunk_id": 79864,
+          "title": "recursive-functions",
+          "score": 0.02276029,
+          "content": "recursive-functions\n\nUnderstood in this way, the defining equations (\\ref{defnfact}) provide an algorithm for computing \\(\\fact(x)\\)—i.e. an effective procedure for calculating its values which can be carried out by a human or mechanical computing device within a finite number of steps. It is for this reason that a class of recursive definitions similar to that exemplified by (\\ref{defnfact})— i.e. the general recursive functions—were first employed as the mathematical model of computation on which recursive function theory was originally founded."
+        },
+        {
+          "chunk_id": 39096,
+          "title": "computability",
+          "score": 0.02236307,
+          "content": "computability\n\nDefine the primitive recursive functions to be the smallest class of functions that contains the Initial functions and is closed under Composition and Primitive Recursion. The set of primitive recursive functions is equal to the set of functions computed using bounded iteration (Meyer &amp; Ritchie 1967), i.e. the set of functions definable in the language Bloop from (Hofstadter 1979)."
+        },
+        {
+          "chunk_id": 80176,
+          "title": "recursive-functions",
+          "score": 0.022332806,
+          "content": "recursive-functions\n\nFigure 1: The matrix of partial computable functions employed in the proof of the   Recursion Theorem (3.5)"
+        },
+        {
+          "chunk_id": 79939,
+          "title": "recursive-functions",
+          "score": 0.022086468,
+          "content": "recursive-functions\n\nThe definition of \\(\\mathbf{GR}\\) is also of historical importance because it was the first among several equivalent (and nearly contemporaneous) definitions of what were originally called the recursive functions but are now often referred to as the computable functions (see  Section 2.2).  These developments also contributed to one of the two final chapters in the study of recursive definability prior to the initiation of computability theory as an independent subject—i.e., the isolation and eventual adoption of what is now known as Church’s Thesis."
+        },
+        {
+          "chunk_id": 35822,
+          "title": "church-turing",
+          "score": 0.020738952,
+          "content": "church-turing\n\nIf attention is restricted to functions of positive integers, Church’s thesis and Turing’s thesis are extensionally equivalent. ‘Extensionally equivalent’ means that the two theses are about one and the same class of functions: in view of the previously mentioned results by Church, Kleene and Turing, the class of lambda-definable functions (of positive integers) is identical to the class of recursive functions (of positive integers) and to the class of computable functions (of positive integers). Notice, though, that while the two theses are equivalent in this sense, they nevertheless have distinct meanings and so are two different theses. One important difference between the two is that Turing’s thesis concerns computing machines, whereas Church’s does not."
+        },
+        {
+          "chunk_id": 80109,
+          "title": "recursive-functions",
+          "score": 0.020410195,
+          "content": "recursive-functions\n\nTogether with  Theorem 2.3,  Theorem 3.1 and  Theorem 3.2  codify the basic properties of a model of computation which make it suitable for the development of a general theory of computability. In  Section 2  such a model has been defined in the form of the partial recursive functions. But as was discussed briefly at the end of  Section 2.2.2,  versions of these results may also be obtained for the other models of computation discussed in  Section 1.6.  This licenses the freer usage of computer-based analogies and other appeals to Church’s Thesis employed in most contemporary treatments of computability theory which will also be judiciously employed in the remainder of this entry."
+        },
+        {
+          "chunk_id": 39682,
+          "title": "computational-complexity",
+          "score": 0.018919926,
+          "content": "computational-complexity\n\nWe define the class \\(\\mathcal{F}\\) of functions definable by limited recursion on notation to be the least class containing \\(\\mathcal{F}_0\\) and closed under composition and the foregoing scheme. A slight variant of Cobham’s original result may now be stated as follows:"
+        },
+        {
+          "chunk_id": 79948,
+          "title": "recursive-functions",
+          "score": 0.018907564,
+          "content": "recursive-functions\n\nThe class \\(\\mathbf{T}\\) of functions computable by a  Turing machine  (under several variants of its definition) is such that \\(\\mathbf{T} = \\mathbf{GR}\\). (See  alternative historical models of computability in the entry on Turing machines  and Odifreddi (1989, ch. I.4).)"
+        },
+        {
+          "chunk_id": 39741,
+          "title": "computational-complexity",
+          "score": 0.018030304,
+          "content": "computational-complexity\n\nChurch-Turing Thesis |  computability and complexity |  computer science, philosophy of |  mathematics, philosophy of |  quantum theory: quantum computing |  recursive functions |  Turing machines"
+        },
+        {
+          "chunk_id": 153971,
+          "title": "proof-theory",
+          "score": 0.015873017,
+          "content": "proof-theory\n\nSpector’s (1962) functional interpretation of \\(\\bZ_2\\) via bar recursive functionals was of great interest to proof theory. However, it was not clear whether there was a constructive foundation of these functionals along the lines of hereditarily continuous functionals that can be represented by computable functions (akin to Kleene 1959; Kreisel 1959) which would make them acceptable on intuitionistic grounds. In 1963 Kreisel conducted a seminar the expressed aim of which was to assay the constructivity of Spector’s interpretation (see Kreisel 1963). Specifically he asked whether an intuitionistic theory of monotonic inductive definitions, \\(\\bID^i_1(\\text{mon})\\), could model bar recursion, or even more specifically, formally capture a class of indices of representing functions of these functionals. In a subsequent report the seminar’s conclusion was later summarized by Kreisel:"
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.015625,
+          "content": "logics-for-games\n\nThe present entry provides a comprehensive survey of logics for analyzing games, arranged under a number of unifying themes and perspectives. Also, occasional connections are made with other strands at the interface of logic and games covered elsewhere in this Encyclopedia. This overview section is a brief tour d’horizon for topics that will return in more detail later on."
+        },
+        {
+          "chunk_id": 180619,
+          "title": "truth",
+          "score": 0.014084507,
+          "content": "truth\n\nIt would be impossible to survey all there is to say about truth in any coherent way. Instead, this essay will concentrate on the main themes in the study of truth in the contemporary philosophical literature. It will attempt to survey the key problems and theories of current interest, and show how they relate to one-another. A number of other entries investigate many of these topics in greater depth. Generally, discussion of the principal arguments is left to them. The goal of this essay is only to provide an overview of the current Theories. Many of the papers mentioned in this essay can be found in the anthologies edited by Blackburn and Simmons (1999) and Lynch (2001b). There are a number of book-length surveys of the topics discussed here, including Burgess and Burgess (2011), Kirkham (1992), and Künne (2003). Also, a number of the topics discussed here, and many further ones, are surveyed at more length in papers in Glanzberg (2018)."
+        },
+        {
+          "chunk_id": 12988,
+          "title": "aristotle-metaphysics",
+          "score": 0.013157895,
+          "content": "aristotle-metaphysics\n\nIn Metaphysics Ζ, Aristotle introduces the distinction between matter and form synchronically, applying it to an individual substance at a particular time. The matter of a substance is the stuff it is composed of; the form is the way that stuff is put together so that the whole it constitutes can perform its characteristic functions. But soon he begins to apply the distinction diachronically, across time. This connects the matter/form distinction to another key Aristotelian distinction, that between potentiality (dunamis) and actuality (entelecheia) or activity (energeia). This distinction is the main topic of Book Θ."
+        },
+        {
+          "chunk_id": 39561,
+          "title": "computational-complexity",
+          "score": 0.009615385,
+          "content": "computational-complexity\n\nthe sets of natural numbers definable by \\(\\Delta^0_1\\)-formulas and \\(\\Sigma^0_1\\)-formulas in the standard model of arithmetic respectively correspond to the recursive and recursively enumerable sets, the provably total functions of \\(\\textrm{I}\\Sigma^0_1\\) correspond to the primitive recursive functions while those of \\(\\mathsf{PA}\\) correspond to the \\(\\epsilon_0\\)-recursive functions (cf., e.g.,   Schwichtenberg 2011). From the 1970s onwards, a number of similar results have been obtained which link the levels of the Polynomial Hierarchy to a class of first-order theories collectively known as bounded arithmetics. In the course of studying the relationship between arithmetic and complexity theory, it is often useful to consider functions in addition to sets. For instance we may consider the class \\(\\textbf{FP} =_{\\text{df}}\\Box^P_1\\) of functions computable by a deterministic Turing machine in polynomial time. Similarly, we define \\(\\Box^P_{n+1}\\) to be the class of functions computable by a deterministic Turing machine in polynomial time with the use of an oracles for a set in level \\(\\Sigma^P_n\\) of \\(\\textbf{PH}\\). As in the case of \\(\\textbf{PH}\\), it is not known whether the hierarchy \\(\\Box^P_1 \\subseteq \\Box^P_2 \\subseteq \\ldots\\) collapses. A first link between formal arithmetic and complexity was provided by Cobham’s (1965) original characterization of \\(\\textbf{FP}\\) in terms of a functional algebra similar to that by which the primitive recursive functions are defined."
+        }
+      ]
+    },
+    {
+      "question_id": "summary_common_knowledge",
+      "question": "Provide a comprehensive overview of common knowledge as a topic in logic and\nthe theory of rationality. Cover its definition, the formal treatments, the key\nresults, and its applications. Aim for breadth across the whole topic.\n",
+      "fact": {
+        "matched": [
+          "mutual knowledge",
+          "fixed-point definition",
+          "Aumann",
+          "iterated knowledge hierarchy",
+          "epistemic logic",
+          "common belief"
+        ],
+        "missing": [
+          "coordination problems",
+          "Lewis convention",
+          "agreement theorem",
+          "coordinated attack problem"
+        ],
+        "unscorable": [],
+        "total_expected": 10
+      },
+      "source": {
+        "matched": [
+          "common-knowledge"
+        ],
+        "missing": [],
+        "total_expected": 1
+      },
+      "retrieved": [
+        {
+          "chunk_id": 38672,
+          "title": "common-knowledge",
+          "score": 0.031746034,
+          "content": "common-knowledge\n\nThe following result shows that the common knowledge restriction on the distributions in Definition 3.1 formalizes the assumption that the agents have common knowledge of Bayesian rationality."
+        },
+        {
+          "chunk_id": 38764,
+          "title": "common-knowledge",
+          "score": 0.026584506,
+          "content": "common-knowledge\n\nAumann (1976) gives the first mathematically rigorous formulation of common knowledge using set theory. Schiffer (1972) uses the formal vocabulary of epistemic logic (Hintikka 1962) to state his definition of common knowledge. Schiffer’s general approach is to augment a system of sentential logic with a set of knowledge operators corresponding to a set of agents, and then to define common knowledge as a hierarchy of propositions in the augmented system. Bacharach (1992), Bicchieri (1993) and Fagin, et al. (1995) adopt this approach, and develop logical theories of common knowledge which include soundness and completeness theorems. Fagin, et al. show that the syntactic and set-theoretic approaches to developing common knowledge are logically equivalent."
+        },
+        {
+          "chunk_id": 15350,
+          "title": "logic-ai",
+          "score": 0.025932953,
+          "content": "logic-ai\n\nMinker 2000b is a comprehensive collection of survey papers and original contributions to the field of logic-based AI, with extensive references to the literature.  Jack Minker’s introduction, Minker 2000a, is a useful orientation to the field. This volume is  a good beginning point for readers who wish to pursue this topic further.  Brachman &amp; Levesque 2004a provides an introduction to the field of knowledge representation in textbook form.   Davis 1991a and Mueller 2006a are book-length treatments of the challenging problem of formalizing commonsense reasoning.   Antonelli 2012a is a good entry point for readers interested in nonmonotonic logic, and Shanahan 2009a is a useful discussion of the frame problem.   Wooldridge 2000a deals with logical formalizations of rational agents."
+        },
+        {
+          "chunk_id": 82313,
+          "title": "epistemic-game",
+          "score": 0.025678061,
+          "content": "epistemic-game\n\nThe central result of epistemic game theory is that “rationality and common belief in rationality implies iterated elimination of strictly dominated strategies.” This result is already covered in Vanderschraaf &amp; Sillari (2009). For that reason, instead of focusing on the formal details, the emphasis here will be on its significance for the epistemic foundations of game theory. One important message is that the result highlights the importance of higher-order information."
+        },
+        {
+          "chunk_id": 38517,
+          "title": "common-knowledge",
+          "score": 0.02552599,
+          "content": "common-knowledge\n\nThe purpose of this essay is to overview of some of the most important results stemming from this contemporary research. The topics reviewed in each section of this essay are as follows: Section 1 gives motivating examples which illustrate a variety of ways in which the actions of agents depend crucially upon their having, or lacking, certain common knowledge. Section 2 discusses alternative analyses of common knowledge. Section 3 reviews applications of multi-agent knowledge concepts, particularly to game theory (von Neumann and Morgenstern 1944), in which common knowledge assumptions have been found to have great importance in justifying solution concepts for mathematical games. Section 4 discusses skeptical doubts about the attainability of common knowledge. Finally, Section 5 discusses the common belief concept which result from weakening the assumptions of Lewis’ account of common knowledge."
+        },
+        {
+          "chunk_id": 15547,
+          "title": "logic-ai",
+          "score": 0.025252525,
+          "content": "logic-ai\n\nThis cooperative formalization effort (1) seeks to account for many areas of knowledge, and at the same time (2) attempts to see how this formalized knowledge can be brought to bear on moderately complex common-sense reasoning problems.  The first book-length treatment of this topic, Davis 1991, divides the general problem into the following subtopics."
+        },
+        {
+          "chunk_id": 65722,
+          "title": "formal-epistemology",
+          "score": 0.02496124,
+          "content": "formal-epistemology\n\nSo far we’ve used just one formal tool, probability theory. We can get many similar results in the above applications using other tools, like  Dempster-Shafer theory  or  ranking theory.  But let’s move to a new application, and a new tool. Let’s use modal logic to explore the limits of knowledge."
+        },
+        {
+          "chunk_id": 15549,
+          "title": "logic-ai",
+          "score": 0.023838548,
+          "content": "logic-ai\n\nAnd a few of them overlap with the work on the formalization of planning that was described above in Section 4.  Minds and society, however, are new and different topics; the former has to do with common sense psychology and its application in introspective and interpersonal reasoning, and the latter, of course, should have to do with social and political knowledge and reasoning, but this is the least-developed area of formalized common sense knowledge: the chapter on this topic in Davis 1991 is very brief, and discusses mutual attitudes and communication.  More recently, Andrew S. Gordon and Jerry Hobbs have undertaken a large-scale, ambitious formalization of common-sense psychology.  See, for instance,   Hobbs &amp; Gordon 2005."
+        },
+        {
+          "chunk_id": 48069,
+          "title": "critical-theory",
+          "score": 0.023258906,
+          "content": "critical-theory\n\nLike many other such theories, the theory of communicative action offers its own distinctive definition of rationality. In good pragmatist fashion, Habermas’s definition is epistemic, practical, and intersubjective. For Habermas, rationality consists not so much in the possession of knowledge and thus primarily concerned with the consistency and content of one’s beliefs, but rather in “how speaking and acting subjects acquire and use knowledge” (Habermas, 1984, 11). Such a broad definition suggests that the theory could be developed through explicating the general and formal conditions of validity in knowing and reaching understanding through language, and this task falls primarily on “formal pragmatics.” As one among many different “reconstructive sciences,” such a reconstruction of speech is inherently normative, in the sense that it is one of the disciplines that reconstructs a common domain: “the know-how of subjects who are capable of speech and action, who are attributed the capacity to produce valid utterances, and who consider themselves capable of distinguishing (at least intuitively) between valid and invalid expressions” (Habermas 1990, 31). The positive goal of such a theory is not only to provide an account of rationality based on this know-how that is rich enough to grasp uses of reason in all their variety, yet also normative enough to be able to clarify the necessary conditions for its practical employment as well as a critical analysis of the “pathologies” that occur when these conditions fail to obtain."
+        },
+        {
+          "chunk_id": 38547,
+          "title": "common-knowledge",
+          "score": 0.020944366,
+          "content": "common-knowledge\n\nInformally, a proposition \\(A\\) is mutually known among a set of agents if each agent knows that \\(A\\). Mutual knowledge by itself implies nothing about what, if any, knowledge anyone attributes to anyone else. Suppose each student arrives for a class meeting knowing that the instructor will be late. That the instructor will be late is mutual knowledge, but each student might think only she knows the instructor will be late. However, if one of the students says openly “Peter told me he will be late again,” then the mutually known fact is now commonly known. Each student now knows that the instructor will be late, and so on, ad infinitum. The agents have common knowledge in the sense articulated informally by Schelling (1960), and more precisely by Lewis (1969) and Schiffer (1972). Schiffer uses the formal vocabulary of  epistemic logic  (Hintikka 1962) to state his definition of common knowledge. Schiffer’s general approach was to augment a system of sentential logic with a set of knowledge operators corresponding to a set of agents, and then to define common knowledge as a hierarchy of propositions in the augmented system. Bacharach (1992) and Bicchieri (1993) adopt this approach, and develop logical theories of common knowledge which include soundness and completeness theorems in the style of (Fagin et al. 1995). One can also develop formal accounts of common knowledge in set-theoretic terms, as it was done in the early Friedell (1969) and in the economic literature after Aumann (1976). Such an approach, easily proven to be equivalent to the ones cast in epistemic logic, is taken also in this  article.[8]"
+        },
+        {
+          "chunk_id": 82421,
+          "title": "epistemic-game",
+          "score": 0.020292208,
+          "content": "epistemic-game\n\nThere is another important lesson to draw from this epistemic characterization result. The widespread idea that game theory “assumes common knowledge of rationality”, perhaps in conjunction with the extensive use of equilibrium concepts in game-theoretic analysis, has lead to misconception that the Nash Equilibrium either requires common knowledge of rationality, or that common knowledge of rationality is sufficient for the players to play according to a Nash equilibrium. To be sure, game theoretic models do assume that the structure of the game is common knowledge (though, see Section 5.3). Nonetheless, the above result shows that both of these ideas are incorrect:"
+        },
+        {
+          "chunk_id": 38693,
+          "title": "common-knowledge",
+          "score": 0.019611076,
+          "content": "common-knowledge\n\nAumann (1987) proves a result relating his correlated equilibrium concept to common knowledge. To review this result, we must give the formal definition of Aumann correlated equilibrium."
+        },
+        {
+          "chunk_id": 38586,
+          "title": "common-knowledge",
+          "score": 0.019465895,
+          "content": "common-knowledge\n\nAlthough Lewis introduced the technical term ‘common knowledge,’ his analysis is about belief, rather than knowledge. Indeed, Lewis offers his solution to the second problem mentioned above by introducing a distinction between actual belief and reason to believe. Reasons to believe are interpreted as potential beliefs of agents, so that the infinite hierarchy of epistemic states becomes harmless, consisting in an infinite number of states of potential belief. The solution to the first problem is given by providing a finite set of conditions that, if met, generate the infinite series of reasons to believe. Such conditions taken together represent Lewis’ official definition of common knowledge. Notice that it would be more appropriate to speak of ‘common reason to believe,’ or, at least, of ‘common belief.’ Lewis himself later acknowledges that “[t]hat term [common knowledge] was unfortunate, since there is no assurance that it will be knowledge, or even that it will be true.” Cf. (Lewis 1978, p. 44, n.13) Disregarding the distinction between reasons to believe and actual belief, we follow (Vanderschraaf 1998) to give the details of a formal account of Lewis’s definition here, and show that Lewis’ analysis does result in the common knowledge hierarchy following from a finite set of axioms. It is however debatable whether a possible worlds approach can properly render the subtleties of Lewis’ characterization. Cubitt and Sugden (2003), for example, abandon the possible worlds framework altogether and propose a different formal interpretation of Lewis in which, among other elements, the distinction between reasons to believe and actual belief is taken into account. An attempt to reconcile the two positions can be found in (Sillari 2005), where Lewis’ characterization is formalized in a richer possible worlds semantic framework where the distinction between reasons to believe and actual believe is represented."
+        },
+        {
+          "chunk_id": 38673,
+          "title": "common-knowledge",
+          "score": 0.016666668,
+          "content": "common-knowledge\n\nProposition 3.4  In a game \\(\\Gamma\\), common knowledge of Bayesian rationality is satisfied if, and only if, (3.i) is common knowledge.  Proof."
+        },
+        {
+          "chunk_id": 79865,
+          "title": "recursive-functions",
+          "score": 0.016666668,
+          "content": "recursive-functions\n\nSection 1 of this entry provides an overview of the foundational developments in logic and mathematics which led to the founding of recursive function theory in the 1930s.  Section 2 surveys different forms of recursive definitions, inclusive of the primitive and partial recursive functions which are most central to the classical development of this subject.  Section 3 provides an overview of computability theory, inclusive of the so-called Recursion Theorem (Section 3.4)—a result which highlights the centrality of recursion to computation in general as well as its relationship to self-reference.  Subsequent updates to this entry will provide an overview of subrecursive hierarchies employed in proof theory and computer science as well as a more comprehensive treatment of contemporary computability theory."
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.016393442,
+          "content": "logics-for-games\n\nThe present entry provides a comprehensive survey of logics for analyzing games, arranged under a number of unifying themes and perspectives. Also, occasional connections are made with other strands at the interface of logic and games covered elsewhere in this Encyclopedia. This overview section is a brief tour d’horizon for topics that will return in more detail later on."
+        },
+        {
+          "chunk_id": 18627,
+          "title": "ibn-sina-logic",
+          "score": 0.015384615,
+          "content": "ibn-sina-logic\n\nThe treatment of fallacies addresses one of the complementary conditions expressed by the definition of logic, which is supposed to deal not only with what is required in order to infer correctly what is unknown from what is known, but also with what is required to avoid error in the case of inferences that appear legitimate without being so. There is a parallel in the case of conception and definition: logic provides rules to identify and construct definitions and at the same time instructions on how to avoid common errors in the process. Avicenna’s analysis of fallacious reasoning attempts to combine (or perhaps force) Aristotle’s treatment from the Sophistical Refutations into a broader scheme driven by more systematic concerns, which even in the extensive treatment of the Cure is rather compact. The analysis of error in defining is usually covered in connection with the Posterior Analytics and the Topics (for instance at Burhān IV, Ğadal, IV, Nağāt 149). I will focus here only on the former."
+        },
+        {
+          "chunk_id": 60320,
+          "title": "dynamic-epistemic",
+          "score": 0.015151516,
+          "content": "dynamic-epistemic\n\nWe now examine the axiomatic theory of public announcement logic with common knowledge."
+        },
+        {
+          "chunk_id": 169622,
+          "title": "self-reference",
+          "score": 0.014984527,
+          "content": "self-reference\n\nFormalising knowledge as a predicate in a first-order logic is referred to as the syntactic treatment of knowledge. Alternatively, one can choose to formalise knowledge as a modal operator in a suitable modal logic. This is referred to as the semantic treatment of knowledge. In the semantic treatment of knowledge one generally avoids problems of self-reference, and thus inconsistency, but it is at the expense of the expressive power of the formalism (the problems of self-reference are avoided by propositional modal logic not admitting anything equivalent to the diagonal lemma for constructing self-referential formulas)."
+        },
+        {
+          "chunk_id": 116322,
+          "title": "logic-power-games",
+          "score": 0.014925373,
+          "content": "logic-power-games\n\nAn important relation in games is knowledge, which formally describes what players know of the game and their opponents. This relation is sometimes given explicitly, other times left implicit. The present entry will not make the relation explicit, but will rather incorporate it in the formalization of players’ rationality."
+        },
+        {
+          "chunk_id": 109290,
+          "title": "learning-formal",
+          "score": 0.014705882,
+          "content": "learning-formal\n\nWe first cover the case where inquiry can provide certainty as to whether an empirical hypothesis is correct (relative to background knowledge). Then we consider when and how inquiry can converge to a correct hypothesis without ever arriving at certain conclusions, as described in  Section 1.  We will introduce enough definitions and formal concepts to state the results precisely; the  supplementary document  provides a full formalization."
+        },
+        {
+          "chunk_id": 138377,
+          "title": "neurath",
+          "score": 0.014285714,
+          "content": "neurath\n\nDavid Hilbert placed the axiomatic tradition in mathematics on a formalist footing by eliminating the requirement of a fixed meaning for primitive terms such as ’points’ and ’lines’ except holistically and implicitly, in the set of axioms or definitions in which they appear. Hilbert extended the application of his program of axiomatics from geometry and arithmetic to physics. Gottlob Frege, followed by A.N. Whitehead and Bertrand Russell, sought to place mathematics, or at least arithmetic, on firm and rational principles of logic, which now included a theory of relations and was to provide a comprehensive and unifying foundation. The reductionist ideal was fatally criticized by Kurt Gödel. Russell, having replaced idealist monism with perceptual atomism, next put the new logical framework to epistemological use in the scientific program of logical construction of objects of experience and thought. His student Wittgenstein, in turn, introduced a linguistic philosophy that limited the world to the scope of the application of an ideal symbolic languages, or calculus. As a result, the sole task of philosophy was, according to Wittgenstein, the critique of language in the form of an activity of clarification, without yielding a distinctive philosophical body of knowledge or set of propositions."
+        },
+        {
+          "chunk_id": 15581,
+          "title": "logic-ai",
+          "score": 0.014084507,
+          "content": "logic-ai\n\nThere is reason to hope that the combination of logical methods with planning applications in AI can enable the development of a far more comprehensive and adequate theory of practical reasoning than has heretofore been possible. As with many problems having to do with common sense reasoning, the scale and complexity of the formalizations that are required are beyond the traditional techniques of philosophical logic. However, with computational methods of implementing and testing the formalizations and with areas such as cognitive robotics to serve as laboratories for developing and testing ideas, we can hope to radically advance a problem that has seen little progress since it was first proposed by Aristotle: the problem of devising a formalization of practical reasoning that is genuinely applicable to common sense reasoning problems."
+        },
+        {
+          "chunk_id": 109248,
+          "title": "learning-formal",
+          "score": 0.013888889,
+          "content": "learning-formal\n\nArticle Overview. Compared to traditional philosphical discussions of inductive inference, learning theory provides a radically new way of thinking about induction and scientific method. The main aim of this article is explain the main concepts of the theory through examples. Running examples are repeated throughout the entry; at the same time, the sections are meant to be as independent of each other as possible. We use the examples to illustrate some theorems of philosophical interest, and to highlight the key philosophical ideas and insights behind learning theory."
+        },
+        {
+          "chunk_id": 41482,
+          "title": "counterfactuals",
+          "score": 0.01369863,
+          "content": "counterfactuals\n\nThis section begins with some terminological issues  (§1.1).  It then provides two broad surveys of research that places counterfactuals at the center of key philosophical issues.  Section 1.2  covers the role of counterfactuals in theories of rational agency, mental representation, and knowledge.  Section 1.3  focuses on the central role of counterfactuals in metaphysics and the philosophy of science.  Section 1.4  will then bring a bit of drama to the narrative by explaining how counterfactuals are deeply puzzling from the perspective of classical and modal logics alike."
+        },
+        {
+          "chunk_id": 7031,
+          "title": "algebra-logic-tradition",
+          "score": 0.013157895,
+          "content": "algebra-logic-tradition\n\nOn the basis of his previous algebraic work, Schröder wrote an encyclopedic three volume work at the end of the 19th century called Vorlesungen über die Algebra der Logik (1890–1905), built on the subsumption framework with the modern semantics of classes as presented by Peirce. This work was the result of his research in algebra and revealed different influences. Schröder aimed at a general algebraic theory with applications in many mathematical fields, where the algebra of logic was at the core. As Geraldine Brady pointed out, it offers the first exposition of abstract lattice theory, the first exposition of Dedekind’s theory of chains after Dedekind, the most comprehensive development of the calculus of relations, and a treatment of the foundations of mathematics on the basis of the relation calculus (see Brady 2000: 143 f.)"
+        },
+        {
+          "chunk_id": 138048,
+          "title": "neo-kantianism",
+          "score": 0.012987013,
+          "content": "neo-kantianism\n\nThis article has three parts. After giving an overview of the common features of Neo-Kantians, section 2 is devoted to the Marburg School, and section 3 to the Southwest (SW) School. The Neo-Kantians were systematic and comprehensive philosophers, writing on nearly every area of philosophy. Instead of attempting to cover all areas of their thought, this article will focus on the areas of their philosophies that were most central to their thought, and that were most influential on their contemporaries and successors. Accordingly, each section begins with each school’s conception of philosophy (sections 2.1 and 3.1), moves on to their theory of knowledge (2.2 and 3.2), and ends with the philosophy of the special sciences most characteristic of each school (2.3 on Marburg philosophy of physics, and 3.3 on SW philosophy of history). (Three supplementary documents cover philosophies of logic, psychology, and mathematics in the Marburg School.)"
+        },
+        {
+          "chunk_id": 19125,
+          "title": "roger-bacon",
+          "score": 0.012658228,
+          "content": "roger-bacon\n\nGenerally, the SSD deals with problems of universal quantification, as for example the uses of the word omnis (’all’). Bacon pays close attention to words that present philosophical difficulties, such as ‘infinite’, ‘whole’, and ‘negation’. The common logical topics are covered. Still, Bacon shows some originality in his treatment of ‘inclusion’ or ‘scope’ in quantification. He also develops the outline of what will become his own contribution in the 1260s, i.e., his analysis of a “production of speech”. Bacon develops this analysis to deal with sentences such as ‘Every animal is either rational or irrational’. Here, his contemporaries invoked a theory of natural sense to account for the provision of semantic information on the basis of the order of the presentation of the terms. But Bacon insists that one must take into account (a) the signifying intention of the speaker, (b) the linguistic expression, and (c) the sense that the listener provides. Bacon presents two basic positions: an expression must have parts that enable the hearer to make an interpretation that will correspond with the intention of the speaker. Thus, the actual expression alone is necessary but not sufficient for an account of the meaning. A linguistic analysis that involves speaker/hearer/expression is also required."
+        },
+        {
+          "chunk_id": 130094,
+          "title": "metaphor",
+          "score": 0.012345679,
+          "content": "metaphor\n\nRelevance theoretic accounts of metaphor and other forms of figurative language remain under active development. Billy Clark (2013) provides a comprehensive overview; Scott, Clark, and Carston (2019) collects recent applications."
+        },
+        {
+          "chunk_id": 93996,
+          "title": "imagination",
+          "score": 0.0121951215,
+          "content": "imagination\n\nBecause of the breadth of the topic, this entry focuses exclusively on contemporary discussions of imagination in the Anglo-American philosophical tradition. For an overview of historical discussions of imagination, see the sections on pre-twentieth century and early twentieth century accounts of entry on  mental imagery;  for notable historical accounts of imagination, see corresponding entries on  Aristotle,  Thomas Hobbes,  David Hume,  Immanuel Kant, and  Gilbert Ryle;  for a more detailed and comprehensive historical survey, see Brann 1991; and for a sophisticated and wide-ranging discussion of imagination in the phenomenological tradition, see Casey 2000."
+        }
+      ]
+    },
+    {
+      "question_id": "summary_principia_mathematica",
+      "question": "Provide a comprehensive overview of the logical system of Principia Mathematica.\nCover its goals, its central logical machinery, the difficulties it confronted,\nand its significance. Aim for breadth across the whole topic.\n",
+      "fact": {
+        "matched": [
+          "Russell and Whitehead",
+          "ramified type theory",
+          "logicism",
+          "axiom of reducibility",
+          "the no-class theory",
+          "theory of descriptions",
+          "Russell's paradox",
+          "axiom of infinity"
+        ],
+        "missing": [
+          "vicious circle principle",
+          "deriving arithmetic"
+        ],
+        "unscorable": [],
+        "total_expected": 10
+      },
+      "source": {
+        "matched": [
+          "principia-mathematica"
+        ],
+        "missing": [],
+        "total_expected": 1
+      },
+      "retrieved": [
+        {
+          "chunk_id": 151714,
+          "title": "principia-mathematica",
+          "score": 0.032258064,
+          "content": "principia-mathematica\n\nThis entry includes a presentation of the main definitions and theorems used in the development of the logicist project in PM. The entry indicates a path through the whole work presenting the basic results proved in Principia Mathematica (PM) in a somewhat more contemporary notation, so as to make it easy to compare the system of Whitehead and Russell with that of Frege, the other most prominent advocate of logicism in the foundations of mathematics. The aim of that program, as described by Russell in the opening lines of the preface to his 1903 book The Principles of Mathematics, namely to define mathematical notions in terms of logical notions, and to derive mathematical principles, so defined, from logical principles alone:"
+        },
+        {
+          "chunk_id": 40544,
+          "title": "computational-philosophy",
+          "score": 0.031009614,
+          "content": "computational-philosophy\n\nI am delighted to know that Principia Mathematica can now be done by machinery… I am quite willing to believe that everything in deductive logic can be done by machinery. (letter to Herbert Simon, 2 November 1956; quoted in O’Leary 1991: 52)"
+        },
+        {
+          "chunk_id": 151711,
+          "title": "principia-mathematica",
+          "score": 0.0305789,
+          "content": "principia-mathematica\n\nThis entry briefly describes the history and significance of Alfred North Whitehead and Bertrand Russell’s monumental but little read classic of symbolic logic, Principia Mathematica (PM), first published in 1910–1913. The content of PM is described in a section by section synopsis, stated in modernized logical notation and described following the introductory notes from each of the three volumes. The original notation is presented in a companion article of this Encyclopedia,  The Notation of Principia Mathematica.  The content of PM is described so as to facilitate a comparison with Gottlob Frege’s Basic Laws of Arithmetic which was subject to Russell’s Paradox. To avoid the paradox Whitehead and Russell introduced a complex system now called “the ramified theory of types”. After the introduction of a theory of sets, or “classes” early in the first volume, however, the system of PM can be compared with both Frege and the early development of set theory and found to contain rival accounts, free of contradiction, but differing from the now standard theories in as yet understudied ways."
+        },
+        {
+          "chunk_id": 152006,
+          "title": "pm-notation",
+          "score": 0.028814262,
+          "content": "pm-notation\n\nPrincipia Mathematica [PM] was written jointly by Alfred North Whitehead and Bertrand Russell over several years, and published in three volumes, which appeared between 1910 and 1913. It presents a system of symbolic logic and then turns to the foundations of mathematics to carry out the logicist project of defining mathematical notions in terms of logical notions and proving the fundamental axioms of mathematics as theorems of logic. While hugely important in the development of logic, philosophy of mathematics and more broadly of “Early Analytic Philosophy”, the work itself is no longer studied for these topics. As a result the very notation of the work has become alien to contemporary students of logic, and that has become a barrier to the study of Principia Mathematica. We include a series of definitions of notions such as transfinite cardinal numbers, well-orderings, rational and real numbers. These are defined differently in the theory of types of PM than than in axiomatic set theory."
+        },
+        {
+          "chunk_id": 151712,
+          "title": "principia-mathematica",
+          "score": 0.025058962,
+          "content": "principia-mathematica\n\nPrincipia Mathematica, the landmark work in formal logic written by  Alfred North Whitehead  and  Bertrand Russell,  was first published in three volumes in 1910, 1912 and 1913. A second edition appeared in 1925 (Volume I) and 1927 (Volumes II and III). In 1962 an abbreviated issue (containing only the first 56 chapters) appeared in paperback."
+        },
+        {
+          "chunk_id": 151999,
+          "title": "principia-mathematica",
+          "score": 0.025052506,
+          "content": "principia-mathematica\n\nAristotle |  Bolzano, Bernard |  Dedekind, Richard: contributions to the foundations of mathematics |  descriptions |  Frege, Gottlob |  Frege, Gottlob: theorem and foundations for arithmetic |  Gödel, Kurt |  Leibniz, Gottfried Wilhelm |  logic: classical |  logical constructions |  logicism and neologicism |  Principia Mathematica: notation in |  propositional function |  Russell, Bertrand |  Russell’s paradox |  set theory |  Turing, Alan |  type theory |  Whitehead, Alfred North |  Wittgenstein, Ludwig"
+        },
+        {
+          "chunk_id": 151713,
+          "title": "principia-mathematica",
+          "score": 0.02501907,
+          "content": "principia-mathematica\n\nWritten as a defense of logicism (the thesis that mathematics is in some significant sense reducible to logic), the book was instrumental in developing and popularizing modern mathematical logic. It also served as a major impetus for research in the foundations of mathematics throughout the twentieth century. Along with Aristotle’s Organon and Gottlob Frege’s Basic Laws of Arithmetic, it remains one of the most influential books on logic ever written."
+        },
+        {
+          "chunk_id": 151802,
+          "title": "principia-mathematica",
+          "score": 0.02353267,
+          "content": "principia-mathematica\n\nAgain, the reader interested in what distinguishes the logicist project in PM can skip this section, although passing attention may be paid to the system of higher-order logic that is used, as based here on the ramified theory of types."
+        },
+        {
+          "chunk_id": 121085,
+          "title": "logicism",
+          "score": 0.023431078,
+          "content": "logicism\n\nThis definition, and the problems it engenders, survived into Principia Mathematica."
+        },
+        {
+          "chunk_id": 119878,
+          "title": "proof-theory-development",
+          "score": 0.0234303,
+          "content": "proof-theory-development\n\nRussell  took up Frege's logic, but used the notation and formal rules of proof of Peano, in a paper of 1906 with the title “The theory of implication.”  Its formal machinery is exactly the same as Peano's. In later work, Russell changed the axiomatic system and the one of Principia Mathematica (Whitehead and Russell 1910–13) became standard. Russell's philosophical idea, and here he followed Frege, was that the axioms express basic logical truths, and other logical truths are derived from these through modus ponens and universal generalization, the two principles Frege had identified. Mathematics was to be reduced to logic, so that its proofs would become presented in the same axiomatic pattern."
+        },
+        {
+          "chunk_id": 151744,
+          "title": "principia-mathematica",
+          "score": 0.023294725,
+          "content": "principia-mathematica\n\nDespite such concerns, PM proved to be remarkably influential in at least three ways. First, it popularized modern mathematical logic to an extent undreamt of by its authors. By using a notation more accessible than that used by Frege, Whitehead, and Russell managed to convey the remarkable expressive power of modern predicate logic in a way that previous writers had been unable to achieve. Second, by exhibiting so clearly the deductive power of the new logic, Whitehead and Russell were able to show how powerful the idea of a modern formal system could be, thus opening up new work in what soon was to be called metalogic. Third, Principia Mathematica re-affirmed clear and interesting connections between logicism and two of the main branches of traditional philosophy, namely  metaphysics   and epistemology, thereby initiating new and interesting work in both of these areas."
+        },
+        {
+          "chunk_id": 151732,
+          "title": "principia-mathematica",
+          "score": 0.023184132,
+          "content": "principia-mathematica\n\nAchieving Principia’s main goal proved to be a challenge. An initial response among mathematicians and logicians in Germany and Poland was to decry the decline in standards of formal rigor set by Frege. This complaint was voiced by Frege himself, in a letter to Philip Jourdain in 1912:"
+        },
+        {
+          "chunk_id": 100393,
+          "title": "intuitionistic-logic-development",
+          "score": 0.022800881,
+          "content": "intuitionistic-logic-development\n\nI sifted the axioms and theorems of Principia Mathematica and, on the basis of those that were found to be admissible, looked for a system of independent axioms. Given the relative completeness of Principia, this to my mind ensures the completeness of my system in the best possible way. Indeed, as a matter of principle, it is impossible to be certain that one has captured all admissible modes of inference in one formal system. (Heyting to Becker, September 23, 1933 (draft) [van Atten 2005: 129], original italics, translation mine)"
+        },
+        {
+          "chunk_id": 151795,
+          "title": "principia-mathematica",
+          "score": 0.022096025,
+          "content": "principia-mathematica\n\nComprehension:"
+        },
+        {
+          "chunk_id": 151841,
+          "title": "principia-mathematica",
+          "score": 0.021071702,
+          "content": "principia-mathematica\n\nThe notion of membership (\\(\\in\\)) which is the one non-logical relation symbol of ZF, is defined in the PM system:"
+        },
+        {
+          "chunk_id": 151723,
+          "title": "principia-mathematica",
+          "score": 0.020436509,
+          "content": "principia-mathematica\n\nLogicism is the view that (some or all of) mathematics can be reduced to (formal) logic. It is often explained as a two-part thesis. First, it consists of the claim that all mathematical truths can be translated into logical truths or, in other words, that the vocabulary of mathematics constitutes a proper subset of the vocabulary of logic. Second, it consists of the claim that all mathematical proofs can be recast as logical proofs or, in other words, that the theorems of mathematics constitute a proper subset of the theorems of logic. As Russell writes, it is the logicist’s goal “to show that all pure mathematics follows from purely logical premises and uses only concepts definable in logical terms” (1959: 74)."
+        },
+        {
+          "chunk_id": 151766,
+          "title": "principia-mathematica",
+          "score": 0.02035214,
+          "content": "principia-mathematica\n\nThe system of propositional logic of PM, can be seen as a system of sentential logic consisting of a language, and rules of inference. PM contains the first presentation of symbolic logic that deals with propositional logic as a separate theory. Frege had involved quantification from the beginning, while Peano’s system was interpretable as about propositions and classes with some different principles holding for each interpretation. The propositional logic of PM is unusual for modern readers, for various reasons having to do with its origins in Russell’s earlier work on logic. One is that the axioms of propositional logic are not stated using only the primitive connectives of the logic, which are \\(\\lnot\\) and \\(\\lor\\), but instead only use \\(\\lor\\), and \\(\\supset\\) which is a defined connective."
+        },
+        {
+          "chunk_id": 151805,
+          "title": "principia-mathematica",
+          "score": 0.019917583,
+          "content": "principia-mathematica\n\nThe system of PM uses a rule of Universal Generalization and an Axiom which amounts to a rule of Instantiation."
+        },
+        {
+          "chunk_id": 89431,
+          "title": "hilbert-program",
+          "score": 0.018987343,
+          "content": "hilbert-program\n\nThe publication of Russell and Whitehead’s  Principia Mathematica provided the required logical basis for a renewed attack on foundational issues. Beginning in 1914, Hilbert’s student Heinrich Behmann and others studied the system of Principia (see  Mancosu 1999  on Behmann’s role in Hilbert’s school). Hilbert himself returned to work on foundational issues in 1917. In September 1917, he delivered an address to the Swiss Mathematical Society entitled “Axiomatic Thought”  (1918a).  It is his first published contribution to mathematical foundations since 1905. In it, he again emphasizes the requirement of consistency proofs for axiomatic systems: “The chief requirement of the theory of axioms must go farther [than merely avoiding known paradoxes], namely, to show that within every field of knowledge contradictions based on the underlying axiom-system are absolutely impossible.” He poses the proof of the consistency of arithmetic (and of set theory) again as the main open problems. In both these cases, there seems to be nothing more fundamental available to which the consistency could be reduced other than logic itself. And Hilbert then thought that the problem had essentially been solved by Russell’s work in Principia. Nevertheless, other fundamental problems of axiomatics remained unsolved, including the problem of the “decidability of every mathematical question,” which also traces back to Hilbert’s 1900 address."
+        },
+        {
+          "chunk_id": 120487,
+          "title": "logical-construction",
+          "score": 0.018614719,
+          "content": "logical-construction\n\nMathematical or descriptive functions are thus explicitly included among the incomplete symbols of Principia Mathematica."
+        },
+        {
+          "chunk_id": 151765,
+          "title": "principia-mathematica",
+          "score": 0.01843357,
+          "content": "principia-mathematica\n\nReaders today (i.e., those who have learned logic in the last few decades of the twentieth century or later) will find the book’s notation somewhat antiquated. Readers wanting assistance are advised to consult the entry on the  notation in Principia Mathematica.  Even so, the book remains one of the great scientific documents of the twentieth century."
+        },
+        {
+          "chunk_id": 35775,
+          "title": "church",
+          "score": 0.01732229,
+          "content": "church\n\nBolzano, Bernard |  Carnap, Rudolf |  Church-Turing Thesis |  empiricism: logical |  lambda calculus, the |  logic: connexive |  logic: intensional |  logic: second-order and higher-order |  logical pluralism |  model theory |  paradox: Skolem’s |  Principia Mathematica |  Principia Mathematica: notation in |  quantum theory: quantum logic and probability theory |  truth values |  Turing machines |  type theory: Church’s type theory"
+        },
+        {
+          "chunk_id": 151777,
+          "title": "principia-mathematica",
+          "score": 0.016666668,
+          "content": "principia-mathematica\n\nThe resulting system is complete, in the sense that all and only truth-functionally valid sentences are derivable in the system. This despite the seeming defects of the system by modern standards, including the redundancy of one of the axioms, the use of defined symbols in expressions to which the rules of inference apply, and the use of defined symbols in the axioms. The derivations in ∗2 to ∗5 are abbreviated, but with an indication on the side of each line of what justifies it, and how any abbreviation can be undone. Theorems are proved primarily as needed in later numbers, but some were axioms, or important theorems of earlier versions of propositional logic, going back to The Principles of Mathematics. Aside from historical interest in their actual choices, however, the system of PM can be viewed as based on any standard system of propositional logic."
+        },
+        {
+          "chunk_id": 43222,
+          "title": "consciousness-neuroscience",
+          "score": 0.016666668,
+          "content": "consciousness-neuroscience\n\nGiven the breadth of neuroscience so conceived, an overview of sufficient depth must restrict breadth. On the neuroscience side, this review focuses on the central nervous system and the electrical properties of neurons, particularly in the cerebral cortex. On the side of consciousness, it focuses on perceptual consciousness, with emphasis on vision. This is not because visual consciousness is more important than other forms of consciousness. Rather, the level of detail in empirical work on vision often speaks more comprehensively to the issues that we shall confront."
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.016393442,
+          "content": "logics-for-games\n\nThe present entry provides a comprehensive survey of logics for analyzing games, arranged under a number of unifying themes and perspectives. Also, occasional connections are made with other strands at the interface of logic and games covered elsewhere in this Encyclopedia. This overview section is a brief tour d’horizon for topics that will return in more detail later on."
+        },
+        {
+          "chunk_id": 151737,
+          "title": "principia-mathematica",
+          "score": 0.016393442,
+          "content": "principia-mathematica\n\nDespite these reactions to the rigor of the presentation, PM nevertheless was studied carefully by those interested in the new symbolic logic including David Hilbert and those in his school in Göttingen (see Ewald &amp; Sieg 2013: 3 and Chwistek 1912). Primarily at issue were the kinds of assumptions Whitehead and Russell needed to complete their project. Although Principia succeeded in providing detailed derivations of many major theorems in finite and transfinite arithmetic, set theory, and elementary measure theory, three axioms in particular were arguably non-logical in character: the axioms of infinity, reducibility and the “multiplicative axiom” or Axiom of Choice. The axiom of infinity in effect states that there exists an infinite number of objects. Arguably it makes the kind of assumption generally thought to be empirical rather than logical in nature. The multiplicative axiom, later added to Zermelo’s axioms as the Axiom of Choice, asserts the existence of a certain set containing one element from each member of a given set. Russell objected that without a rule guiding the choice, such an axiom was not a logical principle. The axiom of reducibility was introduced as a means of overcoming the not completely satisfactory effects of the  theory of types,  the mechanism Russell and Whitehead used to restrict the notion of a well-formed expression, thereby avoiding Russell’s paradox. Although technically feasible, many critics concluded that the axiom was simply too ad hoc to be justified philosophically. Initially at least, Leon Chwistek (1912) believed that it led to a contradiction. Kanamori sums up the sentiment of many readers:"
+        },
+        {
+          "chunk_id": 63089,
+          "title": "enlightenment",
+          "score": 0.013333334,
+          "content": "enlightenment\n\nIn this era dedicated to human progress, the advancement of the natural sciences is regarded as the main exemplification of, and fuel for, such progress. Isaac Newton’s epochal accomplishment in his Principia Mathematica (1687), which, very briefly described, consists in the comprehension of a diversity of physical phenomena – in particular the motions of heavenly bodies, together with the motions of sublunary bodies – in few relatively simple, universally applicable, mathematical laws, was a great stimulus to the intellectual activity of the eighteenth century and served as a model and inspiration for the researches of a number of Enlightenment thinkers. Newton’s system strongly encourages the Enlightenment conception of nature as an orderly domain governed by strict mathematical-dynamical laws and the conception of ourselves as capable of knowing those laws and of plumbing the secrets of nature through the exercise of our unaided faculties. – The conception of nature, and of how we know it, changes significantly with the rise of modern science. It belongs centrally to the agenda of Enlightenment philosophy to contribute to the new knowledge of nature, and to provide a metaphysical framework within which to place and interpret this new knowledge."
+        },
+        {
+          "chunk_id": 151718,
+          "title": "principia-mathematica",
+          "score": 0.012987013,
+          "content": "principia-mathematica\n\nThe system of PM differed significantly from Frege’s system, in a large part because of the introduction of the theory of types whose purpose was to avoid the paradox that had affected Frege in a principled fashion. A second important difference from Frege’s system is that PM is based on a logic of relations of various numbers of arguments, whereas Frege’s system was based on the notions of function and object, with even his distinctively logical concepts being seen as functions (from a number of objects to the truth values T and F, which are also objects in Frege’s system.) So, it might be said that PM is based on a theory of ramified types of relations, in contrast to Frege’s second order predicate calculus with concepts. The most important step is to define set expressions in terms of higher-order functions. Thus the paradoxical “Russell set”, the set of all sets which are not members of themselves, \\(\\{ x \\mid x \\notin x\\}\\), is defined by an expression involving functions that will violate the theory of types. The expression for the offending class is ruled out on the basis of the theory of types, as is its seeming innocuous complement, the set of all sets that are members of themselves, \\(\\{ x \\mid x \\in x\\}\\). In contemporary set theory \\(\\{ x \\mid x \\notin x\\}\\) is the universe of sets, which is not itself a set, and because no set is an element of itself, \\(\\{ x \\mid x \\in x\\}\\) is just the empty set. An additional cost of this method is that while for Frege sets are objects of the lowest types, there will be sets in the PM theory in a simple theory of types, which distinguishes individuals and sets of individuals and sets of sets of individuals, etc. Even to derive a hierarchy of sets in the simple theory the axiom of reducibility is needed to guarantee that more complex “impredicative” definitions pick out sets of the same simple type. Thus the “least upper bound” of a closed interval of real numbers will identify a member of that set of a higher order in the ramified theory."
+        },
+        {
+          "chunk_id": 93996,
+          "title": "imagination",
+          "score": 0.012820513,
+          "content": "imagination\n\nBecause of the breadth of the topic, this entry focuses exclusively on contemporary discussions of imagination in the Anglo-American philosophical tradition. For an overview of historical discussions of imagination, see the sections on pre-twentieth century and early twentieth century accounts of entry on  mental imagery;  for notable historical accounts of imagination, see corresponding entries on  Aristotle,  Thomas Hobbes,  David Hume,  Immanuel Kant, and  Gilbert Ryle;  for a more detailed and comprehensive historical survey, see Brann 1991; and for a sophisticated and wide-ranging discussion of imagination in the phenomenological tradition, see Casey 2000."
+        },
+        {
+          "chunk_id": 68364,
+          "title": "justice-healthcareaccess",
+          "score": 0.012658228,
+          "content": "justice-healthcareaccess\n\nIt is not only the wealthy, industrialized countries that assure universal access to a broad range of personal medical services. Recently, middle-income countries such as South Korea and Taiwan have adopted universal coverage insurance schemes. Thailand and Mexico have also added insurance schemes aimed at covering the nearly half of their populations that had not been covered in the social security schemes and other insurance schemes that are used by civil servants or large employers. The benefit package in these different schemes is often not equal across these components of the health system, but the avowed goal is to close gaps in access and incrementally to approach equality of access."
+        }
+      ]
+    },
+    {
+      "question_id": "summary_ibn_rushd",
+      "question": "Provide a comprehensive overview of the philosophy of Ibn Rushd (Averroes).\nCover his major works and commitments, his treatment of philosophy and religion,\nhis most influential doctrines, and his later influence. Aim for breadth across\nthe whole topic.\n",
+      "fact": {
+        "matched": [
+          "commentaries on Aristotle",
+          "unity of the intellect",
+          "philosophy and religion",
+          "Tahafut al-Tahafut",
+          "eternity of the world",
+          "Latin Averroism",
+          "against al-Ghazali",
+          "the Decisive Treatise",
+          "natural philosophy"
+        ],
+        "missing": [
+          "demonstrative knowledge"
+        ],
+        "unscorable": [],
+        "total_expected": 10
+      },
+      "source": {
+        "matched": [
+          "ibn-rushd"
+        ],
+        "missing": [],
+        "total_expected": 1
+      },
+      "retrieved": [
+        {
+          "chunk_id": 17847,
+          "title": "ibn-rushd",
+          "score": 0.030952383,
+          "content": "ibn-rushd\n\nWhere Ibn Rushd’s influence is perhaps even more important, but less easy to pin down, concerns the relationship between philosophy and religion (Klima 1998, Marenbon 2007, Normore 1995). The most distinctive feature of the “Averroists” is their inclination to pursue philosophical arguments to their logical conclusion, regardless of Church doctrine. To be sure, this has close affinities with Ibn Rushd’s insistence that philosophy should inform religious study (see §6.2), but in the censorious context of premodern Christianity such an approach was especially perilous. Figures like Siger of Brabant would stake out boldly heterodox-looking claims, only to backtrack and insist that they were merely describing what pure philosophical reason would show, not defending these views as true. Often they would later disavow even their earlier strictly philosophical claims. The autonomy of reason, against the claims of religion, was not a principle that could be easily defended at this time."
+        },
+        {
+          "chunk_id": 17755,
+          "title": "ibn-rushd",
+          "score": 0.030180182,
+          "content": "ibn-rushd\n\nOften improperly referred to as Averroes—the corrupted form his name took in Latin—Ibn Rushd quickly achieved such prominence in later European thought as to rival the influence of Aristotle himself, whose works Ibn Rushd tirelessly championed. Most modern scholarship orients itself around his reception in Christian Europe, where he was known simply as “the Commentator,” and so fails to appreciate Ibn Rushd’s own distinctive philosophical achievements."
+        },
+        {
+          "chunk_id": 18069,
+          "title": "ibn-rushd",
+          "score": 0.02847471,
+          "content": "ibn-rushd\n\nArabic and Islamic Philosophy, disciplines in: metaphysics |  Arabic and Islamic Philosophy, disciplines in: natural philosophy and natural science |  Arabic and Islamic Philosophy, disciplines in: philosophy of language and logic |  Arabic and Islamic Philosophy, disciplines in: psychology and philosophy of mind |  Arabic and Islamic Philosophy, historical and methodological topics in: Greek sources |  Arabic and Islamic Philosophy, historical and methodological topics in: influence of Arabic and Islamic Philosophy on Judaic thought |  Arabic and Islamic Philosophy, historical and methodological topics in: influence of Arabic and Islamic Philosophy on the Latin West |  causation: in Arabic and Islamic thought |  Ibn Rushd [Averroes]: natural philosophy"
+        },
+        {
+          "chunk_id": 17761,
+          "title": "ibn-rushd",
+          "score": 0.028068138,
+          "content": "ibn-rushd\n\nIbn Rushd remained productive for at least four decades. He was the author of a large corpus that extends over medicine, logic and philosophy in all its branches, including natural philosophy, astronomy, metaphysics, psychology, politics, and ethics. His work also includes the sciences of Islamic religion: jurisprudence (fiqh), the foundations of Islamic law (usūl al-fiqh), the foundations of religion (usūl al-dīn), and the science of the Arabic language, including grammar. With important exceptions, most of his works are available in the original Arabic. For those works that have been lost, while readers await the day of their rediscovery, they must generally make do with medieval translations in Hebrew or Latin."
+        },
+        {
+          "chunk_id": 17846,
+          "title": "ibn-rushd",
+          "score": 0.027046785,
+          "content": "ibn-rushd\n\nWhere that third group agrees most fundamentally with Ibn Rushd is in the conviction that the way forward in philosophy, at least in general, is to adhere faithfully to the mind of Aristotle (§1.2 above). Here Ibn Rushd looms particularly large over the history of European philosophy, all the way through the Renaissance (Akasoy and Giglioni 2010, Hasse 2016). During these later years his name continues to be divisive: large numbers of theologians make common cause with the new breed of humanists against a persistent line of “Averroists” who continue to defend even Ibn Rushd’s most notorious doctrines. The most controversial figures are now Italian, and often associated with the University of Padua, such as  Paul of Venice,  Pietro Pomponazzi, Agostino Nifo, and  Giacomo Zabarella.  Yet even while fierce debate endures over the unity of the intellect and other such causes célèbres, the general run of scholars and students continues, page by page, to rely on Ibn Rushd as the paramount guide to Aristotle. New editions, new supercommentaries, and even whole new translations appear until nearly the end of the sixteenth century, most famously the Junta editions of Aristotle with Ibn Rushd’s commentaries, from 1552 and again 1562, which remain in use to this day."
+        },
+        {
+          "chunk_id": 17762,
+          "title": "ibn-rushd",
+          "score": 0.027031964,
+          "content": "ibn-rushd\n\nIbn Rushd’s work deploys various methods and styles. Many treatises are in the form of a commentary, most famously and extensively on Aristotle—covering nearly the whole Aristotelian corpus—but also on Galen’s medical treatises, as well as on other philosophers such as Plato, Ibn Sīnā and Ibn Bājja. Many other treatises, devoted to specific issues, are not in commentary form. (For a detailed inventory of texts and translations see §10.1.)"
+        },
+        {
+          "chunk_id": 18256,
+          "title": "ibn-rushd-natural",
+          "score": 0.026709402,
+          "content": "ibn-rushd-natural\n\nThe natural philosophy of Averroes goes far beyond paraphrasing Aristotle’s texts; it echoes the discussions of the Greek commentators, and the Arab philosophers on key issues. Furthermore, Averroes faced in his lifetime the challenge of Islamic jurists and Ashʻarite theologians. First of all, Averroes had to legitimate the study of philosophy and the consistency of its doctrines. His prologue should be understood not only as an outline of his doctrine of natural science but also as a defense of philosophy: Philosophy grants man his intellectual perfection, and true happiness."
+        },
+        {
+          "chunk_id": 17836,
+          "title": "ibn-rushd",
+          "score": 0.026494566,
+          "content": "ibn-rushd\n\nSecond, after Ibn Rushd’s death, his works were hardly ignored by the leading scholars in Andalusia and Morocco. Theologians, mathematicians, sufīs, historians, physicians, philosophers and literary figures used Ibn Rushd’s works extensively. In medicine and logic, his influence on Ibn Ṭumlūs has recently become apparent (Ibn Ṭumlūs 2020; Ben Ahmed 2016, 2017, 2019c, 2020a). His influence also extended to Ashʿarite theology, as when Abū al-Ḥajjāj Yūsuf al-Miklātī quoted Ibn Rushd’s epitome on the Metaphysics and the Incoherence of the Incoherence to refute the philosophers (Ḥamdān 2005). The same can be said of certain Maghrebi mathematicians who benefited from the conceptual arsenal provided by Ibn Rushd’s philosophical writings. In this context, one can cite the example of Ibn Haydūr al-Tādilī, who put forward the concept of “the one” (al-wāhid) as crystallized by Ibn Rushd (Ibn Haydūr 2018). Ibn Ṭumlūs, al-Miklāti, Ibn ʿAmīra al-Makhzūmī, and Ibn Haydūr, among others, appropriate Ibn Rushd’s philosophical analysis without naming him, whereas Ibn Sabʿīn on occasion uses Ibn Rushd’s writings without name even while in other places he criticizes him by name—thus complicating the task of identifying the texts used. Some of these texts, in particular in jurisprudence and religion, were part of the curriculum in Andalusia until its fall (Ben Sharīfa 1999; Akasoy 2008; Ben Ahmed 2019b). Indeed, in Muslim contexts, some of Ibn Rushd’s works have been in constant use from the latter’s lifetime until today. They formed part of the training of scholars such as Ibn al-Tilimsānī and Ibn Khaldūn, as well as part of the curriculum of important teachers such as Abū ʿAbd al-Lāh al-Ābilī (Ibn al-Khaṭīb 1975, iii: 507; Ibn Khaldūn 2004)."
+        },
+        {
+          "chunk_id": 18078,
+          "title": "ibn-rushd-natural",
+          "score": 0.026041668,
+          "content": "ibn-rushd-natural\n\nAverroes composed Long, Middle, and Short commentaries on Aristotle’s Physics and some essays, masā’il, quaestiones, on physical matters. The Middle and Short commentaries were revised by Averroes himself, and the Long Commentary shows traces of revision, but in general, the Long Commentary represents the last stage of his thought. The Middle Commentaries were favored by later Jewish philosophers, but, as S. Harvey has shown, the Long Commentary on the Physics was soon translated into Hebrew and also drew their interest (Harvey 1985). The Long Commentary was the most influential of the three in the Latin West and a recent collective publication highlights its influence in the field of natural philosophy (Bakker 2015). For this reason the research for this article will rely mainly on it, but occasional references to the other commentaries, or to other works, will be made."
+        },
+        {
+          "chunk_id": 17754,
+          "title": "ibn-rushd",
+          "score": 0.025932953,
+          "content": "ibn-rushd\n\nThe hallmarks of Ibn Rushd’s work are his convictions that philosophy is capable of demonstrative certainty in many domains, that it is Aristotle who should be our preeminent guide in philosophy, and that philosophy should play a central role within religious inquiry, rather than being an alternative to religion. But part of what gives his ideas their enduring interest is the subtle way in which he promotes other methods of reasoning and persuasion in contexts where the rigors of Aristotelian demonstration are not a practical option. To grasp Ibn Rushd’s thought in full requires attending not only to the Aristotelian commentaries where he attempts to develop philosophy as a demonstrative science, but also to areas like religion, medicine, and law, where constraints of both subject-matter and audience require other argumentative and rhetorical techniques."
+        },
+        {
+          "chunk_id": 127319,
+          "title": "medieval-philosophy",
+          "score": 0.024868019,
+          "content": "medieval-philosophy\n\nIbn Rushd (“Averroes” in Latin; 1126–98) was an Islamic judge and legal theorist, servant of the harshly anti-Jewish and anti-Christian Almohad regime, and also perhaps the most devoted Aristotelian of the Middle Ages. Whereas scholars in the Islamic East used Avicenna for studying falsafa, Averroes commented the letter of Aristotle’s text, as the Baghdad Peripatetics had done. He wrote short and “Middle” paraphrase commentaries on almost the entire Aristotelian corpus, and “Great” (detailed section by section expositions) on some of the texts. These detailed expositions of Aristotle proved invaluable to the Jewish and Christian scholars who read them in translation  (§1.3.3,  §1.3.4), although his interpretation of On the Soul in his Great commentary would prove very controversial  (§3.3)  (see also entry on  Ibn Rushd’s natural philosophy)  ."
+        },
+        {
+          "chunk_id": 17766,
+          "title": "ibn-rushd",
+          "score": 0.023159303,
+          "content": "ibn-rushd\n\nThese works, which seem to have had little influence on medieval Christian thought, have traditionally been seen as “theological” and contrasted with his supposedly “philosophical” works: the commentaries on Aristotle that circulated throughout medieval and Renaissance Europe in Latin and Hebrew translation. The latter were thought to be demonstrative, and aimed at the elites, whereas the former were said to be merely dialectical, and so aimed at a popular audience. Accordingly Ibn Rushd’s true position supposedly had to be sought in these Aristotelian commentaries."
+        },
+        {
+          "chunk_id": 92425,
+          "title": "ibn-arabi",
+          "score": 0.022144523,
+          "content": "ibn-arabi\n\nal-Ghazali |  al-Kindi |  Arabic and Islamic Philosophy, special topics in: mysticism |  -->avicenna--> |  Ibn Rushd [Averroes] |  -->Ibn Taymiyya--> |  -->Latin Averroism--> |  Mulla Sadra |  Suhrawardi"
+        },
+        {
+          "chunk_id": 10892,
+          "title": "arabic-islamic-judaic",
+          "score": 0.022068512,
+          "content": "arabic-islamic-judaic\n\nAverroes (Ibn Rushd, 1126–1198) is usually regarded to have been the major “master” of Islamic philosophy among Jews in the Late Middle Ages – although he might have had to share this key position with Avicenna and al-Ghazali. Almost all his philosophical works were translated from Arabic into Hebrew in the period 1230–1330, sometimes even more than once (only one of them was later translated from Latin into Hebrew, around 1480); almost all of them were quoted, summarized, paraphrased, annotated and commented on by a number of philosophers during the 14th and 15th centuries. As a matter of fact, some of these texts are preserved only through these translations, due to the loss of their original versions, and their success among Jewish philosophers was surely wider than the success they gained among Arabic thinkers, and probably equal to the success they gained among Latin Christian ones. A real history of “Jewish Averroism” has not yet been written, so that most information about it can be found in Steinschneider’s book about Medieval Jewish translations (Steinschneider 1893, 49–339)."
+        },
+        {
+          "chunk_id": 17839,
+          "title": "ibn-rushd",
+          "score": 0.021897007,
+          "content": "ibn-rushd\n\nIbn Rushd’s philosophy quickly found a second home in Judaism, where it became so prominent as even to supplant Aristotle as the paramount authority in philosophy and science (Harvey 2000). The first and critical event was Maimonides’ acquisition of Ibn Rushd’s commentaries, perhaps around 1190. His subsequent praise of this work precipitated a four-century fascination with Ibn Rushd among Jewish philosophers (Harvey 1992), especially focusing on his commentaries but even extending to some of his religious treatises."
+        },
+        {
+          "chunk_id": 18076,
+          "title": "ibn-rushd-natural",
+          "score": 0.021363636,
+          "content": "ibn-rushd-natural\n\nThe Iranian philosopher Ibn Sina [Avicenna] (d. 1037 CE) organized his philosophical encyclopedia “The Healing” in four sections: Logic, mathematical, and natural sciences, and sciences of the Divine; the doctrine on the human soul was part of the natural sciences. The Andalusian Ibn Rushd [Averroes] (d. 1198 CE) was a faithful disciple of Aristotle and he stuck to the organization of the Aristotelian corpus implemented by Andronicus of Rhodes (fl. 1st century BCE), a scholar of the Peripatetic school who gave the science of the soul a place of its own, as would Averroes. On the Soul belongs to the physical works, but it is devoted to living natural beings with considerable focus on humans and their capacities for sensation and thought, and Andronicus placed it after the first four physical treatises and before metaphysics. The mentioned treatises are the Physics, On the Heavens, On Generation and Corruption, and the Meteorology."
+        },
+        {
+          "chunk_id": 10897,
+          "title": "arabic-islamic-judaic",
+          "score": 0.021354688,
+          "content": "arabic-islamic-judaic\n\nMoreover, Averroes’ defence of Aristotelian (and his own) philosophy against al-Ghazali’s attacks, The Incoherence of the Incoherence (Tahafut al-tahafut), was first employed as a major source for Falaquera’s Guide to the Guide, and then translated twice into Hebrew in Provence before 1340, by an anonymous author (Moses Narboni?) and by Qalonymos ben David Todrosi (maybe, a Jewish Averroist) – by the former for defending Aristotelianism, and by the latter for showing its internal contradictions (Steinschneider 1893, 332–337). Finally, even a very short work on the intellect by Averroes’ son, Abu Muhammad ‘Abdallah Ibn Rushd, was translated into Hebrew and might have had some influence on Late Medieval Judaic thought (Burnett and Zonta 2000)."
+        },
+        {
+          "chunk_id": 17844,
+          "title": "ibn-rushd",
+          "score": 0.020695971,
+          "content": "ibn-rushd\n\nIbn Rushd’s influence on Christian Europe, from the early thirteenth-century through the Renaissance, was massive, and has been extensively studied. Translations from Arabic into Latin began with Michael Scott, around 1220, and by the middle of the century most of the Aristotelian commentaries had been translated (Burnett 2010, 820–21; Hasse 2016, 341–57). Almost immediately after the work of translation began his ideas grew in influence (Gauthier 1982), and already by the 1230s he is known as “the Commentator.” Concerns quickly arose, however, over certain contentious claims, and by the 1260s the term ‘Averroist’ was used in a pejorative sense, particularly with regard to the unicity of the intellect (Kuksewicz 1968; see §5 above), the eternity of the world (Dales 1990; see §4), and the threat of determinism (Martin 2015, see §6.1). Even usually temperate authors such as Thomas Aquinas roused themselves to heated invective in considering these doctrines, and in 1270, and again in  1277,  lists of condemned propositions were directed at the arts faculty at the University of Paris, many concerning views associated with Ibn Rushd (Brenet 2015; Wippel 1995)."
+        },
+        {
+          "chunk_id": 17834,
+          "title": "ibn-rushd",
+          "score": 0.02010101,
+          "content": "ibn-rushd\n\nIbn Rushd is often described as a philosopher who failed to attract the attention of his first audience, resulting in the death of his philosophy at the hands of its intended Islamic readers, a state of affairs that is said to have continued until its revival in the ideological debates of the Arab Renaissance (nahḍa) (Kügelgen 1994, al-Jābirī 1998). To be sure, Ibn Rushd’s influence in Muslim contexts cannot compare to the overwhelming influence of Ibn Sīnā, nor even to Ibn Rushd’s own influence in Europe. Still, the commonly heard claim that he had no influence on Islamic thought is false."
+        },
+        {
+          "chunk_id": 10943,
+          "title": "arabic-islamic-influence",
+          "score": 0.01831502,
+          "content": "arabic-islamic-influence\n\nAverroes disagreed with Avicenna on a number of topics concerning faculty psychology, for example: on the organ and medium of touch, on the material or immaterial transmission of odors, and on whether human beings have an estimative faculty or not. These controversies were continued in the Latin tradition. The most influential pieces of psychological doctrine imported from the Arabs probably were Avicenna’s theory of estimation (wahm), his theory of potential, acquired and active intellects, and Averroes’ thesis that there is one intellect for all human beings."
+        },
+        {
+          "chunk_id": 18035,
+          "title": "ibn-rushd",
+          "score": 0.017624224,
+          "content": "ibn-rushd\n\nNicholas Rescher, “Averroes’ Quaesitum on Assertoric (Absolute) Propositions,” Journal of the History of Philosophy 1 (1963) 80–93."
+        },
+        {
+          "chunk_id": 6447,
+          "title": "albalag",
+          "score": 0.017024051,
+          "content": "albalag\n\nIsaac Albalag stands out as one of the most rigorous representatives of the school of Jewish Averroism which flourished in Western Europe in the thirteenth century and lasted until the Renaissance. The members of this school, such as Ibn Kaspi, Shem Tov Ibn Falaquera, Moses Narboni, Isaac Polqar, Gersonides, and Elijah Delmedigo, regarded Averroes’ philosophical writings, particularly his commentaries on Aristotle, as the main source for the study of science and philosophy. The impact of Averroes on these philosophers, varied as it was, extended to the question of the relationship between religion and philosophy. Many Jewish philosophers, drawing upon Averroes’ religious epistemology, which established a theoretical basis for reading Scripture and demonstrative sciences as different representations of the truth rather than conflicting truths, undertook to interpret Judaism as a philosophical religion, a philosophical-religious approach that was arguably championed by the prominent Jewish philosopher Maimonides (d.1204). Like most Jewish Averroists, Albalag occupied himself with purely philosophical questions of physics, metaphysics, and epistemology, addressing them through the lens of Averroes. Characteristically, Albalag holds unreserved admiration for and faithfulness to Aristotle whose teachings he deems synonymous with the truth and which he discovers in the writings of Averroes. Restoring Aristotelianism and establishing it among Jewish students of philosophy emerge as key goals of Albalag’s philosophical enterprise. Within the framework of that enterprise, Albalag also engages with the crucial question of the relationship between Judaism and philosophy, uniquely answering it by advocating the double truth doctrine."
+        },
+        {
+          "chunk_id": 18260,
+          "title": "ibn-rushd-natural",
+          "score": 0.016333826,
+          "content": "ibn-rushd-natural\n\nAverroes followed Aristotle in the rejection of atomism and the defense of the continuum in motion, place and time. However, continuity cannot explain all aspects of change and Averroes formulates an original doctrine of minimal breaks."
+        },
+        {
+          "chunk_id": 18149,
+          "title": "ibn-rushd-natural",
+          "score": 0.015977032,
+          "content": "ibn-rushd-natural\n\nAverroes expresses the dilemma:"
+        },
+        {
+          "chunk_id": 49691,
+          "title": "abraham-daud",
+          "score": 0.015968312,
+          "content": "abraham-daud\n\nThe “true philosophy” that Ibn Daud expounds is the form of Aristotelianism, which was articulated by the Muslim philosophers Alfarabi and especially Ibn Sina. Ibn Daud refers to Alfarabi’s commentary on Aristotle’s Topics and seems to have been familiar with his commentary on the Categories as well. In general, Ibn Daud was influenced by Alfarabi’s thought as presented in as-Siyâsât al-madaniyya (The Political Regime). Even more important for Ibn Daud’s system was Ibn Sina’s thought. Many of the demonstrations in the ER are based on works by this author, in particular his encyclopedic works Kitâb al-Shifâ’ and Kitâb an-Najât. Most influential was Ibn Sina’s psychology, as well as his views of the Necessary Being, cosmology and the origin of evil.  Ibn Daud also drew on the work of the critic of these philosophers, al-Ghazali (1058-1111) who summarized their teachings in Maqâsid al-Falâsifa (The Intentions of the Philosophers). It is most probable that Ibn Daud’s book reflects al-Najat in its purpose, organization, and language.  Another source of inspiration was the Muslim theologian and polemist Ibn Hazm, whose anti-Jewish polemic inspired Ibn Daud’s Biblical exegesis. As for his Jewish predecessors, Ibn Daud built on Saadya’s Emunot and was certainly familiar with Judah Halevi, although he does not explicitly mention him by name (cf. section 5.7 below).  Occasionally, one also comes across views that he shares with Bahya ibn Paquda, Ibn Zaddiq, or Abraham ibn Ezra."
+        },
+        {
+          "chunk_id": 149731,
+          "title": "pomponazzi",
+          "score": 0.015384615,
+          "content": "pomponazzi\n\nAlexander of Aphrodisias |  Arabic and Islamic Philosophy, historical and methodological topics in: influence of Arabic and Islamic Philosophy on the Latin West |  Aristotelianism: in the Renaissance |  Ficino, Marsilio |  Heytesbury, William |  Ibn Rushd [Averroes] |  natural philosophy: in the Renaissance |  Pico della Mirandola, Giovanni"
+        },
+        {
+          "chunk_id": 58424,
+          "title": "illumination",
+          "score": 0.014925373,
+          "content": "illumination\n\nAlexander of Aphrodisias (fl. 200 CE) was influential in pushing the separate-and-divine reading of De anima III.5, and Islamic philosophers (most notably Ibn Sīnā [980–1037] and Ibn Rushd [c.1126–c.1198]) would later follow suit. Themistius (4th century CE), in contrast, championed the part-of-soul reading, and Thomas Aquinas (1225–1274) would second this interpretation. A full treatment of this topic would cover the later Aristotelian and Platonic traditions, Greek and Islamic. But here I will focus exclusively on the Latin West, where it was Augustine who played the decisive role in formulating the doctrine of illumination. (For a useful survey of ancient and medieval Aristotelian accounts of agent intellect, see Brentano 1992. On the later Platonic tradition, see Gersh 1978. The Islamic tradition deserves a full essay in its own right, covering not just names well known in the Latin West, but also figures like Suhrawardi and Mulla Sadra, central figures in the Islamic illuminationist tradition [see Walbridge 2005].)"
+        },
+        {
+          "chunk_id": 17995,
+          "title": "ibn-rushd",
+          "score": 0.014705882,
+          "content": "ibn-rushd\n\nIl Commento medio di Averroè alla Metafisica di Aristotele nella tradizione ebraica, ed. Mauro Zonta, 2 vols. (Pavia: Pavia University Press, 2011)."
+        },
+        {
+          "chunk_id": 10630,
+          "title": "arabic-islamic-language",
+          "score": 0.014492754,
+          "content": "arabic-islamic-language\n\nal-Farabi |  al-Ghazali |  al-Kindi |  -->al-razi--> |  -->arabic-islamic-kalam--> |  Arabic and Islamic Philosophy, disciplines in: natural philosophy and natural science |  Arabic and Islamic Philosophy, historical and methodological topics in: influence of Arabic and Islamic Philosophy on Judaic thought |  Arabic and Islamic Philosophy, historical and methodological topics in: influence of Arabic and Islamic Philosophy on the Latin West |  Aristotle, General Topics: categories |  Aristotle, General Topics: logic |  -->categories: ancient--> |  categories: medieval theories of |  demonstration: medieval theories of |  essential vs. accidental properties |  Hegel, Georg Wilhelm Friedrich: dialectics |  -->ibn-matta--> |  Ibn Bâjja [Avempace] |  Ibn Gabirol, Solomon [Avicebron] |  -->Ibn Khaldun--> |  Ibn Rushd [Averroes] |  Ibn Sina [Avicenna] |  -->Ibn Taymiyya--> |  logic: modal |  syllogism: medieval theories of"
+        },
+        {
+          "chunk_id": 81381,
+          "title": "logics-for-games",
+          "score": 0.0125,
+          "content": "logics-for-games\n\nThe present entry provides a comprehensive survey of logics for analyzing games, arranged under a number of unifying themes and perspectives. Also, occasional connections are made with other strands at the interface of logic and games covered elsewhere in this Encyclopedia. This overview section is a brief tour d’horizon for topics that will return in more detail later on."
+        }
+      ]
+    }
+  ],
+  "fact_mean": 0.76666665,
+  "source_mean": 1.0,
+  "baseline_fact": 0.956,
+  "baseline_source": 0.882,
+  "halt": false,
+  "halt_reason": null
+}

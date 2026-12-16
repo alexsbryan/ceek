@@ -1,0 +1,16 @@
+{
+  "root": "/tmp/sep-hf-data/indexes/sep",
+  "repo": false,
+  "documents": 182515,
+  "chunks": 187967,
+  "embeddings": 187777,
+  "text_bytes": 132443874,
+  "missing_documents": 0,
+  "missing_embeddings": 0,
+  "wrong_dimensions": 0,
+  "bad_text_hashes": 0,
+  "placed": 187967,
+  "unplaced": 0,
+  "bad_spans": 0,
+  "passed": true
+}

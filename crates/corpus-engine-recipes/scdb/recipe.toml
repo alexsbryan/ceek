@@ -1,0 +1,204 @@
+[corpus]
+id = "scdb"
+name = "Supreme Court Database (2026 release 1, case-centred)"
+description = """
+Supreme Court Database cases, one document per case: its name is the text, and the 51 other columns (votes, dates, issue codes, citations) ride as metadata, each as the CSV wrote it. The votes are typed records: a case's own (term, decision direction, majority and minority votes) from the case-centred file, and each justice's vote in each case from the justice-centred file, as the table `votes`, which `ceek-enrich records scdb --table votes` filters, groups and sums. See quality/evidence-studies/RECIPES.md."""
+# Unverified. Checked 2026-11-07: SCDB's pages (https://scdb.la.psu.edu/,
+# /how-to-cite-us/, /data/, /data/2026-release-01/) state no licence or terms; they
+# ask that the database be cited with its version ("Supreme Court Database, Version
+# 2026 Release 01"), and point to the codebook, which was not read. The older
+# scdb.wustl.edu pages refused connections. Empty on purpose, so that
+# `ceek-enrich publish` refuses it.
+license = ""
+mesh_sharing = false
+query_sharing = false
+size_compressed_gb = 0.001
+size_indexed_gb = 0.01
+
+# The native route, by the operator's decision of 2026-11-07 ("A, pinned zip"):
+# a one-time download of SCDB's release zip, read by the recipe and pinned by
+# its sha256, so a different file is refused. SCDB's link answers an honest
+# client with Cloudflare's bot check (HTTP 403, `cf-mitigated: challenge`, on
+# 2026-11-07, third batch, to three user agents naming this tool), so the
+# recipe does not download it; nothing is fetched from SCDB.
+#
+# Where the zip came from: quality/evidence-studies/prepare.py fetched it on
+# 2026-11-06 from the 2026 Release 01 page (https://scdb.la.psu.edu/data/
+# 2026-release-01/), link "Download CSV Organized by Supreme Court Citation"
+# (https://scdb.la.psu.edu/?jet_download=69e2a3e7da8f9782e65de282ff4742e4116bae7e),
+# 714,240 bytes, recorded in ~/.svrnmesh/bench-corpora/evidence-studies/
+# manifest.jsonl with this sha256. A zip of one file is read through its member,
+# SCDB_2026_01_caseCentered_Citation.csv, so nothing is unpacked by hand.
+[acquire]
+type = "local_file"
+path = "~/.svrnmesh/bench-corpora/evidence-studies/court/scdb-2026-01/case-centered-citation.csv.zip"
+sha256 = "4d8f34d56363f8c140917bb556c530ee120aaaed6ed564a27866c0e5155e73f7"
+
+# One document per row (a case); every other column is metadata.
+[extract]
+type = "csv"
+content_column = "caseName"
+title_column = "caseId"
+
+[chunk]
+type = "passthrough"
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true
+
+# ─── Typed records (operator Additions, 2026-11-07, third and fourth batches) ───
+#
+# A case's own, one row per case document, read from its metadata. The CSV
+# writes dates as m/d/yyyy, which the `date` type does not read, so
+# `dateDecision` is kept as its text and `term` is the year to group by. A cell
+# the CSV leaves empty is absent: null, counted by the build.
+# Each row's `doc_id` is the case's caseId (the title column), which the votes
+# table names too.
+[records]
+
+[[records.column]]
+name = "usCite"
+from = "usCite"
+type = "string"
+
+[[records.column]]
+name = "term"
+from = "term"
+type = "int"
+
+[[records.column]]
+name = "dateDecision"
+from = "dateDecision"
+type = "string"
+
+[[records.column]]
+name = "chief"
+from = "chief"
+type = "string"
+
+[[records.column]]
+name = "decisionType"
+from = "decisionType"
+type = "int"
+
+[[records.column]]
+name = "issueArea"
+from = "issueArea"
+type = "int"
+
+[[records.column]]
+name = "decisionDirection"
+from = "decisionDirection"
+type = "int"
+
+[[records.column]]
+name = "precedentAlteration"
+from = "precedentAlteration"
+type = "int"
+
+[[records.column]]
+name = "majOpinWriter"
+from = "majOpinWriter"
+type = "int"
+
+[[records.column]]
+name = "splitVote"
+from = "splitVote"
+type = "int"
+
+[[records.column]]
+name = "majVotes"
+from = "majVotes"
+type = "int"
+
+[[records.column]]
+name = "minVotes"
+from = "minVotes"
+type = "int"
+
+# Each justice's vote in each case: 84,256 rows of the justice-centred file of
+# the same release, a table of its own (no document is made of a vote).
+# Fetched with the case-centred zip on 2026-11-06 by prepare.py, link "Download
+# CSV Organized by Supreme Court Citation" in the justice-centred column
+# (https://scdb.la.psu.edu/?jet_download=c99e5d5b7131dda1f6d1c06a5e7c4dda58c38c88),
+# 1,703,885 bytes, pinned. Codes as SCDB's codebook gives them: `vote` 1 voted
+# with the majority ... 8; `majority` 1 dissent, 2 majority; `direction` 1
+# conservative, 2 liberal.
+[[records.table]]
+name = "votes"
+path = "~/.svrnmesh/bench-corpora/evidence-studies/court/scdb-2026-01/justice-centered-citation.csv.zip"
+sha256 = "c2298a2672068ad6edefe0132224e85378d2b35b0729781004bedb14186d8c12"
+
+[[records.table.column]]
+name = "caseId"
+from = "caseId"
+type = "string"
+
+[[records.table.column]]
+name = "voteId"
+from = "voteId"
+type = "string"
+
+[[records.table.column]]
+name = "term"
+from = "term"
+type = "int"
+
+[[records.table.column]]
+name = "usCite"
+from = "usCite"
+type = "string"
+
+[[records.table.column]]
+name = "justice"
+from = "justice"
+type = "int"
+
+[[records.table.column]]
+name = "justiceName"
+from = "justiceName"
+type = "string"
+
+[[records.table.column]]
+name = "vote"
+from = "vote"
+type = "int"
+
+[[records.table.column]]
+name = "opinion"
+from = "opinion"
+type = "int"
+
+[[records.table.column]]
+name = "direction"
+from = "direction"
+type = "int"
+
+[[records.table.column]]
+name = "majority"
+from = "majority"
+type = "int"
+
+[[records.table.column]]
+name = "firstAgreement"
+from = "firstAgreement"
+type = "int"
+
+[[records.table.column]]
+name = "secondAgreement"
+from = "secondAgreement"
+type = "int"
+
+[[records.table.column]]
+name = "majVotes"
+from = "majVotes"
+type = "int"
+
+[[records.table.column]]
+name = "minVotes"
+from = "minVotes"
+type = "int"

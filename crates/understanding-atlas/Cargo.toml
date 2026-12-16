@@ -1,0 +1,36 @@
+# ported from commonwealth-ai ingest/crates/understanding-atlas/Cargo.toml@4b029d3d0
+[package]
+name = "understanding-atlas"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+rust-version.workspace = true
+description = "The typed atlas query — the pure traversal tier over the published language: classify, check, match, group, prompt, spans. Names the language and nothing else."
+
+# Campaign cut (lift-atlas; queue.toml `lift_atlas`): the typed-query slice —
+# `atlas_traversal/{typed*,spans,classifier,engine,brief}` plus the pure
+# `enrichment/{atlas,ontology}` surface they reach — LIVE_INVENTORY rows
+# "Typed query" and "Vocabulary". (`brief` rides as closure: the atlas
+# reader's `render_call_chain_brief` reaches `brief::depth_frame_records`.)
+# Cut with the row, named in the module records: `meta_atlas/` (the old meta
+# atlas — LIVE_INVENTORY §2 drop). The `corpus-index`/`oplog` shim re-exports
+# land back: no kept module reaches `crate::error` / `crate::types` /
+# `crate::oplog`, so those two dependencies are not in this manifest, and
+# `lib.rs` carries only the `taxonomy` shim the kept files name.
+
+[dependencies]
+understanding-vocab = { workspace = true, features = ["read"] }
+chrono = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true }
+# `preserve_order`: `typed_prompt`'s schema goes to the sampler's grammar,
+# which generates properties in schema order (`target_type` first, as the
+# query-layer probe measured); the same reason corpus-engine declares it.
+serde_json = { workspace = true, features = ["preserve_order"] }
+tracing = { workspace = true }
+# `enrichment::atlas::fold`'s NFD diacritic strip (moved from corpus-engine's
+# `resolution.rs` by dm-understanding-pure-1). Same version as corpus-engine.
+unicode-normalization = "0.1.25"
+
+[lints]
+workspace = true

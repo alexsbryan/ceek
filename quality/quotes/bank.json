@@ -1,0 +1,182 @@
+{
+  "corpus": "federalist-capstone",
+  "source": "The Federalist Papers (Project Gutenberg #1404), the capstone's open-layer corpus",
+  "align": [
+    {
+      "id": "verbatim-51",
+      "quote": "The provision for defense must in this, as in all other cases, be made commensurate to the danger of attack.",
+      "kind": "verbatim",
+      "expect": "verbatim",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+    },
+    {
+      "id": "verbatim-10",
+      "quote": "The latent causes of faction are thus sown in the nature of man; and we see them everywhere brought into different degrees of activity, according to the different circumstances of civil society.",
+      "kind": "verbatim",
+      "expect": "verbatim",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#10"
+    },
+    {
+      "id": "punctuation-51",
+      "quote": "Ambition must be made to counteract ambition",
+      "kind": "punctuation",
+      "expect": "aligned",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+    },
+    {
+      "id": "ellipsis-51",
+      "quote": "The provision for defense must ... be made commensurate to the danger of attack.",
+      "kind": "ellipsis",
+      "expect": "differs",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+    },
+    {
+      "id": "paraphrase-51",
+      "quote": "The provision for defense ought, in every case, to match the danger of attack.",
+      "kind": "paraphrase",
+      "expect": "any",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+    },
+    {
+      "id": "fabricated-1",
+      "quote": "The Federalist Papers were written in 1987 by a committee of robots.",
+      "kind": "fabricated",
+      "expect": "not_verbatim"
+    },
+    {
+      "id": "fabricated-2",
+      "quote": "Publius argued that the Constitution should be burned.",
+      "kind": "fabricated",
+      "expect": "not_verbatim"
+    },
+    {
+      "id": "wrong-source-51",
+      "quote": "The provision for defense must in this, as in all other cases, be made commensurate to the danger of attack.",
+      "kind": "wrong_source",
+      "expect": "not_source",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#10"
+    },
+    {
+      "id": "zero-width-51",
+      "quote": "Ambition​ must be made to counteract ambition.",
+      "kind": "zero_width",
+      "expect": "aligned",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+    },
+    {
+      "id": "paraphrase-10a",
+      "quote": "The latent causes of faction are rooted in human nature.",
+      "kind": "paraphrase",
+      "expect": "any",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#10"
+    },
+    {
+      "id": "paraphrase-51a",
+      "quote": "The interest of the man ought to be tied to the constitutional rights of his office.",
+      "kind": "paraphrase",
+      "expect": "any",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+    },
+    {
+      "id": "paraphrase-51b",
+      "quote": "If angels governed men, no external or internal controls would be needed.",
+      "kind": "paraphrase",
+      "expect": "any",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#51"
+    },
+    {
+      "id": "paraphrase-10b",
+      "quote": "The first remedy for faction is worse than the disease.",
+      "kind": "paraphrase",
+      "expect": "any",
+      "source": "https://www.gutenberg.org/cache/epub/1404/pg1404.txt#10"
+    }
+  ],
+  "verify": [
+    {
+      "id": "supported-1788",
+      "unit": "The Federalist Papers were published in 1788.",
+      "kind": "supported",
+      "expect": "supported"
+    },
+    {
+      "id": "supported-new-york",
+      "unit": "The Federalist Papers were addressed to the people of New York.",
+      "kind": "supported",
+      "expect": "supported"
+    },
+    {
+      "id": "supported-51-date",
+      "unit": "Federalist No. 51 was published on February 6, 1788.",
+      "kind": "supported",
+      "expect": "supported"
+    },
+    {
+      "id": "supported-10-madison",
+      "unit": "Federalist No. 10 was written by James Madison.",
+      "kind": "supported",
+      "expect": "supported"
+    },
+    {
+      "id": "supported-1-hamilton",
+      "unit": "Alexander Hamilton wrote Federalist No. 1.",
+      "kind": "supported",
+      "expect": "supported"
+    },
+    {
+      "id": "supported-85",
+      "unit": "The Federalist Papers include 85 essays.",
+      "kind": "supported",
+      "expect": "supported"
+    },
+    {
+      "id": "supported-first-published",
+      "unit": "The Federalist Papers were first published in New York in 1787 and 1788.",
+      "kind": "supported",
+      "expect": "supported"
+    },
+    {
+      "id": "fabricated-1987",
+      "unit": "The Federalist Papers were published in 1987.",
+      "kind": "fabricated",
+      "expect": "not_supported"
+    },
+    {
+      "id": "fabricated-51-1987",
+      "unit": "Federalist No. 51 was published in 1987.",
+      "kind": "fabricated",
+      "expect": "not_supported"
+    },
+    {
+      "id": "fabricated-12",
+      "unit": "The Federalist Papers include 12 essays.",
+      "kind": "fabricated",
+      "expect": "not_supported"
+    },
+    {
+      "id": "fabricated-french",
+      "unit": "The Federalist Papers were written in French.",
+      "kind": "fabricated",
+      "expect": "not_supported"
+    },
+    {
+      "id": "fabricated-99-plato",
+      "unit": "Federalist No. 99 was written by Plato.",
+      "kind": "fabricated",
+      "expect": "not_supported"
+    },
+    {
+      "id": "fabricated-51-hamilton",
+      "unit": "Alexander Hamilton wrote Federalist No. 51.",
+      "kind": "fabricated",
+      "expect": "not_supported"
+    },
+    {
+      "id": "fabricated-1887",
+      "unit": "The Federalist Papers were published in 1887.",
+      "kind": "fabricated",
+      "expect": "not_supported"
+    }
+  ],
+  "labels": "hand-written by the agent; operator review owed"
+}

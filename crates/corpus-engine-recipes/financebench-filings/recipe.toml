@@ -1,0 +1,45 @@
+[corpus]
+id = "financebench-filings"
+name = "FinanceBench filings (PDF)"
+description = """
+The 368 FinanceBench SEC filings, read from their PDFs inside this system: one document per filing, its pages joined by a blank line, and every span located by its page (`page_starts` in the metadata, a page locator on the stored text). Evidence-studies recipe; see quality/evidence-studies/RECIPES.md."""
+# Checked 2026-11-07. The GitHub repository (https://github.com/patronus-ai/financebench)
+# has no licence file (LICENSE and the GitHub licence API both 404); the Hugging Face
+# card (https://huggingface.co/api/datasets/PatronusAI/financebench) says
+# cc-by-nc-4.0, and holds the 150 questions, not the PDFs. Neither says anything of
+# the PDFs, which are the companies' own filings as their sites served them. So no
+# licence is verified for this text: empty on purpose, so `ceek-enrich publish`
+# refuses it, and no custody.
+license = ""
+mesh_sharing = false
+query_sharing = false
+size_compressed_gb = 0.67
+size_indexed_gb = 1.0
+
+# The native route (recipe-format batch 3, 2026-11-07): the PDFs themselves, read by
+# the `pdf` extractor ceek-enrich registers (crates/ceek-enrich/src/pdf.rs,
+# pdf-extract over lopdf, page by page). The folder is the repository's pdfs/,
+# cloned by quality/evidence-studies/prepare.py; nothing else is made outside. A
+# document's id is its file's slug (`3m-2018-10k`), its title the file stem
+# (`3M_2018_10K`), and its metadata `pages` and `page_starts`, so a citation names
+# the filing and the page. A file pdf-extract cannot read is named and counted.
+[acquire]
+type = "local_file"
+path = "~/.svrnmesh/bench-corpora/evidence-studies/sec/financebench/pdfs"
+
+[extract]
+type = "custom"
+kind = "pdf"
+extension = "pdf"
+
+[chunk]
+type = "paragraph"
+max_chars = 4096
+overlap_chars = 256
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true

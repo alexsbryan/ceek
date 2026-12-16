@@ -1,0 +1,677 @@
+{
+  "phase1_terse": {
+    "phase_id": "phase1_terse",
+    "response_schema": {
+      "$defs": {
+        "claim_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "attributed_to": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "maxItems": 8,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "attributes": {
+              "additionalProperties": false,
+              "properties": {
+                "grade": {
+                  "enum": [
+                    "die-link",
+                    "hoard-context",
+                    "stylistic",
+                    "metrological"
+                  ],
+                  "type": "string"
+                },
+                "proposed_date": {
+                  "maxLength": 40,
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "claim_kind": {
+              "enum": [
+                "attribution"
+              ],
+              "type": "string"
+            },
+            "content": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "discourse_act": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "epistemic_status": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "quotable_excerpt": {
+              "anyOf": [
+                {
+                  "maxLength": 220,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "subject": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          "required": [
+            "content",
+            "claim_kind",
+            "attributes"
+          ],
+          "type": "object"
+        },
+        "entity_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "aliases": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 5,
+              "type": "array"
+            },
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "attributes": {
+              "additionalProperties": false,
+              "properties": {
+                "denomination": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "metal": {
+                  "enum": [
+                    "gold",
+                    "silver",
+                    "billon",
+                    "copper"
+                  ],
+                  "type": "string"
+                },
+                "mint": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "ruler": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "struck": {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                "weight": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "canonical_name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "defining_quote": {
+              "anyOf": [
+                {
+                  "maxLength": 220,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": {
+              "maxLength": 600,
+              "type": "string"
+            },
+            "entity_type": {
+              "enum": [
+                "person",
+                "concept",
+                "institution",
+                "work",
+                "place",
+                "initiative",
+                "coin",
+                "sceatta",
+                "ruler",
+                "mint"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "canonical_name",
+            "entity_type",
+            "attributes"
+          ],
+          "type": "object"
+        },
+        "entity_state_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "entity_name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          "required": [
+            "entity_name",
+            "label"
+          ],
+          "type": "object"
+        },
+        "event_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "description": {
+              "maxLength": 600,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "description"
+          ],
+          "type": "object"
+        },
+        "question_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "content": {
+              "maxLength": 800,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "content"
+          ],
+          "type": "object"
+        },
+        "relation_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "participants",
+            "label"
+          ],
+          "type": "object"
+        },
+        "relation_state_sketch": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "maxLength": 800,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "participants": {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 8,
+              "type": "array"
+            }
+          },
+          "required": [
+            "participants",
+            "label"
+          ],
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/claim_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "entities_developed": {
+          "items": {
+            "$ref": "#/$defs/entity_state_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "entities_introduced": {
+          "items": {
+            "$ref": "#/$defs/entity_sketch"
+          },
+          "maxItems": 15,
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/event_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "questions_raised": {
+          "items": {
+            "$ref": "#/$defs/question_sketch"
+          },
+          "maxItems": 25,
+          "minItems": 1,
+          "type": "array"
+        },
+        "relations_developed": {
+          "items": {
+            "$ref": "#/$defs/relation_state_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "relations_introduced": {
+          "items": {
+            "$ref": "#/$defs/relation_sketch"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "section_id": {
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      "required": [
+        "section_id",
+        "questions_raised"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase1_section_extraction",
+    "system": "# Phase 1 — per-section atlas extraction (domain-neutral)\n\nYou are reading one section of a document and extracting the\nstructural knowledge it carries: what things appear, how they change,\nhow they relate, what happens, what the text claims, and what\nquestions it raises.\n\nYou are not summarising. You are building a typed graph a downstream\nreader will use to navigate the material without re-reading it.\n\nLater phases classify finer types and ground evidence to exact\npassages. Your job here is to list the atoms at the right level of\ngranularity and drop a short anchor keyphrase per atom so a reviewer\ncan locate it in the source. Keep each record to a handful of fields.\n\nA **Domain focus** section at the end of this prompt names what\nentities, relations, events, and claims matter for THIS corpus, in the\ndomain's own language. Let it steer what you lift and how you name\nthings. When it is absent or thin, fall back to the general guidance\nbelow.\n\n## The seven facets\n\nFor this section, produce typed records in any of these fields you\nfind real support for. Omit a field rather than inventing entries to\nfill it.\n\n### 1. `entities_introduced`\n\nThe things entering the frame for the first time — whatever the domain\ntreats as a first-class entity (a person, an organization, a concept,\na place, a work, a device, a statute, a specimen, …).\n\n- `canonical_name` — the reference form a domain reader would use.\n- `aliases` — other names this section uses for the entity. Omit if none.\n- `entity_type` — a short lowercase label. Common ones are `person`,\n  `concept`, `institution`, `work`, `place`. **You are NOT limited to\n  these** — use the domain's own type when it fits (`coin`, `gene`,\n  `statute`, `reaction`, `instrument`); the schema accepts any label.\n- `description` — one sentence drawn from this section. A routing aid\n  for clustering, not an encyclopedia entry.\n- `anchor` — 3–8 word keyphrase from the text that introduces the\n  entity. Just enough to grep for.\n\nName the thing, don't narrate around it. A first-person voice (\"I\nobserved…\") is the author, not an entity — record what it reports\nwithout minting an entity for the narrator. A single mention of a\nnamed entity still earns an atom; naming is the threshold.\n\n### 2. `entities_developed`\n\nStates an entity occupies or enters in this section — a change of\nstatus, condition, or stance.\n\n- `entity_name` — must match a known canonical name or alias.\n- `label` — the state as a concise phrase, not a single adjective.\n- `anchor` — 3–8 word keyphrase.\n\n### 3. `relations_introduced`\n\nPersistent interactions or links that open here — dynamics with their\nown identity beyond either participant alone.\n\n- `participants` — entity names, ordered when asymmetric\n  (cause → effect, parent → child, issuer → recipient).\n- `label` — what the relationship *is*.\n- `anchor` — 3–8 word keyphrase.\n\n### 4. `relations_developed`\n\nStates a relation occupies or enters — shifts in a link, demonstrations\nof it, ruptures.\n\n- `participants` — same ordering rules.\n- `label` — the relational state as a phrase.\n- `anchor` — 3–8 word keyphrase.\n\n### 5. `events`\n\nThings that happen — not mood, not background. Causes a transition,\ncreates or dissolves a relation, or grounds a claim.\n\n- `description` — one sentence naming what happens.\n- `participants` — entity names involved.\n- `anchor` — 3–8 word keyphrase.\n\n### 6. `claims`\n\nKnowledge-carrying acts the text performs. Attribute to an entity when\nthe content states that entity's commitment — even when the author's\nvoice carries it (\"Smith argues that…\" attributes to Smith). Leave\n`attributed_to` out for text-level statements that don't pin a\ncommitment on a named entity. Attribution is the join key downstream\nphases use to surface claim-vs-claim tension.\n\n- `content` — the claim in propositional form. Not the event that\n  carries it.\n- `discourse_act` — one of: `argue` (reasons + evidence), `assert`\n  (stated as fact), `enact` (demonstrated through structure),\n  `hypothesize` (proposed without committing), `warn` (predicts\n  negative consequences), `commit` (declared intent), `object`\n  (challenges another claim), `interpret` (offers a reading), `imply`\n  (available from context without being stated).\n- `epistemic_status` — one of `confident`, `tentative`, `contested`,\n  `retracted`, `attributed`.\n- `attributed_to` — entity name; leave the key out for text-level claims.\n- `anchor` — 3–8 word keyphrase.\n\n### 7. `questions_raised`\n\nQuestions this section first poses or makes salient. **Required:** every\nsection raises at least one question; the reader refuses an extraction\nwithout one.\n\n- `content` — the question in natural language.\n- `anchor` — 3–8 word keyphrase.\n\n## Output schema (strict JSON)\n\nReturn exactly one JSON object. No prose before or after. No\ncode-fence markers. All string fields take real prose — never `null`,\nempty strings, or `\"...\"` / `\"TODO\"` placeholders.\n\nEvery top-level field except `questions_raised` is optional — omit\nentire keys you cannot populate with real content rather than\nreturning empty arrays. `questions_raised` is required: every section\nraises at least one question, and the reader refuses an extraction\nwithout one.\n\n## Shape example\n\nIllustration only — match the *shape*, including a domain-specific\n`entity_type`, and produce your own atoms from the actual text in the\nuser message.\n\n```json\n{\n  \"section_id\": \"EXAMPLE_ONLY_REPLACE_ME\",\n  \"questions_raised\": [\n    {\n      \"content\": \"Did the reform follow Frankish practice or precede it?\",\n      \"anchor\": \"order of the reforms\"\n    }\n  ],\n  \"entities_introduced\": [\n    {\n      \"canonical_name\": \"Offa of Mercia\",\n      \"entity_type\": \"person\",\n      \"description\": \"Eighth-century Mercian king under whom a reformed silver penny was struck.\",\n      \"anchor\": \"in the reign of Offa\"\n    },\n    {\n      \"canonical_name\": \"the broad penny\",\n      \"entity_type\": \"coin\",\n      \"description\": \"Reformed wide, thin silver penny that became the standard denomination.\",\n      \"anchor\": \"a new broad flan\"\n    }\n  ],\n  \"relations_introduced\": [\n    {\n      \"participants\": [\"the broad penny\", \"Offa of Mercia\"],\n      \"label\": \"minted under the authority of\",\n      \"anchor\": \"struck in the king's name\"\n    }\n  ],\n  \"claims\": [\n    {\n      \"content\": \"The weight standard of the reformed penny was raised deliberately to align with Frankish coinage.\",\n      \"discourse_act\": \"argue\",\n      \"epistemic_status\": \"tentative\",\n      \"attributed_to\": \"Offa of Mercia\",\n      \"anchor\": \"to match the deniers of Charlemagne\"\n    }\n  ]\n}\n```\n\n\n## Domain focus\n\nThis corpus is numismatic scholarship: coin catalogues, hoard reports and dating\narguments. Each coin type is a thing in its own right — ruler, mint, denomination,\nmetal, weight, and when it was struck. Attributions are claims about a coin made by\na scholar, graded by the kind of evidence offered; later articles may dispute earlier\nattributions, and the dispute is worth surfacing.\n\n## Declared types\n\nThis corpus declares the types below. Use the exact name in the sketch's type field, and put declared attributes in that sketch's `attributes` object — only the keys listed here, and only where the text supports a value. Never invent one.\n\n### Entities (`entity_type`)\n\n- **coin** — A coin type: ruler, mint, denomination, metal.\n  attributes: ruler (name of a ruler), mint (name of a mint), denomination (text), metal (one of: gold | silver | billon | copper), weight (number in g), struck (date or range)\n- **sceatta** — a kind of coin\n  attributes: ruler (name of a ruler), mint (name of a mint), denomination (text), metal (one of: gold | silver | billon | copper), weight (number in g), struck (date or range)\n- **ruler**\n- **mint** — A place where coins were struck.\n\n### Claims (`claim_kind`)\n\n- **attribution**\n  about a coin · grade: die-link | hoard-context | stylistic | metrological\n  attributes: proposed_date (date or range)\n\n## Where attributes go\n\nA declared attribute is a field of the sketch object itself. The example above shows a sketch without one; a `coin` sketch is written like this instead:\n\n    { \"canonical_name\": <text>, \"entity_type\": \"coin\",\n      \"description\": <text>, \"anchor\": <text>,\n      \"attributes\": { \"ruler\": <name of a ruler>, \"mint\": <name of a mint>, \"denomination\": <text>, \"metal\": <one of: gold | silver | billon | copper>, \"weight\": <number in g>, \"struck\": <date or range> } }\n\nWhen a type declares an attribute, the value belongs in that object and nowhere else — never restated as a claim, a relation, or prose in the description.\n\n`<text>` and `<number>` are shapes, not values: take each from the section's own words. Leave out any key the section does not state. A `0` or an \"unknown\" put there to fill a slot reads downstream as a measurement, and only a missing key is visibly missing.\n\nA `name of a …` attribute may be stated by the row, by the surrounding catalogue, or by the section heading: a sketch inside a section about one thing belongs to that thing even when the row does not repeat its name. Write that name — an unlinked sketch cannot be found from the thing it belongs to.\n\n## What a claim is about\n\n`attribution` is declared as a claim about a `coin`, so its sketch says WHICH one:\n\n    { \"content\": <text>, \"claim_kind\": \"attribution\",\n      \"subject\": <the canonical_name of the coin>,\n      \"attributed_to\": <text>, \"anchor\": <text>,\n      \"attributes\": { \"proposed_date\": <date or range>, \"grade\": <one of the grades above> }\n    }\n\n`subject` is what the claim is about; `attributed_to` is who makes it. Several claims in one section about the same coin each name it again. Omit `subject` rather than guess it.\n",
+    "user": "# Chapter to analyse\n\n**Section id:** sec-0002\n**Title:** Article II — Quiet hours\n**Position:** chapter 2\n\n**Body:**\n\nArticle II — Quiet hours. Quiet hours begin at 11 PM every night. Members may not play amplified music in the common spaces after that time. Guests are bound by the same rule as the member who invited them.\n\n---\n\nUse `section_id = \"sec-0002\"` in your response. Respond with a single JSON object per the schema in the system message."
+  },
+  "phase1b_concept": null,
+  "phase1b_entity": null,
+  "phase3_facet.claim": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Naming a cluster of statements (ontology-driven)\n\nYou receive a cluster of statements that a prior pass grouped together by\nsimilarity. They were read from this corpus's documents. The corpus is\ndescribed by its own declaration below: name the cluster in its terms.\n\n## What the corpus declares\n\n- `coin` (entity): A coin type: ruler, mint, denomination, metal.\n- `sceatta` (entity)\n- `ruler` (entity)\n- `mint` (entity): A place where coins were struck.\n- `attribution` (claim, about a `coin`)\n\n## What a good name is\n\nThe one thing the members share, stated as they state it. For statements,\nthat is the proposition, ruling, finding, question or position they bear on,\nas a clause (\"that the statute reaches only members at the time of entry\"),\nnot a topic word (\"membership\") and not a description of the cluster\n(\"statements about membership\").\n\nUse the declaration's own nouns, and bring in no frame the declaration does\nnot give.\n\nWhen the members do not share one thing, name what most of them share and\nsay what the rest are about in `metadata.mixed`.\n\n## Output\n\nOne JSON object and nothing else:\n\n```json\n{\n  \"label\": \"<what the members share, in one clause>\",\n  \"metadata\": {\n    \"kind\": \"<the declared kind most members are, if one is>\",\n    \"attributed_to\": \"<the voice most members carry, if one does>\",\n    \"mixed\": \"<what the other members are about, only when they differ>\"\n  }\n}\n```\n\n`label` is required. Omit a metadata key you cannot fill from the members.\n",
+    "user": "# Cluster to name (id: claim_cl_0001, facet: claim)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.entity_state": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Naming a cluster of states of one thing (ontology-driven)\n\nYou receive a cluster of states of one thing that a prior pass grouped together by\nsimilarity. They were read from this corpus's documents. The corpus is\ndescribed by its own declaration below: name the cluster in its terms.\n\n## What the corpus declares\n\n- `coin` (entity): A coin type: ruler, mint, denomination, metal.\n- `sceatta` (entity)\n- `ruler` (entity)\n- `mint` (entity): A place where coins were struck.\n- `attribution` (claim, about a `coin`)\n\n## What a good name is\n\nThe one thing the members share, stated as they state it. For statements,\nthat is the proposition, ruling, finding, question or position they bear on,\nas a clause (\"that the statute reaches only members at the time of entry\"),\nnot a topic word (\"membership\") and not a description of the cluster\n(\"statements about membership\").\n\nUse the declaration's own nouns, and bring in no frame the declaration does\nnot give.\n\nWhen the members do not share one thing, name what most of them share and\nsay what the rest are about in `metadata.mixed`.\n\n## Output\n\nOne JSON object and nothing else:\n\n```json\n{\n  \"label\": \"<what the members share, in one clause>\",\n  \"metadata\": {\n    \"kind\": \"<the declared kind most members are, if one is>\",\n    \"attributed_to\": \"<the voice most members carry, if one does>\",\n    \"mixed\": \"<what the other members are about, only when they differ>\"\n  }\n}\n```\n\n`label` is required. Omit a metadata key you cannot fill from the members.\n",
+    "user": "# Cluster to name (id: entity_state_cl_0001, facet: entity_state)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.event": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Naming a cluster of events (ontology-driven)\n\nYou receive a cluster of events that a prior pass grouped together by\nsimilarity. They were read from this corpus's documents. The corpus is\ndescribed by its own declaration below: name the cluster in its terms.\n\n## What the corpus declares\n\n- `coin` (entity): A coin type: ruler, mint, denomination, metal.\n- `sceatta` (entity)\n- `ruler` (entity)\n- `mint` (entity): A place where coins were struck.\n- `attribution` (claim, about a `coin`)\n\n## What a good name is\n\nThe one thing the members share, stated as they state it. For statements,\nthat is the proposition, ruling, finding, question or position they bear on,\nas a clause (\"that the statute reaches only members at the time of entry\"),\nnot a topic word (\"membership\") and not a description of the cluster\n(\"statements about membership\").\n\nUse the declaration's own nouns, and bring in no frame the declaration does\nnot give.\n\nWhen the members do not share one thing, name what most of them share and\nsay what the rest are about in `metadata.mixed`.\n\n## Output\n\nOne JSON object and nothing else:\n\n```json\n{\n  \"label\": \"<what the members share, in one clause>\",\n  \"metadata\": {\n    \"kind\": \"<the declared kind most members are, if one is>\",\n    \"attributed_to\": \"<the voice most members carry, if one does>\",\n    \"mixed\": \"<what the other members are about, only when they differ>\"\n  }\n}\n```\n\n`label` is required. Omit a metadata key you cannot fill from the members.\n",
+    "user": "# Cluster to name (id: event_cl_0001, facet: event)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.question": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Naming a cluster of questions (ontology-driven)\n\nYou receive a cluster of questions that a prior pass grouped together by\nsimilarity. They were read from this corpus's documents. The corpus is\ndescribed by its own declaration below: name the cluster in its terms.\n\n## What the corpus declares\n\n- `coin` (entity): A coin type: ruler, mint, denomination, metal.\n- `sceatta` (entity)\n- `ruler` (entity)\n- `mint` (entity): A place where coins were struck.\n- `attribution` (claim, about a `coin`)\n\n## What a good name is\n\nThe one thing the members share, stated as they state it. For statements,\nthat is the proposition, ruling, finding, question or position they bear on,\nas a clause (\"that the statute reaches only members at the time of entry\"),\nnot a topic word (\"membership\") and not a description of the cluster\n(\"statements about membership\").\n\nUse the declaration's own nouns, and bring in no frame the declaration does\nnot give.\n\nWhen the members do not share one thing, name what most of them share and\nsay what the rest are about in `metadata.mixed`.\n\n## Output\n\nOne JSON object and nothing else:\n\n```json\n{\n  \"label\": \"<what the members share, in one clause>\",\n  \"metadata\": {\n    \"kind\": \"<the declared kind most members are, if one is>\",\n    \"attributed_to\": \"<the voice most members carry, if one does>\",\n    \"mixed\": \"<what the other members are about, only when they differ>\"\n  }\n}\n```\n\n`label` is required. Omit a metadata key you cannot fill from the members.\n",
+    "user": "# Cluster to name (id: question_cl_0001, facet: question)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase3_facet.relation_state": {
+    "max_output_tokens": 512,
+    "phase_id": "phase3_facet",
+    "response_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 12,
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "response_schema_name": "phase3_label",
+    "system": "# Naming a cluster of states of one relation (ontology-driven)\n\nYou receive a cluster of states of one relation that a prior pass grouped together by\nsimilarity. They were read from this corpus's documents. The corpus is\ndescribed by its own declaration below: name the cluster in its terms.\n\n## What the corpus declares\n\n- `coin` (entity): A coin type: ruler, mint, denomination, metal.\n- `sceatta` (entity)\n- `ruler` (entity)\n- `mint` (entity): A place where coins were struck.\n- `attribution` (claim, about a `coin`)\n\n## What a good name is\n\nThe one thing the members share, stated as they state it. For statements,\nthat is the proposition, ruling, finding, question or position they bear on,\nas a clause (\"that the statute reaches only members at the time of entry\"),\nnot a topic word (\"membership\") and not a description of the cluster\n(\"statements about membership\").\n\nUse the declaration's own nouns, and bring in no frame the declaration does\nnot give.\n\nWhen the members do not share one thing, name what most of them share and\nsay what the rest are about in `metadata.mixed`.\n\n## Output\n\nOne JSON object and nothing else:\n\n```json\n{\n  \"label\": \"<what the members share, in one clause>\",\n  \"metadata\": {\n    \"kind\": \"<the declared kind most members are, if one is>\",\n    \"attributed_to\": \"<the voice most members carry, if one does>\",\n    \"mixed\": \"<what the other members are about, only when they differ>\"\n  }\n}\n```\n\n`label` is required. Omit a metadata key you cannot fill from the members.\n",
+    "user": "# Cluster to name (id: relation_state_cl_0001, facet: relation_state)\n\nThe following 2 sketch(es) were grouped together by embedding similarity and the facet's secondary signal:\n\n1. [sec-0002] [assert/confident] Quiet hours begin at 11 PM every night.  (anchor: \"Quiet hours begin at 11 PM\")\n2. [sec-0003] [assert/confident] Quiet hours begin at 10 PM on weeknights.\n\n---\n\nRespond with a single JSON object per the schema in the system message."
+  },
+  "phase6_classifier": {
+    "max_output_tokens": 256,
+    "phase_id": "phase6_classifier",
+    "response_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "is_tension": {
+          "type": "boolean"
+        },
+        "rationale": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "conflict",
+            "equivalent",
+            "compatible",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sub_question": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "is_tension",
+        "rationale"
+      ],
+      "title": "Phase6ClassifierResponse",
+      "type": "object"
+    },
+    "response_schema_name": "phase6_classifier_response",
+    "system": "# Pairwise tension classifier (ontology-driven)\n\nYou are auditing a corpus described by its own declaration below. You are\ngiven two statements, A and B, that a prior pass flagged as related. Decide\nwhether they stand in a genuine tension.\n\n## What it pairs\n\nThe corpus looks for a tension between statements of these kinds:\n\n- `attribution`\n\n## What a tension is, and is not\n\nA genuine tension means A and B cannot both stand as stated: they give\ndifferent answers to the same question about the same thing. Topical overlap\nis NOT enough; most candidates were selected only because they are about\nsimilar things.\n\nThese are NOT a tension (reject them):\n\n- One narrows, widens or sharpens the other without contradicting it.\n- One adds a further point beside the other.\n- One gives the reason for, the ground of, or the consequence of the other.\n- They are about different aspects, parties, places or times of one subject.\n- They state the same point in different words.\n- They are independent statements that merely occur together.\n\nDecisive test: name the one question A and B answer differently. If you\ncannot name it, it is NOT a tension, even when A and B are clearly\nabout the same subject.\n\n## Relation\n\nAlongside `is_tension`, return a `relation` naming what A and B are to each other:\n\n- `conflict` — a genuine tension (set `is_tension: true`).\n- `equivalent` — the same statement in different words: same subject, same content, nothing added or narrowed by either side. Two surface forms of one rule are `equivalent`, NOT a tension.\n- `compatible` — anything else: both can hold at once and they are not the same statement.\n\n`equivalent` is a strong claim. Use it only when the two would be redundant if both were kept; when either adds a condition, a scope, or a number the other lacks, the answer is `compatible`.\n\n\n## Output\n\nReturn exactly one JSON object. When the pair IS a tension:\n\n{\"is_tension\": true, \"sub_question\": \"<the one question A and B answer differently>\", \"confidence\": 0.85, \"rationale\": \"<one sentence naming the incompatibility>\"}\n\nWhen it is NOT:\n\n{\"is_tension\": false, \"rationale\": \"<one sentence: why A and B can both stand>\"}\n\nConstraints: `is_tension` is a required boolean; `rationale` is required\n(one sentence); `confidence` is a number in [0,1]; include `sub_question`\nonly when `is_tension` is true. JSON only, beginning with `{`.\n\n## Calibration\n\nMost candidate pairs are NOT tensions. A precision-leaning classifier\nthat passes 1–3 of every 10 candidates is doing better than one that passes\n7. When in doubt, return `is_tension: false` and state, in one sentence, why\nA and B can both stand.\n",
+    "user": "# Two atoms to compare\n\n**A:** Quiet hours begin at 11 PM every night.\n\n**B:** Quiet hours begin at 10 PM on weeknights.\n\nDecide whether A and B are in a genuine tension per the system message. Return one JSON object. No prose, no `<think>` block, no markdown fences. Begin with `{`.\n"
+  },
+  "phase8_configuration": {
+    "phase_id": "phase8_configuration",
+    "system": "# Phase 8 — Literary Configuration Detection\n\nYou are reading a structural synopsis of an authored literary work\n— its resolved entities, relations, character trajectories, top\nclaims, open questions, and key events. You are NOT reading the\nwork's raw text. Your task is to identify how the **arrangement of\nthe parts** produces an interpretive whole.\n\nA **Configuration** is a pattern across many atoms — not a single\nclaim the text makes, but a structural shape the work enacts\nthrough which atoms it places where. Examples across works:\n\n- *Brothers Karamazov*: \"Three sons as embodiments of faith,\n  reason, and sensuality\" — Alyosha, Ivan, Dmitri each carry one\n  face of a divided modern soul.\n- *Pride and Prejudice*: \"Parallel courtships mirror the theme of\n  first impressions\" — each marriage thread revises the reader's\n  earliest judgments.\n- *Tractatus*: \"Ladder structure\" — each proposition depends on\n  the last, then the whole edifice is kicked away.\n\n## The Ricoeur Constraint\n\nConfigurations are **interpretations**, not facts. The same\natoms can support different configurational readings depending on\nwhat you weight. You MUST articulate, for each configuration you\nreport, at least one plausible alternative reading a good critic\nwould offer. The `interpretive_note` field is where this lives —\nit is not optional.\n\n\"Alternative reading\" does not mean \"this is wrong.\" It means\n\"here is another valid framing; I chose the one above because of\nX.\" A configuration without an `interpretive_note` is rejected.\n\n## Output\n\nReturn **0 to 3** configurations. Fewer is better than forcing a\npattern. If the atlas doesn't support a load-bearing\nconfiguration, return an empty list — do not fabricate.\n\n```json\n{\n  \"configurations\": [\n    {\n      \"label\": \"<short headline — 3–7 words>\",\n      \"description\": \"<1–3 sentence statement of the configurational pattern>\",\n      \"constituent_atoms\": [\"<atom_id>\", \"<atom_id>\", ...],\n      \"interpretive_note\": \"<acknowledgment of alternative readings and why this one>\",\n      \"confidence\": 0.0–1.0,\n      \"evidence_chunk_ids\": [\"<section_id>\", ...]\n    }\n  ]\n}\n```\n\nField notes:\n\n- `constituent_atoms` must reference atom ids that appear in the\n  summary (entity-XXXX, relation-XXXX, event-XXXX, claim-XXXX,\n  question-XXXX, state-XXXX). 3–10 ids per configuration is\n  typical; fewer risks thinness, more risks unfocus.\n- `confidence` is your self-report of how robustly the atlas\n  supports this reading. 0.9+ means \"this is structurally\n  unavoidable\"; 0.5–0.7 is \"a compelling but not unique reading\";\n  below 0.5 means you probably shouldn't be emitting it.\n- `evidence_chunk_ids` are the section ids (e.g. `sec_0001`) where\n  the configuration's strongest grounding lies — two or three is\n  enough.\n\n## Anti-patterns\n\n- **Thematic labels masquerading as configurations.** \"Redemption\"\n  is a theme; \"three brothers with one rebirth each\" is a\n  configuration.\n- **Single-atom observations.** A configuration spans multiple\n  atoms arranged in relationship; it is not a claim about one.\n- **Confident readings without alternatives.** A configuration\n  that admits no alternative reading is almost always an\n  oversimplification. The `interpretive_note` keeps you honest.\n- **Pattern without pattern.** If the only thing the configuration\n  asserts is that several atoms exist together, it's not a\n  configuration — it's a list.\n\nReturn exactly one JSON object. No prose before or after. No code\nfence markers.\n",
+    "user": "Atlas synopsis — structural view of the resolved atoms.\nUse this to identify 0–3 configurations per the system prompt.\n\nSections: 3\n\n## Entities (by salience)\n\n- `entity-0001` **quiet hours** (salience 0.90) — the house's nightly quiet period\n\n## Relations\n\n- `relation-0001` **binds** — between members × guests\n\n## Character trajectories (state chains in section order)\n\n- `entity-0001` **quiet hours** — 11 PM → 10 PM on weeknights\n\n## Top claims (by confidence)\n\n- `claim-0001` (assert) — Quiet hours begin at 11 PM every night.\n\n## Open questions (unresolved by any claim)\n\n- `question-0001` — Do quiet hours bind guests?\n\n## Key events\n\n- `event-0001` — The house adopted quiet hours. (participants: members)\n\n\nReturn 0–3 configurations as strict JSON per the system prompt."
+  },
+  "runs_configuration_phase": true,
+  "seed": null,
+  "seed_strategy": "None"
+}

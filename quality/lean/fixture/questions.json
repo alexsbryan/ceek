@@ -1,0 +1,38 @@
+[
+ {
+  "id": "flow:faction",
+  "text": "Do Federalist No. 10 and No. 51 describe one safeguard against majority tyranny or two, and how does each essay connect them?"
+ },
+ {
+  "id": "flow:armies",
+  "text": "How do the Federalist Papers answer the objection to a standing army in peacetime, and do Hamilton and Madison rest the answer on the same safeguards?"
+ },
+ {
+  "id": "flow:judiciary",
+  "text": "On what grounds does Federalist No. 78 hold that courts may declare legislative acts void, and what limits on the judiciary do Nos. 78 and 81 set out?"
+ },
+ {
+  "id": "sep:argument_rawls_original_position",
+  "text": "Reconstruct Rawls's original-position argument for the two principles of\njustice, and explain Nozick's entitlement-theory objection that the\nargument illegitimately privileges patterned over historical\nconceptions of justice.\n"
+ },
+ {
+  "id": "sep:comparative_berlin_liberty",
+  "text": "Compare Berlin's negative and positive conceptions of liberty, and\nexplain why Berlin thinks positive liberty is historically liable to\nauthoritarian inversion.\n"
+ },
+ {
+  "id": "sep:comparative_locke_reid_personal_identity",
+  "text": "Reconstruct Locke's memory criterion of personal identity and explain\nReid's brave-officer objection. What does the objection show about the\ntransitivity of identity?\n"
+ },
+ {
+  "id": "sep:concept_qualia_physicalism",
+  "text": "What is the distinction between phenomenal and access consciousness, and\nwhy does it matter for the knowledge argument against physicalism?\n"
+ },
+ {
+  "id": "sep:contested_bioethics_principlism",
+  "text": "What are the four principles of biomedical ethics in the Beauchamp-\nChildress framework, and what are the main lines of objection\n(particularist, virtue-ethical, casuist) to principlism as a\nmethodology in bioethics?\n"
+ },
+ {
+  "id": "sep:dialectical_gettier_lottery",
+  "text": "How do reliabilist analyses of knowledge handle Gettier cases, and what\ndoes the lottery paradox suggest about whether reliability is enough?\n"
+ }
+]

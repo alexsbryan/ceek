@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Archive map</title>
+<meta name="claude:search" content="A live map of everything in a set of records: every document drawn as a point of light on its conversation, conversations packed into a river through time, meetings as vertical lines. Search names and subjects, click to read a document, pick a matter to light it, replay the archive, and watch new documents arrive and join their conversations. Like a star chart or a seismograph of an organisation's record.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, shown large: a live instrument, not a report
+   IDEA an observatory plate of the archive: each document a point of light on its conversation
+   PICTURE deck.gl river: every document on its conversation lane, time left to right, events as meridians
+   COLOUR plum-black ground, white ink, rose for what just arrived, dusk for conversations, a hue per matter
+   TYPE Inter Tight 300 display + Inter
+   LAYOUT laptop: title row with figures, map left two-thirds, panel right; phone: title, map, controls, panel */
+:root{color-scheme:dark;--bg:#1a0f1f;--raise:#24152b;--line:#3a2742;--ink:#ffffff;--soft:#cdbfd6;--dusk:#8f7aa8;--rose:#ff8fa3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between;padding-bottom:16px}
+h1{margin:0;font:300 clamp(32px,4.4vw,52px)/1.05 'Inter Tight',Inter,sans-serif;letter-spacing:-.02em;max-width:15em}
+.lede{margin:10px 0 0;color:var(--soft);max-width:44em}
+dl{margin:0;display:grid;grid-template-columns:repeat(4,max-content);gap:4px clamp(20px,3vw,40px)}
+dt{font-size:13px;color:var(--soft)}
+dd{margin:0;font:600 clamp(24px,2.6vw,32px)/1.1 'Inter Tight',Inter,sans-serif;font-variant-numeric:tabular-nums}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:24px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.tools input{flex:1 1 260px;font:16px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--raise);color:var(--ink)}
+.fig{position:relative;height:clamp(420px,66svh,800px);border-radius:14px;background:#170c1b;border:1px solid var(--line);overflow:hidden}
+#status{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:15px;padding:24px;text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--raise);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--dusk)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+#play{background:var(--rose);border-color:var(--rose);color:#1a0f1f}
+input[type=range]{flex:1 1 220px;accent-color:var(--rose);height:44px}
+#now{font:600 15px Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.soft{color:var(--soft);font-size:14px;margin:8px 0 0}
+.soft b,.new b{color:var(--rose);font-weight:600}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{margin:0 0 6px;font:600 20px/1.2 'Inter Tight',Inter,sans-serif;overflow-wrap:anywhere}
+.new{border-color:var(--rose)}
+.k{font-size:13px;color:var(--soft);margin-top:10px}
+.row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:5px 0;border-top:1px solid var(--line)}
+.row span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.list button{display:flex;align-items:center;gap:10px;justify-content:flex-start;border-radius:10px;text-align:left;font-weight:400;padding:8px 14px}
+.list button[aria-pressed=true]{border-color:var(--ink)}
+.sw{width:12px;height:12px;border-radius:999px;flex:none}
+.note{font-size:13px;color:var(--soft);margin:6px 0 0}
+.doc{white-space:pre-wrap;font-size:14px;line-height:1.55;max-height:420px;overflow:auto;margin:10px 0 0;padding:12px;border-radius:10px;background:#1a0f1f;border:1px solid var(--line)}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.fig{height:62svh}}
+@media(max-width:600px){dl{grid-template-columns:repeat(2,max-content)}}
+</style>
+</head>
+<body>
+<div class="band">
+  <header>
+    <div>
+      <h1>Every document in its place</h1>
+      <p class="lede" id="lede">Each point is a document on its conversation; conversations run left to right through time and pack into a river that swells when the record was busy. Vertical lines are events. Lit conversations belong to matters your questions opened.</p>
+    </div>
+    <dl id="figs"></dl>
+  </header>
+  <div class="stage">
+    <section>
+      <div class="tools">
+        <input id="q" type="search" placeholder="Find a subject or a person" aria-label="Find a subject or a person" autocomplete="off">
+        <span id="found" class="soft" style="margin:0"></span>
+      </div>
+      <div class="fig" id="map"><div id="status">Loading the map</div></div>
+      <div class="bar">
+        <button id="play" type="button">Replay the archive</button>
+        <input id="t" type="range" step="1" aria-label="Date on the map">
+        <output id="now" for="t"></output>
+      </div>
+      <p id="arrive" class="soft"></p>
+    </section>
+    <aside id="panel" aria-live="polite"></aside>
+  </div>
+</div>
+
+<script src="https://unpkg.com/deck.gl@9.1.14/dist.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const HUES = [[255,196,107],[90,216,230],[181,232,110],[185,154,255],[255,154,77],[159,182,255],[255,224,140],[120,230,190]];
+const DUSK = [143,122,168], ROSE = [255,143,163], RECENT = 30, PAD = 5, REPLAY_MS = 32000, POLL_MS = 15000;
+// Additive light: overlapping points brighten, like exposure on a plate.
+const GLOW = {blend: true, blendColorSrcFactor: 'src-alpha', blendColorDstFactor: 'one', blendAlphaSrcFactor: 'one', blendAlphaDstFactor: 'one', depthCompare: 'always'};
+const fmt = n => n.toLocaleString('en');
+const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const row = (a, b) => { const r = el('div', 'row'); r.append(el('span', null, a), el('span', null, b)); return r; };
+const upper = (n, f, v) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (f(m) <= v) a = m + 1; else b = m; } return a; };
+const store = {get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
+const served = location.protocol.startsWith('http') && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com');
+
+let D, G, deckgl, T0, t, playing = false;
+let placing = false;
+let sel = -1, focus = null, query = '', arrived = new Set(), arrivedNote = null;
+const day = (d, o = {day: 'numeric', month: 'short', year: 'numeric'}) => new Date(T0 + d * 864e5).toLocaleDateString('en-GB', {...o, timeZone: 'UTC'});
+
+// The layout: each stream record a band; its conversations packed into lanes centre out,
+// so a band's width is how many conversations were open at once. Events are meridians.
+function build(D) {
+  const recs = D.records, P = [], pAt = new Map();
+  // A person is every name they wrote under (the door joins names and addresses used together);
+  // across records, the same name is the same person.
+  const pOf = recs.map(r => r.people.map(([n, c, aka = []]) => {
+    const k = n.toLowerCase();
+    if (!pAt.has(k)) { pAt.set(k, P.length); P.push({name: n, n: 0, aka: []}); }
+    const p = P[pAt.get(k)]; p.n += c; aka.forEach(a => { if (!p.aka.includes(a)) p.aka.push(a); });
+    return pAt.get(k);
+  }));
+  const Gs = [], gOff = [];
+  recs.forEach((r, ri) => { gOff[ri] = Gs.length; r.groups.forEach(([label, n]) => Gs.push({ri, label, n, first: Infinity, last: -Infinity, y: 0, items: []})); });
+  const items = [];
+  recs.forEach((r, ri) => r.t.forEach((tt, i) => {
+    const g = gOff[ri] + r.g[i], it = {t: tt, ri, g, p: r.p[i] < 0 ? -1 : pOf[ri][r.p[i]], i, key: r.corpus + ' ' + r.keys[i]};
+    const Gg = Gs[g]; Gg.first = Math.min(Gg.first, tt); Gg.last = Math.max(Gg.last, tt);
+    if (r.kind === 'stream') items.push(it); else Gg.items.push(it);
+  }));
+  items.sort((a, b) => a.t - b.t);
+  items.forEach((it, k) => Gs[it.g].items.push(k));
+  let top = 0;
+  const bands = [];
+  recs.forEach((r, ri) => {
+    if (r.kind !== 'stream') return;
+    const gs = Gs.map((_, i) => i).filter(i => Gs[i].ri === ri && Gs[i].first < Infinity).sort((a, b) => Gs[a].first - Gs[b].first);
+    const ends = [], lane = new Map();
+    for (const i of gs) { let k = ends.findIndex(e => e < Gs[i].first - PAD); if (k < 0) { k = ends.length; ends.push(0); } ends[k] = Gs[i].last; lane.set(i, k); }
+    const half = Math.ceil(ends.length / 2), mid = top + half + 1;
+    for (const i of gs) { const k = lane.get(i); Gs[i].y = mid + (k % 2 ? -1 : 1) * Math.ceil(k / 2); }
+    bands.push({ri, top, mid, bottom: mid + half + 1}); top = mid + half + 4;
+  });
+  const threads = Gs.map((_, i) => i).filter(i => recs[Gs[i].ri].kind === 'stream' && Gs[i].first < Infinity).sort((a, b) => Gs[a].first - Gs[b].first);
+  const events = Gs.map((_, i) => i).filter(i => recs[Gs[i].ri].kind === 'events' && Gs[i].first < Infinity).sort((a, b) => Gs[a].first - Gs[b].first);
+  const N = items.length, pos = new Float32Array(N * 2), src = new Float32Array(threads.length * 2);
+  items.forEach((it, k) => { pos[2 * k] = it.t; pos[2 * k + 1] = Gs[it.g].y; });
+  threads.forEach((g, k) => { src[2 * k] = Gs[g].first; src[2 * k + 1] = Gs[g].y; });
+  const at = new Map(recs.map((r, ri) => [r.corpus, ri]));
+  const ms = D.matters.map((m, i) => {
+    m = {...m, name: m.name || '(unnamed)'};
+    const set = new Set();
+    Object.entries(m.groups).forEach(([c, gs]) => { if (at.has(c)) gs.forEach(g => set.add(gOff[at.get(c)] + g)); });
+    const mine = items.filter(it => set.has(it.g)), people = new Map();
+    mine.forEach(it => { if (it.p >= 0) people.set(it.p, (people.get(it.p) || 0) + 1); });
+    // The label sits on the matter's median document, in time.
+    const mid = mine[mine.length >> 1];
+    return {...m, i, set, mine, people, hue: HUES[i % HUES.length], anchor: mid ? [mid.t, Gs[mid.g].y] : null,
+      a: mine.length ? mine[0].t : null, b: mine.length ? mine[mine.length - 1].t : null};
+  });
+  const links = [];
+  ms.forEach(p => ms.forEach(q => { if (p.i < q.i) { let n = 0; p.people.forEach((_, k) => { if (q.people.has(k)) n++; }); if (n) links.push({p, q, n}); } }));
+  const x0 = Math.min(N ? items[0].t : Infinity, ...events.map(g => Gs[g].first)), x1 = Math.max(N ? items[N - 1].t : -Infinity, ...events.map(g => Gs[g].first));
+  return {recs, P, Gs, items, N, pos, src, threads, events, bands, H: Math.max(top - 3, 4), ms, links, x0, x1, matterOf: g => ms.findIndex(m => m.set.has(g))};
+}
+
+function matches(g, p) {
+  if (!query) return false;
+  return G.Gs[g].label.toLowerCase().includes(query) || (p >= 0 && [G.P[p].name, ...G.P[p].aka].some(n => n.toLowerCase().includes(query)));
+}
+
+function paint() {
+  const {N, items, threads, Gs} = G, col = new Uint8Array(N * 4), tcol = new Uint8Array(threads.length * 4);
+  const quiet = sel >= 0 || focus || query;
+  const tone = (g, p) => {
+    if (focus && focus.g === g) return [...ROSE, 255];
+    if (query && matches(g, p)) return [255, 236, 240, 255];
+    const m = sel >= 0 ? (G.ms[sel].set.has(g) ? sel : -1) : (quiet ? -1 : G.matterOf(g));
+    return m >= 0 ? [...G.ms[m].hue, 255] : [...DUSK, quiet ? 45 : 150];
+  };
+  items.forEach((it, k) => col.set(tone(it.g, it.p), k * 4));
+  threads.forEach((g, k) => { const c = tone(g, -1); tcol.set([c[0], c[1], c[2], c[3] * 0.75], k * 4); });
+  G.col = col; G.tcol = tcol;
+  const found = query ? items.filter(it => matches(it.g, it.p)) : [];
+  $('#found').textContent = query ? fmt(new Set(found.map(it => it.g)).size) + ' conversations, ' + fmt(found.length) + ' documents' : '';
+}
+
+function layers() {
+  const {items, N, Gs, threads, events, H, pos, src} = G, narrow = $('#map').clientWidth < 560;
+  const hi = upper(N, k => items[k].t, t), lo = upper(N, k => items[k].t, t - RECENT), nt = upper(threads.length, k => Gs[threads[k]].first, t);
+  const tgt = new Float32Array(nt * 2);
+  for (let k = 0; k < nt; k++) { tgt[2 * k] = Math.min(t, Gs[threads[k]].last); tgt[2 * k + 1] = src[2 * k + 1]; }
+  const on = sel >= 0 ? G.ms[sel] : null, evOn = g => (on && on.set.has(g)) || (focus && focus.g === g);
+  const recent = (id, r, c) => new deck.ScatterplotLayer({id, data: {length: hi - lo, attributes: {getPosition: {value: pos, size: 2, offset: lo * 8}}}, getFillColor: c, getRadius: r, radiusUnits: 'pixels', parameters: GLOW});
+  const bin = {getPosition: {value: pos, size: 2}, getFillColor: {value: G.col, size: 4, normalized: true}};
+  const years = []; for (let y = new Date(T0 + G.x0 * 864e5).getUTCFullYear() + 1; ; y++) { const d = (Date.UTC(y, 0, 1) - T0) / 864e5; if (d > G.x1) break; if (!narrow || y % 2 === 0) years.push([y, d]); }
+  const shown = events.filter(g => Gs[g].first <= t);
+  return [
+    // An opaque plate first, so the additive light lands on colour, not on a transparent canvas.
+    new deck.SolidPolygonLayer({id: 'plate', data: [[[-1e6, -1e5], [1e6, -1e5], [1e6, 1e5], [-1e6, 1e5]]], getPolygon: p => p, getFillColor: [23, 12, 27, 255]}),
+    new deck.LineLayer({id: 'ev', data: shown, pickable: true, getSourcePosition: g => [Gs[g].first, -1], getTargetPosition: g => [Gs[g].first, H],
+      getColor: g => evOn(g) ? [...(on ? on.hue : ROSE), 210] : [255, 255, 255, 34], getWidth: g => evOn(g) ? 2 : 1, updateTriggers: {getColor: [sel, focus && focus.g], getWidth: [sel, focus && focus.g]}}),
+    new deck.LineLayer({id: 'thr', data: {length: nt, attributes: {getSourcePosition: {value: src, size: 2}, getTargetPosition: {value: tgt, size: 2}, getColor: {value: G.tcol, size: 4, normalized: true}}}, getWidth: 1.2, pickable: true, parameters: GLOW}),
+    new deck.ScatterplotLayer({id: 'bloom', data: {length: hi, attributes: bin}, getRadius: 4.5, radiusUnits: 'pixels', opacity: 0.06, parameters: GLOW}),
+    new deck.ScatterplotLayer({id: 'doc', data: {length: hi, attributes: bin}, getRadius: 1.8, radiusUnits: 'pixels', pickable: true, parameters: GLOW}),
+    recent('halo', 9, [...ROSE, 46]), recent('spark', 2.6, [255, 230, 236, 255]),
+    new deck.ScatterplotLayer({id: 'arrived', data: [...arrived].filter(k => k < hi), getPosition: k => [items[k].t, Gs[items[k].g].y], getRadius: 7, radiusUnits: 'pixels',
+      stroked: true, filled: false, getLineColor: [...ROSE, 255], lineWidthUnits: 'pixels', getLineWidth: 2}),
+    new deck.LineLayer({id: 'links', data: on && on.anchor ? G.links.filter(l => (l.p === on || l.q === on) && l.p.anchor && l.q.anchor).sort((a, b) => b.n - a.n).slice(0, 5) : [], getSourcePosition: l => l.p.anchor, getTargetPosition: l => l.q.anchor,
+      getColor: [255, 255, 255, 140], getWidth: l => 1 + 5 * l.n / Math.max(...G.links.map(x => x.n))}),
+    new deck.TextLayer({id: 'years', data: years, getPosition: y => [y[1], -1], getText: y => String(y[0]), getSize: 13, getColor: [205, 191, 214, 200],
+      getTextAnchor: 'start', getAlignmentBaseline: 'bottom', getPixelOffset: [4, -4], fontFamily: 'Inter, sans-serif'}),
+    new deck.TextLayer({id: 'mlab', data: placed(narrow), pickable: true, getPosition: m => m.at, getText: m => m.name.slice(0, 48),
+      getSize: m => m.i === sel ? 16 : 14, getColor: m => [...m.hue, on && on !== m ? 150 : 255], fontFamily: 'Inter, sans-serif', fontWeight: 600, characterSet: 'auto',
+      getPixelOffset: [0, -16], background: true, getBackgroundColor: [26, 15, 31, 225], backgroundPadding: [8, 4], updateTriggers: {getSize: sel, getColor: sel}})
+  ];
+}
+
+// The matter labels that fit: the picked one first, then the larger, each kept only where its box
+// on screen meets no label already placed.
+function placed(narrow) {
+  // Before deck has its device (it waits for the page to load) it has no viewport to ask.
+  let v = null;
+  try { v = deckgl && deckgl.getViewports()[0]; } catch {}
+  if (!v) return [];
+  const order = G.ms.filter(m => m.anchor && (m.i === sel || !narrow)).sort((a, b) => (b.i === sel) - (a.i === sel) || a.i - b.i), boxes = [];
+  return order.filter(m => {
+    const [x0, y] = v.project(m.anchor), w = Math.min(m.name.length, 48) * 7.6 + 16;
+    // A label that would run off the map slides back inside it.
+    const x = Math.min(Math.max(x0, w / 2 + 4), v.width - w / 2 - 4);
+    m.at = v.unproject([x, y]);
+    const b = [x - w / 2, y - 30, x + w / 2, y - 4];
+    if (boxes.some(o => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3])) return false;
+    boxes.push(b); return true;
+  });
+}
+
+function draw() {
+  const {items, N, Gs} = G, hi = upper(N, k => items[k].t, t), lo = upper(N, k => items[k].t, t - RECENT);
+  let joined = 0; const fresh = new Set();
+  for (let k = lo; k < hi; k++) { const g = items[k].g; if (Gs[g].first <= t - RECENT) joined++; else fresh.add(g); }
+  deckgl.setProps({layers: layers()});
+  $('#t').value = t;
+  $('#now').textContent = day(t) + ' · ' + fmt(hi) + ' in place';
+  const a = $('#arrive'); a.textContent = 'The 30 days to this date: ';
+  a.append(el('b', null, fmt(hi - lo) + ' documents arrived'), '. ' + fmt(joined) + ' joined conversations already here; ' + fmt(hi - lo - joined) + ' started or continued ' + fmt(fresh.size) + ' new ones.');
+}
+
+async function openDoc(it, box) {
+  const r = G.recs[it.ri];
+  if (!served) { box.append(el('p', 'note', 'The text opens when this map is served by ceek on your own computer.')); return; }
+  const pre = el('div', 'doc', 'Opening'); box.append(pre);
+  try {
+    const res = await fetch('mcp', {method: 'POST', headers: {'content-type': 'application/json', accept: 'application/json, text/event-stream'},
+      body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'read', arguments: {corpus: r.corpus, doc: r.keys[it.i], max_chars: 8000}}})});
+    const j = await res.json(), d = j.result && j.result.structuredContent && j.result.structuredContent.documents && j.result.structuredContent.documents[0];
+    pre.textContent = d ? d.text : 'The door did not return this document: ' + JSON.stringify(j.error || j.result).slice(0, 300);
+  } catch (e) { pre.textContent = 'The door could not be reached: ' + e.message; }
+}
+
+function panel() {
+  const p = $('#panel'); p.replaceChildren();
+  const {Gs, P, recs} = G;
+  if (arrivedNote) {
+    const c = el('div', 'card new'); c.append(el('h2', null, arrivedNote.title));
+    arrivedNote.lines.forEach(l => c.append(el('p', 'note', l)));
+    const ok = el('button', null, 'Clear the marks'); ok.type = 'button'; ok.style.marginTop = '10px';
+    ok.onclick = () => { arrived = new Set(); arrivedNote = null; draw(); panel(); }; c.append(ok); p.append(c);
+  }
+  if (focus) {
+    const g = Gs[focus.g], r = recs[g.ri], c = el('div', 'card');
+    c.append(el('div', 'k', (r.name || r.corpus) + ' · ' + (r.kind === 'events' ? 'event' : 'conversation')), el('h2', null, g.label),
+      el('p', 'note', fmt(g.n) + ' documents, ' + day(g.first) + (g.last > g.first + 1 ? ' to ' + day(g.last) : '')));
+    if (focus.it) {
+      const it = focus.it; c.append(el('div', 'k', 'Document'), el('p', 'note', (it.p >= 0 ? P[it.p].name + ' · ' : '') + day(it.t)));
+      openDoc(it, c);
+    } else {
+      const members = r.kind === 'events' ? g.items : g.items.map(k => G.items[k]);
+      const who = new Map(); members.forEach(it => { if (it.p >= 0) who.set(it.p, (who.get(it.p) || 0) + 1); });
+      [...who].sort((a, b) => b[1] - a[1]).slice(0, 6).forEach(([q, n]) => c.append(row(P[q].name, n)));
+      const list = el('div', 'list');
+      members.slice(0, 12).forEach(it => { const b = el('button', null, (it.p >= 0 ? P[it.p].name + ' · ' : '') + day(it.t)); b.type = 'button'; b.onclick = () => { focus = {g: focus.g, it}; paint(); draw(); panel(); }; list.append(b); });
+      c.append(el('div', 'k', 'Open a document'), list);
+    }
+    const back = el('button', null, 'Back to the whole map'); back.type = 'button'; back.style.marginTop = '12px'; back.onclick = () => pick(-1, null); c.append(back);
+    p.append(c); return;
+  }
+  if (sel >= 0) {
+    const m = G.ms[sel], c = el('div', 'card');
+    c.append(el('div', 'k', 'Matter, named by the conversation its notes cite most that is closest to the words of its questions'), el('h2', null, m.name),
+      el('p', 'note', (m.a != null ? day(m.a, {month: 'short', year: 'numeric'}) + ' to ' + day(m.b, {month: 'short', year: 'numeric'}) + ' · ' : '') + fmt(m.set.size) + ' conversations and events, ' + fmt(m.documents) + ' documents its notes rest on'));
+    if ((m.named_from || []).length > 1) c.append(el('p', 'note', 'Also in the running: ' + m.named_from.slice(1).map(([l, n]) => l + ' (' + n + ' cited)').join('; ') + '.'));
+    c.append(el('div', 'k', 'Questions asked'));
+    m.questions.forEach(q => c.append(el('p', 'note', q.text || q.id)));
+    c.append(el('div', 'k', 'In the notebook'));
+    Object.entries(m.notes).sort((a, b) => b[1] - a[1]).forEach(([k, n]) => c.append(row(k === 'absent' ? 'searched, not found' : k, n)));
+    if (m.not_found) c.append(el('p', 'note', fmt(m.not_found) + ' cited documents are no longer in the records.'));
+    c.append(el('div', 'k', 'Most active'));
+    [...m.people].sort((a, b) => b[1] - a[1]).slice(0, 5).forEach(([q, n]) => c.append(row(P[q].name, n)));
+    p.append(c);
+    const con = G.links.filter(l => l.p === m || l.q === m).sort((a, b) => b.n - a.n);
+    if (con.length) { const k = el('div', 'card'); k.append(el('div', 'k', 'Connected by people they share')); con.forEach(l => k.append(row((l.p === m ? l.q : l.p).name, l.n + ' people'))); p.append(k); }
+  }
+  const c = el('div', 'card');
+  if (sel < 0) c.append(el('h2', null, 'Matters your questions opened'),
+    el('p', 'note', G.ms.length ? 'Questions whose notes rest on the same documents are one matter. Pick one to light it, or click anything on the map.' : 'None yet: the notebook is empty, or this map was served without one.'));
+  const list = el('div', 'list');
+  G.ms.forEach(m => {
+    const b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', m.i === sel);
+    const sw = el('span', 'sw'); sw.style.background = hex(m.hue);
+    b.append(sw, m.name.slice(0, 60) + ' · ' + m.questions.length + (m.questions.length === 1 ? ' question' : ' questions'));
+    b.onclick = () => pick(m.i === sel ? -1 : m.i, null); list.append(b);
+  });
+  c.append(list); p.append(c);
+  const left = recs.map(r => [r, r.copies, r.undated]).filter(x => x[1] || x[2]);
+  if (left.length) p.append(el('p', 'note', left.map(([r, c2, u]) => (r.name || r.corpus) + ': ' + [c2 ? fmt(c2) + ' quoted copies drawn as their originals' : '', u ? fmt(u) + ' undated, not on the map' : ''].filter(Boolean).join(', ')).join('. ') + '.'));
+}
+
+function pick(m, f) { sel = m; focus = f; paint(); draw(); panel(); }
+
+// How a record bounds its conversations in time, said once when every such record agrees.
+function silence(recs) {
+  const days = [...new Set(recs.filter(r => r.silence_days).map(r => r.silence_days))];
+  if (!days.length) return '';
+  if (days.length === 1) return ' A conversation silent for more than ' + days[0] + ' days that resumes is drawn as a new one.';
+  return recs.filter(r => r.silence_days).map(r => ' In ' + (r.name || r.corpus) + ', a conversation silent for more than ' + r.silence_days + ' days that resumes is drawn as a new one.').join('');
+}
+
+function figures() {
+  const {recs, P, items, threads, events} = G, f = $('#figs'); f.replaceChildren();
+  [['Documents', fmt(recs.reduce((s, r) => s + r.documents, 0))], ['Conversations', fmt(threads.length)], ['People', fmt(P.length)], ['Events', fmt(events.length)]]
+    .forEach(([k, v]) => { const w = el('div'); w.append(el('dt', null, k), el('dd', null, v)); f.append(w); });
+  const span = items.length ? day(G.x0, {year: 'numeric'}) + ' to ' + day(G.x1, {year: 'numeric'}) : '';
+  $('#lede').textContent = recs.map(r => (r.name || r.corpus) + ' (' + fmt(r.documents) + (r.kind === 'events' ? ' documents of ' + fmt(r.groups.length) + ' events' : ' documents') + ')').join(', ') + (span ? ', ' + span : '') +
+    '. Each point is a document on its conversation; conversations run through time and pack into a river that swells when the record was busy. Vertical lines are events.' +
+    silence(recs) +
+    ' A person is every name and address they wrote under.';
+}
+
+function fit() {
+  const w = $('#map').clientWidth, h = $('#map').clientHeight;
+  return {target: [(G.x0 + G.x1) / 2, (G.H - 1) / 2, 0], zoom: [Math.log2(w / ((G.x1 - G.x0 || 1) * 1.06)), Math.log2(h / ((G.H + 3) * 1.04))]};
+}
+
+function tip({layer, index, object}) {
+  if (!layer || index < 0) return null;
+  const s = {background: '#2a1931', color: '#fff', font: '13px Inter, sans-serif', borderRadius: '8px', padding: '8px 10px', maxWidth: '320px'};
+  const {items, Gs, P, recs, threads} = G;
+  if (layer.id === 'doc') { const it = items[index]; return {text: (it.p >= 0 ? P[it.p].name + '\n' : '') + Gs[it.g].label + '\n' + day(it.t), style: s}; }
+  if (layer.id === 'thr') { const g = Gs[threads[index]]; return {text: g.label + '\n' + fmt(g.n) + ' documents', style: s}; }
+  if (layer.id === 'ev') { const g = Gs[object]; return {text: (recs[g.ri].name || recs[g.ri].corpus) + ': ' + g.label + '\n' + fmt(g.n) + ' documents · ' + day(g.first), style: s}; }
+  if (layer.id === 'mlab') return {text: object.name + '\n' + object.questions.length + ' questions', style: s};
+  return null;
+}
+
+function replay() {
+  if (playing) { playing = false; $('#play').textContent = 'Replay the archive'; return; }
+  playing = true; $('#play').textContent = 'Pause';
+  const from = t >= G.x1 ? G.x0 : t, start = performance.now() - (from - G.x0) / (G.x1 - G.x0) * REPLAY_MS;
+  const step = now => { if (!playing) return; t = Math.min(G.x1, G.x0 + (G.x1 - G.x0) * (now - start) / REPLAY_MS); draw(); if (t < G.x1) requestAnimationFrame(step); else replay(); };
+  requestAnimationFrame(step);
+}
+
+// What arrived: the documents of `next` that `before` did not hold, marked on the map and told in the panel.
+function land(before, why) {
+  if (!before.length) return;
+  const known = new Set(before), {items, Gs, events} = G;
+  const docs = []; items.forEach((it, k) => { if (!known.has(it.key)) docs.push(k); });
+  const evDocs = events.reduce((n, g) => n + Gs[g].items.filter(it => !known.has(it.key)).length, 0);
+  if (!docs.length && !evDocs) return;
+  arrived = new Set(docs);
+  const groups = new Set(docs.map(k => items[k].g));
+  const fresh = [...groups].filter(g => Gs[g].items.every(k => arrived.has(k))).length;
+  const top = [...groups].map(g => [Gs[g].label, Gs[g].items.filter(k => arrived.has(k)).length]).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  arrivedNote = {title: fmt(docs.length + evDocs) + ' documents ' + why, lines: [
+    fmt(groups.size - fresh) + ' conversations already here took new documents; ' + fmt(fresh) + ' are new.',
+    ...(evDocs ? [fmt(evDocs) + ' joined events.'] : []), ...top.map(([l, n]) => n + ' in ' + l)]};
+}
+
+function keysOf(d) { return d.records.flatMap(r => r.keys.map(k => r.corpus + ' ' + k)); }
+
+function load(next, why) {
+  const before = D ? keysOf(D) : (store.get('ceek-map-seen') || []);
+  D = next; T0 = Date.parse(D.t0 + 'T00:00:00Z');
+  const keepSel = sel >= 0 && G ? G.ms[sel].name : null;
+  G = build(D); t = G.x1;
+  sel = keepSel ? G.ms.findIndex(m => m.name === keepSel) : -1; focus = null;
+  land(before, why);
+  store.set('ceek-map-seen', keysOf(D));
+  Object.assign($('#t'), {min: Math.floor(G.x0), max: Math.ceil(G.x1)});
+  figures(); paint();
+  if (deckgl) { deckgl.setProps({initialViewState: fit()}); draw(); panel(); }
+}
+
+async function poll() {
+  try {
+    const r = await fetch('map.json', {cache: 'no-cache', headers: {'If-None-Match': '"' + D.generation + '"'}});
+    if (r.status !== 200) return;
+    const next = await r.json();
+    if (next.generation !== D.generation) load(next, 'arrived while the map was open');
+  } catch {}
+}
+
+(async () => {
+  try {
+    if (!window.deck) throw new Error('the drawing library did not load');
+    const r = await fetch('map.json', {cache: 'no-cache'});
+    if (!r.ok) throw new Error('the map data did not load (' + r.status + ')');
+    const first = await r.json();
+    if (first.error) throw new Error(first.error);
+    load(first, 'arrived since you last opened the map');
+    $('#t').oninput = e => { playing = false; $('#play').textContent = 'Replay the archive'; t = +e.target.value; draw(); };
+    $('#play').onclick = replay;
+    $('#q').oninput = e => { query = e.target.value.trim().toLowerCase(); paint(); draw(); };
+    $('#status').remove();
+    deckgl = new deck.Deck({parent: $('#map'), views: new deck.OrthographicView({id: 'plate'}), initialViewState: fit(), controller: {doubleClickZoom: false}, layers: [], getTooltip: tip,
+      onLoad: () => draw(),
+      onViewStateChange: () => { if (!placing) { placing = true; requestAnimationFrame(() => { placing = false; draw(); }); } },
+      onError: e => { $('#map').append(el('div', 'note', 'The map could not be drawn: ' + e.message)); },
+      onClick: ({layer, index, object}) => {
+        if (!layer) return pick(-1, null);
+        if (layer.id === 'mlab') return pick(object.i, null);
+        if (layer.id === 'ev') return pick(-1, {g: object});
+        if (layer.id === 'doc') { const it = G.items[index]; return pick(sel >= 0 && G.ms[sel].set.has(it.g) ? sel : -1, {g: it.g, it}); }
+        if (layer.id === 'thr') return pick(sel >= 0 && G.ms[sel].set.has(G.threads[index]) ? sel : -1, {g: G.threads[index]});
+      }});
+    const ro = new ResizeObserver(() => { deckgl.setProps({initialViewState: fit()}); draw(); }); ro.observe($('#map'));
+    draw(); panel();
+    setInterval(poll, POLL_MS);
+  } catch (e) { ($('#status') || $('#map')).append(el('p', 'note', 'The map could not be drawn: ' + e.message)); }
+})();
+}
+</script>
+</body>
+</html>

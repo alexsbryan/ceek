@@ -1,0 +1,44 @@
+[corpus]
+id = "llama-cpp-code"
+name = "llama.cpp source (commit d0a6dfeb2)"
+description = """
+llama.cpp at commit d0a6dfeb2 through the tree-sitter code extractor: one document per \
+function, class, struct, enum or typedef, with its file, language, name, kind and line \
+span. Evidence-studies recipe; see quality/evidence-studies/RECIPES.md."""
+# Checked: LICENSE at this commit is MIT.
+license = "MIT"
+# Fetched from the open web under a licence that releases it, with the notice
+# (operator Addition, 2026-11-07).
+custody = "public-web"
+mesh_sharing = true
+query_sharing = true
+size_compressed_gb = 0.1
+size_indexed_gb = 0.5
+
+# The code route, lifted from commonwealth-ai 2026-11-07 with C and C++ grammars
+# added (operator; docs/OPEN_LAYERS.md §10.1). It reads C (.c), C++ (.cpp, .cc,
+# .cxx, .hpp, .hh, .hxx, and .h, which the C++ grammar parses whether the header
+# is C or C++), Python, JavaScript, TypeScript, Go and Rust. It does not read
+# CUDA (.cu, .cuh), Metal, Objective-C, shaders or CMake: those files make no
+# document. The checkout is untrusted: it is read, never built or run.
+[acquire]
+type = "local_file"
+path = "~/.svrnmesh/bench-corpora/evidence-studies/llama-cpp/repo"
+
+# No context lines, so a document's line_start and line_end (0-based rows) are
+# the symbol's own span. A symbol over 150 lines is split at blank lines; each
+# piece keeps the symbol's name and its own rows.
+[extract]
+type = "code"
+context_lines = 0
+max_lines_per_chunk = 150
+
+[chunk]
+type = "passthrough"
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true

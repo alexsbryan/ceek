@@ -1,0 +1,75 @@
+# The enrichment host: the ontology layer's default path (install, init,
+# extract, resolve) and the atlas build, run on one computer with no svrn
+# binary. Upstream ran these through `svrn-ingest` (sovereign-pipeline), which
+# the lift dropped (docs/LIFT_PLAN.md); sovereign-enrichment-build is the
+# capability and says its `cmd_*` entry points belong to a host, so this is
+# that host. Models come from the model service ceek-serve also uses
+# (`client_daemon_base()`), or from the answer store under `--asker replay`.
+[package]
+name = "ceek-enrich"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "ceek-enrich"
+path = "src/main.rs"
+
+[dependencies]
+# lean-gate: the fixture's recorded embeddings and queries are Parquet, and
+# the published-footprint measure writes the §3 layers (docs/OPEN_LAYERS.md §7).
+arrow = { workspace = true }
+arrow-array = { workspace = true }
+arrow-schema = { workspace = true }
+futures = { workspace = true }
+parquet = "57"
+half = "2"
+blake3 = "1"
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+toml = { workspace = true }
+tempfile = { workspace = true }
+kernel-types = { workspace = true }
+sovereign-enrichment-build = { workspace = true }
+sovereign-enrichment-catalog = { workspace = true }
+# `code`: the tree-sitter code extractor, so `[extract] type = "code"` installs
+# (lifted 2026-11-07; docs/OPEN_LAYERS.md §10.1).
+corpus-engine = { workspace = true, features = ["code"] }
+corpus-engine-atlas-reader = { workspace = true }
+understanding-atlas = { workspace = true }
+corpus-index = { workspace = true }
+understanding-vocab = { workspace = true }
+sovereign-contracts = { workspace = true }
+chrono = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+# The `pdf` extractor this host registers (src/pdf.rs; recipe-format batch 3,
+# 2026-11-07): pure Rust over lopdf, the workspace's line, which sovereign-core's
+# fetch path already builds, so no new crate enters the lockfile.
+pdf-extract = { workspace = true }
+# AES-256 (V 5, R 6) PDFs, which lopdf 0.34 refuses (src/pdf_open.rs; fourth
+# batch, 2026-11-07): both already in the lockfile, so no new crate enters it.
+aes = "0.8"
+sha2 = { workspace = true }
+# The MCP door (`ceek-enrich mcp`, docs/UI_LAYER_SPEC.md; operator, 2026-12-03):
+# the ported dispatcher and its HTTP framing, served with axum, which the
+# workspace already builds for ceek-serve.
+host-kit = { workspace = true, features = ["http"] }
+oicp-types = { workspace = true }
+# `research` aligns the DR report's quotes against the record as ceek-serve's
+# /oicp/v1/align does (docs/UI_LAYER_SPEC.md §6).
+quote-align = { workspace = true }
+axum = { workspace = true }
+
+[dev-dependencies]
+# tests/hardening.rs writes the one- and two-member zips the zip read-through
+# and validate refuse or read (corpus-engine's own line).
+zip = { version = "8", default-features = false, features = ["deflate"] }
+# door_access's tests drive its guard as a service, with no listener or client.
+tower = { workspace = true, features = ["util"] }
+
+[lints]
+workspace = true

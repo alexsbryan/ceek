@@ -1,0 +1,216 @@
+# record-bundle v15 (binary sha256 895e638d739d) vs v16 (binary sha256 6f461121a625), text view bytes, every record of wg-base on p4data (graph 2fd533da), 2026-11-17
+# tokens (Flash /tokenize, all records): case 566,976 -> 501,305; person 343,152 -> 334,700; all 910,128 -> 836,005. 3,226 of 3,228 items' quotes are their text and print once; 2 differ in whitespace and keep their quote line
+record	type	v15_bytes	v16_bytes	items_quote_printed_once	items	json_equal_but_snapshot	v16_text_with_quotes_restored_equals_v15
+Key Et Al. V. Doyle Et Al.	case	31652	23640	63	63	True	True
+Herweg Et Vir V. Ray, Governor Of Iowa, Et Al.	case	32461	23559	70	70	True	True
+Cardona V. Power Et Al.	case	21079	16806	39	39	True	True
+United States V. Speers, Trustee In Bankruptcy	case	17994	14434	35	35	True	True
+Dayton V. Dulles, Secretary Of State	case	36911	28645	63	63	True	True
+Meyer Et Al. V. United States	case	25085	20696	29	29	True	True
+Norfolk & Western Railroad Co. V. Nemitz Et Al.	case	35881	28621	45	45	True	True
+Simons V. Miami Beach First National Bank, Executor	case	34723	29825	61	61	True	True
+Tak Shan Fong V. United States	case	31306	24414	56	56	True	True
+Railroad Transfer Service, Inc. V. City Of Chicago Et Al.	case	33666	26405	62	62	True	True
+Rogers, Attorney General, V. Quan Et Al.	case	34983	26692	70	70	True	True
+Bonetti V. Rogers, Attorney General, Et Al.	case	27852	22494	52	52	True	True
+First Unitarian Church Of Los Angeles V. County Of Los Angeles Et Al.	case	47019	39173	71	71	True	True
+West Point Wholesale Grocery Co. V. City Of Opelika, Alabama	case	23824	19445	36	36	True	True
+Citibank, N.A. V. Wells Fargo Asia Ltd.	case	37905	30766	62	62	True	True
+United States V. Korpan	case	25467	19639	43	44	True	True
+United States V. Anderson, Clayton & Co.	case	22339	16815	33	33	True	True
+First Federal Savings & Loan Association Of Boston Et Al. V. Tax Commission Of Massachusetts Et Al.	case	26217	21028	45	45	True	True
+Safeway Stores, Inc., V. Vance, Trustee In Bankruptcy	case	20819	15653	44	44	True	True
+Rabang V. Boyd, District Director, Immigration And Naturalization Service	case	29152	23489	62	62	True	True
+Melvin Jefferson, Individually And As Administrator Of The Estate Of Alberta K. Jefferson, Deceased, Et Al. V. City Of Tarrant, Alabama	case	31894	25843	61	61	True	True
+Alaska Industrial Board Et Al. V. Chugach Electric Association, Inc., Et Al.	case	28078	22732	44	44	True	True
+Bruce Babbitt, Secretary Of The Interior, Et Al. V. Marvin K. Youpee, Sr., Et Al.	case	20972	16845	27	27	True	True
+Hillside Dairy Inc., A&A Dairy, L&S Dairy, And Milky Way Farms V. William J. Lyons, Jr., Secretary, California Department Of Food And Agriculture, Et Al.	case	51015	37899	74	74	True	True
+Union Oil Co. Of California V. The San Jacinto Et Al.	case	32459	26293	66	66	True	True
+Berenyi V. District Director, Immigration And Naturalization Service	case	28211	21928	52	52	True	True
+Wilbur-Ellis Co. Et Al. V. Kuther	case	26213	22369	45	45	True	True
+Angelet V. Fay, Warden	case	10328	9225	8	8	True	True
+International Typographical Union, Afl-Cio, Et Al. V. National Labor Relations Board	case	7339	6687	9	9	True	True
+Still V. Norfolk & Western Railway Co.	case	21983	18821	29	29	True	True
+Alicia G. Limtiaco, Attorney General Of Guam V. Felix P. Camacho, Governor Of Guam	case	27161	23754	37	37	True	True
+Fidelity-Philadelphia Trust Co. Et Al., Executors, V. Smith, Collector Of Internal Revenue	case	29167	23100	54	54	True	True
+Rohr Aircraft Corp. V. County Of San Diego Et Al.	case	23881	21931	31	31	True	True
+Mrvica V. Esperdy, District Director, Immigration And Naturalization Service	case	29421	25839	46	46	True	True
+Hudson V. North Carolina	case	25306	23383	38	38	True	True
+United States V. Alaska	case	20522	17195	38	38	True	True
+United States V. Johnson Et Al.	case	13636	12713	10	10	True	True
+National Labor Relations Board V. News Syndicate Co., Inc., Et Al.	case	12707	11775	13	13	True	True
+Shields V. Atlantic Coast Line Railroad Co.	case	25205	22078	32	32	True	True
+Secretary Of Public Welfare Of Pennsylvania Et Al. V. Institutionalized Juveniles Et Al.	case	43776	36403	78	78	True	True
+Territory Of Guam V. Olsen	case	27812	22135	44	44	True	True
+Southern Pacific Co. V. Gileo Et Al.	case	34409	27868	58	58	True	True
+National Labor Relations Board V. J. H. Rutter-Rex Manufacturing Co., Inc., Et Al.	case	22177	18816	35	35	True	True
+Houston Insulation Contractors Association V. National Labor Relations Board	case	23020	18985	39	39	True	True
+Federal Trade Commission V. Mary Carter Paint Co. Et Al.	case	28104	22107	35	35	True	True
+Reed V. Pennsylvania Railroad Co.	case	22376	17847	44	44	True	True
+Sun Oil Co. V. Federal Power Commission	case	57659	43465	121	121	True	True
+Xerox Corp. V. County Of Harris, Texas, Et Al.	case	37266	29792	79	79	True	True
+Nowak V. United States	case	24057	19940	39	39	True	True
+Rosenberg, District Director, Immigration And Naturalization Service V. Yee Chien Woo	case	26499	23738	44	44	True	True
+Nash Et Al. V. United States	case	23107	19669	39	39	True	True
+City Of Port Arthur, Texas V. United States Et Al.	case	24967	20570	44	44	True	True
+United States V. Dege Et Vir.	case	13722	11685	29	29	True	True
+Northeastern Pennsylvania National Bank & Trust Co., Executor V. United States	case	34008	27752	51	51	True	True
+Magenau, Administrator, V. Aetna Freight Lines, Inc.	case	27364	22024	68	68	True	True
+United States V. Zacks Et Ux.	case	28906	23307	36	36	True	True
+Haynes Et Ux. V. United States	case	23252	18694	43	43	True	True
+Jankovich Et Al., Doing Business As Calumet Aviation Co. V. Indiana Toll Road Commission	case	31178	25462	43	43	True	True
+Herdman V. Pennsylvania Railroad Co.	case	20130	16687	47	47	True	True
+United States V. Ahmed Ressam	case	16738	14491	36	36	True	True
+Potter Stewart	person	33742	31980	27	27	True	True
+Byron R. White	person	31892	30449	17	17	True	True
+Warren E. Burger	person	22407	21460	16	16	True	True
+Harry A. Blackmun	person	13057	11739	14	14	True	True
+Lewis F. Powell, Jr.	person	7321	6623	10	10	True	True
+Floyd Willis, III	person	1214	1214	0	0	True	True
+Thurgood Marshall	person	15274	13767	15	15	True	True
+William H. Rehnquist	person	20500	18487	21	21	True	True
+Carl F. Bauersfeld	person	1562	1562	0	0	True	True
+John Paul Stevens	person	22267	21332	21	21	True	True
+Neal S. Dudovitz	person	526	526	0	0	True	True
+Brent R. Appel	person	1348	1348	0	0	True	True
+William J. Brennan, Jr.	person	41927	39457	33	33	True	True
+William O. Douglas	person	36358	34456	39	40	True	True
+Earl Warren	person	39251	38517	17	17	True	True
+Paul O'Dwyer	person	1746	1746	0	0	True	True
+Hugo L. Black	person	42722	41311	26	26	True	True
+Abe Fortas	person	6831	6648	5	5	True	True
+Samuel A. Hirshowitz	person	1314	1314	0	0	True	True
+Richard M. Roberts	person	1898	1898	0	0	True	True
+Robert B. Gosline	person	837	837	0	0	True	True
+Tom C. Clark	person	15464	14486	19	19	True	True
+Harry I. Rand	person	4709	4709	0	0	True	True
+Felix Frankfurter	person	36094	34330	23	23	True	True
+Charles E. Whittaker	person	20158	19202	19	19	True	True
+J. Lee Rankin	person	1505	1505	0	0	True	True
+Donald S. Day	person	4201	4201	0	0	True	True
+John M. Harlan II	person	20081	18677	25	25	True	True
+I. Henry Kutz	person	1687	1687	0	0	True	True
+Martin M. Lucente	person	3663	3663	0	0	True	True
+Thomas J. Murray, Jr.	person	3968	3968	0	0	True	True
+Arthur J. Goldberg	person	7912	7723	4	4	True	True
+Robert C. Ward	person	4176	4176	0	0	True	True
+Marion E. Sibley	person	2172	2172	0	0	True	True
+William B. Mahoney	person	2764	2764	0	0	True	True
+John F . Davis	person	4882	4882	0	0	True	True
+Amos M. Mathews	person	1377	1377	0	0	True	True
+Raymond F. Simon	person	3495	3495	0	0	True	True
+David Carliner	person	1325	1325	0	0	True	True
+Leonard B. Sand	person	3382	3382	0	0	True	True
+Joseph Forer	person	2210	2210	0	0	True	True
+Roger D. Fisher	person	2581	2581	0	0	True	True
+A. L. Wirin	person	3377	3377	0	0	True	True
+Gordon Boller	person	7790	7790	0	0	True	True
+Harold Burton	person	10549	10070	8	8	True	True
+M. R. Schlesinger	person	2701	2701	0	0	True	True
+R. E. L. Cope	person	2734	2734	0	0	True	True
+Anthony M. Kennedy	person	10416	9621	6	6	True	True
+Sandra Day O'Connor	person	9271	8527	7	7	True	True
+Antonin Scalia	person	8759	8237	7	7	True	True
+Thomas W. Merrill	person	1787	1787	0	0	True	True
+Darryl Snider	person	3663	3663	0	0	True	True
+Robert A. Sprecher	person	471	471	0	0	True	True
+Minton	person	5602	5402	6	6	True	True
+H. Brian Holland	person	1772	1772	0	0	True	True
+John C. White	person	1825	1825	0	0	True	True
+Chester M. Howe	person	3084	3084	0	0	True	True
+S. Stephen Rosenfeld	person	1235	1235	0	0	True	True
+John B. Tittmann	person	1220	1220	0	0	True	True
+Robert J. Nordhaus	person	644	644	0	0	True	True
+John Caughlan	person	3575	3575	0	0	True	True
+J. F. Bishop	person	5356	5356	0	0	True	True
+Ruth Bader Ginsburg	person	10906	10102	11	11	True	True
+Dennis G. Pantazis	person	2123	2123	0	0	True	True
+David H. Souter	person	5075	4854	2	2	True	True
+Stephen G. Breyer	person	5190	5062	3	3	True	True
+John G. Roberts, Jr.	person	4244	4244	0	0	True	True
+John H. Dimond	person	3728	3619	5	5	True	True
+Frederick O. Eastaugh	person	2175	2175	0	0	True	True
+James A. Feldman	person	1874	1874	0	0	True	True
+Rene A. Martell	person	1240	1240	0	0	True	True
+Thomas	person	4148	3896	5	5	True	True
+Roy T. Englert, Jr.	person	3199	2935	3	3	True	True
+Barbara B. McDowell	person	2516	2516	0	0	True	True
+Mark J. Urban	person	3897	3897	0	0	True	True
+Kenneth E. Roberts	person	1635	1635	0	0	True	True
+Erskine B. Wood	person	2667	2667	0	0	True	True
+Leon B. Savetsky	person	1443	1443	0	0	True	True
+Robert S. Rifkind	person	1750	1750	0	0	True	True
+Frank A. Neal	person	1882	1882	0	0	True	True
+Carlisle M. Moore	person	3841	3841	0	0	True	True
+Leon B. Polsky	person	1648	1648	0	0	True	True
+Gray Thoron	person	1009	1009	0	0	True	True
+Dominick L. Manoli	person	2845	2845	0	0	True	True
+Gerhard P. Van Arkel	person	1679	1679	0	0	True	True
+Sidney S. Sachs	person	1305	1305	0	0	True	True
+Joseph M. Sanders	person	4196	4196	0	0	True	True
+Seth P. Waxman	person	2881	2881	0	0	True	True
+Samuel A. Alito, Jr.	person	2313	2207	1	1	True	True
+Beth S. Brinkmann	person	2011	2011	0	0	True	True
+Robert T. McCracken	person	3155	3155	0	0	True	True
+Myron C. Baum	person	8248	8248	0	0	True	True
+Leroy A. Wright	person	1647	1647	0	0	True	True
+Manuel L. Kugler	person	1610	1610	0	0	True	True
+Henry A. Dietz	person	900	900	0	0	True	True
+Edith Lowenstein	person	1729	1729	0	0	True	True
+Richard W. Schmude	person	5604	5604	0	0	True	True
+Ralph Moody	person	3213	3213	0	0	True	True
+William Joslin	person	3293	3293	0	0	True	True
+A. Raymond Randolph, Jr.	person	1466	1466	0	0	True	True
+Thomas M. Phillips	person	733	733	0	0	True	True
+Charles K. Cranston	person	1065	1065	0	0	True	True
+Ralph S. Spritzer	person	3966	3966	0	0	True	True
+Robert B. Thompson	person	2468	2468	0	0	True	True
+John R. Schoemer, Jr.	person	1457	1457	0	0	True	True
+Stanley Reed	person	7422	7041	4	4	True	True
+Truman M. Hobbs	person	1537	1537	0	0	True	True
+Norman C. Shepard	person	6817	6817	0	0	True	True
+Norman J. Watkins	person	3683	3683	0	0	True	True
+David Ferleger	person	3532	3532	0	0	True	True
+Charles H. Troutman, III	person	3466	3466	0	0	True	True
+Howard Trapp	person	1303	1303	0	0	True	True
+Walter S. Ferenz	person	898	898	0	0	True	True
+Nathaniel S. Colley	person	1747	1747	0	0	True	True
+Arthur B. Dunne	person	2672	2672	0	0	True	True
+Clifton Hilderbrand	person	2569	2569	0	0	True	True
+Thomas C. Perkins	person	529	529	0	0	True	True
+Arnold Ordman	person	2568	2568	0	0	True	True
+Henry J. Read	person	1589	1589	0	0	True	True
+Stewart's	person	511	511	0	0	True	True
+W. D. Deakins, Jr.	person	1400	1400	0	0	True	True
+Norton J. Come	person	2254	2254	0	0	True	True
+Nathan Lewin	person	1986	1986	0	0	True	True
+David W. Peck	person	4381	4381	0	0	True	True
+Joseph S. Lord, III	person	1437	1437	0	0	True	True
+Theodore Voorhees	person	889	889	0	0	True	True
+Leo J. Hoffman	person	1944	1944	0	0	True	True
+Howard E. Wahrenbrock	person	3135	3135	0	0	True	True
+Alfred H. Hoddinott, Jr.	person	2356	2356	0	0	True	True
+Cheryl Helena Chapman	person	2044	2044	0	0	True	True
+Ernest Goodman	person	1680	1680	0	0	True	True
+Charles Gordon	person	3571	3571	0	0	True	True
+Gordon G. Dale	person	2335	2335	0	0	True	True
+Harold I. Apolinsky	person	2500	2500	0	0	True	True
+Matthew J. Zinn	person	2177	2177	0	0	True	True
+Robert Q. Keith	person	2046	2046	0	0	True	True
+Carter G. Phillips	person	2655	2655	0	0	True	True
+Jerome M. Feit	person	2047	2047	0	0	True	True
+Thomas Whelan	person	607	607	0	0	True	True
+Milton I. Baldinger	person	1928	1928	0	0	True	True
+Richard C. Pugh	person	7382	7382	0	0	True	True
+William F. Illig	person	1248	1248	0	0	True	True
+Harry L. Shniderman	person	1506	1506	0	0	True	True
+Scott P. Crampton	person	3371	3371	0	0	True	True
+J. Mitchell Reese, Jr.	person	5136	5136	0	0	True	True
+John H. Hudson	person	1923	1923	0	0	True	True
+Hilbert P. Zarky	person	1892	1892	0	0	True	True
+Bernard Dunau	person	4977	4977	0	0	True	True
+Hugh B. Cox	person	1739	1739	0	0	True	True
+Donald S. McNamara	person	2059	2059	0	0	True	True
+John A. Eckler	person	959	959	0	0	True	True
+Michael B. Mukasey	person	1490	1490	0	0	True	True
+Thomas W. Hillier, II	person	1228	1228	0	0	True	True

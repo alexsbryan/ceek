@@ -1,0 +1,36 @@
+# The lean gate's fixture (docs/OPEN_LAYERS.md §7): one `local_file` corpus
+# whose documents are drawn from the three recipes §7 names — a
+# wikipedia_structured slice, a sep parquet slice, and federalist-starter's
+# text — as `documents.jsonl` (scripts/lean_fixture.py, which names the
+# substitution: this machine has no structured-wikipedia archive).
+#
+# The recorded embeddings layer (`embeddings/part-00000.parquet`, 4-byte,
+# keyed by embed_hash) and the recorded questions (`queries.parquet`) sit
+# beside it. `ceek-enrich lean-gate --record` writes them; `ceek-enrich
+# lean-gate` rebuilds this corpus with the replay embedder and holds
+# quality/lean.toml's caps and floor.
+[corpus]
+id = "lean-fixture"
+name = "Lean gate fixture"
+description = "A few hundred documents from the wikipedia, sep and federalist-starter recipes, for the footprint and recall gate."
+license = "mixed: public domain (Federalist), CC BY-SA (Wikipedia), SEP terms"
+mesh_sharing = false
+
+[acquire]
+type = "local_file"
+path = "documents.jsonl"
+
+[extract]
+type = "jsonl"
+
+[chunk]
+type = "paragraph"
+max_chars = 1200
+overlap_chars = 120
+
+[index]
+fts = true
+vector = true
+embedding_model = "qwen-embedding-0.6b"
+embedding_dimensions = 1024
+store_texts = true

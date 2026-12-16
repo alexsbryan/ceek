@@ -1,0 +1,99 @@
+[package]
+name = "ceek-serve"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+description = "The small host that serves the lifted routes: a slim state in place of sovereign-daemon's AppState (the engine, install progress, a model client at SOVEREIGN_DAEMON_URL, a fixed manifest, local-token auth, no mesh peers) and the routers mounted over it."
+
+# Minted by port-host (docs/LIFT_PLAN.md §0): the campaign has no daemon
+# crate, so upstream sovereign-daemon's handlers for the step-one routes land
+# here, one row per route family, over `state::AppState` instead of the
+# daemon's. This row mounts `research_http` (lifted into sovereign-core by
+# lift-dr) and lifts its e2e test; the corpus and evidence routes are the
+# port-corpus-routes and port-evidence-routes rows.
+
+[features]
+# The daemon's `double` slice the e2e tree reaches (upstream sovereign-daemon
+# gates `src/double` behind the same name).
+test-doubles = ["corpus-index/test-doubles"]
+# consult's bench (zoracite c12-stages-bench; its `spec/CONSULT.md` §6):
+# swap, cold, oracle and the ledger over the answer store. A product host is
+# built without it, and refuses its configuration when built with it.
+bench = []
+
+# The bench's driver (zoracite c12-stages-tune): the bench run as a library
+# over a host's answer store, serving nothing (`src/bench_main.rs`).
+[[bin]]
+name = "ceek-bench"
+path = "src/bench_main.rs"
+required-features = ["bench"]
+
+[dependencies]
+axum = { workspace = true }
+corpus-index = { workspace = true }
+# port-serve-compose: `--data-dir` composes the engine through
+# `corpus_engine::face::compose`, the stock daemon process's own edge
+# (upstream distributions/crates/sovereign-hosted-ingest).
+corpus-engine = { workspace = true }
+kernel-types = { workspace = true }
+host-kit = { workspace = true, features = ["shell"] }
+# port-corpus-routes: the corpus routes' closure, at upstream
+# sovereign-daemon's lines — the OICP wire types, the code-point slicer the
+# evidence hub cuts spans with, records-by-identifier's concurrent lookups
+# and its network fetch.
+async-trait = { workspace = true }
+futures = { workspace = true }
+oicp-types = { workspace = true }
+quote-align = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+# The recipe test route stages the supplied TOML in a throwaway dir
+# (`routes_oicp_ingest::recipe_test`), as upstream's [dependencies] does.
+tempfile = { workspace = true }
+# `preserve_order`: a stored record's metadata goes on the wire in its stored
+# key order (`oicp_evidence::wire_document`, v0.5 §2). Upstream gets the
+# feature from its workspace-hack (shared/crates/workspace-hack/Cargo.toml
+# line 105), which unifies it into every crate; the port names it here.
+serde_json = { workspace = true, features = ["preserve_order"] }
+# Verify's checker judge: the model service over HTTP (`RemoteApiProvider`,
+# as the DR's launch builds its provider).
+oicp-client = { workspace = true }
+sovereign-contracts = { workspace = true }
+sovereign-core = { workspace = true }
+# The DR's one home (cec-dedup-dr, L6): verify's checker judges in dr-core's
+# register and the sentence index splits with its specifics finder; the
+# research route's wire is dr-wire's.
+dr-core = { path = "../dr-core" }
+dr-wire = { path = "../dr-wire" }
+# cec-rc1-reach: the per-format readers (PDF text layer, EPUB, DOCX) the
+# engine's custom-extractor seam expects, registered at compose
+# (`ingest_plugins`). Already in this crate's closure through sovereign-core;
+# the operator placed the port there rather than in a new crate.
+sovereign-tools-base = { workspace = true }
+# judge/falsify's quote check reads a quote as the passage's words under NFKC
+# (zoracite's `j5.plain`).
+unicode-normalization = { workspace = true }
+# The data files (record resolvers, sentence search, opinion markers) are TOML.
+toml = { workspace = true }
+# A verify correction names its claim's episode id, a uuid (routes_oicp_verify_journal).
+uuid = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+# The dev-deps the lifted e2e tests name, at upstream sovereign-daemon's
+# lines (its Cargo.toml [dependencies]/[dev-dependencies]@4b029d3d0).
+[dev-dependencies]
+ceek-serve = { path = ".", features = ["test-doubles"] }
+futures = { workspace = true }
+reqwest = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["test-util", "macros"] }
+tower = { workspace = true, features = ["util"] }
+# cec-rc1-reach: install_reach_e2e builds its EPUB and DOCX fixtures as
+# upstream extract_stage's tests do, at the versions the workspace resolves.
+rbook = "=0.7.10"
+zip = { version = "8", default-features = false, features = ["deflate"] }
+
+[lints]
+workspace = true

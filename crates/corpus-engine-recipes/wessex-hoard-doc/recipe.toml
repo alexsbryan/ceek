@@ -1,0 +1,124 @@
+# The Wessex Down hoard read by the document reader: every claim pinned to
+# its words, so an answer's rows carry citation tokens. Built 2026-12-04 from
+# this recipe (then target/rebuild-src/hoard-doc.toml) with Qwen4-35B-A3B as the
+# reader; its 31 open dev questions are docs/UI_LAYER_SPEC.md section 6's. The
+# source is the same file as wessex-hoard/'s, beside the recipe so it travels
+# with it. `ceek-enrich install wessex-hoard-doc` builds the graph.
+[corpus]
+description = "Coin catalogues, hoard reports and articles, read claim by claim with each claim pinned to its words."
+id = "wessex-hoard-doc"
+license = "LicenseRef-private-research"
+mesh_sharing = false
+name = "The Wessex Down Hoard (document reader, read pins, Qwen4)"
+schema_version = 1
+
+[acquire]
+path = "wessex-hoard.md"
+type = "local_file"
+
+[chunk]
+max_chars = 2000
+overlap_chars = 200
+type = "paragraph"
+
+[extract]
+type = "markdown"
+
+[index]
+fts = true
+vector = true
+
+[enrichment]
+domain = "numismatics"
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+reader = "document"
+guidance = """
+This corpus is numismatic scholarship: coin catalogues, hoard reports and dating
+arguments. Each coin type is a thing in its own right. Record what the text states
+about each coin, each fact with the words that state it: who it was struck for,
+where, in what metal, its weight, and when. Attributions are dating arguments made
+by a scholar, graded by the evidence offered; later articles dispute earlier ones.
+"""
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "coin"
+description = "A coin type or issue: a catalogue entry, a series, a ruler's coinage."
+identity_criterion = "Two mentions are one coin when they name the same coin type or issue: the same catalogue entry, or the same ruler's issue of the same denomination and type."
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "person"
+description = "A king, moneyer or scholar."
+identity_criterion = "Two mentions are one person when they name the same individual, by name alone or with a title or kingdom (Beonna, Beonna of East Anglia, Beonna, king of the East Angles)."
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "ruler"
+role_of = "person"
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "mint"
+description = "A place where coins were struck."
+identity_criterion = "Two mentions are one mint when they name the same place of striking, under its old or modern name."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "coin_fact"
+force = "assertive"
+subject = "coin"
+description = "What the text states about one coin: who it was struck for, where, in what metal, its weight or when."
+
+[[enrichment.ontology.types.attributes]]
+name = "ruler"
+type = "ref"
+of = "ruler"
+
+[[enrichment.ontology.types.attributes]]
+name = "mint"
+type = "ref"
+of = "mint"
+
+[[enrichment.ontology.types.attributes]]
+name = "metal"
+type = "text"
+values = ["gold", "silver", "billon", "copper"]
+
+[[enrichment.ontology.types.attributes]]
+name = "weight"
+type = "quantity"
+unit = "g"
+
+[[enrichment.ontology.types.attributes]]
+name = "struck"
+type = "time"
+range = true
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "attribution"
+force = "assertive"
+subject = "coin"
+description = "A scholar's argument for when or for whom a coin was struck, graded by the evidence offered."
+grades = ["die-link", "hoard-context", "stylistic", "metrological"]
+
+[[enrichment.ontology.types.attributes]]
+name = "scholar"
+type = "ref"
+of = "person"
+
+[[enrichment.ontology.types.attributes]]
+name = "proposed_date"
+type = "time"
+range = true
+
+[enrichment.ontology.tension]
+between = ["attribution"]
+
+[enrichment.ontology.change]
+clock = "none"

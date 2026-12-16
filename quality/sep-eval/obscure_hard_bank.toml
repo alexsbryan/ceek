@@ -1,0 +1,163 @@
+[bank]
+name = "sep-obscure-hard-v1"
+corpus = "sep"
+description = """
+The truly obscure bank: eight long-tail SEP entries (medieval, Indian,
+Chinese, Buddhist) with specific facts from the article's opening sections.
+Built after the first obscure bank's facts turned out canonical (the 35B's
+closed-book judge mean was 0.90). The questions ask for the article's own
+dates, names and terms, so the closed-book floor should be lower and
+retrieval has room to show.
+"""
+
+[[questions]]
+id = "obscure_albert_saxony"
+category = "specific_fact"
+subject = "medieval"
+question = """
+According to the SEP entry on Albert of Saxony, what were his academic and
+ecclesiastical positions, and which Parisian natural philosopher did he
+work alongside?
+"""
+expected_facts = [
+    "ca. 1320–1390",
+    "Rector of the University of Vienna",
+    "Bishop of Halberstadt",
+    "suppositio",
+    "theory of consequences",
+    "Buridan",
+]
+expected_sources = ["albert-saxony"]
+notes = "Dates, posts and the Parisian collaborator; all in the opening section."
+
+[[questions]]
+id = "obscure_wodeham"
+category = "specific_fact"
+subject = "medieval"
+question = """
+What dates and academic setting does the SEP entry give for Adam of
+Wodeham, whose student was he, and what is he best known for?
+"""
+expected_facts = [
+    "c. 1295–1358",
+    "Oxford",
+    "student of Ockham",
+    "complexe significabile",
+    "philosophical theology",
+]
+expected_sources = ["wodeham"]
+notes = "Dates, Ockham, and the complexe significabile."
+
+[[questions]]
+id = "obscure_bessarion"
+category = "specific_fact"
+subject = "medieval"
+question = """
+What does the SEP entry on Basil Bessarion say about his defense of Plato
+against George of Trebizond?
+"""
+expected_facts = [
+    "d. 1472",
+    "George of Trebizond",
+    "Christianized readings",
+    "anti-metaphysical",
+    "Aristotelianism",
+    "Plato's dialogues",
+]
+expected_sources = ["bessarion"]
+notes = "The Trebizond attack and Bessarion's Christianized Plato."
+
+[[questions]]
+id = "obscure_olivi"
+category = "specific_fact"
+subject = "medieval"
+question = """
+What does the SEP entry on Peter John Olivi say about his psychology and his
+conception of the will?
+"""
+expected_facts = [
+    "thirteenth century",
+    "voluntarist",
+    "freedom of the will",
+    "Thomas Aquinas",
+    "John Duns Scotus",
+    "metaphysics",
+]
+expected_sources = ["olivi"]
+notes = "The voluntarist will and the two named comparators."
+
+[[questions]]
+id = "obscure_sriharsa"
+category = "specific_fact"
+subject = "indian"
+question = """
+What does the SEP entry on Śrīharṣa say about his philosophical affiliation
+and Advaita Vedānta?
+"""
+expected_facts = [
+    "12th century",
+    "Advaita Vedānta",
+    "Brahmasūtra",
+    "Śaṃkara",
+    "non-dualistic",
+    "Upaniṣads",
+]
+expected_sources = ["sriharsa"]
+notes = "The 12th-century Advaita affiliation and its texts."
+
+[[questions]]
+id = "obscure_kaspi"
+category = "specific_fact"
+subject = "jewish"
+question = """
+What does the SEP entry on Joseph ibn Kaspi say about his works and his
+method of biblical exegesis?
+"""
+expected_facts = [
+    "thirty works",
+    "Bible",
+    "logic",
+    "linguistics",
+    "Wolfson",
+    "homily",
+]
+expected_sources = ["kaspi-joseph"]
+notes = "Thirty works, the Bible, and the Wolfson characterization."
+
+[[questions]]
+id = "obscure_crathorn"
+category = "specific_fact"
+subject = "medieval"
+question = """
+What does the SEP entry on William Crathorn say about his philosophy and its
+resemblance to Descartes?
+"""
+expected_facts = [
+    "fl. 1330s",
+    "Oxford",
+    "Ockham",
+    "anti-skeptical",
+    "Descartes' Meditations",
+    "radical ontology",
+]
+expected_sources = ["crathorn"]
+notes = "The Oxford generation, the anti-skeptical arguments, the ontology."
+
+[[questions]]
+id = "obscure_abhidharma"
+category = "specific_fact"
+subject = "buddhist"
+question = """
+What does the SEP entry on Abhidharma say about the term's derivation and
+the scholastic movement?
+"""
+expected_facts = [
+    "Abhidharma",
+    "Pali Abhidhamma",
+    "abhi",
+    "dharma",
+    "higher teaching",
+    "scholastic movement",
+]
+expected_sources = ["abhidharma"]
+notes = "The term's derivation and the scholastic movement."

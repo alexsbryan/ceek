@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// ported from commonwealth-ai shared/crates/oicp-client/src/outbound_tests.rs@4b029d3d0
+use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+use std::sync::{Arc, Mutex};
+
+use serde_json::{json, Value};
+use sovereign_contracts::error::Error;
+use sovereign_contracts::oicp::{InferenceRequirements, ShardingPrivacy};
+use sovereign_contracts::traits::{InferenceProvider, ServingLocus};
+use sovereign_contracts::types::{CompletionRequest, Speed};
+
+use super::FarEnd;
+use crate::RemoteApiProvider;
+
+/// A vendor in miniature: answers chat, embeddings and rerank, counts every
+/// request that reaches it, and keeps the chat bodies.
+async fn vendor() -> (String, Arc<AtomicUsize>, Arc<Mutex<Vec<Value>>>) {
+    let hits = Arc::new(AtomicUsize::new(0));
+    let bodies = Arc::new(Mutex::new(Vec::new()));
+    let (h, b) = (hits.clone(), bodies.clone());
+    let chat = move |axum::Json(body): axum::Json<Value>| {
+        h.fetch_add(1, SeqCst);
+        b.lock().unwrap().push(body);
+        async { axum::Json(json!({"choices": [{"message": {"content": "ok"}}]})) }
+    };
+    let h = hits.clone();
+    let other = move || {
+        h.fetch_add(1, SeqCst);
+        async { axum::Json(json!({"data": [{"embedding": [0.0], "index": 0}]})) }
+    };
+    let app = axum::Router::new()
+        .route("/v1/chat/completions", axum::routing::post(chat))
+        .route("/v1/embeddings", axum::routing::post(other.clone()))
+        .route("/v1/rerank", axum::routing::post(other));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    (format!("http://{addr}/v1"), hits, bodies)
+}
+
+fn request(sharding: Option<ShardingPrivacy>) -> CompletionRequest {
+    CompletionRequest {
+        prompt: "a chunk of somebody's mailbox".into(),
+        model_id: Some("vendor-model".into()),
+        oicp: sharding.map(|s| InferenceRequirements::new().with_sharding(s)),
+        ..Default::default()
+    }
+}
+
+fn refused<T>(result: sovereign_contracts::error::Result<T>, what: &str) {
+    match result {
+        Err(Error::PermissionDenied(msg)) => assert!(
+            msg.contains("embed_path"),
+            "{what}: the refusal names where embeddings belong: {msg}"
+        ),
+        Err(other) => panic!("{what}: refused with the wrong kind: {other}"),
+        Ok(_) => panic!("{what}: texts sent to a third party"),
+    }
+}
+
+/// The operator's `[engine]` is the release: a completion reaches the vendor
+/// whatever its envelope says, and texts to embed or rerank never do. Every
+/// sending method is driven, so a method that forgets admission is the one
+/// that moves the counter.
+#[tokio::test]
+async fn a_third_party_gets_completions_and_never_texts() {
+    let (url, hits, _) = vendor().await;
+    let p = RemoteApiProvider::third_party(&url, Some("key".into()), "vendor-model", 8192).unwrap();
+    for sharding in [
+        None,
+        Some(ShardingPrivacy::LocalOnly),
+        Some(ShardingPrivacy::MeshAllowed),
+    ] {
+        assert_eq!(p.complete(&request(sharding)).await.unwrap().text, "ok");
+    }
+    assert_eq!(hits.load(SeqCst), 3);
+    refused(p.embed("chunk").await, "embed");
+    refused(p.embed_query("query").await, "embed_query");
+    refused(p.embed_batch(&["chunk".to_string()]).await, "embed_batch");
+    refused(
+        p.rerank_batch("query", &["chunk".to_string()]).await,
+        "rerank_batch",
+    );
+    assert_eq!(hits.load(SeqCst), 3, "no text reached the third party");
+}
+
+/// A vendor does not speak OICP: our envelope stays here.
+#[tokio::test]
+async fn a_completion_reaches_the_third_party_without_our_envelope() {
+    let (url, hits, bodies) = vendor().await;
+    let p = RemoteApiProvider::third_party(&url, None, "vendor-model", 8192).unwrap();
+    let answer = p
+        .complete(&request(Some(ShardingPrivacy::MeshAllowed)))
+        .await
+        .unwrap();
+    assert_eq!(answer.text, "ok");
+    assert_eq!(hits.load(SeqCst), 1);
+    let body = bodies.lock().unwrap()[0].clone();
+    assert!(
+        body.get("oicp").is_none(),
+        "envelope sent to a vendor: {body}"
+    );
+}
+
+/// Admission binds only a third party: a peer and the caller's own daemon
+/// are reached exactly as before, whatever the envelope says.
+#[tokio::test]
+async fn only_a_third_party_admits() {
+    let (url, hits, _) = vendor().await;
+    let peer = RemoteApiProvider::new(&url, None, "m", 8192);
+    let own = RemoteApiProvider::new(&url, None, "m", 8192).originating();
+    assert_eq!(
+        (peer.far_end(), own.far_end()),
+        (FarEnd::Peer, FarEnd::Origin)
+    );
+    peer.complete(&request(None)).await.unwrap();
+    own.complete(&request(Some(ShardingPrivacy::LocalOnly)))
+        .await
+        .unwrap();
+    assert_eq!(hits.load(SeqCst), 2);
+}
+
+/// The admission table, whole: every far end against every payload.
+#[test]
+fn admission_is_a_table_over_far_end_and_payload() {
+    use super::{Payload, ThirdPartyRefusal};
+    for (payload, third_party) in [
+        (Payload::Probe, Ok(())),
+        (Payload::Completion, Ok(())),
+        (Payload::Texts, Err(ThirdPartyRefusal)),
+    ] {
+        assert_eq!(FarEnd::Peer.admit(payload), Ok(()), "peer: {payload:?}");
+        assert_eq!(FarEnd::Origin.admit(payload), Ok(()), "origin: {payload:?}");
+        assert_eq!(
+            FarEnd::ThirdParty.admit(payload),
+            third_party,
+            "third party: {payload:?}"
+        );
+    }
+}
+
+/// D1's one classification: this machine is `Origin`, everything else, an
+/// unreadable address included, is a third party.
+#[test]
+fn an_engine_endpoint_is_this_machine_only_when_it_says_loopback() {
+    for (endpoint, far_end) in [
+        ("http://127.0.0.1:8000/v1", FarEnd::Origin),
+        ("http://localhost:9741/v1", FarEnd::Origin),
+        ("http://[::1]:9741/v1", FarEnd::Origin),
+        ("https://openrouter.ai/api/v1", FarEnd::ThirdParty),
+        ("http://192.168.1.20:9741/v1", FarEnd::ThirdParty),
+        ("http://127.example.com/v1", FarEnd::ThirdParty),
+        ("not an address", FarEnd::ThirdParty),
+        ("", FarEnd::ThirdParty),
+    ] {
+        assert_eq!(FarEnd::of_engine_endpoint(endpoint), far_end, "{endpoint}");
+    }
+}
+
+/// A zero think budget also tells the template: `enable_thinking: false`,
+/// unless the caller set it. A positive budget leaves the template where the
+/// engine renders it: closed for a templated request.
+#[tokio::test]
+async fn a_zero_think_budget_switches_the_template_off() {
+    let (url, _, bodies) = vendor().await;
+    let provider = RemoteApiProvider::new(&url, None, "m", 8192).originating();
+    for (budget, enable, want) in [
+        (Some(0), None, Some(false)),
+        (Some(0), Some(true), Some(true)),
+        (Some(512), None, Some(false)),
+    ] {
+        let req = CompletionRequest {
+            prompt: "hi".into(),
+            think_budget: budget,
+            enable_thinking: enable,
+            ..Default::default()
+        };
+        provider.complete(&req).await.unwrap();
+        let body = bodies.lock().unwrap().last().cloned().unwrap();
+        assert_eq!(
+            body.pointer("/chat_template_kwargs/enable_thinking")
+                .and_then(Value::as_bool),
+            want,
+            "budget {budget:?}, enable_thinking {enable:?}"
+        );
+    }
+}
