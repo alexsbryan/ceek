@@ -8,7 +8,8 @@
 //!
 //! - A run in which EVERY enrichment inference call failed says so at
 //!   completion, in the log, naming the tally, and leaves a corpus that asked
-//!   and has no field model; a run that never asked says nothing.
+//!   and has no field model; a run that never asked says nothing. These two
+//!   read the log, so they run in a binary of their own: tests/outage_warn.rs.
 //! - An unpromoted `<id>-partition-<node>/` is listed at that path, and the
 //!   canonical-name open fails on it.
 //! - A failed enrichment ingest's partition is absent from
@@ -24,13 +25,12 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use corpus_engine::enrichment::pipeline::ChatPrompt;
 use corpus_engine::{CorpusEngine, CorpusSpec, Error, ForegroundSignal};
 use corpus_index::source::CorpusReadPort;
 use corpus_index::types::EmbedFn;
-use tracing_subscriber::fmt::MakeWriter;
 
 // ─── Fixture ─────────────────────────────────────────────────────────
 
@@ -46,7 +46,8 @@ use tracing_subscriber::fmt::MakeWriter;
 /// inference_failures=0`. So the "always-failing inference" was never
 /// actually failing anything. Shrink it back and
 /// `a_total_inference_outage_says_so_at_completion` goes green-for-the-
-/// wrong-reason: nothing fails, so nothing is reported.
+// wrong-reason: nothing fails, so nothing is reported. (That case and its
+/// control now run in tests/outage_warn.rs, which carries this fixture too.)
 fn write_source(dir: &Path) -> PathBuf {
     let path = dir.join("source.txt");
     let mut text = String::new();
@@ -183,135 +184,7 @@ fn unpromote(dir: &Path, mid_ingest: bool) -> PathBuf {
     partition
 }
 
-/// Thread-shared buffer that `tracing_subscriber::fmt` writes into, so a test
-/// can assert on what the ingest actually logged.
-#[derive(Clone)]
-struct CaptureWriter(Arc<Mutex<Vec<u8>>>);
-
-impl std::io::Write for CaptureWriter {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().extend_from_slice(buf);
-        Ok(buf.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> MakeWriter<'a> for CaptureWriter {
-    type Writer = Self;
-    fn make_writer(&'a self) -> Self::Writer {
-        self.clone()
-    }
-}
-
-/// Scope a WARN-level capturing subscriber to the current thread.
-/// `#[tokio::test]` runs a current-thread runtime, so the ingest future — and
-/// the completion WARN it emits — run on this same thread and land in the
-/// buffer.
-fn capture_warns(buf: Arc<Mutex<Vec<u8>>>) -> tracing::subscriber::DefaultGuard {
-    let subscriber = tracing_subscriber::fmt()
-        .with_writer(CaptureWriter(buf))
-        .with_max_level(tracing::Level::WARN)
-        .with_ansi(false)
-        .without_time()
-        .finish();
-    tracing::subscriber::set_default(subscriber)
-}
-
 // ─── Tests ───────────────────────────────────────────────────────────
-
-/// **Total-outage honesty.** Every enrichment inference call errors. The
-/// pipeline absorbs each one — correctly; a few bad cluster labels should not
-/// kill an ingest — and the run reaches "Ingestion complete" and returns `Ok`
-/// with zero field-model tables. Success-shaped for a substitution nobody
-/// asked for (§18.3).
-///
-/// The fix is deliberately NOT an `Err`: the chunks are real and the ingest
-/// did succeed. What it must not do is stay silent, so ingest counts its
-/// enrichment inference calls and their failures, and when ALL of them failed
-/// it names the substitution at completion. The corpus it leaves is what the
-/// checker's `LowEnrichmentCoverage` reads: listed as having asked, with no
-/// field model.
-///
-/// Delete the completion WARN from `engine/ingest.rs` and this fails on the
-/// log assertion.
-#[tokio::test]
-async fn a_total_inference_outage_says_so_at_completion() {
-    let logs = Arc::new(Mutex::new(Vec::new()));
-    let (_dir, engine) = {
-        let _guard = capture_warns(logs.clone());
-        installed_corpus(FIELD_MODEL).await
-    };
-    let engine: Arc<dyn CorpusReadPort> = engine;
-    let captured = String::from_utf8_lossy(&logs.lock().unwrap()).to_string();
-
-    // Validate the instrument before the verdict (§18.4). If the capture were
-    // simply not wired up, every substring assertion below would "pass" by
-    // being vacuously absent — so require the buffer to be non-empty first,
-    // and require the corpus to actually be unenriched.
-    assert!(
-        !captured.is_empty(),
-        "the capturing subscriber caught nothing at all — the assertions below \
-         would be measuring a broken instrument, not the ingest"
-    );
-    let index = engine
-        .open_index_for_corpus("health_corpus")
-        .await
-        .expect("the fixture corpus must be openable");
-    assert!(
-        !index.has_field_model_tables().await,
-        "fixture must be UN-enriched — otherwise there was no outage to report"
-    );
-    let installed = engine.installed_indexes().await.unwrap();
-    let info = installed
-        .iter()
-        .find(|i| i.corpus_id == "health_corpus")
-        .expect("the fixture corpus must be installed");
-    assert!(
-        info.enrichment_requested,
-        "the corpus must be listed as having asked for enrichment"
-    );
-
-    assert!(
-        captured.contains("enrichment requested and produced nothing"),
-        "a run where every enrichment inference call failed must name the \
-         substitution at completion; captured WARNs were:\n{captured}"
-    );
-    // The counts are the evidence, not decoration: "N/N" is what tells the
-    // operator this was a TOTAL outage rather than a few flaky calls.
-    assert!(
-        captured.contains("inference calls failed"),
-        "the WARN must carry the N/N tally; captured WARNs were:\n{captured}"
-    );
-}
-
-/// The control for the WARN. A corpus whose recipe never asked for enrichment
-/// makes zero enrichment inference calls, so the total-outage condition
-/// (`calls > 0 && failed == calls`) must not fire — `0 == 0` is not an
-/// outage, it is an absence of work.
-#[tokio::test]
-async fn a_corpus_that_never_asked_does_not_report_a_zero_of_zero_outage() {
-    let logs = Arc::new(Mutex::new(Vec::new()));
-    {
-        let _guard = capture_warns(logs.clone());
-        let _ = installed_corpus("").await;
-        // Instrument check (§18.4): this canary proves the buffer is live and
-        // this thread's events reach it, so the silence below is not vacuous.
-        tracing::warn!("capture canary — the subscriber is live");
-    }
-
-    let captured = String::from_utf8_lossy(&logs.lock().unwrap()).to_string();
-    assert!(
-        captured.contains("capture canary"),
-        "the capturing subscriber caught nothing — the silence assertion below \
-         would be vacuous; captured:\n{captured}"
-    );
-    assert!(
-        !captured.contains("enrichment requested and produced nothing"),
-        "no enrichment was requested, so nothing was substituted; captured:\n{captured}"
-    );
-}
 
 /// A COMPLETE install that simply never got promoted is still a first-class
 /// installed corpus, listed at its real path — and `open_index_for_corpus`,
