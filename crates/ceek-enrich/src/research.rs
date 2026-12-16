@@ -69,7 +69,7 @@ pub struct Settings {
     /// the DR as `SOVEREIGN_DR_EMBED_URL`. `None`, the DR embeds on
     /// `base_url`, and where that serves no embeddings it degrades by name.
     pub embed_base_url: Option<String>,
-    pub dr_bin: PathBuf,
+    pub dr: DrCommand,
     pub max_rounds: u32,
     pub search: u32,
     pub fetch: u32,
@@ -209,7 +209,7 @@ pub(crate) fn settings_from(
         model,
         base_url,
         embed_base_url: embed_base_url.or_else(|| view.research.2.clone()),
-        dr_bin: dr_bin()?,
+        dr: dr_command()?,
         max_rounds: DEFAULT_MAX_ROUNDS,
         search: DEFAULT_SEARCH,
         fetch: DEFAULT_FETCH,
@@ -246,21 +246,49 @@ pub const DEFAULT_MAX_ROUNDS: u32 = 1;
 pub const DEFAULT_SEARCH: u32 = 2;
 pub const DEFAULT_FETCH: u32 = 6;
 
-/// The `dr` binary: `CEEK_DR_BIN`, else `dr` beside this binary. Absent is an
-/// error naming where it was looked for.
-pub fn dr_bin() -> Result<PathBuf, String> {
-    let path = match std::env::var_os(DR_BIN_ENV).filter(|v| !v.is_empty()) {
-        Some(p) => PathBuf::from(p),
-        None => std::env::current_exe()
-            .map_err(|e| format!("this binary's path: {e}"))?
-            .with_file_name(format!("dr{}", std::env::consts::EXE_SUFFIX)),
+/// Set once by `run` in the bundled `ceek` (crates/ceek): the verb under
+/// which this same program runs the DR's command line.
+pub(crate) static DR_SELF_VERB: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// How a research run starts the DR, always as its own process: a program
+/// and the words it takes before `deep-research`.
+#[derive(Clone, Debug)]
+pub struct DrCommand {
+    pub program: PathBuf,
+    pub prefix: Vec<String>,
+}
+
+impl std::fmt::Display for DrCommand {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.program.display())?;
+        for word in &self.prefix {
+            write!(f, " {word}")?;
+        }
+        Ok(())
+    }
+}
+
+/// The DR: `CEEK_DR_BIN`; else, in the bundled `ceek`, this program under
+/// its DR verb; else the `dr` binary beside this one (a development build).
+/// Absent is an error naming where it was looked for.
+pub fn dr_command() -> Result<DrCommand, String> {
+    let here = || std::env::current_exe().map_err(|e| format!("this binary's path: {e}"));
+    let (program, prefix) = match std::env::var_os(DR_BIN_ENV).filter(|v| !v.is_empty()) {
+        Some(p) => (PathBuf::from(p), Vec::new()),
+        None => match DR_SELF_VERB.get() {
+            Some(verb) => (here()?, vec![(*verb).to_string()]),
+            None => (
+                here()?.with_file_name(format!("dr{}", std::env::consts::EXE_SUFFIX)),
+                Vec::new(),
+            ),
+        },
     };
-    if path.is_file() {
-        Ok(path)
+    if program.is_file() {
+        Ok(DrCommand { program, prefix })
     } else {
         Err(format!(
             "no deep-research binary at {} (build it: cargo build -p sovereign-core --bin dr; or set {DR_BIN_ENV})",
-            path.display()
+            program.display()
         ))
     }
 }
@@ -342,8 +370,9 @@ pub async fn run(
     .map_err(|e| e.to_string())?;
 
     let started = Instant::now();
-    let mut cmd = tokio::process::Command::new(&settings.dr_bin);
-    cmd.arg("deep-research")
+    let mut cmd = tokio::process::Command::new(&settings.dr.program);
+    cmd.args(&settings.dr.prefix)
+        .arg("deep-research")
         .arg(question)
         .args([
             "--search-source",
@@ -396,7 +425,7 @@ pub async fn run(
     }
     let mut child = cmd
         .spawn()
-        .map_err(|e| format!("starting {}: {e}", settings.dr_bin.display()))?;
+        .map_err(|e| format!("starting {}: {e}", settings.dr))?;
     let mut stdout = child.stdout.take().ok_or("the DR's stdout")?;
     let stderr = child.stderr.take().ok_or("the DR's stderr")?;
     let out_task = tokio::spawn(async move {

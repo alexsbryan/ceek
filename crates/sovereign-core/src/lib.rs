@@ -63,6 +63,7 @@ pub mod quote_verification;
 // `sovereign-cli/src/deep_research_cmd.rs`; `http_response` is the daemon's
 // 120-line error-shape helper they share).
 pub mod deep_research_cmd;
+pub mod dr_cli;
 pub mod http_response;
 pub mod research_http;
 

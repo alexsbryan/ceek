@@ -1194,6 +1194,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceek"
+version = "0.1.0"
+dependencies = [
+ "ceek-enrich",
+ "sovereign-core",
+ "tokio",
+]
+
+[[package]]
 name = "ceek-enrich"
 version = "0.1.0"
 dependencies = [

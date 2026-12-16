@@ -22,6 +22,23 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 /// Records named in the text before the rest are counted.
 const LISTED: usize = 8;
 
+/// The development binary's name, which the step texts are written with.
+const DEV_PROGRAM: &str = "ceek-enrich";
+
+/// The name this program was started as (`ceek`, `ceek-enrich`), for the
+/// commands the guide prints.
+fn program_name() -> String {
+    std::env::args_os()
+        .next()
+        .and_then(|a| {
+            std::path::Path::new(&a)
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+        })
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| DEV_PROGRAM.to_string())
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Status {
     Done,
@@ -126,10 +143,20 @@ pub async fn run(args: &[String]) -> i32 {
     };
     let probes = probe_all(&view).await;
     let records = installed_records();
-    let steps = steps(&view, &probes, &records);
+    let mut steps = steps(&view, &probes, &records);
+    // Every command is spelt with the program actually running: `ceek` in
+    // the release (crates/ceek), `ceek-enrich` in a development build.
+    let program = program_name();
+    if program != DEV_PROGRAM {
+        for step in &mut steps {
+            for s in step.lines.iter_mut().chain(step.commands.iter_mut()) {
+                *s = s.replace(DEV_PROGRAM, &program);
+            }
+        }
+    }
     if json_out {
         let out = json!({
-            "program": "ceek-enrich",
+            "program": program,
             "version": env!("CARGO_PKG_VERSION"),
             "data_root": paths::data_root().display().to_string(),
             "models_file": view.path.as_ref().map(|p| p.display().to_string()),
@@ -441,8 +468,8 @@ fn research_step(view: &ModelsView, probe: Option<&Probe>, target: &str) -> Step
          model's."
             .to_string(),
     ];
-    match crate::research::dr_bin() {
-        Ok(p) => lines.push(format!("The research program: {}", p.display())),
+    match crate::research::dr_command() {
+        Ok(dr) => lines.push(format!("The research program: {dr}")),
         Err(e) => lines.push(format!("The research program is missing: {e}")),
     }
     match probe {
@@ -514,7 +541,7 @@ fn text(steps: &[Step]) -> String {
             s.push_str(&format!("   $ {c}\n"));
         }
     }
-    s.push_str("\nEvery command: ceek-enrich --help\n");
+    s.push_str(&format!("\nEvery command: {} --help\n", program_name()));
     s
 }
 

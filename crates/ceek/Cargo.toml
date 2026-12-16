@@ -1,0 +1,27 @@
+# The release binary: one file that carries both systems' command lines, so
+# what ships pays for the shared libraries once. It is packaging only. The
+# evidence engine (ceek-enrich) and the deep-research system (sovereign-core,
+# over dr-core) are still built and changed in their own crates, neither
+# depends on the other, and nothing depends on this crate (operator,
+# 2026-12-16: "the code still developed in its own domain boundary ... without
+# the silly build cost"). A research run still runs as its own process:
+# `ceek research` starts `ceek dr deep-research ...`.
+[package]
+name = "ceek"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "ceek"
+path = "src/main.rs"
+
+[dependencies]
+ceek-enrich = { path = "../ceek-enrich" }
+sovereign-core = { workspace = true }
+tokio = { workspace = true }
+
+[lints]
+workspace = true

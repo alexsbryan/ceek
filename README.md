@@ -45,7 +45,7 @@ macOS (Apple silicon) or Windows (x86-64). Unpack it and run it with no
 arguments:
 
 ```sh
-./ceek-enrich
+./ceek
 ```
 
 It looks at your machine and prints the next step as a command to copy:
@@ -62,12 +62,12 @@ Qwen4-35B-A3B on `llama-server`.
 output:
 
 ```sh
-ceek-enrich guide --json                                    # where things stand, as data
-ceek-enrich install wessex-hoard-doc                        # read the sample
-ceek-enrich ask wessex-hoard-doc "Which coins are made of gold?" --json
+ceek guide --json                                    # where things stand, as data
+ceek install wessex-hoard-doc                        # read the sample
+ceek ask wessex-hoard-doc "Which coins are made of gold?" --json
 ```
 
-**From a chat app**, `ceek-enrich mcp` serves every record over MCP and the
+**From a chat app**, `ceek mcp` serves every record over MCP and the
 OpenAI API: [Connect a chat app](docs/CONNECT_A_CHAT_APP.md). With a research model,
 and a web search service you name (SearXNG, Brave, Tavily or DuckDuckGo), it also
 runs deep research over a record or the web. To read your
@@ -75,7 +75,9 @@ own documents, write a [recipe](docs/RECIPES.md): a short TOML file that
 says where they are.
 
 To build from source: Rust (pinned in `rust-toolchain.toml`) and `protoc`,
-then `cargo build --release -p ceek-enrich`.
+then `cargo build --release -p ceek`: one binary, `ceek`. In development
+the two systems build apart: `ceek-enrich` (the engine) and `dr` (deep
+research).
 
 ## How it works
 

@@ -24,7 +24,8 @@ ceek-enrich mcp --research-model <model> --research-base-url <url>
                                                 # also offer `research`, run by the deep-research system
 ```
 
-`--research-model` turns on `research` (below). It needs the `dr` binary beside `ceek-enrich` (or `CEEK_DR_BIN`),
+`--research-model` turns on `research` (below). The release `ceek` carries the deep-research system and runs it as
+`ceek dr` in its own process; a development `ceek-enrich` needs the `dr` binary beside it (or `CEEK_DR_BIN`),
 and a model service on this machine: the deep-research judge runs here, so a service at any other address is
 refused by the run. The run also embeds its searches with the record's own embedding model; when the chat service
 does not serve it (a llama-server started without `--embeddings`), name the one that does with

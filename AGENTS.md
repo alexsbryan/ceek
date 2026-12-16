@@ -7,9 +7,12 @@ protocol at `docs/PROTOCOL.md`.
 ## The rules
 
 1. **One gate.** `cargo xtask gate` is the land check: formatting, clippy,
-   the tests, and the roles, names, private, notbuilt, lean and demo
-   checks (private: no tracked file names your home folder or a line of
-   `.git/info/private-patterns`, which stays out of the tree). Four
+   the tests, and the roles, names, private, bundle, notbuilt, lean and
+   demo checks (private: no tracked file names your home folder or a line
+   of `.git/info/private-patterns`, which stays out of the tree; bundle:
+   the engine, `ceek-enrich`, and the deep-research crates, `sovereign-core`
+   and `dr-*`, never depend on each other, though the release binary,
+   `crates/ceek`, carries both). Four
    verdicts: passed, failed, could not judge, never ran. A check that did
    not run is never ran, not failed. A new check counts only after it has
    been watched failing on a planted violation.

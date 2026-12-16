@@ -50,6 +50,7 @@ fn main() -> ExitCode {
         "roles" => command(roles()),
         "names" => command(names()),
         "private" => command(private()),
+        "bundle" => command(bundle()),
         "notbuilt" => {
             let tighten = std::env::args().nth(2).as_deref() == Some("--tighten");
             command(notbuilt(tighten))
@@ -129,6 +130,7 @@ fn gate() -> u8 {
         row("roles", roles()),
         row("names", names()),
         row("private", private()),
+        row("bundle", bundle()),
         row("notbuilt", notbuilt(false)),
         lean(),
     ];
@@ -492,6 +494,100 @@ fn private() -> Result<(), String> {
             "git grep: {}",
             String::from_utf8_lossy(&output.stderr).trim()
         )),
+    }
+}
+
+/// The release binary bundles two systems without joining them (operator,
+/// 2026-12-16): the evidence engine (`ceek-enrich`) never depends, however
+/// indirectly, on the deep-research system (`sovereign-core`, `dr-*`), the
+/// deep-research crates never depend on the engine. `ceek`, the packaging
+/// crate that links both, has no library, so cargo lets nothing depend on it
+/// (a dependency on it is dropped, which a plant showed). Read from `cargo
+/// metadata`'s resolved graph, normal dependencies only.
+fn bundle() -> Result<(), String> {
+    const ENGINE: &str = "ceek-enrich";
+    let research = |name: &str| name == "sovereign-core" || name.starts_with("dr-");
+    let out = Command::new("cargo")
+        .args(["metadata", "--format-version", "1", "--locked"])
+        .output()
+        .map_err(|error| format!("run cargo metadata: {error}"))?;
+    if !out.status.success() {
+        return Err(format!(
+            "cargo metadata: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    let meta: serde_json::Value = serde_json::from_slice(&out.stdout)
+        .map_err(|error| format!("parse cargo metadata: {error}"))?;
+    // Package id -> name, for the workspace's own packages.
+    let members: BTreeSet<&str> = meta["workspace_members"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|id| id.as_str())
+        .collect();
+    let names: BTreeMap<&str, &str> = meta["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| Some((p["id"].as_str()?, p["name"].as_str()?)))
+        .collect();
+    // Each node's normal dependencies (a dep whose kinds include a normal one).
+    let mut edges: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for node in meta["resolve"]["nodes"].as_array().into_iter().flatten() {
+        let Some(id) = node["id"].as_str() else {
+            continue;
+        };
+        let deps = node["deps"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|d| {
+                d["dep_kinds"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|k| k["kind"].is_null())
+            })
+            .filter_map(|d| d["pkg"].as_str())
+            .collect();
+        edges.insert(id, deps);
+    }
+    let name = |id: &str| names.get(id).copied().unwrap_or(id).to_string();
+    let reach = |from: &str| -> BTreeSet<String> {
+        let mut seen = BTreeSet::new();
+        let mut stack = vec![from];
+        while let Some(id) = stack.pop() {
+            for &dep in edges.get(id).map(Vec::as_slice).unwrap_or(&[]) {
+                if seen.insert(name(dep)) {
+                    stack.push(dep);
+                }
+            }
+        }
+        seen
+    };
+    let mut faults = Vec::new();
+    let mut found_engine = false;
+    for &id in &members {
+        let pkg = name(id);
+        let deps = reach(id);
+        if pkg == ENGINE {
+            found_engine = true;
+            for dep in deps.iter().filter(|d| research(d)) {
+                faults.push(format!("{ENGINE} depends on {dep}"));
+            }
+        }
+        if research(&pkg) && deps.contains(ENGINE) {
+            faults.push(format!("{pkg} depends on {ENGINE}"));
+        }
+    }
+    if !found_engine {
+        return Err(format!("no workspace package named {ENGINE}"));
+    }
+    if faults.is_empty() {
+        Ok(())
+    } else {
+        Err(faults.join("; "))
     }
 }
 

@@ -53,6 +53,9 @@ members = [
     "crates/ceek-serve",
     # The enrichment host: install/init/extract/resolve/build with no svrn.
     "crates/ceek-enrich",
+    # The release binary: the engine and the deep-research command line in
+    # one file (packaging only; neither links the other).
+    "crates/ceek",
     "xtask",
 ]
 
@@ -178,3 +181,16 @@ opt-level = 3
 
 [profile.dev.package.lance-index]
 opt-level = 3
+
+# The release profile is what ships (.github/workflows/build.yml): one
+# link-time-optimised pass over a single codegen unit, so code the binary
+# never reaches is dropped and the rest is not duplicated across units, and
+# no symbols. The first release build without it (2026-12-16, run
+# 49887563436) was 247 MB for ceek-enrich and 194 MB for dr, 170 MB and
+# 138 MB of it machine code. Slower to build; development builds are debug.
+# Panics still unwind: 28 places outside the tests catch them (the PDF
+# reader among them).
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

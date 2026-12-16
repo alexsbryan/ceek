@@ -1,9 +1,11 @@
 name: build
 
-# ceek-enrich for each target, from every push to main and every pull request;
-# a tag v* also attaches the archives to its GitHub release. Each build runs
-# `ceek-enrich guide` once as a smoke check: it starts, finds no config file,
-# finds dr beside it, and says what to do.
+# ceek, the release binary (crates/ceek: the engine and the deep-research
+# command line in one file), for each target, from every push to main and
+# every pull request; a tag v* also attaches the archives to its GitHub
+# release. Each build runs `ceek guide` once as a smoke check (it starts,
+# finds no config file and says what to do) and `ceek dr` (the bundled
+# deep-research command line answers with its usage).
 
 on:
   push:
@@ -28,8 +30,6 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
-    env:
-      CARGO_PROFILE_RELEASE_STRIP: symbols
     steps:
       - uses: actions/checkout@v4
       - name: protoc
@@ -48,37 +48,38 @@ jobs:
         with:
           key: ${{ matrix.target }}
       - name: build
-        # ceek-enrich, and dr, the deep-research program it runs for `research`
-        # (it looks for dr beside itself).
-        run: cargo build --release --locked -p ceek-enrich -p sovereign-core --bin ceek-enrich --bin dr
+        # The release profile (Cargo.toml) is fat LTO, one codegen unit, stripped.
+        run: cargo build --release --locked -p ceek
       - name: smoke
         shell: bash
         run: |
           ext=""; [ "$RUNNER_OS" = Windows ] && ext=".exe"
-          bin=target/release/ceek-enrich$ext
-          test -f target/release/dr$ext
+          bin=target/release/ceek$ext
+          ls -l "$bin"
           "$bin" guide
+          code=0; "$bin" dr || code=$?
+          [ "$code" = 2 ] || { echo "ceek dr exited $code, not its usage's 2"; exit 1; }
           "$bin" guide --json > guide.json
           "$bin" --help > /dev/null
       - name: package
         id: package
         shell: bash
         run: |
-          name="ceek-enrich-${GITHUB_REF_NAME//\//-}-${{ matrix.target }}"
+          name="ceek-${GITHUB_REF_NAME//\//-}-${{ matrix.target }}"
           mkdir "$name"
           cp README.md LICENSE "$name"/
           if [ "$RUNNER_OS" = Windows ]; then
-            cp target/release/ceek-enrich.exe target/release/dr.exe "$name"/
+            cp target/release/ceek.exe "$name"/
             7z a "$name.zip" "$name" > /dev/null
             echo "archive=$name.zip" >> "$GITHUB_OUTPUT"
           else
-            cp target/release/ceek-enrich target/release/dr "$name"/
+            cp target/release/ceek "$name"/
             tar czf "$name.tar.gz" "$name"
             echo "archive=$name.tar.gz" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: ceek-enrich-${{ matrix.target }}
+          name: ceek-${{ matrix.target }}
           path: ${{ steps.package.outputs.archive }}
       - name: release
         if: startsWith(github.ref, 'refs/tags/v')

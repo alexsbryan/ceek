@@ -13,6 +13,12 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+# A library, so the release binary (crates/ceek) can bundle it beside the
+# deep-research command line without either linking the other; and its
+# development binary.
+[lib]
+path = "src/lib.rs"
+
 [[bin]]
 name = "ceek-enrich"
 path = "src/main.rs"

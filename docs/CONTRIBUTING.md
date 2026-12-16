@@ -22,7 +22,7 @@ cargo xtask gate
 ```
 
 The gate checks formatting, runs the whole workspace's tests, runs clippy
-and the roles check over the boundary crates, and runs the names, private, notbuilt
+and the roles check over the boundary crates, and runs the names, private, bundle, notbuilt
 and lean checks. It gives one of four verdicts for each check: passed,
 failed, could not judge, or never ran. A
 check that is not built yet reads `never ran`, so it never passes by
