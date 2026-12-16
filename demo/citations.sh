@@ -175,7 +175,7 @@ resolve_cite() { # $1 token, $2 record, $3 output file: prints the reopened text
   [ -n "$cited_pin" ] || { echo "refused: no statement holds this token"; return 3; }
   serve_start resolve
   curl -s -o "$3" -H 'X-Principal: owner' \
-    "http://127.0.0.1:$port/oicp/v1/text/$(echo "$cited_pin" | jq -r .text_sha256)?start=$(echo "$cited_pin" | jq -r .start)&end=$(echo "$cited_pin" | jq -r .end)&corpus=$ID"
+    "http://127.0.0.1:$port/oicp/v1/text/$(printf '%s\n' "$cited_pin" | jq -r .text_sha256)?start=$(printf '%s\n' "$cited_pin" | jq -r .start)&end=$(printf '%s\n' "$cited_pin" | jq -r .end)&corpus=$ID"
   serve_stop
   jq -r .document.metadata.revision "$3"
 }
@@ -206,7 +206,7 @@ pa=$(jq -c '[.items[] | select(.fields.seconds == "5")] | if length == 1 then .[
 [ -n "$pa" ] || fail "step 1: no single pinned finding of revision A"
 # A rule matches the raw text, so its multi-line quote is the original bytes and places verbatim; the reader's
 # whitespace-folded quotes are placed by the same function, tested in corpus-engine (quote_range_tests, pin_tests).
-[ "$(echo "$pa" | jq -r '.start != null and .end != null')" = true ] || fail "step 1: the multi-line quote has no range: $pa"
+[ "$(printf '%s\n' "$pa" | jq -r '.start != null and .end != null')" = true ] || fail "step 1: the multi-line quote has no range: $pa"
 write_source "$LINE_B" b2
 ceek refresh refresh "$ID" --embed-model "$EMBED" --embed-base-url "$EMBED_URL"
 read_graph b --force

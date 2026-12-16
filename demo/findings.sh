@@ -165,16 +165,16 @@ ceek restore-a ontology restore "$ID"
 bundle a
 item=$(jq -c --arg q "$LINE_A" '[.items[] | select(.quote == $q)] | if length == 1 then .[0] else empty end' "$T/bundle-a.json")
 [ -n "$item" ] || fail "step 1: the restored bundle holds no single finding quoting revision A's line"
-[ "$(echo "$item" | jq -r .voice)" = "Ada Maintainer" ] || fail "step 1: the finding is not in the maintainer's voice"
+[ "$(printf '%s\n' "$item" | jq -r .voice)" = "Ada Maintainer" ] || fail "step 1: the finding is not in the maintainer's voice"
 NAME_A=$(code_text_name)
 
 # 2. The finding is pinned when it is produced: the evidence document, its record and its text, with the quote's
 # range in code points on the canonical text.
-pin=$(echo "$item" | jq -c '.pin // empty')
+pin=$(printf '%s\n' "$item" | jq -c '.pin // empty')
 [ -n "$pin" ] || fail "step 2: the finding carries no pin to the source it was read from"
-[ "$(echo "$pin" | jq -r .document)" = "$CODE_ID" ] || fail "step 2: the pin names $(echo "$pin" | jq -r .document), not $CODE_ID"
-[ "$(echo "$pin" | jq -r .text_sha256)" = "$NAME_A" ] || fail "step 2: the pin's text is not revision A's ($NAME_A)"
-[ "$(echo "$pin" | jq -r '.record_sha256 | length')" = 64 ] || fail "step 2: the pin carries no record digest"
+[ "$(printf '%s\n' "$pin" | jq -r .document)" = "$CODE_ID" ] || fail "step 2: the pin names $(printf '%s\n' "$pin" | jq -r .document), not $CODE_ID"
+[ "$(printf '%s\n' "$pin" | jq -r .text_sha256)" = "$NAME_A" ] || fail "step 2: the pin's text is not revision A's ($NAME_A)"
+[ "$(printf '%s\n' "$pin" | jq -r '.record_sha256 | length')" = 64 ] || fail "step 2: the pin carries no record digest"
 SNAP_A=$(jq -r '.source_snapshot // empty' "$T/bundle-a.json")
 [ -n "$SNAP_A" ] || fail "step 2: the bundle names no source snapshot"
 
@@ -190,19 +190,19 @@ SNAP_B=$(jq -r '.source_snapshot // empty' "$T/bundle-b.json")
 [ -n "$SNAP_B" ] && [ "$SNAP_B" != "$SNAP_A" ] || fail "step 4: the source snapshot did not change with the revision"
 cur=$(jq -c --arg q "$LINE_B" '[.items[] | select(.quote == $q)] | if length == 1 then .[0] else empty end' "$T/bundle-b.json")
 [ -n "$cur" ] || fail "step 4: no current finding quotes revision B's line"
-[ "$(echo "$cur" | jq -r .pin.text_sha256)" = "$NAME_B" ] || fail "step 4: the current finding is not pinned to revision B"
-[ "$(echo "$cur" | jq -r .pin_status)" = current ] || fail "step 4: the current finding's pin is not its source's current record"
+[ "$(printf '%s\n' "$cur" | jq -r .pin.text_sha256)" = "$NAME_B" ] || fail "step 4: the current finding is not pinned to revision B"
+[ "$(printf '%s\n' "$cur" | jq -r .pin_status)" = current ] || fail "step 4: the current finding's pin is not its source's current record"
 [ -z "$(jq -c --arg q "$LINE_A" '.items[] | select(.quote == $q)' "$T/bundle-b.json")" ] ||
   fail "step 4: revision A's finding is listed as current"
 hist=$(jq -c --arg q "$LINE_A" '[.history[]? | select(.quote == $q)] | if length == 1 then .[0] else empty end' "$T/bundle-b.json")
 [ -n "$hist" ] || fail "step 4: no single historical finding quotes revision A's line"
-[ "$(echo "$hist" | jq -r .status)" = "needs review for current use" ] || fail "step 4: A's finding is not marked for review"
-[ "$(echo "$hist" | jq -r .snapshot)" = "$SNAP_A" ] || fail "step 4: A's finding is not from the pre-refresh snapshot"
-[ "$(echo "$hist" | jq -r .pin.text_sha256)" = "$NAME_A" ] || fail "step 4: A's finding is not pinned to revision A"
-[ "$(echo "$hist" | jq -r .voice)" = "Ada Maintainer" ] || fail "step 4: A's finding lost its voice"
+[ "$(printf '%s\n' "$hist" | jq -r .status)" = "needs review for current use" ] || fail "step 4: A's finding is not marked for review"
+[ "$(printf '%s\n' "$hist" | jq -r .snapshot)" = "$SNAP_A" ] || fail "step 4: A's finding is not from the pre-refresh snapshot"
+[ "$(printf '%s\n' "$hist" | jq -r .pin.text_sha256)" = "$NAME_A" ] || fail "step 4: A's finding is not pinned to revision A"
+[ "$(printf '%s\n' "$hist" | jq -r .voice)" = "Ada Maintainer" ] || fail "step 4: A's finding lost its voice"
 
 # 5. A fresh process opens A's historical citation: the exact quote, held as revision a1.
-echo "$hist" | jq -c '.pin' > "$T/citation.json"
+printf '%s\n' "$hist" | jq -c '.pin' > "$T/citation.json"
 serve_start after
 s=$(jq -r .start "$T/citation.json"); e=$(jq -r .end "$T/citation.json")
 code=$(curl -s -o "$T/text-a.json" -w '%{http_code}' -H 'X-Principal: owner' \

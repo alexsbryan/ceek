@@ -181,9 +181,9 @@ serve_stop
 serve_start current
 code=$(post_align "$LINE_B" "$NAME_B" "$T/align-b.json"); [ "$code" = 200 ] || fail "step 5: align returned $code"
 cur=$(exact_alignment "$T/align-b.json" "$LINE_B"); [ -n "$cur" ] || fail "step 5: no exact alignment of revision B's line"
-SHA_B=$(echo "$cur" | jq -r '.document.text_sha256')
+SHA_B=$(printf '%s\n' "$cur" | jq -r '.document.text_sha256')
 [ "$SHA_B" != "$SHA_A" ] || fail "step 5: the current text is still revision A's"
-[ "$(echo "$cur" | jq -r '.document.metadata.revision')" = b2 ] || fail "step 5: the engine does not hold the current text as revision b2"
+[ "$(printf '%s\n' "$cur" | jq -r '.document.metadata.revision')" = b2 ] || fail "step 5: the engine does not hold the current text as revision b2"
 code=$(post_align "$LINE_A" "$NAME_B" "$T/align-a-now.json"); [ "$code" = 200 ] || fail "step 5: align returned $code"
 [ -z "$(exact_alignment "$T/align-a-now.json" "$LINE_A")" ] || fail "step 5: revision A's line aligns exactly in current text"
 serve_stop
