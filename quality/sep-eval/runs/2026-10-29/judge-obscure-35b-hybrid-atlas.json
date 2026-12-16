@@ -3,7 +3,7 @@
   "bank_sha": "bedc3c8ae4043586411e77537f021dc195b6b86ec564513ded3a959e285cd88e",
   "answers": "quality/sep-eval/runs/2026-10-29/answers-obscure-35b-hybrid-atlas.json",
   "retrieval": "quality/sep-eval/runs/2026-10-29/obscure-retrieval.json",
-  "answer_model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
+  "answer_model_file": "~/dev/commonwealth-ai/sovereign/models/Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
   "answer_flags": {
     "closed_book": false,
     "highlights": true,
@@ -15,7 +15,7 @@
     "temperature": 0.0
   },
   "answer_prompt_sha": "45599ae218faa44fbf5946a010e80307e761c3c296a4180faf5a3ab9c127ccea",
-  "judge_model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.8-27B-UD-Q6_K_XL.gguf",
+  "judge_model_file": "~/dev/commonwealth-ai/sovereign/models/Qwen3.8-27B-UD-Q6_K_XL.gguf",
   "judge_model": "Qwen3.8-27B-UD-Q6_K_XL.gguf",
   "judge_flags": {
     "reasoning_budget": 2048,

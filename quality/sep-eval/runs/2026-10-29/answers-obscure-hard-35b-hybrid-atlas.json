@@ -3,7 +3,7 @@
   "bank_sha": "229e30a67c03d14ca0356d40df96cbd11c75d7f7d619117a121fa5524b110f9e",
   "retrieval": "quality/sep-eval/runs/2026-10-29/obscure-hard-retrieval.json",
   "endpoint": "http://127.0.0.1:8080/v1",
-  "model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
+  "model_file": "~/dev/commonwealth-ai/sovereign/models/Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
   "model": "Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
   "server_model": "qwen3.6-35b",
   "flags": {

@@ -3,7 +3,7 @@
   "bank_sha": "d75c212d63fb1564844ab67d0b913e2ddf515c5977294fdd36a764399e0971d6",
   "answers": "quality/sep-eval/runs/2026-10-29/answers-4b-chunks-only.json",
   "retrieval": "quality/sep-eval/runs/2026-10-29/retrieval.json",
-  "answer_model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwopus3.5-4B-v3-MTP-Q8_0.gguf",
+  "answer_model_file": "~/dev/commonwealth-ai/sovereign/models/Qwopus3.5-4B-v3-MTP-Q8_0.gguf",
   "answer_flags": {
     "closed_book": false,
     "highlights": false,
@@ -15,7 +15,7 @@
     "temperature": 0.0
   },
   "answer_prompt_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
-  "judge_model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.8-27B-UD-Q6_K_XL.gguf",
+  "judge_model_file": "~/dev/commonwealth-ai/sovereign/models/Qwen3.8-27B-UD-Q6_K_XL.gguf",
   "judge_model": "Qwen3.8-27B-UD-Q6_K_XL.gguf",
   "judge_flags": {
     "reasoning_budget": 2048,

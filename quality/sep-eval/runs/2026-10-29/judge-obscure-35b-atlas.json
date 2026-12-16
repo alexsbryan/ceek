@@ -3,7 +3,7 @@
   "bank_sha": "bedc3c8ae4043586411e77537f021dc195b6b86ec564513ded3a959e285cd88e",
   "answers": "quality/sep-eval/runs/2026-10-29/answers-obscure-35b-atlas.json",
   "retrieval": "quality/sep-eval/runs/2026-10-29/obscure-retrieval.json",
-  "answer_model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
+  "answer_model_file": "~/dev/commonwealth-ai/sovereign/models/Qwen3.6-35B-A3B-UD-MTP-IQ4_NL.gguf",
   "answer_flags": {
     "closed_book": false,
     "highlights": true,
@@ -15,7 +15,7 @@
     "temperature": 0.0
   },
   "answer_prompt_sha": "fb0ae6997593fb56e8b69269ecac1b3016a6c328b1c80370c044da24a18cc281",
-  "judge_model_file": "/Users/alexsbryan/dev/commonwealth-ai/sovereign/models/Qwen3.8-27B-UD-Q6_K_XL.gguf",
+  "judge_model_file": "~/dev/commonwealth-ai/sovereign/models/Qwen3.8-27B-UD-Q6_K_XL.gguf",
   "judge_model": "Qwen3.8-27B-UD-Q6_K_XL.gguf",
   "judge_flags": {
     "reasoning_budget": 2048,

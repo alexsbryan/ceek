@@ -7,7 +7,9 @@ protocol at `docs/PROTOCOL.md`.
 ## The rules
 
 1. **One gate.** `cargo xtask gate` is the land check: formatting, clippy,
-   the tests, and the roles, names, notbuilt, lean and demo checks. Four
+   the tests, and the roles, names, private, notbuilt, lean and demo
+   checks (private: no tracked file names your home folder or a line of
+   `.git/info/private-patterns`, which stays out of the tree). Four
    verdicts: passed, failed, could not judge, never ran. A check that did
    not run is never ran, not failed. A new check counts only after it has
    been watched failing on a planted violation.
@@ -26,6 +28,8 @@ protocol at `docs/PROTOCOL.md`.
    claim in a commit body names the command run and what it showed.
 7. **The goals are fixed.** Do not edit `docs/EVIDENCE_GOALS.md` or
    `docs/EVIDENCE_BARS.md`; `sh demo/goals.sh` fails when either moves.
+8. **Commit freely; push only when the maintainer says.** No assistant
+   attribution in commits.
 
 ## Building
 

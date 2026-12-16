@@ -49,6 +49,7 @@ fn main() -> ExitCode {
         "gate" => gate(),
         "roles" => command(roles()),
         "names" => command(names()),
+        "private" => command(private()),
         "notbuilt" => {
             let tighten = std::env::args().nth(2).as_deref() == Some("--tighten");
             command(notbuilt(tighten))
@@ -127,6 +128,7 @@ fn gate() -> u8 {
         ),
         row("roles", roles()),
         row("names", names()),
+        row("private", private()),
         row("notbuilt", notbuilt(false)),
         lean(),
     ];
@@ -433,6 +435,64 @@ fn names() -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// The repository is public: no tracked file may name the home folder of
+/// whoever runs the gate ($HOME), or carry a line of the clone's
+/// `private-patterns` file in its git directory (`.git/info/private-patterns`,
+/// one fixed string a line, `#` a comment). That file stays out of the tree,
+/// so a maintainer can list a personal address without publishing it.
+fn private() -> Result<(), String> {
+    let mut patterns = Vec::new();
+    if let Ok(home) = std::env::var("HOME") {
+        let home = home.trim_end_matches('/');
+        if home.len() > 1 {
+            patterns.push(format!("{home}/"));
+        }
+    }
+    let common = Command::new("git")
+        .args(["rev-parse", "--git-common-dir"])
+        .output()
+        .map_err(|error| format!("run git rev-parse: {error}"))?;
+    if !common.status.success() {
+        return Err("not in a git checkout: git rev-parse --git-common-dir failed".into());
+    }
+    let common = String::from_utf8_lossy(&common.stdout).trim().to_string();
+    let local = Path::new(&common).join("info").join("private-patterns");
+    if let Ok(text) = fs::read_to_string(&local) {
+        patterns.extend(
+            text.lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                .map(String::from),
+        );
+    }
+    if patterns.is_empty() {
+        return Ok(());
+    }
+    let mut grep = Command::new("git");
+    grep.args(["grep", "-l", "-I", "-F"]);
+    for pattern in &patterns {
+        grep.arg("-e").arg(pattern);
+    }
+    let output = grep
+        .output()
+        .map_err(|error| format!("run git grep: {error}"))?;
+    match output.status.code() {
+        Some(1) => Ok(()),
+        Some(0) => {
+            let files = String::from_utf8_lossy(&output.stdout);
+            let files: Vec<&str> = files.lines().collect();
+            Err(format!(
+                "tracked files carry a home path or a private pattern: {}",
+                files.join(", ")
+            ))
+        }
+        _ => Err(format!(
+            "git grep: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        )),
+    }
 }
 
 /// The mandated provenance prefix of a lifted file's header line (and of a
