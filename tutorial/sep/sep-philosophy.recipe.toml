@@ -1,0 +1,97 @@
+# Any set of Stanford Encyclopedia of Philosophy entries as one corpus, read by
+# the document reader: each view a person holds pinned to its words, and one
+# graph across the entries, so Chalmers in "Zombies" and Chalmers in
+# "Consciousness" are one person.
+#
+# The source is a JSONL that `prep/` (sep-prep) writes from the public parquet
+# (AiresPucrs/stanford-encyclopedia-philosophy): one line an entry's section,
+# with the fields the markdown extractor gives a `## Section NNN` of a
+# single-entry file, so the reader packs whole sections into windows as it
+# does a single file's, and each section's text, pins included, is the
+# single-entry recipes' (sep-consciousness-doc) byte for byte. One document an
+# entry instead was read in mid-document slices and gave a quarter fewer
+# claims on the same words (2026-12-17).
+#
+# custody: the encyclopedia is published on the open web. mesh_sharing stays
+# false: a corpus built under it cannot be published, and publish refuses a
+# recipe edited after the build, so set it before building one to share.
+#
+#   sep-prep <sep.parquet> jsonl entries.jsonl 10 <slug>...
+#   ceek install tutorial/sep/sep-philosophy.recipe.toml --param source=<entries.jsonl>
+[corpus]
+id = "sep-philosophy"
+name = "Stanford Encyclopedia of Philosophy entries (document reader, read pins)"
+description = "Entries of the Stanford Encyclopedia of Philosophy read claim by claim: who holds what, each pinned to its words, one graph across the entries."
+license = "Copyright Stanford University (educational/research use)"
+mesh_sharing = false
+custody = "public-web"
+schema_version = 1
+
+[acquire]
+type = "local_file"
+path = "{source}"
+
+[parameters.source]
+type = "string"
+description = "The entries as JSONL (absolute path), one line an entry's section, as tutorial/sep/prep (`sep-prep ... jsonl`) writes it from the parquet."
+required = true
+
+[extract]
+type = "jsonl"
+content_field = "content"
+title_field = "title"
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200
+
+[index]
+fts = true
+vector = true
+
+[enrichment]
+domain = "philosophy"
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+reader = "document"
+guidance = """
+This is an encyclopedia article in philosophy, in sections. It discusses
+philosophers and scientists and the positions, theories and problems they hold,
+propose, argue for or reject. Record each such view with the words that state it,
+naming the person and, where the text names one, the theory or problem it concerns.
+"""
+
+[enrichment.ontology.change]
+clock = "narrative"
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "person"
+description = "A philosopher or scientist the article discusses."
+identity_criterion = "Two mentions are one person when they name the same individual, by surname or full name (Chalmers, David Chalmers)."
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "theory"
+description = "A position, theory, argument or problem the article discusses (higher-order theory, the hard problem, the knowledge argument)."
+identity_criterion = "Two mentions are one theory when they name the same position, theory, argument or problem, under a full or short name."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "view"
+force = "assertive"
+subject = "person"
+description = "A view the article attributes to a person: what they hold, propose, argue for, or reject."
+
+[[enrichment.ontology.types.attributes]]
+name = "theory"
+type = "ref"
+of = "theory"
+
+[[enrichment.ontology.types.attributes]]
+name = "stance"
+type = "text"
+values = ["holds", "proposes", "argues for", "rejects", "criticizes"]

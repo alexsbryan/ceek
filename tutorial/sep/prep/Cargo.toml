@@ -1,0 +1,12 @@
+[package]
+name = "sep-prep"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "The tutorial's SEP prep: list the encyclopedia's entries with their sizes, and write chosen entries as section-headed markdown"
+publish = false
+
+[dependencies]
+parquet = { version = "53", default-features = false, features = ["snap", "zstd", "lz4", "flate2", "brotli"] }
+
+[workspace]
