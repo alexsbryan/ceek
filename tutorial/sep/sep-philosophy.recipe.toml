@@ -67,11 +67,15 @@ naming the person and, where the text names one, the theory or problem it concer
 [enrichment.ontology.change]
 clock = "narrative"
 
+# `person` is declared as the method's base kind, word for word
+# (resolve_defaults::base_kind_declaration): the base kind folds names within
+# and across documents with no model call (docs/ONTOLOGY_METHOD_AMENDMENTS.md,
+# 2026-12-17), and a recipe's own `person`, any other wording, is never folded.
 [[enrichment.ontology.types]]
 kind = "entity"
 name = "person"
-description = "A philosopher or scientist the article discusses."
-identity_criterion = "Two mentions are one person when they name the same individual, by surname or full name (Chalmers, David Chalmers)."
+description = "A person the statements refer to."
+identity_criterion = "Two mentions are one person when they name the same person, however the name is written."
 
 [[enrichment.ontology.types]]
 kind = "entity"

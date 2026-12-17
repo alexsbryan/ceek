@@ -601,8 +601,15 @@ async fn resolve_type(
     // 2026-11-01): the base kind the method declares, not a recipe's own
     // `person`, whose criterion the fold was never measured against.
     if is_base_kind(t, EntityType::Person.as_str_repr()) {
-        debug!(r#type = %t.name, "atlas/resolve: the base kind person folds names within each document before its cards");
-        resolver = resolver.folding_names();
+        // And across documents (as amended 2026-12-17): names are keys under
+        // a guard built over every statement of the type, before any document
+        // is resolved, so a surname two given initials share anywhere in the
+        // corpus joins nothing (`resolve_records::names`).
+        let index = super::resolve_records::names::NameIndex::of(
+            placed.iter().flat_map(|p| p.statements.iter()),
+        );
+        debug!(r#type = %t.name, "atlas/resolve: the base kind person folds names within each document and across documents");
+        resolver = resolver.folding_names().with_names(index);
     }
     let mut proposer = Proposers::new(
         declares_thread,

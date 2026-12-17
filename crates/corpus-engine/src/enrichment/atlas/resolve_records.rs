@@ -552,6 +552,9 @@ pub struct Resolver {
     /// Whether a card partition first folds its statements' names within
     /// each document (`cards::fold_names`): the base kind `person` only.
     fold_names: bool,
+    /// The person name fold across documents (`names.rs`): when set, each
+    /// statement's names are sufficient keys under the corpus-wide guard.
+    names: Option<names::NameIndex>,
 }
 
 impl Resolver {
@@ -567,6 +570,15 @@ impl Resolver {
     /// `person` alone (`resolve_defaults::is_base_kind`).
     pub fn folding_names(mut self) -> Self {
         self.fold_names = true;
+        self
+    }
+
+    /// Fold names across documents too (`names.rs`): a statement's names are
+    /// sufficient keys under `index`, the guard built over every statement of
+    /// the type. The atlas build sets it with `folding_names`, for the base
+    /// kind `person` alone.
+    pub fn with_names(mut self, index: names::NameIndex) -> Self {
+        self.names = Some(index);
         self
     }
 
@@ -592,7 +604,13 @@ impl Resolver {
             .collect();
         let folded_keys: Vec<Vec<(String, String)>> = statements
             .iter()
-            .map(|s| declared_keys(criterion, s))
+            .map(|s| {
+                let mut keys = declared_keys(criterion, s);
+                if let Some(index) = &self.names {
+                    keys.extend(index.keys(s));
+                }
+                keys
+            })
             .collect();
         let key_hits = apart::key_hits(&self.by_key, &folded_keys);
         let field_named = fields::named(doc, &self.by_field);
@@ -1133,6 +1151,7 @@ use passage::{context, document_view, lines_of};
 mod drive;
 mod estimate;
 mod fields;
+pub mod names;
 pub mod propose;
 mod read;
 mod seed;

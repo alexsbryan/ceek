@@ -9,6 +9,44 @@ Where the two disagree, this file is the method for this repository.
 
 ## §Identity
 
+### `person` folds names across documents, under a corpus-wide guard (2026-12-17, operator decision)
+
+The 2026-11-01 amendment below compares names "within one document" and
+"never across documents". For the **base kind `person`**, names are now also
+compared across documents, as sufficient keys (`resolve_records/names.rs`):
+
+- each name the readers gave a statement that has a capitalised word, folded
+  as the within-document fold folds it, is a key (`__name`);
+- its surname (`cards::surname_parts`) is a key too (`__surname`), unless two
+  different given initials share that surname **anywhere in the corpus**. The
+  guard is built over every statement of the type before any document is
+  resolved, so a document early in the clock cannot join a surname a later one
+  makes ambiguous;
+- a bare name that is such an ambiguous surname ("Nagel", with Thomas and
+  Ernest Nagel both in the corpus) has no key: it is the card partition's
+  question, as before;
+- a one-word name is a key only when the corpus holds it as the surname of a
+  several-word name with one given initial ("Chalmers" beside "David
+  Chalmers"). A one-word name never seen as a surname is most often a given
+  name ("Ivan", "John"), and two documents' "John" may be two people: it is
+  the card partition's question. Replayed on The Brothers Karamazov, book 1,
+  every join the keys make is one the model also made; without this condition
+  bare "Ivan" and "Grigory" would join across documents by name alone.
+
+A statement whose keys name one record joins it with no model call (decided
+`key`, traced with its key); keys naming two records are a contradiction,
+never a merge. Every other type, and a recipe's own `person`, is unchanged.
+
+Why: on 30 SEP entries read by DeepSeek-V4.1-Flash (`tutorial/sep`),
+RESOLVE asked 1,309 `person` calls, about 90% of the run's spend, and its
+graph still split Chalmers over 6 records and Davidson over 6, and joined
+people cited together (Armstrong with Lycan, Block with Harman, Hobbes with
+Gassendi). Replayed offline over the same reads, these keys settled 591 of
+607 mapped person statements with no model, and the only clusters holding
+two different full names were one person's variants ("Conwy Lloyd Morgan" /
+"Lloyd Morgan", "Donald Davidson" / "Davidson Donald"). commonwealth-ai's
+Phase 3a merged entities by the same kind of name evidence, with no model.
+
 ### RESOLVE's model question is a card partition; `person` folds names first (2026-11-01, operator decision)
 
 Two statements of §Identity are amended:
@@ -39,7 +77,8 @@ Two statements of §Identity are amended:
   card. The fold drops case, punctuation, a leading article and whitespace.
   A bare surname joins a full name with that surname unless two different
   given initials share it in the document. Names are never compared across
-  documents, nor for any other type, nor for a recipe's own `person` type.
+  documents (for the base kind, superseded 2026-12-17 above), nor for any
+  other type, nor for a recipe's own `person` type.
   Each such join is traced as its own decision (`folded`).
 
 Why: `quality/ontology-value/spike8/PROTOTYPES.md`. On two SEP articles
