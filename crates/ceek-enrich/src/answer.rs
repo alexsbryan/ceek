@@ -333,6 +333,62 @@ struct Package {
     /// its record sha256: what a field relation's pin reopens
     /// (spec/ONTOLOGY.md 4.13).
     records: HashMap<String, Value>,
+    /// Every record that can hold a claim, by id: what `wrong holder` reads a
+    /// sentence for (VERIFY_SPEC.md fault 7).
+    holders: HashMap<String, Holder>,
+}
+
+/// A record a claim can be held by (its `subject`): its type, its name, and
+/// every name a sentence may call it by.
+struct Holder {
+    kind: String,
+    name: String,
+    names: Vec<String>,
+}
+
+/// An entity as a holder: its canonical name, its aliases, and, for a name of
+/// several words whose last is capitalised and three letters or more, that
+/// last word alone ("Searle" for "John Searle"), as prose names a person.
+fn holder_of(atom: &Value) -> Option<(String, Holder)> {
+    if atom["atom_type"] != "Entity" {
+        return None;
+    }
+    let d = &atom["data"];
+    let id = d["id"].as_str()?;
+    let name = d["canonical_name"].as_str()?.trim().to_string();
+    let kind = match &d["entity_type"] {
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    let mut names = vec![name.clone()];
+    names.extend(
+        d["aliases"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(|a| a.trim().to_string()),
+    );
+    let words: Vec<&str> = name.split_whitespace().collect();
+    if let [_, .., last] = words.as_slice() {
+        if last.chars().count() >= 3 && last.chars().next().is_some_and(char::is_uppercase) {
+            names.push(last.to_string());
+        }
+    }
+    names.retain(|n| !n.is_empty());
+    names.sort();
+    names.dedup();
+    Some((id.to_string(), Holder { kind, name, names }))
+}
+
+/// Whether `name` stands in `text` as a whole word or words: the characters
+/// beside it are not letters or digits. Case counts, as names are capitalised.
+fn names_in(text: &str, name: &str) -> bool {
+    text.match_indices(name).any(|(i, _)| {
+        let before = text[..i].chars().next_back();
+        let after = text[i + name.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
+    })
 }
 
 /// A family's claims by id. A claim id names one claim in a family
@@ -392,6 +448,19 @@ enum Archives<'a> {
 /// `_corpus_meta.json` and records store), which has the same layout: the
 /// current claims are then the records store's, by its own digest.
 fn open_package(dir: &Path, wanted: Archives) -> Result<Package, String> {
+    let mut holders = HashMap::new();
+    let mut hold = |atoms: &mut dyn Iterator<Item = Value>| {
+        for (id, h) in atoms.filter_map(|a| holder_of(&a)) {
+            holders.entry(id).or_insert(h);
+        }
+    };
+    let layer_atoms = |l: &corpus_index::index::OntologyLayer| -> Vec<Value> {
+        l.rows
+            .iter()
+            .filter(|r| r.record_type == "atom")
+            .filter_map(|r| serde_json::from_str::<Value>(&r.payload).ok())
+            .collect()
+    };
     let (corpus, atoms_sha256, current) = if dir.join("cec-manifest.json").is_file() {
         let manifest: Value = std::fs::read(dir.join("cec-manifest.json"))
             .map_err(|e| format!("{}: {e}", dir.join("cec-manifest.json").display()))
@@ -405,8 +474,12 @@ fn open_package(dir: &Path, wanted: Archives) -> Result<Package, String> {
         let digest = manifest["atlas"]["atoms_sha256"]
             .as_str()
             .map(str::to_string);
-        let current = corpus_index::index::read_ontology_layer(dir, "atlas")
-            .map_err(|e| e.to_string())?
+        let layer =
+            corpus_index::index::read_ontology_layer(dir, "atlas").map_err(|e| e.to_string())?;
+        if let Some(l) = &layer {
+            hold(&mut layer_atoms(l).into_iter());
+        }
+        let current = layer
             .map(|l| claims_of(&l, "the package's ontology/atlas"))
             .transpose()?
             .unwrap_or_default();
@@ -424,6 +497,7 @@ fn open_package(dir: &Path, wanted: Archives) -> Result<Package, String> {
             Ok(bytes) => {
                 let v: Value = serde_json::from_slice(&bytes)
                     .map_err(|e| format!("{}: {e}", atoms.display()))?;
+                hold(&mut v["atoms"].as_array().into_iter().flatten().cloned());
                 let current = v["atoms"]
                     .as_array()
                     .into_iter()
@@ -458,6 +532,7 @@ fn open_package(dir: &Path, wanted: Archives) -> Result<Package, String> {
             corpus_index::index::history::archived_family(dir, &id).map_err(|e| e.to_string())?
         {
             let claims = claims_of(&layer, &format!("archive {}", id.archive))?;
+            hold(&mut layer_atoms(&layer).into_iter());
             archives.insert(id.archive.clone(), claims);
         }
     }
@@ -515,6 +590,7 @@ fn open_package(dir: &Path, wanted: Archives) -> Result<Package, String> {
         texts,
         tables,
         records,
+        holders,
     })
 }
 
@@ -672,21 +748,66 @@ fn check_passage(pkg: &Package, c: &Citation, sentence: &str) -> (Vec<String>, V
 /// The faults of one citation, and what it opened. A passage's words are
 /// checked against the sentence that cites them, so `sentence` is read only
 /// for a `text` token.
+/// The family an issued `atlas` or `archive` token opens (the current records,
+/// or one archive; a derived claim's receipts are claims of the same family)
+/// and the record it names there.
+fn cited<'a>(pkg: &'a Package, c: &Citation) -> Option<(&'a HashMap<String, Value>, &'a Value)> {
+    if c.corpus != pkg.corpus {
+        return None;
+    }
+    let family = if c.kind == "atlas" {
+        (pkg.atoms_sha256.as_deref() == Some(c.digest.as_str())).then_some(&pkg.current)?
+    } else {
+        pkg.archives.get(&c.digest)?
+    };
+    Some((family, family.get(&c.claim)?))
+}
+
+/// Fault 7, `wrong holder` (VERIFY_SPEC.md; an operator Addition,
+/// 2026-12-17): the sentence names none of the holders of the claims it cites
+/// and names another record of a holder's type. "Dennett argued that a
+/// program cannot understand [Searle's claim]" names Dennett, a person, and
+/// not Searle, the claim's holder. A sentence naming the holder anywhere
+/// ("Dennett replied to Searle's claim that …") is not judged further, and
+/// neither is one naming no record of a holder's type: whom a sentence means
+/// without a name is not read. Returns the records named and the holders
+/// cited, by name.
+fn wrong_holder(pkg: &Package, text: &str, held_by: &[&str]) -> Option<(Vec<String>, Vec<String>)> {
+    let holders: Vec<&Holder> = held_by.iter().filter_map(|h| pkg.holders.get(*h)).collect();
+    if holders.is_empty()
+        || holders
+            .iter()
+            .any(|h| h.names.iter().any(|n| names_in(text, n)))
+    {
+        return None;
+    }
+    let mut named: Vec<String> = pkg
+        .holders
+        .iter()
+        .filter(|(id, h)| {
+            !held_by.contains(&id.as_str())
+                && holders.iter().any(|c| c.kind == h.kind)
+                && h.names.iter().any(|n| names_in(text, n))
+        })
+        .map(|(_, h)| h.name.clone())
+        .collect();
+    if named.is_empty() {
+        return None;
+    }
+    named.sort();
+    named.dedup();
+    let mut cited: Vec<String> = holders.iter().map(|h| h.name.clone()).collect();
+    cited.sort();
+    cited.dedup();
+    Some((named, cited))
+}
+
 fn check_citation(pkg: &Package, c: &Citation) -> (Vec<String>, Value) {
     if c.kind == "text" {
         return check_passage(pkg, c, "");
     }
     let mut faults = Vec::new();
-    // The family the token opens: the current records, or one archive. A
-    // derived claim's receipts are claims of the same family.
-    let family = if c.corpus != pkg.corpus {
-        None
-    } else if c.kind == "atlas" {
-        (pkg.atoms_sha256.as_deref() == Some(c.digest.as_str())).then_some(&pkg.current)
-    } else {
-        pkg.archives.get(&c.digest)
-    };
-    let Some((family, claim)) = family.and_then(|f| Some((f, f.get(&c.claim)?))) else {
+    let Some((family, claim)) = cited(pkg, c) else {
         faults.push("token never issued".to_string());
         return (faults, json!({ "token": c.token }));
     };
@@ -993,6 +1114,8 @@ fn sentence_faults(pkg: &Package, s: &Value) -> (Vec<String>, Vec<Value>) {
     // twice, each quote with its own token and no full stop between, and
     // both were marked wrong span against the other passage.
     let mut passages: Vec<(Vec<String>, Value, bool)> = Vec::new();
+    // The holders (`subject`) of the issued claims the sentence cites.
+    let mut held_by: Vec<String> = Vec::new();
     for c in &cites {
         let mut inner = c["token"].as_str().unwrap_or_default().to_string();
         if let Some(r) = c["revision"].as_str() {
@@ -1009,6 +1132,9 @@ fn sentence_faults(pkg: &Package, s: &Value) -> (Vec<String>, Vec<Value>) {
                         && o["span"] != json!([c.span.map(|x| x.0), c.span.map(|x| x.1)]);
                     passages.push((f, o, stated_off));
                     continue;
+                }
+                if let Some(h) = cited(pkg, &c).and_then(|(_, claim)| claim["subject"].as_str()) {
+                    held_by.push(h.to_string());
                 }
                 let (f, o) = check_citation(&pkg, &c);
                 faults.extend(f);
@@ -1039,6 +1165,12 @@ fn sentence_faults(pkg: &Package, s: &Value) -> (Vec<String>, Vec<Value>) {
             faults.push(x.clone());
         }
         opened.push(o.clone());
+    }
+    let held: Vec<&str> = held_by.iter().map(String::as_str).collect();
+    if let Some((named, holders)) = wrong_holder(pkg, s["text"].as_str().unwrap_or_default(), &held)
+    {
+        faults.push("wrong holder".into());
+        opened.push(json!({ "wrong_holder": { "named": named, "held_by": holders } }));
     }
     (faults, opened)
 }
@@ -1175,6 +1307,7 @@ mod tests {
             texts: [(sha.clone(), text.to_string())].into_iter().collect(),
             tables: HashMap::new(),
             records: HashMap::new(),
+            holders: HashMap::new(),
         };
         let faults = |tok: &str, sentence: &str| {
             let s = sentences(&format!("{sentence} [{tok}]"));
@@ -1223,6 +1356,7 @@ mod tests {
                 .collect(),
             tables: HashMap::new(),
             records: HashMap::new(),
+            holders: HashMap::new(),
         };
         let ta = format!("cite:c:text:{}:0-25", sha(a));
         let tb = format!("cite:c:text:{}:0-22", sha(b));
@@ -1315,6 +1449,7 @@ mod tests {
             texts: [(sha.clone(), text.to_string())].into_iter().collect(),
             tables: HashMap::new(),
             records: HashMap::new(),
+            holders: HashMap::new(),
         };
         let faults = |id: &str, extra: &str| {
             check_citation(
@@ -1440,6 +1575,70 @@ mod tests {
         assert!(open_package(&index, Archives::All).is_err());
     }
 
+    /// Fault 7 (VERIFY_SPEC.md): a sentence naming another person and not the
+    /// cited claim's holder is `wrong holder`; naming the holder anywhere, by
+    /// full name or surname, or naming no one, or naming only a record of
+    /// another type, is not.
+    #[test]
+    fn a_sentence_naming_another_person_than_the_claims_holder_is_wrong_holder() {
+        let entity = |id: &str, name: &str, kind: &str| {
+            json!({ "atom_type": "Entity",
+                    "data": { "id": id, "canonical_name": name, "entity_type": kind, "aliases": [] } })
+        };
+        let pkg = Package {
+            corpus: "c".into(),
+            atoms_sha256: None,
+            current: HashMap::new(),
+            archives: HashMap::new(),
+            texts: HashMap::new(),
+            tables: HashMap::new(),
+            records: HashMap::new(),
+            holders: [
+                entity("e1", "John Searle", "person"),
+                entity("e2", "Daniel Dennett", "person"),
+                entity("e3", "Functionalism", "theory"),
+            ]
+            .iter()
+            .filter_map(holder_of)
+            .collect(),
+        };
+        let judge = |text: &str| wrong_holder(&pkg, text, &["e1"]);
+        assert_eq!(
+            judge("Dennett argued that a program cannot understand. [cite:c:atlas:x:claim-0001]"),
+            Some((
+                vec!["Daniel Dennett".to_string()],
+                vec!["John Searle".to_string()]
+            ))
+        );
+        assert!(judge("Dennett’s view is that a program cannot understand.").is_some());
+        assert_eq!(
+            judge("Dennett replied to Searle’s claim that a program cannot understand."),
+            None
+        );
+        assert_eq!(
+            judge("John Searle argued that a program cannot understand."),
+            None
+        );
+        assert_eq!(
+            judge("The argument concludes that a program cannot understand."),
+            None
+        );
+        assert_eq!(
+            judge("Functionalism is refuted, the argument concludes."),
+            None
+        );
+        assert_eq!(
+            judge("The Dennetts argued it."),
+            None,
+            "a name inside a longer word"
+        );
+        assert_eq!(
+            wrong_holder(&pkg, "Dennett argued it.", &[]),
+            None,
+            "no holder cited"
+        );
+    }
+
     /// A field relation's pin reopens in its document's record (spec/ONTOLOGY.md
     /// 4.13): the record holding the value passes; holding another value is
     /// `wrong span`; a record the package lacks is `cannot be reopened`; a
@@ -1456,6 +1655,7 @@ mod tests {
             texts: HashMap::new(),
             tables: HashMap::new(),
             records: [(digest.clone(), record)].into_iter().collect(),
+            holders: HashMap::new(),
         };
         let relation = |value: &str, sha: &str| {
             json!({ "label": "8 fixes 6", "attributes": { PIN_ATTRIBUTE: {

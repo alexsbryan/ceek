@@ -121,6 +121,18 @@ For each citation:
 6. **`wrong revision`**: the citation states a `revision` that is not the pin's `revision`, including when the
    pin has none.
 
+For the sentence as a whole (an operator Addition, 2026-12-17):
+
+7. **`wrong holder`**: the sentence names none of the holders of the issued claims it cites, and names another
+   record of a holder's type. A claim's holder is the record its `subject` names; claims without one, relations
+   and passages are not counted. A record's names are its `canonical_name`, its `aliases`, and, when the
+   canonical name is several words whose last is capitalised and three or more letters long, that last word
+   alone. A name stands in the sentence when it occurs with case as written and no letter or digit on either
+   side. "Dennett argued that a program cannot understand", citing a claim held by John Searle, names a person
+   (Daniel Dennett) and not the holder: `wrong holder`. "Dennett replied to Searle's claim that …" names the
+   holder and is not judged further; nor is a sentence that names no record of a holder's type. Report the
+   records named and the holders cited, by canonical name.
+
 For a table relation, faults 4 and 5 are judged on its row, not a text. Open `tables/<table>`: when its bytes
 hash to `table_sha256`, the row is the one numbered `row`, and `wrong span` when that row's digest is not
 `row_sha256`; otherwise the row is any row whose digest is `row_sha256` (a table that gained rows since the
@@ -156,7 +168,8 @@ any fault is found.
 
 ## What is not judged
 
-Whether a sentence follows from the span it cites. Show the two side by side and judge nothing.
+Whether a sentence follows from the span it cites. Show the two side by side and judge nothing beyond fault
+7, which reads only the names a sentence gives, never what it says of them.
 
 Currency is not judged either. A current token whose document has since changed is not a fault here; that is
 `ceek-enrich invalidated`'s question.
