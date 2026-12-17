@@ -22,13 +22,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # lto and codegen_units override the release profile per target;
+        # minutes bounds the build step so a stuck build fails with a log.
+        # macOS is thin LTO over 16 units: the Apple-silicon runner has 7 GB
+        # and 3 cores, and the fat single-unit build of 262cefd and f968534
+        # ran past 2h45m on it with no log (Linux took 25-40 min, Windows
+        # about 80, both 16 GB). macOS swaps where Linux would kill the
+        # build, so the memory samples below say which it was.
         include:
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
+            lto: fat
+            codegen_units: 1
+            minutes: 90
           - os: macos-latest
             target: aarch64-apple-darwin
+            lto: thin
+            codegen_units: 16
+            minutes: 90
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+            lto: fat
+            codegen_units: 1
+            minutes: 150
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +64,25 @@ jobs:
         with:
           key: ${{ matrix.target }}
       - name: build
-        # The release profile (Cargo.toml) is fat LTO, one codegen unit, stripped.
-        run: cargo build --release --locked -p ceek
+        # The release profile (Cargo.toml) is fat LTO, one codegen unit,
+        # stripped; the matrix sets LTO and units per target. A sampler logs
+        # free memory and swap each minute to mem.log (not on Windows).
+        timeout-minutes: ${{ matrix.minutes }}
+        shell: bash
+        env:
+          CARGO_PROFILE_RELEASE_LTO: ${{ matrix.lto }}
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ matrix.codegen_units }}
+        run: |
+          case "$RUNNER_OS" in
+            Linux) (while sleep 60; do echo "$(date -u +%T) $(free -m | awk '/Mem:/{print "avail_mb="$7} /Swap:/{print "swap_used_mb="$3}' | tr '\n' ' ')"; done) > mem.log 2>&1 & ;;
+            macOS) (while sleep 60; do echo "$(date -u +%T) $(sysctl -n vm.swapusage) $(memory_pressure | tail -1)"; done) > mem.log 2>&1 & ;;
+          esac
+          cargo build --release --locked -p ceek
+      - name: memory
+        if: always() && runner.os != 'Windows'
+        shell: bash
+        run: |
+          cat mem.log || echo "no mem.log: the build step never started"
       - name: smoke
         shell: bash
         run: |
