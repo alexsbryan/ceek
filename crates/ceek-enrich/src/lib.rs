@@ -1197,6 +1197,7 @@ async fn refresh(args: &[String]) -> i32 {
             match crate::init::rewrite_window_manifest(&id).await {
                 Ok(w) => {
                     println!("{}", crate::init::windows_line("refresh", &id, &w));
+                    crate::receipts::report_flagged(&id, "refresh");
                     // The graph is read again, then the kept questions over it.
                     let (graph, ran) = if until.is_some() {
                         (kept::Graph::of(&id, "refresh"), true)

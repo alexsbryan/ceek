@@ -826,6 +826,18 @@ async fn research_is_a_task_whose_quotes_are_aligned_and_cited() {
         json!([]),
         "{checked:#}"
     );
+    // A stdio door keeps the checked answer as a receipt too, named by its
+    // file (no page to link), so the map can draw it (map.rs).
+    let file = checked["structuredContent"]["receipt_file"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no receipt_file: {checked:#}"));
+    assert!(
+        file.starts_with(&root.join("receipts").display().to_string()),
+        "{file}"
+    );
+    let kept: Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+    assert_eq!(kept["tool"], "check");
+    assert_eq!(checked["structuredContent"]["receipt_url"], Value::Null);
 
     // A task this door never started is named.
     let unknown = door.call("research", json!({ "task": "feedfeed" }));

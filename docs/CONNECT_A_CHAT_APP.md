@@ -213,7 +213,12 @@ can use the door.
   answers that it is not kept. A chat app that renders MCP Apps shows the receipt inline instead; Open WebUI
   0.12.5 does not, so the answer's text carries a short receipt too (the word, each row with its quote and
   token, what was searched, the link), which a `ceek/<record>` reply shows as is and a tool-calling model is
-  asked to show as is.
+  asked to show as is. A door over stdio has no page to link, so it names the receipt's file
+  (`receipt_file`) instead; the receipt is kept all the same.
+- **Checked answers on the map.** The door's `/map` page lights the threads and meetings each `check`ed answer
+  cites, read from the receipts. After `update`, `reindex` or `refresh`, an answer that cites a document the
+  record no longer holds as it was (its text changed, so its key did) is flagged: the verb names it, and its
+  matter is drawn red on the map until the answer is checked again.
 - **Long answers** are fitted to what the reader can hold: the `ask` call's `budget` (tokens), else
   `--result-budget` (default 4000), else for a turn the request's `max_tokens`. Coverage detail gives way first,
   then the passages about each record, then rows; the rest is counted and the answer says where the next page

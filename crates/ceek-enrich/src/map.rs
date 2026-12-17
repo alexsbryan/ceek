@@ -4,9 +4,16 @@
 //! Every document of every served record, placed by time and by the
 //! conversation it belongs to, so the owner can see the whole of it is
 //! read and where each part sits; and the matters their questions opened,
-//! from the notebook (`--notebook`), lit on it. The page polls `/map.json`
-//! and draws what arrived since its last look as arrivals joining their
-//! conversations.
+//! lit on it: from the answers the door checked (its receipts, kept in the
+//! data root) and from any notebook (`--notebook`). The page polls
+//! `/map.json` and draws what arrived since its last look as arrivals
+//! joining their conversations.
+//!
+//! A cited document the served record no longer holds under its key (a key
+//! is its text's sha256, so a changed text has another) is a source that
+//! changed after the answer: the question is flagged (`changed` on its
+//! matter, every one in `flagged`), and `update` says the same at the change
+//! (receipts.rs, `report_flagged`).
 //!
 //! Nothing here is a new setting. A record's time is its recipe's
 //! `[gather] date` (else the first field holding an ISO date), its
@@ -563,9 +570,37 @@ fn matter_name(
     (name, json!(from))
 }
 
-/// What a question's notes rest on: the documents (record, key), the notes by
-/// kind, and how many documents they name that the records no longer hold.
-type Asked = (BTreeSet<(usize, String)>, BTreeMap<String, usize>, usize);
+/// What a question's notes rest on.
+#[derive(Default)]
+struct Asked {
+    /// The documents (record, key) the served records hold.
+    docs: BTreeSet<(usize, String)>,
+    /// The notes, by kind.
+    kinds: BTreeMap<String, usize>,
+    /// Documents cited in a record this map does not serve.
+    not_served: usize,
+    /// Documents cited in a served record that it no longer holds as they
+    /// were: their text changed (a key is its text's sha256) or they went.
+    changed: BTreeSet<(usize, String)>,
+    /// The receipts of the checked answers among its notes.
+    receipts: BTreeSet<String>,
+}
+
+/// The key of `places` that `k` names: itself, or for a token's shorter key
+/// the one key it starts (receipts.rs, `holds`).
+fn placed_key(places: &HashMap<String, Place>, k: &str) -> Option<String> {
+    if places.contains_key(k) {
+        return Some(k.to_string());
+    }
+    if k.len() >= crate::gather::KEY_HEX {
+        return None;
+    }
+    let mut hit = places.keys().filter(|p| p.starts_with(k));
+    match (hit.next(), hit.next()) {
+        (Some(one), None) => Some(one.clone()),
+        _ => None,
+    }
+}
 
 /// The matters the notebook's questions opened, placed on the laid records.
 fn matters(laid: &[Laid], records: &[Record], notebook: &[Value], t0: f64) -> Value {
@@ -573,6 +608,20 @@ fn matters(laid: &[Laid], records: &[Record], notebook: &[Value], t0: f64) -> Va
         .iter()
         .enumerate()
         .map(|(i, r)| (r.corpus.as_str(), i))
+        .collect();
+    // Per record, each source's one document now (a source stored in several
+    // parts names none): where a cited document whose text changed stands.
+    let by_source: Vec<HashMap<&str, Option<&str>>> = records
+        .iter()
+        .map(|r| {
+            let mut m: HashMap<&str, Option<&str>> = HashMap::new();
+            for d in r.docs.iter() {
+                m.entry(d.source.as_str())
+                    .and_modify(|k| *k = None)
+                    .or_insert(Some(d.key.as_str()));
+            }
+            m
+        })
         .collect();
     let mut asked: BTreeMap<String, String> = BTreeMap::new();
     let mut by_q: BTreeMap<String, Asked> = BTreeMap::new();
@@ -588,13 +637,29 @@ fn matters(laid: &[Laid], records: &[Record], notebook: &[Value], t0: f64) -> Va
             continue;
         }
         let entry = by_q.entry(q.to_string()).or_default();
-        *entry.1.entry(kind.to_string()).or_default() += 1;
+        *entry.kinds.entry(kind.to_string()).or_default() += 1;
+        if let Some(r) = e["receipt"].as_str() {
+            entry.receipts.insert(r.to_string());
+        }
         for (r, k) in cited(e) {
             match index.get(r.as_str()) {
-                Some(&ri) if laid[ri].places.contains_key(&k) => {
-                    entry.0.insert((ri, k));
-                }
-                _ => entry.2 += 1,
+                Some(&ri) => match placed_key(&laid[ri].places, &k) {
+                    Some(k) => {
+                        entry.docs.insert((ri, k));
+                    }
+                    None => {
+                        // Placed where its source's text stands now, if the
+                        // answer kept its source and the record still has it.
+                        let now = e["sources"][format!("{r} {k}")]
+                            .as_str()
+                            .and_then(|s| by_source[ri].get(s).copied().flatten());
+                        if let Some(now) = now.filter(|n| laid[ri].places.contains_key(*n)) {
+                            entry.docs.insert((ri, now.to_string()));
+                        }
+                        entry.changed.insert((ri, k));
+                    }
+                },
+                None => entry.not_served += 1,
             }
         }
     }
@@ -604,7 +669,7 @@ fn matters(laid: &[Laid], records: &[Record], notebook: &[Value], t0: f64) -> Va
     let mut parent: Vec<usize> = (0..qs.len()).collect();
     for a in 0..qs.len() {
         for b in a + 1..qs.len() {
-            let (da, db) = (&by_q[qs[a]].0, &by_q[qs[b]].0);
+            let (da, db) = (&by_q[qs[a]].docs, &by_q[qs[b]].docs);
             let shared = da.intersection(db).count();
             let smaller = da.len().min(db.len()).max(1);
             if shared >= MATTER_SHARED && shared as f64 >= MATTER_SHARE * smaller as f64 {
@@ -623,17 +688,32 @@ fn matters(laid: &[Laid], records: &[Record], notebook: &[Value], t0: f64) -> Va
         let mut docs: BTreeSet<(usize, String)> = BTreeSet::new();
         let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
         let mut missing = 0usize;
+        let mut receipts: BTreeSet<&String> = BTreeSet::new();
         for &i in members {
-            let (d, k, m) = &by_q[qs[i]];
-            docs.extend(d.iter().cloned());
-            for (kind, n) in k {
+            let a = &by_q[qs[i]];
+            docs.extend(a.docs.iter().cloned());
+            for (kind, n) in &a.kinds {
                 *kinds.entry(kind.clone()).or_default() += n;
             }
-            missing += m;
+            missing += a.not_served;
+            receipts.extend(&a.receipts);
         }
+        // A question none of whose documents is held as it was is not placed
+        // here; the map's `flagged` names it all the same.
         if docs.is_empty() {
             continue;
         }
+        // The questions whose cited documents changed, each with those documents.
+        let changed: Vec<Value> = members
+            .iter()
+            .filter(|&&i| !by_q[qs[i]].changed.is_empty())
+            .map(|&i| {
+                json!({
+                    "id": qs[i],
+                    "documents": by_q[qs[i]].changed.iter().map(|(ri, k)| json!([records[*ri].corpus, k])).collect::<Vec<_>>(),
+                })
+            })
+            .collect();
         // Per record, the conversations its documents fall in, with counts.
         let mut per: BTreeMap<usize, BTreeMap<u32, usize>> = BTreeMap::new();
         for (ri, k) in &docs {
@@ -652,7 +732,12 @@ fn matters(laid: &[Laid], records: &[Record], notebook: &[Value], t0: f64) -> Va
             "questions": members.iter().map(|&i| json!({"id": qs[i], "text": asked.get(qs[i])})).collect::<Vec<_>>(),
             "notes": kinds,
             "documents": docs.len(),
+            // Cited in records this map does not serve.
             "not_found": missing,
+            // Flagged: questions whose answers cite documents the records no
+            // longer hold as they were, since a source changed.
+            "changed": changed,
+            "receipts": receipts,
             "groups": per.iter().map(|(ri, g)| (records[*ri].corpus.clone(), json!(g.keys().collect::<Vec<_>>()))).collect::<serde_json::Map<_, _>>(),
             // Each cited document where it sits: [key, conversation, day or null],
             // by record, so the page and a reader can follow the very documents.
@@ -666,7 +751,20 @@ fn matters(laid: &[Laid], records: &[Record], notebook: &[Value], t0: f64) -> Va
         }));
     }
     out.sort_by(|a, b| b["documents"].as_u64().cmp(&a["documents"].as_u64()));
-    json!(out)
+    // Every flagged question, placed or not.
+    let flagged: Vec<Value> = by_q
+        .iter()
+        .filter(|(_, a)| !a.changed.is_empty())
+        .map(|(q, a)| {
+            json!({
+                "id": q,
+                "text": asked.get(q),
+                "receipts": a.receipts,
+                "documents": a.changed.iter().map(|(ri, k)| json!([records[*ri].corpus, k])).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    json!({"matters": out, "flagged": flagged})
 }
 
 /// The map of `records` with the matters `notebook` opened.
@@ -678,7 +776,8 @@ pub(crate) fn build(records: &[Record], notebook: &[Value]) -> Value {
         .fold(f64::INFINITY, |a, b| a.min(*b))
         .floor();
     let t0 = if t0.is_finite() { t0 } else { 0.0 };
-    let matters = matters(&laid, records, notebook, t0);
+    let mut opened = matters(&laid, records, notebook, t0);
+    let (matters, flagged) = (opened["matters"].take(), opened["flagged"].take());
     let recs: Vec<Value> = laid
         .into_iter()
         .map(|mut l| {
@@ -697,8 +796,33 @@ pub(crate) fn build(records: &[Record], notebook: &[Value]) -> Value {
         "t0": chrono::DateTime::from_timestamp((t0 * 86_400.0) as i64, 0).map(|d| d.format("%Y-%m-%d").to_string()),
         "records": recs,
         "matters": matters,
+        "flagged": flagged,
         "notebook_entries": notebook.len(),
     })
+}
+
+/// The door's checked answers over `corpora` as notebook entries: each a
+/// question, and the passages its answer cites as `docs` with its receipt.
+/// The answers a person asked through the door light the map as a learn
+/// run's notes do, with nothing kept by hand. Receipts that cannot be read
+/// are returned to be named.
+fn receipt_entries(dir: &std::path::Path, corpora: &[String]) -> (Vec<Value>, Vec<String>) {
+    let (answers, unread) = crate::receipts::checked_answers(dir);
+    let mut out = Vec::new();
+    for c in answers
+        .iter()
+        .filter(|c| corpora.contains(&c.corpus) && !c.question.is_empty())
+    {
+        out.push(json!({"question": c.question, "kind": "question", "text": c.question}));
+        out.push(json!({
+            "question": c.question,
+            "kind": "checked",
+            "receipt": c.id,
+            "docs": c.cites.iter().map(|(r, k)| format!("{r} {k}")).collect::<Vec<_>>(),
+            "sources": c.sources.iter().map(|((r, k), s)| (format!("{r} {k}"), json!(s))).collect::<serde_json::Map<_, _>>(),
+        }));
+    }
+    (out, unread)
 }
 
 /// Every line of the notebook files, each a JSON object. A file that cannot
@@ -722,10 +846,12 @@ fn read_notebook(files: &[PathBuf]) -> Result<Vec<Value>, String> {
     Ok(out)
 }
 
-/// What the map is drawn from now: each record's documents layer, and each
-/// notebook file's size and time. The map is made again only when it moves.
-fn generation(corpora: &[String], files: &[PathBuf]) -> String {
+/// What the map is drawn from now: each record's documents layer, each
+/// notebook file's size and time, and the kept receipts. The map is made
+/// again only when one moves.
+fn generation(corpora: &[String], files: &[PathBuf], receipts: &std::path::Path) -> String {
     let mut h = blake3::Hasher::new();
+    h.update(format!("{:?}", crate::receipts::stamp(receipts)).as_bytes());
     for c in corpora {
         h.update(c.as_bytes());
         h.update(
@@ -763,7 +889,8 @@ pub(crate) fn body(
     static KEPT: OnceLock<Mutex<Option<Made>>> = OnceLock::new();
     let kept = KEPT.get_or_init(Default::default);
     let mut kept = kept.lock().map_err(|e| e.to_string())?;
-    let gen_now = generation(corpora, notebook);
+    let receipts = crate::receipts::Receipts::default_dir();
+    let gen_now = generation(corpora, notebook, &receipts);
     if let Some((g, b)) = kept.as_ref()
         && *g == gen_now
     {
@@ -779,8 +906,12 @@ pub(crate) fn body(
             cfg: crate::mcp::gather_settings(c)?,
         });
     }
-    let mut v = build(&records, &read_notebook(notebook)?);
+    let mut entries = read_notebook(notebook)?;
+    let (checked, unread) = receipt_entries(&receipts, corpora);
+    entries.extend(checked);
+    let mut v = build(&records, &entries);
     v["generation"] = json!(gen_now);
+    v["receipts_unread"] = json!(unread);
     let b = Arc::new(v.to_string());
     *kept = Some((gen_now.clone(), b.clone()));
     Ok((gen_now, b))
@@ -934,6 +1065,126 @@ mod tests {
         assert_eq!(r["t"][0], json!(0.576));
     }
 
+    /// A `check` receipt as the door keeps it (receipts.rs), citing `tokens`.
+    fn check_receipt(
+        dir: &std::path::Path,
+        id: &str,
+        corpus: &str,
+        question: &str,
+        tokens: &[&str],
+        sources: &[(&str, &str)],
+    ) {
+        let cites: Vec<Value> = tokens.iter().map(|t| json!({"token": t})).collect();
+        let opened: Vec<Value> = sources
+            .iter()
+            .map(|(t, s)| json!({"token": t, "source": s}))
+            .collect();
+        let body = json!({
+            "format": crate::receipts::FORMAT, "id": id, "kept_at": "2026-12-17T00:00:00Z",
+            "tool": "check", "corpus": corpus,
+            "result": {"record": {"question": question, "sentences": [{"text": "s", "citations": cites}]},
+                       "checked": {"sentences": [{"cited": opened}]}},
+        });
+        std::fs::write(dir.join(format!("{id}.json")), body.to_string()).unwrap();
+    }
+
+    #[test]
+    fn the_doors_checked_answers_light_the_map_and_a_changed_source_flags_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let (r1, r2, r3) = ("1".repeat(32), "2".repeat(32), "3".repeat(32));
+        check_receipt(
+            dir.path(),
+            &r1,
+            "mail",
+            "Who wrote the charter?",
+            &["cite:mail:text:a1:0-10", "cite:mail:text:a2:5-9"],
+            &[],
+        );
+        // a5's text changed after the answer was checked: the record holds it
+        // under another key now.
+        check_receipt(
+            dir.path(),
+            &r2,
+            "mail",
+            "Was byte order settled?",
+            &["cite:mail:text:a3:0-4", "cite:mail:text:a5:0-4"],
+            &[],
+        );
+        // Another record's answer, not served by this map.
+        check_receipt(
+            dir.path(),
+            &r3,
+            "other",
+            "Elsewhere?",
+            &["cite:other:text:x:0-1"],
+            &[],
+        );
+        // a9 was the text of a4's source when the answer was checked; a4 is its
+        // text now, so the answer is placed there, and flagged.
+        let r5 = "5".repeat(32);
+        check_receipt(
+            dir.path(),
+            &r5,
+            "mail",
+            "Who closed the byte-order thread?",
+            &["cite:mail:text:a9:0-4"],
+            &[("cite:mail:text:a9:0-4", "a4")],
+        );
+        std::fs::write(
+            dir.path().join(format!("{}.json", "4".repeat(32))),
+            "not json",
+        )
+        .unwrap();
+        let (entries, unread) = receipt_entries(dir.path(), &["mail".to_string()]);
+        assert_eq!(
+            entries.len(),
+            6,
+            "a question and its checked answer, per served receipt"
+        );
+        assert_eq!(unread.len(), 1);
+        let m = build(&[mail()], &entries);
+        let ms = m["matters"].as_array().unwrap();
+        let charter = ms
+            .iter()
+            .find(|x| x["questions"][0]["text"] == "Who wrote the charter?")
+            .unwrap();
+        assert_eq!(charter["receipts"], json!([r1]));
+        assert_eq!(charter["notes"]["checked"], 1);
+        assert_eq!(charter["changed"], json!([]));
+        let flagged = m["flagged"].as_array().unwrap();
+        assert_eq!(flagged.len(), 2);
+        let byte = flagged
+            .iter()
+            .find(|f| f["text"] == "Was byte order settled?")
+            .unwrap();
+        assert_eq!(byte["receipts"], json!([r2]));
+        assert_eq!(byte["documents"], json!([["mail", "a5"]]));
+        // Placed where its source's text stands now, and drawn flagged.
+        let closed = ms
+            .iter()
+            .find(|x| x["questions"][0]["text"] == "Who closed the byte-order thread?")
+            .unwrap();
+        assert_eq!(closed["cited"]["mail"][0][0], "a4");
+        assert_eq!(
+            closed["changed"],
+            json!([{"id": "Who closed the byte-order thread?", "documents": [["mail", "a9"]]}])
+        );
+        // The same, as `update` reports it (receipts.rs).
+        let keys: std::collections::HashSet<&str> = ["a1", "a2", "a3", "a4"].into_iter().collect();
+        let (flagged, _) = crate::receipts::flagged(dir.path(), "mail", &keys);
+        assert_eq!(flagged.len(), 2);
+        assert_eq!(flagged[0].0.id, r2);
+        assert_eq!(flagged[0].1, vec!["a5".to_string()]);
+        assert_eq!(
+            flagged[1]
+                .0
+                .sources
+                .get(&("mail".to_string(), "a9".to_string()))
+                .map(String::as_str),
+            Some("a4")
+        );
+    }
+
     #[test]
     fn a_record_of_conversations_that_do_not_overlap_is_events() {
         let m = build(&[mail(), notes()], &[]);
@@ -958,7 +1209,21 @@ mod tests {
             ms[0]["questions"][0]["text"],
             "When was the charter agreed?"
         );
-        assert_eq!(ms[0]["not_found"], 1);
+        // "mail gone": a served record no longer holds it, so q2 is flagged
+        // (its text changed or it went); none is cited in an unserved record.
+        assert_eq!(ms[0]["not_found"], 0);
+        assert_eq!(
+            ms[0]["changed"],
+            json!([{"id": "q2", "documents": [["mail", "gone"]]}])
+        );
+        assert_eq!(m["flagged"][0]["id"], "q2");
+        assert_eq!(ms[1]["changed"], json!([]));
+        let unserved = build(
+            &[mail()],
+            &[json!({"kind": "fact", "question": "q", "docs": ["mail a1", "other x"]})],
+        );
+        assert_eq!(unserved["matters"][0]["not_found"], 1);
+        assert_eq!(unserved["flagged"], json!([]));
         assert_eq!(ms[0]["groups"]["notes"], json!([0]));
         // A cited quoted copy is placed in its conversation too.
         let copy = build(

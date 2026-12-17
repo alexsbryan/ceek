@@ -51,6 +51,14 @@ impl CorpusEngine {
         let root = self.index_dir().join(corpus_id);
         let declared = DeclaredMetadata::of(&recipe, None);
         let extractor = self.recipe_extractor(&recipe)?;
+        // The recipe's filters, as the install applies them (engine/ingest.rs):
+        // a document the install drops is not new, and one that no longer
+        // passes is gone, as a fresh install would leave it.
+        let filter = crate::filters::build_filter_pipeline(
+            &recipe.filters,
+            recipe.filter_mode.mode,
+            Some(self.recipes_dir()),
+        )?;
 
         // The stored rows: name -> each part's (text, record) digests, by
         // ordinal.
@@ -68,6 +76,9 @@ impl CorpusEngine {
         let mut read: Vec<(String, Vec<(Digests, FetchedDoc)>)> = Vec::new();
         for doc in extractor.extract(source)? {
             let doc = doc?;
+            if !filter.accept(&doc) {
+                continue;
+            }
             let name = doc.url.clone().unwrap_or_else(|| doc.source_id.clone());
             let ordinal = match read.last() {
                 Some((last, parts)) if *last == name => parts.len() as u32,

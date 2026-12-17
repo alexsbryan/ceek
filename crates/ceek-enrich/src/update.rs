@@ -339,6 +339,9 @@ async fn finish(
     );
     let windows = crate::init::rewrite_window_manifest(id).await?;
     println!("{}", crate::init::windows_line(verb, id, &windows));
+    // The checked answers this change put in doubt (receipts.rs), named
+    // before the graph steps, which may fail on a record with no reader.
+    crate::receipts::report_flagged(id, verb);
     // The graph is read again from the changed windows, as `install` reads
     // it; then every kept question over the record runs again, at the end of
     // the update itself (no daemon), and says whether the graph was read

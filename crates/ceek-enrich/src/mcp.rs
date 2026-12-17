@@ -140,9 +140,11 @@ pub(crate) struct Door {
     /// default, reads a name no record carries exactly as the one record it
     /// can only mean, and says so).
     name_match: understanding_atlas::atlas_traversal::typed::NameMatch,
-    /// Where this door keeps the receipts it hands out, each at its own link
-    /// (`receipts.rs`), when it serves HTTP. `None` over stdio, where there
-    /// is no page to link to.
+    /// Where this door keeps the receipts it hands out (`receipts.rs`), each
+    /// at its own link when it serves HTTP and named by its file over stdio,
+    /// where there is no page. Kept either way, so the map (map.rs) draws
+    /// the answers a chat app checked through a stdio door too. `None` only
+    /// for a door made in tests and by `ask`.
     receipts: Option<Arc<Receipts>>,
     /// `--research-model`/`--research-base-url`: the deep-research runs this
     /// door has started, and what each is run with. `None` is no research
@@ -169,7 +171,10 @@ const DEFAULT_RESULT_BUDGET: u64 = 4000;
 fn keep_receipt(receipts: Option<&Receipts>, tool: &str, corpus: &str, out: &mut Value) {
     let Some(r) = receipts else { return };
     match r.keep(tool, corpus, out) {
-        Ok(url) => out["receipt_url"] = json!(url),
+        // A stdio door's receipt has no page: it is named as a file, so no
+        // reply offers a link that opens nothing.
+        Ok(url) if r.links() => out["receipt_url"] = json!(url),
+        Ok(file) => out["receipt_file"] = json!(file),
         Err(why) => {
             let note = json!(format!("this answer's receipt could not be kept: {why}"));
             match out["notes"].as_array_mut() {
@@ -1505,7 +1510,10 @@ fn check(args: &Value) -> Answered {
     let record = crate::answer::record_value(corpus, question, answer, query.as_ref())?;
     // The index itself is a package (answer.rs, `open_package`): the answer is
     // checked against the store it was written from, with no network.
-    let checked = crate::answer::verify_value(&record, &paths::index_root(corpus))?;
+    let mut checked = crate::answer::verify_value(&record, &paths::index_root(corpus))?;
+    // Each cited document's source, kept in the receipt, so a later change of
+    // its text is placed where the new text stands (map.rs).
+    crate::receipts::note_sources(&mut checked);
     let faults = checked["faults"].as_u64().unwrap_or(0);
     let mut text = if faults == 0 {
         "Every sentence is held by the words it cites.\n".to_string()
@@ -2065,7 +2073,7 @@ pub async fn run(args: &[String]) -> i32 {
     // A receipt link names this machine's loopback even when the door listens on
     // every address: it is opened by the person's browser, on this machine.
     let receipts = if stdio {
-        None
+        Some(Arc::new(Receipts::on_disk(Receipts::default_dir())))
     } else {
         listen.parse::<SocketAddr>().ok().map(|a| {
             let host = if a.ip().is_unspecified() {

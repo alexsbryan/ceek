@@ -88,7 +88,8 @@ aside{display:flex;flex-direction:column;gap:14px}
 {
 const $ = s => document.querySelector(s);
 const HUES = [[255,196,107],[90,216,230],[181,232,110],[185,154,255],[255,154,77],[159,182,255],[255,224,140],[120,230,190]];
-const DUSK = [143,122,168], ROSE = [255,143,163], RECENT = 30, PAD = 5, REPLAY_MS = 32000, POLL_MS = 15000;
+// FLAG: a matter whose answers cite documents a source has since changed.
+const DUSK = [143,122,168], ROSE = [255,143,163], FLAG = [255,72,72], RECENT = 30, PAD = 5, REPLAY_MS = 32000, POLL_MS = 15000;
 // Additive light: overlapping points brighten, like exposure on a plate.
 const GLOW = {blend: true, blendColorSrcFactor: 'src-alpha', blendColorDstFactor: 'one', blendAlphaSrcFactor: 'one', blendAlphaDstFactor: 'one', depthCompare: 'always'};
 const fmt = n => n.toLocaleString('en');
@@ -151,7 +152,8 @@ function build(D) {
     mine.forEach(it => { if (it.p >= 0) people.set(it.p, (people.get(it.p) || 0) + 1); });
     // The label sits on the matter's median document, in time.
     const mid = mine[mine.length >> 1];
-    return {...m, i, set, mine, people, hue: HUES[i % HUES.length], anchor: mid ? [mid.t, Gs[mid.g].y] : null,
+    const flagged = (m.changed || []).length > 0;
+    return {...m, i, set, mine, people, flagged, hue: flagged ? FLAG : HUES[i % HUES.length], anchor: mid ? [mid.t, Gs[mid.g].y] : null,
       a: mine.length ? mine[0].t : null, b: mine.length ? mine[mine.length - 1].t : null};
   });
   const links = [];
@@ -290,7 +292,11 @@ function panel() {
     m.questions.forEach(q => c.append(el('p', 'note', q.text || q.id)));
     c.append(el('div', 'k', 'In the notebook'));
     Object.entries(m.notes).sort((a, b) => b[1] - a[1]).forEach(([k, n]) => c.append(row(k === 'absent' ? 'searched, not found' : k, n)));
-    if (m.not_found) c.append(el('p', 'note', fmt(m.not_found) + ' cited documents are no longer in the records.'));
+    if (m.flagged) {
+      c.append(el('div', 'k', 'Flagged: a source changed'));
+      m.changed.forEach(q => c.append(el('p', 'note', '“' + (m.questions.find(x => x.id === q.id) || {}).text + '” cites ' + q.documents.length + (q.documents.length === 1 ? ' document' : ' documents') + ' the records no longer hold as they were. Check the answer again.')));
+    }
+    if (m.not_found) c.append(el('p', 'note', fmt(m.not_found) + ' cited documents are in records this map does not serve.'));
     c.append(el('div', 'k', 'Most active'));
     [...m.people].sort((a, b) => b[1] - a[1]).slice(0, 5).forEach(([q, n]) => c.append(row(P[q].name, n)));
     p.append(c);
@@ -299,12 +305,14 @@ function panel() {
   }
   const c = el('div', 'card');
   if (sel < 0) c.append(el('h2', null, 'Matters your questions opened'),
-    el('p', 'note', G.ms.length ? 'Questions whose notes rest on the same documents are one matter. Pick one to light it, or click anything on the map.' : 'None yet: the notebook is empty, or this map was served without one.'));
+    el('p', 'note', G.ms.length ? 'Questions whose notes rest on the same documents are one matter. Pick one to light it, or click anything on the map.' : 'None yet: ask a question through the door and check its answer, or serve the map with a notebook.'));
+  const unplaced = (D.flagged || []).filter(f => !G.ms.some(m => (m.changed || []).some(q => q.id === f.id)));
+  if (sel < 0 && (D.flagged || []).length) c.append(el('p', 'note', fmt(D.flagged.length) + ((D.flagged.length === 1) ? ' answer is' : ' answers are') + ' flagged: a document ' + (D.flagged.length === 1 ? 'it cites' : 'they cite') + ' has changed since ' + (D.flagged.length === 1 ? 'it was' : 'they were') + ' checked' + (unplaced.length ? ' (' + fmt(unplaced.length) + ' cite only changed documents, so they have no place on the map: ' + unplaced.map(f => '“' + (f.text || f.id) + '”').join(', ') + ')' : '') + '.'));
   const list = el('div', 'list');
   G.ms.forEach(m => {
     const b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', m.i === sel);
     const sw = el('span', 'sw'); sw.style.background = hex(m.hue);
-    b.append(sw, m.name.slice(0, 60) + ' · ' + m.questions.length + (m.questions.length === 1 ? ' question' : ' questions'));
+    b.append(sw, m.name.slice(0, 60) + ' · ' + m.questions.length + (m.questions.length === 1 ? ' question' : ' questions') + (m.flagged ? ' · flagged' : ''));
     b.onclick = () => pick(m.i === sel ? -1 : m.i, null); list.append(b);
   });
   c.append(list); p.append(c);

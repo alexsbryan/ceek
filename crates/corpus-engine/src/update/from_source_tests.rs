@@ -169,3 +169,57 @@ async fn an_edit_to_one_part_of_a_document_updates_it_as_an_install_of_the_edit_
         again.update.updated_documents
     );
 }
+
+/// The recipe's filters hold on the update path as on the install: a
+/// document the install dropped (its body too short once its boilerplate is
+/// stripped) is not "new" to the update of the same source. Until 2026-12-17
+/// it was: the QUIC list's install dropped 15 of 1,250 messages, and the
+/// first `update` of the unchanged source added all 15.
+#[tokio::test]
+async fn a_document_the_recipes_filter_dropped_at_install_is_not_new_to_an_update() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("f");
+    let source = tmp.path().join("notes.jsonl");
+    std::fs::write(
+        &source,
+        "{\"title\": \"long\", \"text\": \"A message long enough to pass the filter, with words in it.\"}\n\
+         {\"title\": \"short\", \"text\": \"ok\"}\n",
+    )
+    .unwrap();
+    let engine = engine_at(&dir);
+    let recipe = format!(
+        "[corpus]\nid = \"filtered\"\nname = \"F\"\ndescription = \"d\"\nlicense = \"local\"\n\
+         mesh_sharing = false\nschema_version = 1\n\n[acquire]\ntype = \"local_file\"\n\
+         path = \"{}\"\n\n[extract]\ntype = \"jsonl\"\ncontent_field = \"text\"\ntitle_field = \"title\"\n\n\
+         [[filter]]\ntype = \"boilerplate\"\nstrip_signatures = true\nstrip_quoted_replies = true\n\
+         strip_disclaimers = true\nmin_body_chars_after_strip = 20\n\n\
+         [chunk]\ntype = \"paragraph\"\nmax_chars = 200\noverlap_chars = 0\n\n[index]\nfts = true\nvector = true\n",
+        source.display()
+    );
+    let path = dir.join("recipes").join("filtered.toml");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, recipe).unwrap();
+    let port: &dyn LocalCorpusPort = engine.as_ref();
+    port.ingest_recipe_path(&path, None).await.expect("install");
+    let mut stored = 0;
+    crate::index::for_each_document_row(&dir.join("indexes").join("filtered"), |_| {
+        stored += 1;
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(stored, 1, "the install keeps only the long one");
+    let delta = engine
+        .source_update("filtered", &source)
+        .await
+        .expect("compares");
+    assert_eq!(
+        (
+            delta.update.new_documents.len(),
+            delta.update.updated_documents.len(),
+            delta.update.deleted_documents.len()
+        ),
+        (0, 0, 0),
+        "{:?}",
+        delta.update
+    );
+}
