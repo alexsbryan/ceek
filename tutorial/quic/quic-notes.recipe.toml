@@ -1,0 +1,42 @@
+# Meeting notes: a group's meeting minutes and session chat logs, one document a meeting's minutes and
+# one a session's chat (lines "HH:MM Name: words", a transcript's shape), as notes.sh writes them:
+# {id, kind, meeting, date, title, people, text}. General for any group's meeting record turned into
+# that shape; nothing here names a particular group.
+
+[corpus]
+id = "quic-notes"
+name = "IETF QUIC working group meeting minutes and session chat, 2016 onward"
+description = "Minutes of each meeting and the chat of each session, dated, with the chat's authors."
+license = "LicenseRef-private-research"
+schema_version = 1
+mesh_sharing = false
+query_sharing = false
+scope = "local"
+
+[parameters.path]
+type = "string"
+required = true
+description = "The notes.jsonl file."
+
+[acquire]
+type = "local_file"
+path = "{path}"
+
+[extract]
+type = "jsonl"
+content_field = "text"
+title_field = "title"
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200
+
+[index]
+fts = true
+vector = true
+
+# A meeting is its own conversation; the date is the meeting's (ISO).
+[gather]
+date = "date"
+conversation = "meeting"

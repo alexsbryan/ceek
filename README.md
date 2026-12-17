@@ -6,7 +6,8 @@ answer shows the exact sentences it rests on.**
 <a href="docs/media/ceek-film.mp4"><img src="docs/media/ceek-film.gif" alt="The ceek film: four public records, questioned and answered with their sources" width="100%"></a>
 
 [Watch it as video](docs/media/ceek-film.mp4) (2 minutes, full resolution),
-or offline from [demo/film](demo/film/index.html).
+or offline from [demo/film](demo/film/index.html). To rebuild what it shows on
+your own computer, follow [the tutorial](docs/TUTORIAL.md).
 
 ## What it does that a chatbot over your files doesn't
 
@@ -28,14 +29,14 @@ or offline from [demo/film](demo/film/index.html).
   answer them. Claude Opus alone, searching the same files: 83 of 100.
 - **The manual against the code**: llama.cpp's README says the repeat
   penalty defaults to 1.1; the code turned it off (1.0) on 19 March 2024.
-  Two other settings have the same problem.
+  Four other settings have the same problem.
 - **An internet standard's decade of email**, 34,778 documents: which
   decisions from one meeting were left to be confirmed by email, and when
   they were, answered with the quotes.
 - **Congress**: 17,967 House stock trades beside the same members' 4,906
   floor speeches, each trade linked to its official filing.
-- **San Francisco city hall**: 9 sources and 23,795 records, read every
-  night.
+- **San Francisco city hall**: 9 sources and 23,795 records on one page
+  (14 November 2026), built by [cityhall](https://github.com/alexsbryan/cityhall).
 
 ## Try it
 
