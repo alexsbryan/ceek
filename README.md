@@ -66,6 +66,7 @@ output:
 ceek guide --json                                    # where things stand, as data
 ceek install wessex-hoard-doc                        # read the sample
 ceek ask wessex-hoard-doc "Which coins are made of gold?" --json
+ceek tool documents '{"corpus":"wessex-hoard-doc","text_any":["gold"]}' --json   # any door tool, no model
 ```
 
 **From a chat app**, `ceek mcp` serves every record over MCP and the

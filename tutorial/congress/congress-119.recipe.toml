@@ -1,0 +1,38 @@
+# Congress, trades and floor speech: House members' disclosed stock trades
+# (STOCK Act periodic transaction reports) beside their own floor speeches in
+# the Congressional Record, 119th Congress, one record, so a trade and a
+# speech by the same member meet at the member's fields (member_id,
+# common_name).
+#
+# The documents are prep.sh's file. No model reads them: a question is
+# answered by the door's field filters and text search over the fields prep
+# wrote (kind, common_name, issuer, owner, amount_band, transaction_date,
+# scanned_form, ...). Sources: Hugging Face OptimistFi/house-stock-trades
+# (CC-BY-4.0), kvenanzi/congressional-record-speeches-1995-2026 (CC0) and
+# unitedstates/congress-legislators (CC0); the Record is public domain.
+
+[corpus]
+id = "congress-119"
+name = "Congress: trades and floor speech, 119th Congress"
+description = "House members' disclosed stock trades since 2025-01-03 beside the same members' floor speeches in the Congressional Record, 119th Congress."
+license = "CC-BY-4.0"
+schema_version = 1
+mesh_sharing = false
+
+[parameters.path]
+type = "string"
+required = true
+description = "prep.sh's congress-119.jsonl."
+
+[acquire]
+type = "local_file"
+path = "{path}"
+
+[extract]
+type = "jsonl"
+title_field = "title"
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200

@@ -131,7 +131,6 @@ const clockOf = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padSt
 const ARRIVED = ['49c480e3f4cef5ad', '59901fa254a354a2', 'dd2fd2df7b12cf98', '9bbe4115ab059afa', '551b6fbfd4ff0ba8', '5f5ae038057fefac'];
 const CHANGED = '0499a598e6da4fed';
 const ISSUER = {APPLE: 'Apple', ALPHABET: 'Alphabet (Google)', NVIDIA: 'NVIDIA', BROADCOM: 'Broadcom', TESLA: 'Tesla'};
-const SCORE = [['Which members traded NVIDIA?', 'right'], ['Who made the most trades?', 'right'], ['Which trades were over $1 million?', 'right'], ['Did Khanna speak about a company he traded?', 'right'], ['Who criticised an industry they traded?', 'close'], ['What has Carter said about drug prices?', 'right'], ['Which bills did Chip Roy oppose?', 'close'], ['Which companies did Khanna’s spouse sell?', 'partial'], ['Who traded Alphabet, and when?', 'close'], ['What has Pelosi said about Medicaid?', 'right']];
 const SF = [['Board of Supervisors', 1160], ['SFMTA Board', 99], ['Planning Commission', 112], ['Board of Appeals', 68], ['Police Commission', 64], ['Rent Board', 54], ['Lobbyist contacts', 7913], ['Campaign contributions', 12087], ['Planning applications', 2238]];
 
 const CHAPTERS = [
@@ -163,8 +162,6 @@ const SCENES = [
    cap: 'Gold: the speech. Each tick: a day with a trade in one of the companies he named.'},
   {ch: 'c3', id: 'c-absent', d: 7, stage: 'pic', title: 'It also tells you what isn’t there',
    cap: 'What has Rep. Buddy Carter said about drug prices? Each square is one of his speeches.'},
-  {ch: 'c3', id: 'c-score', d: 7, stage: 'pic', title: 'Checked against an independent audit',
-   cap: 'Ten questions, answered without seeing the audit.'},
   {ch: 'c4', id: 'h-night', d: 7, stage: 'pic', title: 'Every night, a city’s decisions in one place',
    cap: 'San Francisco: meetings, votes, lobbying, campaign money and building plans, from nine public sources.'},
   {ch: 'c4', id: 'h-board', d: 14, stage: 'pic', title: '42 lobbying contacts about one bill',
@@ -331,13 +328,6 @@ function picture(id) {
     const hh = B - top - 20, cols = Math.max(10, Math.ceil(Math.sqrt(419 * w / hh))), rowsN = Math.ceil(419 / cols), s = Math.min(w / cols, hh / rowsN), g = Math.max(1.5, s * 0.2);
     for (let i = 0; i < 419; i++) o += `<rect class="pop" style="animation-delay:${i * 3}ms" x="${L + (i % cols) * s}" y="${top + 10 + Math.floor(i / cols) * s}" width="${s - g}" height="${s - g}" fill="none" stroke="var(--doc)" stroke-opacity=".6"/>`;
   }
-  if (id === 'c-score') {
-    const rh = Math.min(42, (B - top - 10) / SCORE.length), col = {right: 'var(--sage)', close: 'var(--gold)', partial: '#f08a80'};
-    SCORE.forEach(([q, v], i) => {
-      const y = top + 10 + i * rh + rh / 2;
-      o += `<g class="pop" style="animation-delay:${i * 180}ms"><rect x="${L}" y="${y - 11}" width="68" height="22" rx="3" fill="${col[v]}" fill-opacity=".16"/><text x="${L + 34}" y="${y + 4}" text-anchor="middle" style="fill:${col[v]};font-family:Inter,sans-serif">${v}</text><text x="${L + 82}" y="${y + 5}" style="fill:var(--ink);font-size:${narrow ? 13 : 15}px">${esc(q)}</text></g>`;
-    });
-  }
   if (id === 'h-night') {
     const max = Math.max(...SF.map(r => r[1])), lab = narrow ? 136 : 200, rh = Math.min(46, (B - top - 6) / SF.length);
     SF.forEach(([name, n], i) => {
@@ -447,9 +437,6 @@ function show(i) {
   if (s.id === 'c-absent') {
     c.append(el('h2', null, 'Not found'), el('p', 'big', '0 of 419'),
       el('p', 'meta', 'of his speeches mention drug prices. The answer lists the words it searched for, and the closest things he did say.'));
-  }
-  if (s.id === 'c-score') {
-    c.append(el('h2', null, 'Against the audit'), el('p', 'big', '6 of 10 right'), el('p', 'meta', '3 close, 1 partly right, none wrong. About 15 minutes for all ten.'));
   }
   if (s.id === 'h-night') {
     figs([['Sources', '9'], ['Records', '23,795']]);

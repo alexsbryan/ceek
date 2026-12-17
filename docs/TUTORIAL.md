@@ -14,22 +14,23 @@ will be today's, not the film's. The film's are as of mid-December
 | Chapter | The film's scenes | State |
 |---|---|---|
 | [1. A working group's ten years of mail](#1-a-working-groups-ten-years-of-mail) | It reads everything; ask, with sources; it checks its own work; it stays up to date | Ready |
-| 2. What Congress says and trades | A speech next to the trades; what isn't there | Being moved into this repository |
+| [2. What Congress says and trades](#2-what-congress-says-and-trades) | What Congress says, next to what it trades; a speech next to the trades; what isn't there | Ready |
 | 3. The manual and the code (llama.cpp) | The manual and the code disagree; 1,000 questions | Being moved into this repository |
 | 4. City hall | Every night, a city's decisions in one place | Its own project, built on ceek: [cityhall](https://github.com/alexsbryan/cityhall) |
 
 ## Before you start
 
 Run `ceek` with no arguments and follow it until its first step, the
-models, says done. This chapter needs only an embedding model (the models
-file's `[embed]`): the records are searched, not read by a model. The
-answers come from the chat app you connect, with its own model.
+models, says done. These chapters need only an embedding model (the models
+file's `[embed]`): the records are searched, not read by a model. Answers
+come from the chat app you connect, with its own model, or from the door's
+tools run by hand with `ceek tool` (no model at all).
 
-The scripts need `bash`, `rsync`, `jq`, `curl`, `perl`, `pandoc` and
-`pdftotext` (poppler). They keep everything under `~/ceek-tutorial`
-(`CEEK_TUTORIAL` moves it) in a data root of its own, so nothing mixes with
-records you already have. `CEEK` names the program if `ceek` is not on your
-PATH.
+The scripts need `bash`, `jq` and `curl`; chapter 1 also `rsync`, `perl`,
+`pandoc` and `pdftotext` (poppler), chapter 2 also Rust's `cargo`. They keep
+everything under `~/ceek-tutorial` (`CEEK_TUTORIAL` moves it), each chapter
+in a data root of its own, so nothing mixes with records you already have.
+`CEEK` names the program if `ceek` is not on your PATH.
 
 ## 1. A working group's ten years of mail
 
@@ -107,3 +108,56 @@ What the film showed that this chapter does not: the film's meeting record
 also held 40 session recordings transcribed on this machine with a speech
 model that ceek does not ship. The scripts that made them are in
 `demo/quic/` (`recordings.sh`, `transcribe.sh`).
+
+## 2. What Congress says and trades
+
+Members of the House disclose their stock trades, and what they say on the
+floor is printed in the Congressional Record. Both are public; this chapter
+puts them in one record, so a member's trades and speeches meet.
+
+**Fetch the sources**, each at the revision the film used (about 70 MB,
+every file checked against its sha256 in `tutorial/congress/sources.txt`):
+the House members' trades as read from the House Clerk's periodic
+transaction reports (Hugging Face `OptimistFi/house-stock-trades`), every
+floor speech of the 119th Congress (`kvenanzi/congressional-record-speeches-1995-2026`)
+and the members' names and seats (`unitedstates/congress-legislators`).
+
+```sh
+tutorial/congress/fetch.sh           # HF_TOKEN, if Hugging Face asks for one
+```
+
+**Prepare them** as one file of documents: every trade since 3 January 2025
+by a House member, matched to the member, and those members' floor speeches,
+each under the heading its page of the Record prints (the prep fetches those
+pages from govinfo.gov, about 2,000, in about 12 minutes). The prep is a Rust
+program in `tutorial/congress/prep/`; with the film's sources it writes the
+film's record byte for byte, and says so.
+
+```sh
+tutorial/congress/prep.sh
+tutorial/congress/install.sh         # the record congress-119, about 25 minutes
+```
+
+**Ask.** `questions.sh` asks the film's questions with the door's own
+`documents` tool, run by `ceek tool`: each call is printed with its answer,
+so you can send the same call from a chat app (`ceek mcp`) or change it.
+
+```sh
+tutorial/congress/questions.sh
+```
+
+- **The record**: 17,967 trades and 4,906 speeches, from 137 members; 6,842
+  trades were read from scanned paper forms by the dataset's publisher, not
+  by ceek.
+- **A speech next to the trades**: Rep. Ro Khanna on the floor on 10 June
+  2025, naming the five trillion-dollar companies in his district to tax them
+  ("Apple, Google, Invidia, Broadcom, and Tesla"), quoted with its citation;
+  and the 110 disclosed trades in those five companies, nearly all held by
+  his dependent child or spouse, by company and day.
+- **What isn't there**: Rep. Buddy Carter's 419 floor speeches, none of which
+  uses any of the drug-price words searched (each is listed), and the
+  nearest he came: the speeches with a drug word and a price word together.
+
+The film's last Congress scene, a score against an independent audit, is
+not in this chapter: those ten answers were given over another record and
+scored by their author, so they are not something you can rebuild.

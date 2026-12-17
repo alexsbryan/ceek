@@ -1,0 +1,17 @@
+# The sources the film's Congress record was built from, each at the revision downloaded on
+# 2026-12-08: sha256, the path under source/, and where it comes from. fetch.sh checks every hash.
+00e6117974f027eee4914573d05e38a2b2a8da07049b36ca95ca345265f6e5a0 trades/2015.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2015.csv
+515b4a9a628e6a9ed4928a2e0b4a5d2f837a17f2a10b9e671afbf8f52c30e68f trades/2016.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2016.csv
+a64c63640b58acb528c829b706dc511e4619275598c3bd63c50bd512137d2361 trades/2017.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2017.csv
+f9085cb54e44e28e756b809aecbdfe478d0e644bb4cc9c90a9b0eecb78f7381e trades/2018.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2018.csv
+dc209d076a1f9866e7abc2384bdfa69ed0e0f3745ee825e783c4210298f3cb0c trades/2019.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2019.csv
+be87dcf3d6cb33bb39bfea18e4a92ddaa958b67951b7fe72f1aca7372bd41261 trades/2020.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2020.csv
+5059dba453ba725a6b47391fa24106aed44cd63ebd12ea3c82b43813f96e4dc0 trades/2021.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2021.csv
+54f70101b4407e0a02ce4fefa69d7b85a20f837dc7715f5c2ba1470b6f0efe97 trades/2022.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2022.csv
+d7c89c5d39444bf4af31f30701b7b5203f2a0246cb69022c82105883b28c449d trades/2023.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2023.csv
+9e8ce70dc20dfea25ff7f4b63ea5cc23bcbad8fd9e58bc627e9a319796fa715e trades/2024.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2024.csv
+e28d7bbf14bacf5251bab5c08316bbe35b0033fe45b0b6ade729b9f10cfdb1b6 trades/2025.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2025.csv
+6db013f753037a10fc3262c319b30b935aa06719279db1e14c9409ae2de4838c trades/2026.csv https://huggingface.co/datasets/OptimistFi/house-stock-trades/resolve/f4988e26f5c22fdc6fe21aedd9630b8ded0547d3/trades/2026.csv
+a0103af95f35f18e4ae45ae4c1363e738f3f8dcf8828d188ce0e6606ace2ddba turns_119.parquet https://huggingface.co/datasets/kvenanzi/congressional-record-speeches-1995-2026/resolve/c1f5c723f1b5beefa3e296639a73d427aa9cf08c/turns/congress_119.parquet
+d13494e56009c5a1b2b28219ff9cf90cbd0cb8b289b2e55288a51bfa4e051b2b legislators-current.csv https://raw.githubusercontent.com/unitedstates/congress-legislators/67bc1f25a621c16be910cbd8e9756d58c3c6b779/legislators-current.csv
+c7efa54099b1b5909d7e75d9c0f0cfc011503f33af95b030c3d7cd3c54ed723f legislators-historical.csv https://raw.githubusercontent.com/unitedstates/congress-legislators/67bc1f25a621c16be910cbd8e9756d58c3c6b779/legislators-historical.csv
