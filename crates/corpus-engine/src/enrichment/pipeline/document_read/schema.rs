@@ -155,7 +155,7 @@ pub fn subject_read_attributes<'a>(
                 })
                 .collect()
         }
-        Some(SourceDecl::Table(_)) => Vec::new(),
+        Some(SourceDecl::Table(_) | SourceDecl::Fields(_)) => Vec::new(),
     }
 }
 
@@ -173,7 +173,10 @@ pub(super) fn read_kind(ty: &OntologyTypeDecl, policies: &OntologyPolicies) -> b
     ty.is_read_statement(&policies.shape.types)
         && !matches!(
             ty.source,
-            Some(crate::enrichment::ontology::SourceDecl::Table(_))
+            Some(
+                crate::enrichment::ontology::SourceDecl::Table(_)
+                    | crate::enrichment::ontology::SourceDecl::Fields(_)
+            )
         )
 }
 

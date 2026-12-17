@@ -75,11 +75,12 @@ pub use crate::recipe_ontology::language::{OntologyLanguage, OntologyLanguageReg
 // The parsed policy data and the author-facing declaration types — the leaf.
 pub use understanding_vocab::ontology::decl::{
     AttrDecl, AttrFamily, BalanceConceptDecl, CellsDecl, ChangeDecl, ClaimScopeDecl, ColumnsDecl,
-    Deontic, DeriveDecl, DocumentFieldsDecl, DocumentFilter, EachDecl, FieldReader, Force,
-    HeadingDecl, LinesDecl, MentionsDecl, MetadataSourceDecl, OntologyTypeDecl, OntologyV1,
-    OntologyVocabulary, PairDecl, PeriodDecl, PolarityDecl, ReadBy, ReaderOverride, RuleDecl,
-    SameAsDecl, ScaleHeaderDecl, ScalesDecl, SignDecl, SourceDecl, SourceRef, SupersessionClock,
-    TableSourceDecl, TensionDecl, TotalConceptDecl, TotalsDecl, TypeKind, VoicesDecl,
+    Deontic, DeriveDecl, DocumentFieldsDecl, DocumentFilter, EachDecl, FieldReader,
+    FieldRelationDecl, Force, HeadingDecl, LinesDecl, MentionsDecl, MetadataSourceDecl,
+    OntologyTypeDecl, OntologyV1, OntologyVocabulary, PairDecl, PeriodDecl, PolarityDecl, ReadBy,
+    ReaderOverride, RuleDecl, SameAsDecl, ScaleHeaderDecl, ScalesDecl, SignDecl, SourceDecl,
+    SourceRef, SupersessionClock, TableSourceDecl, TensionDecl, TotalConceptDecl, TotalsDecl,
+    TypeKind, VoicesDecl,
 };
 pub use understanding_vocab::ontology::derived;
 pub use understanding_vocab::ontology::{

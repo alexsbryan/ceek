@@ -1192,6 +1192,24 @@ pub(crate) async fn resolve_with_inputs(
         for line in tables.summary_lines() {
             println!("  ✓ {line}");
         }
+        // Relations the documents' own fields state (`source = { metadata,
+        // from_field | to_field }`, spec/ONTOLOGY.md 4.13), after the tables,
+        // so an endpoint may be a record a table made.
+        let fields =
+            corpus_engine::enrichment::atlas::resolution_field_relations::project_field_relations(
+                &policies,
+                inputs.documents.as_ref(),
+                corpus,
+                corpus_engine::enrichment::atlas::resolution_field_relations::FieldAtoms {
+                    entities: &mut entities,
+                    relations: &mut step_3b.relations,
+                    edges: &mut edges,
+                    failures: &mut resolution_failures,
+                },
+            )?;
+        for line in fields.summary_lines() {
+            println!("  ✓ {line}");
+        }
         // Each table relation asked of the read: stated, differing, or
         // looked for in documents the build read and not found.
         let read =

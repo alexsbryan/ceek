@@ -535,6 +535,22 @@ Allowed values:
 - `answer_only` — One `ExtractedDoc` per high-score answer with the question inlined. The reference shape — pair with the `breadth` recipe.
 - `question_with_answers` — One `ExtractedDoc` per question, grouping up to `max_answers_per_question` top-scoring answers under a structured "Approach 1 / Approach 2" body. The knowledge shape — pair with the `passthrough` chunker and the `KnowledgeDensity` filter.
 
+## `JsonDocuments`
+
+One kind of document of a `json` pull (`[[extract.documents]]`, operator Addition, approved 2026-12-17; docs/RECIPES.md and [`crate::extractors::json_kinds`]).
+
+| TOML key | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `kind` | `String` | **yes** | — | The document kind, carried as the `kind` field and the id's prefix. |
+| `document_path` | `String` | **yes** | — | JSONPath of this kind's records in a page. |
+| `each` | `Option<String>` | no | type default | JSONPath of documents inside each record (an issue's comments); a `^` field of such a document reads the record. |
+| `content_field` | `Option<String>` | no | type default |  |
+| `content_template` | `Option<String>` | no | type default |  |
+| `title_field` | `Option<String>` | no | type default |  |
+| `url_field` | `Option<String>` | no | type default |  |
+| `id_field` | `Option<String>` | no | type default |  |
+| `fields` | `BTreeMap<String, String>` | no | type default | Field name → JSONPath into the document's object (`$`) or its record (`^`): one match is the value, several a list. |
+
 ## `ExtractorConfig` (select with `type = "…"`)
 
 ### `type = "mediawiki_xml"`
@@ -579,12 +595,13 @@ JSON-API extractor. Reads a single JSON file (typically the per-page response pe
 
 | TOML key | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `document_path` | `String` | **yes** | — | JSONPath expression selecting the documents array. Common shapes: `$.results[*]`, `$.data.items[*]`, `$.hits.hits[*]._source`. |
+| `document_path` | `String` | no | type default | JSONPath expression selecting the documents array. Common shapes: `$.results[*]`, `$.data.items[*]`, `$.hits.hits[*]._source`. Empty when `documents` names the kinds instead. |
 | `content_field` | `Option<String>` | no | type default | The field on each matched object that holds the document's full text. One of this and `content_template`. |
 | `content_template` | `Option<String>` | no | type default | The text rendered from the object's fields, as on jsonl (operator Addition, 2026-11-07, third batch). A field may also be a JSONPath into the object, `{$.comments.nodes[*].body}`: its matches are joined by a blank line, and none renders empty (an issue with no comments). |
 | `title_field` | `Option<String>` | no | type default |  |
 | `url_field` | `Option<String>` | no | type default |  |
 | `id_field` | `Option<String>` | no | type default |  |
+| `documents` | `Vec<JsonDocuments>` | no | type default | Several kinds of document from one pull, in place of `document_path` and its fields (operator Addition, approved 2026-12-17). See [`JsonDocuments`]. |
 
 ### `type = "tabular_atoms"`
 
@@ -1489,6 +1506,19 @@ The three declarations, as the policies carry them (Axis 5).
 | `paths` | `Vec<PathDecl>` | no | type default |  |
 | `sets` | `Vec<SetDecl>` | no | type default |  |
 | `folds` | `Vec<FoldDecl>` | no | type default |  |
+
+## `FieldRelationDecl`
+
+`source = { metadata = ["<field>"], from_field | to_field, documents, attributes, makes }` on a relation type (`spec/ONTOLOGY.md` 4.13, an Addition approved 2026-12-17): each document the `documents` filter keeps states one relation per value of its `metadata` field (a list, one per member). With `from_field`, the document's value of that field names the `from` end and the `metadata` value the `to` end; with `to_field`, the reverse. Endpoints land as a table row's do; each relation cites its document (`corpus_engine` `resolution_tables::project_field_relations`).
+
+| TOML key | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `metadata` | `Vec<String>` | **yes** | — | The one field whose values name the far end. |
+| `from_field` | `Option<String>` | no | type default | The field naming the `from` end on the document itself. |
+| `to_field` | `Option<String>` | no | type default | The field naming the `to` end on the document itself. |
+| `documents` | `BTreeMap<String, Vec<String>>` | no | type default | Field → values a document must hold one of to state the relation (`kind = ["change"]`). Absent: every document. |
+| `attributes` | `BTreeMap<String, String>` | no | type default | Declared attribute name → the document field it is read from. |
+| `makes` | `Vec<String>` | no | type default | As a table's (§4.9): which ends make a record no stage holds. |
 
 ## `TableSourceDecl`
 

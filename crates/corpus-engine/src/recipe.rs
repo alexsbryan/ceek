@@ -1627,6 +1627,36 @@ pub enum SeMode {
     QuestionWithAnswers,
 }
 
+/// One kind of document of a `json` pull (`[[extract.documents]]`, operator
+/// Addition, approved 2026-12-17; docs/RECIPES.md and
+/// [`crate::extractors::json_kinds`]).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JsonDocuments {
+    /// The document kind, carried as the `kind` field and the id's prefix.
+    pub kind: String,
+    /// JSONPath of this kind's records in a page.
+    pub document_path: String,
+    /// JSONPath of documents inside each record (an issue's comments); a
+    /// `^` field of such a document reads the record.
+    #[serde(default)]
+    pub each: Option<String>,
+    #[serde(default)]
+    pub content_field: Option<String>,
+    #[serde(default)]
+    pub content_template: Option<String>,
+    #[serde(default)]
+    pub title_field: Option<String>,
+    #[serde(default)]
+    pub url_field: Option<String>,
+    #[serde(default)]
+    pub id_field: Option<String>,
+    /// Field name → JSONPath into the document's object (`$`) or its record
+    /// (`^`): one match is the value, several a list.
+    #[serde(default)]
+    pub fields: BTreeMap<String, String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum ExtractorConfig {
@@ -1765,6 +1795,8 @@ pub enum ExtractorConfig {
     Json {
         /// JSONPath expression selecting the documents array. Common
         /// shapes: `$.results[*]`, `$.data.items[*]`, `$.hits.hits[*]._source`.
+        /// Empty when `documents` names the kinds instead.
+        #[serde(default)]
         document_path: String,
         /// The field on each matched object that holds the document's
         /// full text. One of this and `content_template`.
@@ -1783,6 +1815,11 @@ pub enum ExtractorConfig {
         url_field: Option<String>,
         #[serde(default)]
         id_field: Option<String>,
+        /// Several kinds of document from one pull, in place of
+        /// `document_path` and its fields (operator Addition, approved
+        /// 2026-12-17). See [`JsonDocuments`].
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        documents: Vec<JsonDocuments>,
     },
     /// Deterministic tabular → typed-atom extractor for structured
     /// public datasets (e.g. the SF assessor parcel roll from DataSF's

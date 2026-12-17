@@ -288,12 +288,52 @@ impl CorpusEngine {
             }
             ExtractorConfig::Json {
                 document_path,
+                documents,
+                ..
+            } if !documents.is_empty() => {
+                if !document_path.is_empty() {
+                    return Err(Error::Recipe(
+                        "`[extract] type = \"json\"` sets document_path and [[extract.documents]]: set one, not both".into(),
+                    ));
+                }
+                let mut kinds = Vec::with_capacity(documents.len());
+                for d in documents {
+                    let (content_field, content_template) = extractors::template::text_source(
+                        "json",
+                        "content_field",
+                        d.content_field.as_deref(),
+                        d.content_template.as_deref(),
+                        true,
+                    )?;
+                    kinds.push(extractors::json_kinds::KindMapping {
+                        kind: d.kind.clone(),
+                        document_path: d.document_path.clone(),
+                        each: d.each.clone(),
+                        content_field,
+                        content_template,
+                        title_field: d.title_field.clone(),
+                        url_field: d.url_field.clone(),
+                        id_field: d.id_field.clone(),
+                        fields: d.fields.clone(),
+                    });
+                }
+                Box::new(extractors::json_kinds::JsonKindsExtractor { kinds })
+            }
+            ExtractorConfig::Json {
+                document_path,
                 content_field,
                 content_template,
                 title_field,
                 url_field,
                 id_field,
+                ..
             } => {
+                if document_path.is_empty() {
+                    return Err(Error::Recipe(
+                        "`[extract] type = \"json\"` needs document_path or [[extract.documents]]"
+                            .into(),
+                    ));
+                }
                 let (content_field, content_template) = extractors::template::text_source(
                     "json",
                     "content_field",

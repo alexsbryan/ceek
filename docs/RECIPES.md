@@ -191,6 +191,38 @@ document_path = "$.data.repository.issues.nodes[*]"
 content_template = "{title}\n\n{body}\n\n{$.comments.nodes[*].body}"   # a $ field is a JSONPath
 ```
 
+Several kinds of document from one pull (operator Addition, approved
+2026-12-17): in place of the one `document_path`, `[[extract.documents]]`
+entries, each a `kind` and its own `document_path`, text, `title_field`,
+`url_field` and `id_field`. A document's id is its kind and its id
+(`issue:5`, `change:5`), so two kinds may share numbers. `each` makes one
+document per match of a JSONPath inside each record (a comment of an issue);
+a field of such a document that starts with `^` reads the record it came from
+(`^.number`, the issue's). `fields` names a document's fields as JSONPaths
+into its object: one match is a value, several a list
+(`closes = "$.closingIssuesReferences.nodes[*].number"`). Every document
+carries its `kind` and its id (`id`) as fields, so a rule or a relation can
+keep one kind.
+
+```toml
+[[extract.documents]]
+kind = "issue"
+document_path = "$.data.repository.issues.nodes[*]"
+content_template = "{title}\n\n{body}"
+title_field = "title"
+url_field = "url"
+id_field = "number"
+fields = { author = "$.author.login" }
+
+[[extract.documents]]
+kind = "comment"
+document_path = "$.data.repository.issues.nodes[*]"
+each = "$.comments.nodes[*]"
+content_field = "body"
+id_field = "id"
+fields = { issue = "^.number", author = "$.author.login" }
+```
+
 ```toml
 [extract]
 type = "jsonl"

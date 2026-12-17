@@ -1,0 +1,194 @@
+# Any GitHub repository's public record as one graph: its issues, each
+# issue's comments, and its merged pull requests, from GitHub's GraphQL API.
+#
+#   GH_TOKEN=$(gh auth token) ceek install github-repository \
+#     --param owner=ggml-org --param repo=llama.cpp --param-env token=GH_TOKEN
+#
+# One document per issue, per comment and per merged pull request
+# (`[[extract.documents]]`), and four relations read from GitHub's own fields
+# of each pull request and issue, with no model and no table written beside
+# the record (spec/ONTOLOGY.md 4.13): `fixes` (a pull request and the issues
+# GitHub records it closing), `touches` (the files it changed), `authored`
+# (who opened it) and `reported` (who opened an issue). Each relation cites the
+# record that states it. `resolve <id> --no-reader` builds the graph from these
+# alone; a reader model, if given, reads the issues' and comments' text too.
+#
+# A large repository is many pages: llama.cpp's history is about 430 requests
+# at one a second. The pull resumes where it stopped.
+
+[corpus]
+id = "github-repository"
+name = "A GitHub repository: issues, comments and merged pull requests"
+description = "One GitHub repository's issues, their comments and its merged pull requests from the GraphQL API, with the relations GitHub's own fields state: which pull request closed which issue, which files it changed, and who opened each."
+license = "LicenseRef-private-research"
+schema_version = 1
+mesh_sharing = false
+query_sharing = false
+strip_think_blocks = false
+
+[parameters.owner]
+type = "string"
+required = true
+description = "The repository's owner (`ggml-org` in ggml-org/llama.cpp)."
+
+[parameters.repo]
+type = "string"
+required = true
+description = "The repository's name (`llama.cpp` in ggml-org/llama.cpp)."
+
+[parameters.token]
+type = "string"
+required = true
+description = "A GitHub token with read access to public repositories. Give it without printing it: `GH_TOKEN=$(gh auth token) ceek install github-repository --param-env token=GH_TOKEN ...`."
+
+[acquire]
+type = "http_api"
+base_url = "https://api.github.com"
+user_agent = "ceek github-repository"
+rate_limit_per_second = 1.0
+timeout_secs = 180
+
+[acquire.headers]
+Authorization = "Bearer {token}"
+
+# Issues (open and closed), each with its comments.
+[[acquire.requests]]
+url = "{base_url}/graphql"
+method = "POST"
+body = '''{"query": "query($after: String) { repository(owner: \"{owner}\", name: \"{repo}\") { issues(first: 50, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) { pageInfo { endCursor } nodes { number title body url state createdAt closedAt author { login } labels(first: 20) { nodes { name } } comments(first: 100) { pageInfo { hasNextPage endCursor } nodes { id url body createdAt author { login } } } } } } }", "variables": {"after": {after}}}'''
+
+# Merged pull requests, each with the issues it closes and the files it changed.
+[[acquire.requests]]
+url = "{base_url}/graphql"
+method = "POST"
+body = '''{"query": "query($after: String) { repository(owner: \"{owner}\", name: \"{repo}\") { pullRequests(states: MERGED, first: 50, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) { pageInfo { endCursor } nodes { number title body url createdAt mergedAt baseRefName author { login } mergeCommit { oid } closingIssuesReferences(first: 25) { nodes { number } } files(first: 100) { pageInfo { hasNextPage endCursor } nodes { path } } } } } }", "variables": {"after": {after}}}'''
+
+# Each request pages one connection, so one cursor path finds either.
+[acquire.pagination]
+type = "body_cursor"
+param = "after"
+response_path = "$.data.repository.*.pageInfo.endCursor"
+
+[[acquire.nested]]
+records = "$.data.repository.issues.nodes[*]"
+connection = "comments"
+key = "number"
+body = '''{"query": "query($n: Int!, $after: String) { repository(owner: \"{owner}\", name: \"{repo}\") { issue(number: $n) { comments(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { id url body createdAt author { login } } } } } }", "variables": {"n": {record}, "after": {after}}}'''
+response = "$.data.repository.issue.comments"
+
+[[acquire.nested]]
+records = "$.data.repository.pullRequests.nodes[*]"
+connection = "files"
+key = "number"
+body = '''{"query": "query($n: Int!, $after: String) { repository(owner: \"{owner}\", name: \"{repo}\") { pullRequest(number: $n) { files(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { path } } } } }", "variables": {"n": {record}, "after": {after}}}'''
+response = "$.data.repository.pullRequest.files"
+
+[extract]
+type = "json"
+
+[[extract.documents]]
+kind = "issue"
+document_path = "$.data.repository.issues.nodes[*]"
+content_template = "{title}\n\n{body}"
+title_field = "title"
+url_field = "url"
+id_field = "number"
+fields = { issue_number = "$.number", author = "$.author.login", labels = "$.labels.nodes[*].name" }
+
+[[extract.documents]]
+kind = "comment"
+document_path = "$.data.repository.issues.nodes[*]"
+each = "$.comments.nodes[*]"
+content_field = "body"
+url_field = "url"
+id_field = "id"
+fields = { issue = "^.number", thread = "^.number", author = "$.author.login" }
+
+[[extract.documents]]
+kind = "change"
+document_path = "$.data.repository.pullRequests.nodes[*]"
+content_template = "{title}\n\n{body}"
+title_field = "title"
+url_field = "url"
+id_field = "number"
+fields = { change_number = "$.number", author = "$.author.login", merge_commit = "$.mergeCommit.oid", closes = "$.closingIssuesReferences.nodes[*].number", files = "$.files.nodes[*].path" }
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200
+
+[index]
+fts = true
+vector = true
+
+[enrichment]
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+guidance = "A software repository's issues, their comments and its merged pull requests. A pull request closing an issue is GitHub's own record, read from its fields; a comment saying a fix is coming is not a fix."
+
+[enrichment.ontology.change]
+document = { id = "id", date = "createdAt", thread = "thread", author = "author" }
+
+[[enrichment.ontology.types]]
+name = "issue"
+kind = "entity"
+attributes = [{ name = "number", type = "text" }]
+identity = ["number"]
+source = { metadata = ["issue_number"], attributes = { number = "value" } }
+
+[[enrichment.ontology.types]]
+name = "change"
+kind = "entity"
+description = "One merged pull request, by its number."
+attributes = [{ name = "number", type = "text" }]
+identity = ["number"]
+source = { metadata = ["change_number"], attributes = { number = "value" } }
+
+[[enrichment.ontology.types]]
+name = "person"
+kind = "entity"
+attributes = [{ name = "login", type = "text" }]
+identity = ["login"]
+source = { metadata = ["author"], attributes = { login = "value" } }
+
+[[enrichment.ontology.types]]
+name = "file"
+kind = "entity"
+attributes = [{ name = "path", type = "text" }]
+identity = ["path"]
+
+[[enrichment.ontology.types]]
+name = "fixes"
+kind = "relation"
+from = "change"
+to = "issue"
+description = "GitHub records this merged pull request as closing that issue."
+source = { metadata = ["closes"], from_field = "change_number", documents = { kind = ["change"] }, makes = ["to"] }
+
+[[enrichment.ontology.types]]
+name = "touches"
+kind = "relation"
+from = "change"
+to = "file"
+description = "This merged pull request changed that file."
+source = { metadata = ["files"], from_field = "change_number", documents = { kind = ["change"] }, makes = ["to"] }
+
+[[enrichment.ontology.types]]
+name = "authored"
+kind = "relation"
+from = "person"
+to = "change"
+description = "This person opened that merged pull request (GitHub's author field)."
+source = { metadata = ["author"], to_field = "change_number", documents = { kind = ["change"] } }
+
+[[enrichment.ontology.types]]
+name = "reported"
+kind = "relation"
+from = "person"
+to = "issue"
+description = "This person opened that issue (GitHub's author field)."
+source = { metadata = ["author"], to_field = "issue_number", documents = { kind = ["issue"] } }

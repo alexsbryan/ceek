@@ -91,6 +91,7 @@ pub mod resolution_attest;
 pub mod resolution_copies;
 pub mod resolution_derived;
 pub mod resolution_documents;
+pub mod resolution_field_relations;
 pub mod resolution_fields;
 pub mod resolution_identity;
 pub mod resolution_lines;

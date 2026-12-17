@@ -81,11 +81,12 @@ pub(crate) fn from_documents(
     corpus_id: &str,
     stamps: bool,
 ) -> Result<DocumentInputs, String> {
-    let sourced = policies
-        .shape
-        .types
-        .iter()
-        .any(|t| matches!(t.source, Some(SourceDecl::Metadata(_))));
+    let sourced = policies.shape.types.iter().any(|t| {
+        matches!(
+            t.source,
+            Some(SourceDecl::Metadata(_) | SourceDecl::Fields(_))
+        )
+    });
     // A recipe's atlas places its evidence in installed chunks, which reads
     // the documents even when nothing else declared does. `stamps` is the
     // 3b/default resolve, where placement always runs; a prose-only ontology

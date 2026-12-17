@@ -71,9 +71,7 @@
     },
     {
       "key": "json",
-      "required": [
-        "document_path"
-      ]
+      "required": []
     },
     {
       "key": "tabular_atoms",

@@ -56,6 +56,7 @@ pub mod html;
 pub mod html_sections;
 pub mod json;
 pub mod json_api;
+pub mod json_kinds;
 pub mod parquet;
 pub mod plaintext;
 pub mod wikipedia_api_article;

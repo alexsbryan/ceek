@@ -207,6 +207,8 @@ pub struct TableTypeReport {
     /// Entity attribute values a row gave that differ from one already held;
     /// the held one stays (first wins), the other is counted.
     pub conflicts: usize,
+    /// Read from documents' own fields (§4.13), not a table file.
+    pub from_documents: bool,
 }
 
 /// Every table read, by type.
@@ -221,16 +223,26 @@ impl TableReport {
         self.types
             .iter()
             .map(|(t, r)| {
+                // A table file is named with its bytes' digest; documents'
+                // fields have none, each relation pinning its own record.
+                let (kind, digest, by) = if r.from_documents {
+                    ("fields", String::new(), "the documents")
+                } else {
+                    (
+                        "table",
+                        format!(" (sha256 {})", &r.sha256[..r.sha256.len().min(12)]),
+                        "the table",
+                    )
+                };
                 let named = if r.named > 0 {
-                    format!(", {} named by the table only", r.named)
+                    format!(", {} named by {by} only", r.named)
                 } else {
                     String::new()
                 };
                 format!(
-                    "table {t} ← {} (sha256 {}): {} row(s); {} made, {} filled; {} incomplete, \
+                    "{kind} {t} ← {}{digest}: {} row(s); {} made, {} filled; {} incomplete, \
                      {} unmatched from, {} unmatched to, {} ambiguous, {} conflicting value(s){named}",
                     r.file,
-                    &r.sha256[..r.sha256.len().min(12)],
                     r.rows,
                     r.made,
                     r.filled,
@@ -343,7 +355,7 @@ pub fn project_table_sources(
 }
 
 /// The identity keys of `ty`, refusing a type that has none.
-fn keys_of(index: &TypeIndex<'_>, ty: &str, why: &str) -> Result<Vec<String>, String> {
+pub(super) fn keys_of(index: &TypeIndex<'_>, ty: &str, why: &str) -> Result<Vec<String>, String> {
     let keys = index.effective_identity(ty).to_vec();
     if keys.is_empty() {
         return Err(format!(
@@ -506,9 +518,6 @@ fn relation_rows(
     let why = format!("relation `{name}`'s table");
     let from_keys = keys_of(index, from_ty, &why)?;
     let to_keys = keys_of(index, to_ty, &why)?;
-    let mut from_ids = identity_index(entities, index, from_ty, &from_keys);
-    let mut to_ids = identity_index(entities, index, to_ty, &to_keys);
-    let makes = |end: &str| src.makes.iter().any(|m| m == end);
     for m in &src.makes {
         let keys = match m.as_str() {
             "from" => &from_keys,
@@ -526,22 +535,136 @@ fn relation_rows(
             ));
         }
     }
-    let mut next_rel = next_relation_index(relations);
-    let mut next_edge = next_edge_index(edges);
+    let mut stated = Vec::with_capacity(rows.len());
     for (n, row) in rows.iter().enumerate() {
         let subject = format!("table:{}#{}", src.file, n + 1);
         let (Some(fv), Some(tv)) = (row.get(from_col), row.get(to_col)) else {
+            // Kept in its place, so the failures read in row order.
             r.incomplete += 1;
-            failures.push(failure(
+            stated.push(Err(failure(
                 subject,
                 PhaseFailureKind::UnresolvedRelationParticipant,
                 format!(
                     "`{name}` row {}: no value in `{from_col}` or `{to_col}`",
                     n + 1
                 ),
-            ));
+            )));
             continue;
         };
+        let mut attributes: Map<String, Value> = src
+            .attributes
+            .iter()
+            .filter_map(|(attr, col)| {
+                row.get(col)
+                    .map(|v| (attr.clone(), Value::String(v.clone())))
+            })
+            .collect();
+        attributes.insert(TABLE_SOURCE_ATTRIBUTE.into(), cite(vec![n + 1]));
+        // The relation's pin, as a claim's pin addresses its words: the table
+        // as declared and as read, its bytes' sha256 and the row
+        // ([`table_pin_holds`] reopens it). The operator's act of 2026-11-24,
+        // EVIDENCE_BARS.md section 9, "a pin on a table relation".
+        let pin = json!({ "table": src.file, "path": r.path, "table_sha256": r.sha256,
+                          "row": n + 1, "row_sha256": row_sha256(row) });
+        attributes.insert(super::resolution_rules::PIN_ATTRIBUTE.into(), pin.clone());
+        stated.push(Ok(Stated {
+            subject,
+            what: format!("`{name}` row {}", n + 1),
+            from: fv.clone(),
+            to: tv.clone(),
+            attributes,
+            pin,
+            at: format!("table:{}", src.file),
+        }));
+    }
+    let ends = Ends {
+        index,
+        name,
+        from_ty,
+        to_ty,
+        from_keys: &from_keys,
+        to_keys: &to_keys,
+        makes: &src.makes,
+    };
+    land_relations(
+        &ends, stated, corpus_id, entities, relations, edges, failures, r,
+    );
+    Ok(())
+}
+
+/// One relation a source states: its endpoints' identity values, the
+/// attributes it carries (its pin among them), the pin a record it makes is
+/// named by, and how a failure names it.
+pub(super) struct Stated {
+    pub subject: String,
+    pub what: String,
+    pub from: String,
+    pub to: String,
+    pub attributes: Map<String, Value>,
+    pub pin: Value,
+    /// Where the relation stands (`table:<file>`, `document:<id>`).
+    pub at: String,
+}
+
+/// A relation type's ends as a source lands them.
+pub(super) struct Ends<'a> {
+    pub index: &'a TypeIndex<'a>,
+    pub name: &'a str,
+    pub from_ty: &'a str,
+    pub to_ty: &'a str,
+    pub from_keys: &'a [String],
+    pub to_keys: &'a [String],
+    pub makes: &'a [String],
+}
+
+/// Land each stated relation on the records RESOLVE holds of its endpoint
+/// types, exactly, making a record a `makes` end names (§4.9); a value that
+/// names no record, or several, makes no relation and is recorded. An `Err`
+/// is a statement the source could not make (a row missing an end), recorded
+/// in its place so failures read in the source's order.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn land_relations(
+    ends: &Ends<'_>,
+    stated: Vec<Result<Stated, PhaseFailure>>,
+    corpus_id: &str,
+    entities: &mut Vec<Entity>,
+    relations: &mut Vec<Relation>,
+    edges: &mut Vec<Edge>,
+    failures: &mut Vec<PhaseFailure>,
+    r: &mut TableTypeReport,
+) {
+    let Ends {
+        index: _,
+        name,
+        from_ty,
+        to_ty,
+        from_keys,
+        to_keys,
+        makes: made,
+    } = *ends;
+    let mut from_ids = identity_index(entities, ends.index, from_ty, from_keys);
+    let mut to_ids = identity_index(entities, ends.index, to_ty, to_keys);
+    let makes = |end: &str| made.iter().any(|m| m == end);
+    let mut next_rel = next_relation_index(relations);
+    let mut next_edge = next_edge_index(edges);
+    for st in stated {
+        let st = match st {
+            Ok(st) => st,
+            Err(f) => {
+                failures.push(f);
+                continue;
+            }
+        };
+        let Stated {
+            subject,
+            what,
+            from: fv,
+            to: tv,
+            attributes,
+            pin,
+            at,
+        } = st;
+        let (fv, tv) = (fv.as_str(), tv.as_str());
         let land = |ids: &HashMap<String, Vec<usize>>, v: &str| -> Result<usize, usize> {
             match exact_identity_value(v)
                 .and_then(|k| ids.get(&k))
@@ -559,12 +682,8 @@ fn relation_rows(
         let missing = |got: &Result<usize, usize>, end: &str| *got == Err(0) && makes(end);
         let lands = |got: &Result<usize, usize>, end: &str| got.is_ok() || missing(got, end);
         if (missing(&f, "from") || missing(&t, "to")) && lands(&f, "from") && lands(&t, "to") {
-            let pin = json!({ "table": src.file, "path": r.path, "table_sha256": r.sha256,
-                              "row": n + 1, "row_sha256": row_sha256(row) });
-            for (end, ty, keys, v) in [
-                ("from", from_ty, &from_keys, fv),
-                ("to", to_ty, &to_keys, tv),
-            ] {
+            for (end, ty, keys, v) in [("from", from_ty, from_keys, fv), ("to", to_ty, to_keys, tv)]
+            {
                 let (got, ids) = if end == "from" {
                     (&mut f, &mut from_ids)
                 } else {
@@ -582,7 +701,7 @@ fn relation_rows(
                     canonical_name: v.to_string(),
                     aliases: Vec::new(),
                     entity_type: ety,
-                    first_appearance: ChunkRef::new(format!("table:{}", src.file), None),
+                    first_appearance: ChunkRef::new(at.clone(), None),
                     description: String::new(),
                     defining_quote: None,
                     salience: 0.0,
@@ -592,7 +711,7 @@ fn relation_rows(
                     participants: Vec::new(),
                     provenance: SignalProvenance::new(
                         TABLE_EXTRACTOR_ID,
-                        src.file.clone(),
+                        at.clone(),
                         SignalKind::Other(TABLE_EXTRACTOR_ID.into()),
                     ),
                     attributes: Map::from_iter([
@@ -632,33 +751,11 @@ fn relation_rows(
                 failures.push(failure(
                     subject,
                     PhaseFailureKind::UnresolvedRelationParticipant,
-                    format!(
-                        "`{name}` row {}: {}; no relation made",
-                        n + 1,
-                        why.join("; ")
-                    ),
+                    format!("{what}: {}; no relation made", why.join("; ")),
                 ));
                 continue;
             }
         };
-        let mut attributes: Map<String, Value> = src
-            .attributes
-            .iter()
-            .filter_map(|(attr, col)| {
-                row.get(col)
-                    .map(|v| (attr.clone(), Value::String(v.clone())))
-            })
-            .collect();
-        attributes.insert(TABLE_SOURCE_ATTRIBUTE.into(), cite(vec![n + 1]));
-        // The relation's pin, as a claim's pin addresses its words: the table
-        // as declared and as read, its bytes' sha256 and the row
-        // ([`table_pin_holds`] reopens it). The operator's act of 2026-11-24,
-        // EVIDENCE_BARS.md section 9, "a pin on a table relation".
-        attributes.insert(
-            super::resolution_rules::PIN_ATTRIBUTE.into(),
-            json!({ "table": src.file, "path": r.path, "table_sha256": r.sha256, "row": n + 1,
-                    "row_sha256": row_sha256(row) }),
-        );
         let id = AtomId::relation(next_rel);
         next_rel += 1;
         let participants = vec![entities[from].id.clone(), entities[to].id.clone()];
@@ -671,7 +768,7 @@ fn relation_rows(
             participants: participants.clone(),
             relation_type: RelationType::Other(name.to_string()),
             evidence: Vec::new(),
-            section_range: SectionRange::point(format!("table:{}", src.file)),
+            section_range: SectionRange::point(at.clone()),
             attributes,
             enrichment_depth: EnrichmentDepth::Structural,
         });
@@ -691,7 +788,6 @@ fn relation_rows(
         }
         r.made += 1;
     }
-    Ok(())
 }
 
 /// One past the highest `relation-N` held.

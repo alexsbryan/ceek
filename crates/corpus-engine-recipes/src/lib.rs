@@ -58,6 +58,7 @@ pub const RECIPES: &[(&str, &str)] = &[
     recipe!("llama-cpp-code"),
     recipe!("llama-cpp-issues"),
     recipe!("llama-cpp-merged-changes"),
+    recipe!("github-repository"),
     recipe!("financebench-filings"),
     recipe!("sec-tagged-facts"),
     recipe!("finer-139"),

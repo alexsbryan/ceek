@@ -23,6 +23,9 @@ pub enum SourceDecl {
     Table(TableSourceDecl),
     /// The documents' own fields, one atom per distinct identity value.
     Metadata(MetadataSourceDecl),
+    /// A relation stated by the documents' own fields (`spec/ONTOLOGY.md`
+    /// 4.13): `metadata` with `from_field` or `to_field`.
+    Fields(FieldRelationDecl),
 }
 
 /// Dispatch on the key that names the form, then parse that form strictly,
@@ -46,11 +49,45 @@ impl<'de> Deserialize<'de> for SourceDecl {
                  fields)",
             )),
             (true, false) => serde_json::from_value(raw).map(Self::Table).map_err(form),
+            (false, true) if keys.contains_key("from_field") || keys.contains_key("to_field") => {
+                serde_json::from_value(raw).map(Self::Fields).map_err(form)
+            }
             (false, true) => serde_json::from_value(raw)
                 .map(Self::Metadata)
                 .map_err(form),
         }
     }
+}
+
+/// `source = { metadata = ["<field>"], from_field | to_field, documents,
+/// attributes, makes }` on a relation type (`spec/ONTOLOGY.md` 4.13, an
+/// Addition approved 2026-12-17): each document the `documents` filter keeps
+/// states one relation per value of its `metadata` field (a list, one per
+/// member). With `from_field`, the document's value of that field names the
+/// `from` end and the `metadata` value the `to` end; with `to_field`, the
+/// reverse. Endpoints land as a table row's do; each relation cites its
+/// document (`corpus_engine` `resolution_tables::project_field_relations`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FieldRelationDecl {
+    /// The one field whose values name the far end.
+    pub metadata: Vec<String>,
+    /// The field naming the `from` end on the document itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_field: Option<String>,
+    /// The field naming the `to` end on the document itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_field: Option<String>,
+    /// Field → values a document must hold one of to state the relation
+    /// (`kind = ["change"]`). Absent: every document.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub documents: BTreeMap<String, Vec<String>>,
+    /// Declared attribute name → the document field it is read from.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, String>,
+    /// As a table's (§4.9): which ends make a record no stage holds.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub makes: Vec<String>,
 }
 
 /// `source = { file = … }`: a file already holding the type as a table,

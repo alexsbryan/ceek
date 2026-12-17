@@ -789,3 +789,37 @@ What it changes, on a claim type:
   `required`): the gate as it was. Every committed recipe that declared
   `required` now also declares `offer_where_grounded = true`, so its reads
   and replays are as before.
+
+### 4.13 Relations stated by a document's own fields (an Addition, approved 2026-12-17)
+
+> **APPROVED 2026-12-17** by the operator's frame act ("approve A and B").
+> It adds config keys and a pin form, so under §0 it is an **Addition**.
+
+Why: a source's own records often state a relation in a field: a GitHub pull
+request lists the issues it closes and the files it changes, and names who
+opened it. Until now such a relation reached the graph only through a table
+file (§4.9's `source = { file, ... }`) that an adapter outside the engine
+wrote from the same records (llama.cpp's `fixes.csv`, `touches.csv`,
+`authored.csv`, `reported.csv`, 2026-11-30). The evidence is the record
+itself; a derived file adds a step no one checks.
+
+What it adds:
+
+- **Config keys** on a relation type's source: `source = { metadata =
+  ["<field>"], from_field = "<field>", documents = { <field> = [values] },
+  attributes = { <attribute> = "<field>" } }`. Each document the `documents`
+  filter keeps (every document when absent) makes one relation per value of
+  its `metadata` field (a list gives one per member), from the record of the
+  `from` type whose identity is the document's `from_field` value, to the
+  record of the `to` type whose identity is that value. `to_field` with
+  `metadata` naming the `from` side reverses it. Endpoints land as a table
+  row's do (§4.9: exactly, `makes` as there); a value that lands nowhere is
+  recorded, never filled.
+- **Pin.** Each such relation cites its document: the document key, its
+  record's sha256, the field and the value (`__field_source`). `verify`
+  reopens the document's record and holds the field to the value.
+
+The law: FR1. A field relation holds while a document's field states it, and
+cites that document. When the document's record changes, its pin is not the
+current source, as a claim's is; no relation is made from a field no
+document holds.

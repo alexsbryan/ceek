@@ -329,6 +329,10 @@ struct Package {
     /// The tables the package carries (`tables/<table>`), by name; for a
     /// corpus index, the tables its current relations' pins name.
     tables: HashMap<String, TableNow>,
+    /// Each document row's record (its metadata), current and revised, by
+    /// its record sha256: what a field relation's pin reopens
+    /// (spec/ONTOLOGY.md 4.13).
+    records: HashMap<String, Value>,
 }
 
 /// A family's claims by id. A claim id names one claim in a family
@@ -361,11 +365,13 @@ fn claims_of(
 }
 
 /// What a token can name: a claim, or a relation a table row made (its pin
-/// names a table; VERIFY_SPEC.md, "table relations").
+/// names a table; VERIFY_SPEC.md, "table relations") or a document's field
+/// states (its pin names the field; spec/ONTOLOGY.md 4.13).
 fn citable(atom: &Value) -> bool {
+    let pin = &atom["data"]["attributes"][PIN_ATTRIBUTE];
     atom["atom_type"] == "Claim"
         || (atom["atom_type"] == "Relation"
-            && atom["data"]["attributes"][PIN_ATTRIBUTE]["table"].is_string())
+            && (pin["table"].is_string() || pin["field"].is_string()))
 }
 
 /// Which archives [`open_package`] reads.
@@ -456,9 +462,19 @@ fn open_package(dir: &Path, wanted: Archives) -> Result<Package, String> {
         }
     }
     let mut texts = HashMap::new();
+    let mut records = HashMap::new();
     for root in [dir.to_path_buf(), corpus_index::index::revisions_dir(dir)] {
         corpus_index::index::for_each_document_row(&root, |row| {
             texts.insert(row.text_sha256.to_hex(), row.text.clone());
+            let record = row
+                .metadata
+                .as_deref()
+                .and_then(|m| serde_json::from_str::<Value>(m).ok())
+                .unwrap_or(Value::Null);
+            records.insert(
+                corpus_index::index::history::record_sha256(row.metadata.as_deref()),
+                record,
+            );
             Ok(())
         })
         .map_err(|e| e.to_string())?;
@@ -498,6 +514,7 @@ fn open_package(dir: &Path, wanted: Archives) -> Result<Package, String> {
         archives,
         texts,
         tables,
+        records,
     })
 }
 
@@ -678,6 +695,9 @@ fn check_citation(pkg: &Package, c: &Citation) -> (Vec<String>, Value) {
     }
     if claim["attributes"][PIN_ATTRIBUTE]["table"].is_string() {
         return check_table_relation(pkg, c, claim, faults);
+    }
+    if claim["attributes"][PIN_ATTRIBUTE]["field"].is_string() {
+        return check_field_relation(pkg, c, claim, faults);
     }
     if claim["attributes"][PIN_ATTRIBUTE]
         .get(RECEIPTS_PIN_KEY)
@@ -863,6 +883,61 @@ fn check_table_relation(
             "table": pin["table"],
             "row": row,
             "revision": pin["revision"],
+            "opened": opened,
+            "quote": relation["label"],
+        }),
+    )
+}
+
+/// A relation a document's field states (spec/ONTOLOGY.md 4.13): its pin's
+/// record, reopened by its sha256 among the package's document rows (current
+/// and revised), must hold the pinned value in the pinned field. A record
+/// found nowhere is `cannot be reopened`; one whose field holds another value
+/// is `wrong span`; a field relation has no character span, so a stated span
+/// is `wrong span` too.
+fn check_field_relation(
+    pkg: &Package,
+    c: &Citation,
+    relation: &Value,
+    mut faults: Vec<String>,
+) -> (Vec<String>, Value) {
+    let pin = &relation["attributes"][PIN_ATTRIBUTE];
+    let field = pin["field"].as_str().unwrap_or_default();
+    let value = pin["value"].as_str().unwrap_or_default();
+    let record = pin["record_sha256"]
+        .as_str()
+        .and_then(|h| pkg.records.get(h));
+    fn spelled(v: &Value) -> Vec<String> {
+        match v {
+            Value::Array(items) => items.iter().flat_map(spelled).collect(),
+            Value::String(s) => vec![s.clone()],
+            Value::Number(n) => vec![n.to_string()],
+            Value::Bool(b) => vec![b.to_string()],
+            _ => Vec::new(),
+        }
+    }
+    let opened = record.map(|r| spelled(&r[field]));
+    match &opened {
+        None => faults.push("cannot be reopened".to_string()),
+        Some(held) if !held.iter().any(|h| h == value) => faults.push("wrong span".to_string()),
+        Some(_) => {}
+    }
+    if c.span.is_some() && !faults.iter().any(|f| f == "wrong span") {
+        faults.push("wrong span".to_string());
+    }
+    if let Some(stated) = &c.revision {
+        if pin["revision"].as_str() != Some(stated.as_str()) {
+            faults.push("wrong revision".to_string());
+        }
+    }
+    (
+        faults,
+        json!({
+            "token": c.token,
+            "claim": c.claim,
+            "document": pin["document"],
+            "field": field,
+            "value": value,
             "opened": opened,
             "quote": relation["label"],
         }),
@@ -1099,6 +1174,7 @@ mod tests {
             archives: HashMap::new(),
             texts: [(sha.clone(), text.to_string())].into_iter().collect(),
             tables: HashMap::new(),
+            records: HashMap::new(),
         };
         let faults = |tok: &str, sentence: &str| {
             let s = sentences(&format!("{sentence} [{tok}]"));
@@ -1146,6 +1222,7 @@ mod tests {
                 .into_iter()
                 .collect(),
             tables: HashMap::new(),
+            records: HashMap::new(),
         };
         let ta = format!("cite:c:text:{}:0-25", sha(a));
         let tb = format!("cite:c:text:{}:0-22", sha(b));
@@ -1237,6 +1314,7 @@ mod tests {
             archives: HashMap::new(),
             texts: [(sha.clone(), text.to_string())].into_iter().collect(),
             tables: HashMap::new(),
+            records: HashMap::new(),
         };
         let faults = |id: &str, extra: &str| {
             check_citation(
@@ -1360,5 +1438,52 @@ mod tests {
             "the archive a token names is read"
         );
         assert!(open_package(&index, Archives::All).is_err());
+    }
+
+    /// A field relation's pin reopens in its document's record (spec/ONTOLOGY.md
+    /// 4.13): the record holding the value passes; holding another value is
+    /// `wrong span`; a record the package lacks is `cannot be reopened`; a
+    /// stated span is `wrong span` (a field has none).
+    #[test]
+    fn a_field_relation_is_held_to_its_documents_record() {
+        let record = json!({ "kind": "change", "closes": [6, 9], "author": "cy" });
+        let digest = corpus_index::index::history::record_sha256(Some(&record.to_string()));
+        let pkg = Package {
+            corpus: "c".into(),
+            atoms_sha256: None,
+            current: HashMap::new(),
+            archives: HashMap::new(),
+            texts: HashMap::new(),
+            tables: HashMap::new(),
+            records: [(digest.clone(), record)].into_iter().collect(),
+        };
+        let relation = |value: &str, sha: &str| {
+            json!({ "label": "8 fixes 6", "attributes": { PIN_ATTRIBUTE: {
+                "document": "change:8", "record_sha256": sha, "field": "closes", "value": value } } })
+        };
+        let cite = |extra: &str| {
+            parse_citation(&format!("cite:c:atlas:abc:relation-0002{extra}")).unwrap()
+        };
+        let faults = |c: &Citation, r: &Value| check_field_relation(&pkg, c, r, Vec::new()).0;
+        assert_eq!(
+            faults(&cite(""), &relation("6", &digest)),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            faults(&cite(""), &relation("9", &digest)),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            faults(&cite(""), &relation("7", &digest)),
+            vec!["wrong span"]
+        );
+        assert_eq!(
+            faults(&cite(""), &relation("6", "0000")),
+            vec!["cannot be reopened"]
+        );
+        assert_eq!(
+            faults(&cite("|span=1-2"), &relation("6", &digest)),
+            vec!["wrong span"]
+        );
     }
 }

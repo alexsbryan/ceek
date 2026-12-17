@@ -187,14 +187,23 @@ pub fn invalidated(corpus: &str, root: &Path, from: &str, to: &str) -> Result<Va
             "to-snapshot {to} is not the current snapshot {current}; this build holds the current documents only"
         ));
     }
-    // The documents now: name -> their (ordinal, text sha256, folded text).
+    // The documents now: name -> their (ordinal, text sha256, folded text),
+    // and each one's record (its fields), for a field relation's verdict.
     let mut now: Now = HashMap::new();
+    let mut records_of: HashMap<String, Value> = HashMap::new();
     corpus_index::index::for_each_document_row(root, |row| {
         now.entry(row.doc_id.clone()).or_default().push((
             row.ordinal,
             row.text_sha256.to_hex(),
             fold(&row.text),
         ));
+        if let Some(m) = row
+            .metadata
+            .as_deref()
+            .and_then(|m| serde_json::from_str(m).ok())
+        {
+            records_of.insert(row.doc_id.clone(), m);
+        }
         Ok(())
     })
     .map_err(|e| e.to_string())?;
@@ -252,6 +261,7 @@ pub fn invalidated(corpus: &str, root: &Path, from: &str, to: &str) -> Result<Va
         &edges,
         &now,
         &|pin| old_text(root, pin),
+        &|doc| records_of.get(doc).cloned(),
         &lookup_now,
         &verdict_now,
         graph_now.as_ref(),
@@ -453,6 +463,7 @@ fn judge(
     edges: &[Value],
     now: &Now,
     old_text: &dyn Fn(&Value) -> Option<String>,
+    record_now: &dyn Fn(&str) -> Option<Value>,
     lookup_now: &dyn Fn(&Lookup) -> Result<Vec<String>, String>,
     verdict_now: &dyn Fn(&str) -> Result<Option<String>, String>,
     graph_now: Option<&GraphNow>,
@@ -526,6 +537,34 @@ fn judge(
                     )),
                     (_, _, RestsOn::NotJudged(why), Verdict::Held) => Verdict::NotJudged(why),
                     (_, _, _, own) => own,
+                }
+            }
+            // A relation a document's field states (spec/ONTOLOGY.md 4.13):
+            // it stands while the document's record now still holds the value
+            // in the field; the record may have changed elsewhere.
+            "Relation" if pin.get("field").is_some() => {
+                judged += 1;
+                let (doc, field, value) = (
+                    pin["document"].as_str().unwrap_or_default(),
+                    pin["field"].as_str().unwrap_or_default(),
+                    pin["value"].as_str().unwrap_or_default(),
+                );
+                fn spelled(v: &Value) -> Vec<String> {
+                    match v {
+                        Value::Array(items) => items.iter().flat_map(spelled).collect(),
+                        Value::String(s) => vec![s.clone()],
+                        Value::Number(n) => vec![n.to_string()],
+                        Value::Bool(b) => vec![b.to_string()],
+                        _ => Vec::new(),
+                    }
+                }
+                match record_now(doc) {
+                    None => Verdict::Invalid(format!("document {doc} is not in the source now")),
+                    Some(r) if spelled(&r[field]).iter().any(|v| v == value) => Verdict::Held,
+                    Some(r) => Verdict::Invalid(format!(
+                        "document {doc}'s `{field}` no longer holds {value:?}; it holds {}",
+                        r.get(field).map_or("nothing".to_string(), Value::to_string)
+                    )),
                 }
             }
             "Relation" if pin.get("table").is_some() => {
@@ -867,6 +906,7 @@ mod tests {
             &[],
             &now,
             &|_| None,
+            &|_| None,
             &|l| Ok(l.matched.clone()),
             &|_| Ok(None),
             None,
@@ -958,6 +998,7 @@ mod tests {
             &resolution_atoms(),
             &edges,
             &now,
+            &|_| None,
             &|_| None,
             now_of,
             &|_| Ok(None),
@@ -1055,6 +1096,7 @@ mod tests {
             &verdict_atoms(reader),
             &[],
             &now,
+            &|_| None,
             &|_| None,
             &|l| Ok(l.matched.clone()),
             verdict_now,
@@ -1159,6 +1201,7 @@ mod tests {
                 &edges,
                 &docs(t),
                 &|_| None,
+                &|_| None,
                 &|l| Ok(l.matched.clone()),
                 &|_| Ok(None),
                 Some(g),
@@ -1187,6 +1230,7 @@ mod tests {
                 &edges,
                 &docs(quote),
                 &|_| None,
+                &|_| None,
                 &|l| Ok(l.matched.clone()),
                 &|_| Ok(None),
                 Some(&g),
@@ -1214,5 +1258,49 @@ mod tests {
             ["r1"],
             "the current table, not the pin's path: {row_gone}"
         );
+    }
+
+    /// A relation a document's field states (spec/ONTOLOGY.md 4.13) stands
+    /// while the document's record still holds the value in the field: a
+    /// change elsewhere in the record leaves it held; the value gone from the
+    /// field, or the document gone, invalidates it.
+    #[test]
+    fn a_field_relation_stands_while_its_documents_field_holds_the_value() {
+        let atoms = vec![json!({"atom_type": "Relation", "data": {
+            "id": "relation-0002",
+            "attributes": { PIN_ATTRIBUTE: {
+                "document": "change:8", "record_sha256": "old", "field": "closes", "value": "6" } } } })];
+        let now: Now = HashMap::new();
+        let run = |record: Option<Value>| {
+            judge(
+                &atoms,
+                &[],
+                &now,
+                &|_| None,
+                &|doc| (doc == "change:8").then(|| record.clone()).flatten(),
+                &|l| Ok(l.matched.clone()),
+                &|_| Ok(None),
+                None,
+            )
+        };
+        let held = run(Some(
+            json!({"closes": [6, 9], "title": "Fix the docs, again"}),
+        ));
+        assert_eq!(
+            records(&held, "invalidated"),
+            Vec::<String>::new(),
+            "{held}"
+        );
+        let moved = run(Some(json!({"closes": [9]})));
+        assert_eq!(records(&moved, "invalidated"), ["relation-0002"], "{moved}");
+        assert!(
+            moved["invalidated"][0]["why"]
+                .as_str()
+                .unwrap()
+                .contains("no longer holds \"6\""),
+            "{moved}"
+        );
+        let gone = run(None);
+        assert_eq!(records(&gone, "invalidated"), ["relation-0002"], "{gone}");
     }
 }

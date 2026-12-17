@@ -375,8 +375,9 @@ pub(super) fn read_or_build(
     let mut view = bundle::bundle(&atoms, &edges, policies.as_ref(), subject.id.as_str())?;
     // A table relation is cited as a claim is, by the records store's digest
     // and its id: `verify` reopens its table row in the package (VERIFY_SPEC.md,
-    // "table relations"; the operator's act of 2026-11-28). A relation with no
-    // table pin is not offered a token.
+    // "table relations"; the operator's act of 2026-11-28), and a field
+    // relation's document record (spec/ONTOLOGY.md 4.13). A relation with
+    // neither pin is not offered a token.
     {
         let corpus = atlas
             .parent()
@@ -398,8 +399,11 @@ pub(super) fn read_or_build(
             .filter_map(|a| {
                 let pin = &a["data"]["attributes"]
                     [corpus_engine::enrichment::atlas::resolution_rules::PIN_ATTRIBUTE];
-                pin["table"].as_str()?;
-                pin["row"].as_u64()?;
+                // A table row, or a document's field (spec/ONTOLOGY.md 4.13):
+                // either reopens in the package.
+                let table = pin["table"].is_string() && pin["row"].is_u64();
+                let field = pin["field"].is_string() && pin["record_sha256"].is_string();
+                (table || field).then_some(())?;
                 Some((a["data"]["id"].as_str()?.to_string(), ()))
             })
             .collect();

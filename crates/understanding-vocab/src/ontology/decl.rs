@@ -21,8 +21,8 @@ use serde::{Deserialize, Serialize};
 
 use super::derived::FoldBy;
 pub use super::source::{
-    FieldReader, MentionsDecl, MetadataSourceDecl, SameAsDecl, SourceDecl, SourceRef,
-    TableSourceDecl,
+    FieldReader, FieldRelationDecl, MentionsDecl, MetadataSourceDecl, SameAsDecl, SourceDecl,
+    SourceRef, TableSourceDecl,
 };
 use super::{
     AssertionPolicy, ChangePolicy, DerivationPolicy, IdentityPolicy, NavigationPolicy,
@@ -1169,7 +1169,7 @@ fn resolvable_subject(subject_name: &str, declared_types: &[OntologyTypeDecl]) -
                             })
                         })
                 }
-                Some(SourceDecl::Table(_)) => false,
+                Some(SourceDecl::Table(_) | SourceDecl::Fields(_)) => false,
             };
             match subject.kind {
                 TypeKind::Entity => resolvable,

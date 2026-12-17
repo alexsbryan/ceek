@@ -45,6 +45,9 @@ use understanding_vocab::ontology::OntologyPolicies;
 /// A table relation's provenance and its attestation, as RESOLVE writes them
 /// (`resolution_tables`, `resolution_attest`).
 const TABLE_SOURCE: &str = "__table_source";
+/// A relation a document's field states (spec/ONTOLOGY.md 4.13): its source
+/// is the document and the field, and it stands in coverage as a table's.
+const FIELD_SOURCE: &str = "__field_source";
 const ATTESTATION: &str = "__attestation";
 const READ_BY_RULE: &str = "__read_by_rule";
 /// The pair reader's record on a claim it read (`resolution_pairs::PAIR_ATTRIBUTE`):
@@ -102,7 +105,7 @@ pub struct CoverageLine {
     pub from_id: Option<String>,
     pub to_id: Option<String>,
     pub attributes: Map<String, Value>,
-    /// The table and row it came from.
+    /// The table and row it came from, or the document and field.
     pub source: Value,
     /// `stated`, `searched, not found`, `not searched`, or `not asked` (a
     /// relation type no claim kind can state).
@@ -501,7 +504,8 @@ pub fn bundle(
         }
     }
 
-    // Table relations naming the subject, with what the read says of them.
+    // Table and field relations naming the subject, with what the read says
+    // of them.
     let mut coverage = Vec::new();
     let mut other_relations = Vec::new();
     for r in relations
@@ -520,7 +524,11 @@ pub fn bundle(
             .filter(|(k, _)| !k.starts_with("__"))
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
-        let Some(source) = r.attributes.get(TABLE_SOURCE) else {
+        let Some(source) = r
+            .attributes
+            .get(TABLE_SOURCE)
+            .or_else(|| r.attributes.get(FIELD_SOURCE))
+        else {
             other_relations.push(RelationLine {
                 relation: r.id.as_str().to_string(),
                 relation_type: r.relation_type.as_str_repr().to_string(),
