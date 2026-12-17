@@ -468,3 +468,75 @@ async fn disagreements_beside_the_atlas_are_published_and_the_package_installs()
     .await
     .expect("a package with disagreements installs");
 }
+
+/// The atlas's vocabulary (`atlas/ontology.json`, its declared types) is
+/// published under `ontology/vocabulary/` and a layer install restores it, so
+/// the installed atlas answers typed queries as the corpus it came from does.
+/// Before (2026-12-17) a clean install held the records and refused every
+/// typed query: "No declared ontology in this atlas".
+#[tokio::test]
+async fn the_atlas_vocabulary_is_published_and_a_layer_install_restores_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let (root, recipe) = build(
+        dir.path(),
+        &[(
+            "a",
+            "A",
+            "alpha keeps its exact words and enough of them to chunk.",
+            "public-web",
+        )],
+    )
+    .await;
+    let atlas = root.join("atlas");
+    std::fs::create_dir_all(&atlas).unwrap();
+    std::fs::write(
+        atlas.join("atoms.json"),
+        br#"{"schema_version":"2.0","atoms":[]}"#,
+    )
+    .unwrap();
+    let vocabulary = br#"{"ontology_version":1,"declared_types":["person","view"]}"#;
+    std::fs::write(atlas.join("ontology.json"), vocabulary).unwrap();
+
+    let dest = dir.path().join("published");
+    let report = publish(
+        root.clone(),
+        recipe.clone(),
+        dest.clone(),
+        Custody::PublicWeb,
+    )
+    .await
+    .expect("publish");
+    let carried = report
+        .files
+        .iter()
+        .find(|f| f.layer == "vocabulary")
+        .expect("the vocabulary is published");
+    assert_eq!(carried.path, "ontology/vocabulary/atlas-ontology.json");
+    assert_eq!(std::fs::read(dest.join(&carried.path)).unwrap(), vocabulary);
+
+    let recipe_text = std::fs::read_to_string(&recipe).unwrap();
+    let install_recipe = dir.path().join("install-recipe.toml");
+    std::fs::write(
+        &install_recipe,
+        format!(
+            "{recipe_text}\n{}",
+            corpus_engine::publish::prebuilt_block(&report, "test/publish-fixture", "main")
+        ),
+    )
+    .unwrap();
+    let installed = install_from_layers(InstallOptions {
+        recipe: Recipe::from_file(&install_recipe).unwrap(),
+        index_dir: dir.path().join("clean-indexes"),
+        source: Arc::new(LocalLayerSource::new(&dest)),
+        local_model: "test-mock".into(),
+        local_dimensions: 8,
+        local_quirks: None,
+    })
+    .await
+    .expect("the package installs");
+    assert_eq!(
+        std::fs::read(installed.dest.join("atlas").join("ontology.json")).unwrap(),
+        vocabulary,
+        "the installed atlas has its vocabulary"
+    );
+}

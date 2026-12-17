@@ -693,6 +693,37 @@ async fn install(args: &[String]) -> i32 {
                         report.files
                     );
                     println!("  index: {}", report.dest.display());
+                    // A declared ontology's typed queries build their coverage
+                    // record from the corpus's enrichment config, which a
+                    // build's `init` writes and a layer install had not: the
+                    // records installed and every typed query was refused,
+                    // "no enrichment config" (2026-12-17). The same init a
+                    // build runs, with no model call: it reads the installed
+                    // documents and the recipe.
+                    let id = report.corpus_id.as_str();
+                    let declares =
+                        match crate::init::ontology_spec_at(&crate::init::recipe_path(id)) {
+                            Ok(spec) => spec.is_some(),
+                            Err(e) => {
+                                eprintln!("error: {e}");
+                                return 1;
+                            }
+                        };
+                    if declares && !paths::config_path(id).exists() {
+                        let rc = crate::init::cmd_init(
+                            &[id, "--from-corpus", id, "--embed-model", embed_model]
+                                .map(str::to_string),
+                        )
+                        .await;
+                        if rc != 0 {
+                            eprintln!(
+                                "error: init {id} exited {rc}: the records are installed, and typed \
+                                 queries are refused until `ceek-enrich init {id} --from-corpus {id}` runs"
+                            );
+                            return 1;
+                        }
+                        println!("  {id}: ready for typed queries (init, no model call)");
+                    }
                     return 0;
                 }
                 Err(e) => {

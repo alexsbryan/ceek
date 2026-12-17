@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 const CORPUS: &str = "repo-demo";
 const EMBED_MODEL: &str = "qwen3-embedding-0.6b";
 
-fn write_recipe(root: &Path) -> std::path::PathBuf {
+fn write_recipe(root: &Path, sharing: bool) -> std::path::PathBuf {
     let page = json!({"data": {"repository": {
         "issues": {"nodes": [
             {"number": 5, "title": "Crash on load", "body": "It crashes on load.", "author": {"login": "ana"}},
@@ -38,8 +38,9 @@ fn write_recipe(root: &Path) -> std::path::PathBuf {
 id = "{CORPUS}"
 name = "repository demo"
 description = "Issues and pull requests of one repository, as one GraphQL page."
-license = ""
-mesh_sharing = false
+license = "CC0-1.0"
+mesh_sharing = {sharing}
+custody = "public-web"
 query_sharing = false
 strip_think_blocks = false
 
@@ -73,7 +74,7 @@ overlap_chars = 0
 
 [index]
 fts = true
-vector = false
+vector = {sharing}
 embedding_model = "{EMBED_MODEL}"
 embedding_dimensions = 1024
 store_texts = true
@@ -131,10 +132,10 @@ source = {{ metadata = ["author"], to_field = "change_number", documents = {{ ki
     recipe
 }
 
-async fn ingest(root: &Path) {
+async fn ingest(root: &Path, sharing: bool) {
     let recipes = root.join("recipes");
     let registered =
-        corpus_engine::recipe_install::register(&write_recipe(root), &recipes).unwrap();
+        corpus_engine::recipe_install::register(&write_recipe(root, sharing), &recipes).unwrap();
     let recipe = corpus_engine::Recipe::from_file(&registered.registered_at).unwrap();
     let embed: EmbedFn = Arc::new(|_| Box::pin(async { Ok(vec![0.5f32; 1024]) }));
     CorpusEngine::new(recipes, root.join("indexes"), embed)
@@ -166,7 +167,7 @@ fn run(root: &Path, args: &[&str]) -> (bool, String, String) {
 async fn a_repositorys_relations_come_from_its_records_fields_and_check() {
     let root = tempfile::tempdir().unwrap();
     let root = root.path();
-    ingest(root).await;
+    ingest(root, false).await;
     let (ok, out, err) = run(root, &["init", CORPUS, "--from-corpus", CORPUS]);
     assert!(ok, "init: {out}\n{err}");
     std::fs::write(
@@ -233,6 +234,115 @@ async fn a_repositorys_relations_come_from_its_records_fields_and_check() {
     let token = cited[0]["cite"].as_str().unwrap().to_string();
     let (ok, out, err) = run(
         root,
+        &[
+            "tool",
+            "check",
+            &json!({ "corpus": CORPUS, "question": "Which change fixed issue 6?",
+                   "answer": format!("Change 8 fixed issue 6. [{token}]") })
+            .to_string(),
+            "--json",
+        ],
+    );
+    assert!(ok, "check: {out}\n{err}");
+    let checked: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(checked["checked"]["faults"], 0, "{checked:#}");
+}
+
+/// A graph published and installed from its layers answers on a clean root as
+/// it did where it was built, with no model: the same typed query names the
+/// same change, and the same citation checks. Before (2026-12-17) the clean
+/// install held the records and refused every typed query: its atlas had no
+/// vocabulary ("No declared ontology in this atlas") and its corpus no
+/// enrichment config.
+#[tokio::test]
+async fn a_published_graph_installs_from_its_layers_and_answers_typed_queries() {
+    let built = tempfile::tempdir().unwrap();
+    let built = built.path();
+    ingest(built, true).await;
+    let (ok, out, err) = run(built, &["init", CORPUS, "--from-corpus", CORPUS]);
+    assert!(ok, "init: {out}\n{err}");
+    std::fs::write(
+        built.join("enrichment").join(CORPUS).join("answers.jsonl"),
+        "",
+    )
+    .unwrap();
+    let (ok, out, err) = run(
+        built,
+        &["resolve", CORPUS, "--no-reader", "--asker", "replay"],
+    );
+    assert!(ok, "resolve: {out}\n{err}");
+    let (ok, out, err) = run(built, &["ontology", "export", CORPUS]);
+    assert!(ok, "export: {out}\n{err}");
+
+    let package = built.join("package");
+    let (ok, out, err) = run(
+        built,
+        &["publish", CORPUS, "--out", package.to_str().unwrap()],
+    );
+    assert!(ok, "publish: {out}\n{err}");
+    let prebuilt = out
+        .find("[prebuilt]")
+        .map(|i| out[i..].to_string())
+        .unwrap_or_else(|| panic!("publish printed no [prebuilt] block: {out}"));
+    let recipe = built.join("install.recipe.toml");
+    std::fs::write(
+        &recipe,
+        format!(
+            "{}\n{prebuilt}",
+            std::fs::read_to_string(package.join("recipe.toml")).unwrap()
+        ),
+    )
+    .unwrap();
+
+    let clean = tempfile::tempdir().unwrap();
+    let clean = clean.path();
+    let (ok, out, err) = run(
+        clean,
+        &[
+            "install",
+            recipe.to_str().unwrap(),
+            "--from",
+            package.to_str().unwrap(),
+            "--embed-model",
+            EMBED_MODEL,
+        ],
+    );
+    assert!(ok, "install --from: {out}\n{err}");
+
+    let ask = |root: &Path| {
+        let (ok, out, err) = run(
+            root,
+            &[
+                "tool",
+                "ask",
+                &json!({ "corpus": CORPUS, "query": { "target_type": "change", "relations": [
+                    { "relation": "fixes", "other_type": "issue", "other_name": "6" }] } })
+                .to_string(),
+                "--json",
+            ],
+        );
+        assert!(ok, "ask: {out}\n{err}");
+        serde_json::from_str::<Value>(&out).unwrap()
+    };
+    let (there, here) = (ask(built), ask(clean));
+    assert_eq!(here["rows"][0]["name"], "8", "{here:#}");
+    assert_eq!(
+        there["rows"], here["rows"],
+        "the clean install answers as the build does"
+    );
+
+    let (ok, out, err) = run(clean, &["ontology", "bundle", CORPUS, "8", "--json"]);
+    assert!(ok, "bundle: {out}\n{err}");
+    let bundle: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out}"));
+    let token = bundle["coverage"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find_map(|c| c["cite"].as_str())
+        .unwrap_or_else(|| panic!("no relation of change 8 is cited: {bundle:#}"))
+        .to_string();
+    let (ok, out, err) = run(
+        clean,
         &[
             "tool",
             "check",

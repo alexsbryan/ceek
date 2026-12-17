@@ -235,6 +235,17 @@ pub async fn rebuild_from_layers(options: RebuildOptions) -> Result<RebuildRepor
         crate::ontology::check_key(&layer, &evidence, None)?;
         crate::ontology::restore_atlas(&options.dest, &name, &options.dest.join("atlas"))?;
     }
+    // The vocabulary the atlas was resolved under, when the package carries
+    // it (`publish::VOCABULARY_FILE`): typed queries name its types.
+    let vocabulary = options
+        .source_root
+        .join(crate::publish::VOCABULARY_DIR)
+        .join(crate::publish::VOCABULARY_FILE);
+    if vocabulary.is_file() {
+        let atlas = options.dest.join("atlas");
+        std::fs::create_dir_all(&atlas)?;
+        std::fs::copy(&vocabulary, atlas.join("ontology.json"))?;
+    }
     Ok(RebuildReport {
         corpus_id,
         dest: options.dest,

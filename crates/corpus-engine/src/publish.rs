@@ -78,6 +78,16 @@ pub const DISAGREEMENTS_FILE: &str = "disagreements.jsonl";
 /// Where a package keeps the tables its relations are pinned to.
 pub const TABLES_DIRNAME: &str = "tables";
 
+/// The vocabulary the atlas was resolved under (`atlas/ontology.json`, its
+/// declared types), published as `ontology/vocabulary/<this>` and restored to
+/// `atlas/ontology.json` by a layer install: without it the records install
+/// and no typed query can name a type. The name is the one an archive keeps
+/// its vocabulary under (ceek-enrich `ARCHIVED_VOCABULARY`).
+pub const VOCABULARY_FILE: &str = "atlas-ontology.json";
+
+/// Where a package keeps [`VOCABULARY_FILE`]: beside the families, not one.
+pub const VOCABULARY_DIR: &str = "ontology/vocabulary";
+
 /// The tables the current atlas's relations are pinned to: table name ->
 /// (the path it was read from, its sha256). Two pins naming one table with
 /// different bytes are two tables under one name, and are refused.
@@ -541,6 +551,31 @@ async fn write_repo(
             sha256,
             bytes,
             rows: text.lines().count().saturating_sub(1) as u64,
+        });
+    }
+    // The vocabulary the atlas was resolved under, so an installed package
+    // answers typed queries as the corpus it came from does (2026-12-17: a
+    // layer install restored 160 records and refused every typed query with
+    // "No declared ontology in this atlas"). Byte for byte, beside the
+    // families, so the rebuild restores no family from it.
+    let vocabulary = options.corpus_root.join("atlas").join("ontology.json");
+    if vocabulary.is_file() {
+        let rel = format!("{VOCABULARY_DIR}/{VOCABULARY_FILE}");
+        let dst = staging.join(&rel);
+        if let Some(parent) = dst.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::copy(&vocabulary, &dst)?;
+        let bytes = fs::metadata(&dst)?.len();
+        let sha256 = Sha256Hash::of_reader(File::open(&dst)?)?.to_hex();
+        published_bytes += bytes;
+        files.push(PublishedFile {
+            layer: "vocabulary".into(),
+            ontology: None,
+            path: rel,
+            sha256,
+            bytes,
+            rows: 0,
         });
     }
     // The tables the current relations are pinned to, so a checker given the

@@ -517,6 +517,11 @@ chunks and embeddings) to a local repo; `<corpus> <hf-repo>` stages under
    reopens a cited table relation's row (VERIFY_SPEC.md, "table relations"; the operator's act of
    2026-11-28), each in the manifest under the layer `tables`; a table whose file no longer hashes to its
    pins' digest, or one name pinned with two digests, is refused (`publish::pinned_tables`);
+   writes the atlas's vocabulary (`atlas/ontology.json`, its declared types) as
+   `ontology/vocabulary/atlas-ontology.json`, byte for byte, in the manifest under the layer `vocabulary`;
+   a layer install restores it to `atlas/ontology.json`, so the installed atlas answers typed queries
+   (2026-12-17: without it a clean install held the records and refused every typed query, "No declared
+   ontology in this atlas"; `publish_layers::the_atlas_vocabulary_is_published_and_a_layer_install_restores_it`);
 3. reports the published footprint (published layer bytes ÷ text bytes);
 4. with `--upload`, uploads with `hf upload --repo-type=dataset`. The upload
    is the Store's (`docs/TWO_SYSTEMS.md` §4.8), and `HF_TOKEN` is the Hub
