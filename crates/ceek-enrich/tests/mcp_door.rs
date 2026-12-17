@@ -843,3 +843,65 @@ async fn research_is_a_task_whose_quotes_are_aligned_and_cited() {
     let unknown = door.call("research", json!({ "task": "feedfeed" }));
     assert_eq!(unknown["isError"], true);
 }
+
+/// `ceek-enrich tool`: a door tool from the shell, with no MCP client and no
+/// model, answering as it answers a chat app; a `check` run this way keeps
+/// its receipt, so the map draws it.
+#[tokio::test]
+async fn a_door_tool_runs_from_the_shell() {
+    let root = tempfile::tempdir().unwrap();
+    let root = root.path();
+    ingest(root).await;
+    let run = |args: &[&str]| command(root).args(args).output().unwrap();
+
+    let listed = run(&["tool", "list"]);
+    assert!(listed.status.success());
+    let names = String::from_utf8_lossy(&listed.stdout).to_string();
+    assert!(
+        names.lines().any(|l| l == "documents") && names.lines().any(|l| l == "check"),
+        "{names}"
+    );
+
+    let docs = run(&[
+        "tool",
+        "documents",
+        &json!({"corpus": CORPUS, "limit": 1, "passages": true, "text_any": ["timeout"]})
+            .to_string(),
+        "--json",
+    ]);
+    assert!(
+        docs.status.success(),
+        "{}",
+        String::from_utf8_lossy(&docs.stderr)
+    );
+    let out: Value = serde_json::from_slice(&docs.stdout).unwrap();
+    let cite = out["rows"][0]["passages"][0]["cite"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{out:#}"))
+        .to_string();
+
+    let checked = run(&["tool", "check", &json!({"corpus": CORPUS, "question": "What is the timeout?", "answer": format!("A timeout is set. {cite}")}).to_string(), "--json"]);
+    assert!(
+        checked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+    let out: Value = serde_json::from_slice(&checked.stdout).unwrap();
+    let file = out["receipt_file"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{out:#}"));
+    assert!(
+        std::path::Path::new(file).starts_with(root.join("receipts")),
+        "{file}"
+    );
+
+    // Usage errors exit 2 and name what is wrong; an unknown tool too.
+    assert_eq!(
+        run(&["tool", "documents", "{not json"]).status.code(),
+        Some(2)
+    );
+    assert_eq!(run(&["tool", "documents", "[1]"]).status.code(), Some(2));
+    let unknown = run(&["tool", "no-such-tool"]);
+    assert_eq!(unknown.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&unknown.stderr).contains("no tool `no-such-tool`"));
+}

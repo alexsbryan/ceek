@@ -74,6 +74,10 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                 [--query-model <id> --query-base-url <url>]
                                               ask an installed record from the shell; the
                                               query model is the flags or the models file's [query]
+  tool <name> ['<arguments JSON>'] [--json] [--corpus <id>]...
+                                              run one of the door's tools (documents, read,
+                                              check, ...; `tool list` names them) from the
+                                              shell, as a chat app calls it, with no model
   validate <recipe.toml> [--param k=v]... [--param-env k=VAR]...
                                               check a recipe offline; exit 1 on errors
   install <id | recipe.toml> [--embed-model <stem>] [--embed-base-url <url>]
@@ -225,6 +229,7 @@ pub async fn run(dr_verb: Option<&'static str>) -> ExitCode {
         "kept" => kept::run_kept(rest),
         "mcp" => mcp::run(rest).await,
         "ask" => mcp::ask_cli(rest).await,
+        "tool" => mcp::tool_cli(rest).await,
         "guide" => guide::run(rest).await,
         "research" => research::cli(rest).await,
         "disagreements" => disagreements::run(rest),

@@ -1720,6 +1720,104 @@ pub const ASK_USAGE: &str = "usage: ceek-enrich ask <record> <question...> [--js
        ceek-enrich ask <record> --query '<typed query JSON>' [--json]\n\
   options: [--models <file>] [--query-model <id> --query-base-url <url> [--query-consent <custody>]] [--name-match exact|loose]";
 
+pub const TOOL_USAGE: &str = "usage: ceek-enrich tool <name> ['<arguments JSON>'] [--json] [--corpus <id>]...\n\
+  runs one of the door's tools (corpora, documents, read, check, ...; `tool list` names them) from the\n\
+  shell, as a chat app calls it, with no model: its text, or with --json its structured result";
+
+/// `ceek-enrich tool`: one call of one of the door's tools from a shell, a
+/// script or an agent with no MCP client. The tools that need no model
+/// (`corpora`, `documents`, `read`, `check`, `changed`, ...) answer exactly
+/// as they answer a chat app, so a question asked once through a chat app
+/// can be written down as its calls and run again by anyone (the tutorial's
+/// chapters are such calls). A `check` keeps its receipt in the data root
+/// (named by its file), so the map draws it as it draws a chat app's.
+/// Exit 1 when the tool refuses, 2 on a usage error.
+pub async fn tool_cli(args: &[String]) -> i32 {
+    let (mut json_out, mut only, mut words) = (false, Vec::new(), Vec::new());
+    let mut i = 0;
+    while i < args.len() {
+        match (args[i].as_str(), args.get(i + 1)) {
+            ("--json", _) => json_out = true,
+            ("--corpus", Some(v)) => {
+                only.push(v.clone());
+                i += 1;
+            }
+            ("-h" | "--help", _) => {
+                println!("{TOOL_USAGE}");
+                return 0;
+            }
+            (flag, _) if flag.starts_with("--") => {
+                eprintln!("error: `{flag}` is not a tool option, or needs a value\n{TOOL_USAGE}");
+                return 2;
+            }
+            (word, _) => words.push(word.to_string()),
+        }
+        i += 1;
+    }
+    let (name, arguments) = match words.as_slice() {
+        [name] => (name.clone(), json!({})),
+        [name, a] => match serde_json::from_str::<Value>(a) {
+            Ok(v) if v.is_object() => (name.clone(), v),
+            Ok(_) => {
+                eprintln!("error: the arguments are a JSON object\n{TOOL_USAGE}");
+                return 2;
+            }
+            Err(e) => {
+                eprintln!("error: the arguments are not JSON: {e}\n{TOOL_USAGE}");
+                return 2;
+            }
+        },
+        _ => {
+            eprintln!("{TOOL_USAGE}");
+            return 2;
+        }
+    };
+    let door = Door {
+        only: (!only.is_empty()).then_some(only),
+        writer: None,
+        result_budget: DEFAULT_RESULT_BUDGET,
+        name_match: understanding_atlas::atlas_traversal::typed::NameMatch::default(),
+        receipts: Some(Arc::new(Receipts::on_disk(Receipts::default_dir()))),
+        research: None,
+        meaning: None,
+        notebook: Vec::new(),
+    };
+    if name == "list" {
+        for t in door
+            .list(&McpRequestContext::default())
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            println!("{}", t["name"].as_str().unwrap_or_default());
+        }
+        return 0;
+    }
+    match door
+        .call(&name, &arguments, &McpRequestContext::default())
+        .await
+    {
+        None => {
+            eprintln!("error: the door has no tool `{name}` (`tool list` names them)");
+            2
+        }
+        Some(o) if o.is_error => {
+            eprintln!("refused: {}", o.text);
+            1
+        }
+        Some(o) => {
+            match (&o.structured, json_out) {
+                (Some(out), true) => println!(
+                    "{}",
+                    serde_json::to_string_pretty(out).unwrap_or_else(|_| out.to_string())
+                ),
+                _ => println!("{}", o.text),
+            }
+            0
+        }
+    }
+}
+
 /// `ceek-enrich ask`: one question to one installed record, from a shell or
 /// an agent with no chat app, answered by the door's own `ask` (the engine
 /// writes the query with the query model, from the flags or the models
