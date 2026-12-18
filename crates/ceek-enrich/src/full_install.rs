@@ -665,7 +665,17 @@ pub(crate) async fn read_into_graph(id: &str, models: &Models) -> Result<(), Str
             ));
         }
     }
-    let rc = crate::extract::run_extract(&args(&[id, "--full", "--resume"])).await;
+    // A window the checkpoint no longer covers is asked through the answer
+    // store: a question asked before, word for word, by this reader, gets its
+    // recorded answer, which the read then checks as any answer. The
+    // checkpoint's fingerprint covers each document's whole metadata, the
+    // prompt only the declared fields, so a field added to the source
+    // (sep-prep's `entry_title`) unsettled every read: refresh on 20 SEP
+    // entries asked again questions it held the answers to, word for word
+    // (2026-12-18, 31 of 162 asked before it was stopped). Failed windows are
+    // retried above with a fresh answer.
+    let rc = crate::extract::run_extract(&args(&[id, "--full", "--resume", "--asker", "recorded"]))
+        .await;
     if rc != 0 {
         return Err(format!(
             "reading {id} exited {rc}; `ceek-enrich install {id}` resumes it and retries the windows that failed"
