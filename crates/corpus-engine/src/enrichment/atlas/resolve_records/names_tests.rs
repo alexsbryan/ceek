@@ -106,6 +106,56 @@ async fn a_surname_two_given_initials_share_in_the_corpus_joins_nothing() {
 }
 
 #[tokio::test]
+async fn a_persons_first_statement_opens_with_no_model_even_when_records_are_offered() {
+    let bodies = ["a argued.", "b argued.", "c argued."];
+    let sts = [
+        statement("a", bodies[0], &["Thomas Nagel"]),
+        statement("b", bodies[1], &["Philip Goff"]),
+        statement("c", bodies[2], &["Goff"]),
+    ];
+    let mut resolver = Resolver::default()
+        .folding_names()
+        .with_names(NameIndex::of(sts.iter()));
+    let infer = never();
+    let mut out: Vec<(&'static str, Option<String>)> = Vec::new();
+    for (i, s) in sts.iter().enumerate() {
+        // Every record so far is offered, as a proposer offers look-alikes.
+        let offered: Vec<Proposal> = out
+            .iter()
+            .filter_map(|(_, r)| r.clone())
+            .map(|record| Proposal {
+                record,
+                reasons: vec![Reason::SimilarDocument { similarity: 0.9 }],
+            })
+            .collect();
+        let d = ["a", "b", "c"][i];
+        let r = resolver
+            .resolve_document(
+                &criterion(),
+                Document {
+                    id: d,
+                    title: None,
+                    body: bodies[i],
+                    stamps: &[],
+                },
+                std::slice::from_ref(s),
+                &offered,
+                Answerer::Cards(&infer),
+            )
+            .await;
+        let o = &r.outcomes[0].outcome;
+        out.push((o.label(), o.record().map(str::to_string)));
+    }
+    assert_eq!(
+        out[1].0, "opened",
+        "Goff is no one yet, asked nothing: {out:?}"
+    );
+    assert_ne!(out[1].1, out[0].1);
+    assert_eq!(out[2].0, "key", "{out:?}");
+    assert_eq!(out[2].1, out[1].1);
+}
+
+#[tokio::test]
 async fn a_one_word_name_never_seen_as_a_surname_gives_no_key() {
     // "Ivan" is a given name here ("Ivan Fyodorovitch"): two documents'
     // "Ivan" may be two people, so neither joins by name.
@@ -117,6 +167,21 @@ async fn a_one_word_name_never_seen_as_a_surname_gives_no_key() {
     .await;
     assert_ne!(r[2].0, "key", "{r:?}");
     assert_ne!(r[2].1, r[0].1, "{r:?}");
+}
+
+#[tokio::test]
+async fn a_name_joining_several_people_neither_keys_nor_makes_a_surname_ambiguous() {
+    // "Hyslop and Jackson" is two people, not Jackson with the given name
+    // Hyslop: Frank Jackson's surname stays a key, and the group joins no one.
+    let r = resolve(&[
+        ("a", &["Frank Jackson"]),
+        ("b", &["Hyslop and Jackson"]),
+        ("c", &["Jackson"]),
+    ])
+    .await;
+    assert_ne!(r[1].0, "key", "a group joins no one by name: {r:?}");
+    assert_eq!(r[2].0, "key", "{r:?}");
+    assert_eq!(r[2].1, r[0].1);
 }
 
 #[tokio::test]

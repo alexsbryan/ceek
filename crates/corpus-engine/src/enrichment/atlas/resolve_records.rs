@@ -706,6 +706,54 @@ impl Resolver {
             );
         }
 
+        // A person's first statement opens with no model call: its names carry
+        // a surname the corpus-wide guard leaves unambiguous, and no record
+        // holds any of its name keys, so no record can be it (`names.rs`).
+        // Statements of this document sharing a name key open one record.
+        if let Some(index) = &self.names {
+            let fresh: Vec<(usize, Vec<(String, String)>)> = (0..n)
+                .filter(|&i| plan[i].is_none() && key_hits[i].is_empty())
+                .filter_map(|i| {
+                    let keys = index.keys(&statements[i]);
+                    keys.iter()
+                        .any(|(k, _)| k == names::SURNAME_KEY)
+                        .then_some((i, keys))
+                })
+                .collect();
+            let mut parent: HashMap<usize, usize> = fresh.iter().map(|(i, _)| (*i, *i)).collect();
+            fn root(parent: &mut HashMap<usize, usize>, i: usize) -> usize {
+                let p = parent[&i];
+                if p == i {
+                    return i;
+                }
+                let r = root(parent, p);
+                parent.insert(i, r);
+                r
+            }
+            let mut first: HashMap<&(String, String), usize> = HashMap::new();
+            for (i, keys) in &fresh {
+                for k in keys {
+                    match first.get(k) {
+                        Some(&j) => {
+                            let (a, b) = (root(&mut parent, *i), root(&mut parent, j));
+                            parent.insert(a.max(b), a.min(b));
+                        }
+                        None => {
+                            first.insert(k, *i);
+                        }
+                    }
+                }
+            }
+            for (i, _) in &fresh {
+                let g = root(&mut parent, *i);
+                debug!(document = doc.id, statement = %statements[*i].id, "atlas/resolve: no record holds this person's names; opened with no call");
+                plan[*i] = Some(Plan::Open {
+                    group: names::FRESH_GROUP + g,
+                    cite: None,
+                });
+            }
+        }
+
         // The rest go to the model, in document order.
         let mut asked: Vec<usize> = (0..n).filter(|&i| plan[i].is_none()).collect();
         asked.sort_by_key(|&i| (statements[i].start, statements[i].end));
@@ -861,7 +909,9 @@ impl Resolver {
         // lexically stable statement identity of each linked open group so
         // equal spans and input order cannot alias or rename its record.
         let mut open_identity_by_group = HashMap::<usize, String>::new();
-        for &i in &asked {
+        // Every opening statement: the asked ones, and a person's first
+        // statements the name fold opened before any asking.
+        for i in 0..n {
             let Some(Plan::Open { group, .. }) = plan[i].as_ref() else {
                 continue;
             };

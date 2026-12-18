@@ -37,6 +37,9 @@ use super::Statement;
 pub(super) const NAME_KEY: &str = "__name";
 /// A folded surname no two given initials share in the corpus.
 pub(super) const SURNAME_KEY: &str = "__surname";
+/// Where the open groups of a person's first statements are numbered, so
+/// they never meet an answerer's groups (small numbers, one per question).
+pub(super) const FRESH_GROUP: usize = 1 << 40;
 
 /// The corpus-wide guard: each surname a several-word name carries, with the
 /// given initials that carry it.
@@ -50,7 +53,7 @@ impl NameIndex {
     pub fn of<'a>(statements: impl IntoIterator<Item = &'a Statement>) -> Self {
         let mut initials: BTreeMap<String, BTreeSet<char>> = BTreeMap::new();
         for s in statements {
-            for name in &s.described.names {
+            for name in s.described.names.iter().filter(|n| !names_several(n)) {
                 if let Some((surname, given)) = surname_parts(name) {
                     if let Some(c) = given.chars().next() {
                         initials.entry(surname).or_default().insert(c);
@@ -78,7 +81,7 @@ impl NameIndex {
     /// when it is a known surname.
     pub fn keys(&self, s: &Statement) -> Vec<(String, String)> {
         let mut keys: BTreeSet<(String, String)> = BTreeSet::new();
-        for name in &s.described.names {
+        for name in s.described.names.iter().filter(|n| !names_several(n)) {
             let Some((surname, given)) = surname_parts(name) else {
                 continue;
             };
@@ -100,6 +103,16 @@ impl NameIndex {
         }
         keys.into_iter().collect()
     }
+}
+
+/// Whether a name joins several people ("Hyslop and Jackson", "Fodor &
+/// Pylyshyn", "Fodor et al."): a group, which is no one person's name. Read as
+/// one, it gave "Jackson" the given name Hyslop beside Frank Jackson and made
+/// the surname ambiguous corpus-wide (30 SEP entries, 2026-12-17: Jackson in 5
+/// records, Levine in 3, from "Antony and Levine", Fodor in 2).
+fn names_several(name: &str) -> bool {
+    let n = format!(" {} ", name.to_lowercase());
+    n.contains(" and ") || n.contains(" & ") || n.contains(" et al")
 }
 
 #[cfg(test)]
