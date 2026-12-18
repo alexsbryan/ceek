@@ -738,12 +738,12 @@ impl PhaseRunner {
         const CONSECUTIVE_DEADLINE_ERROR_THRESHOLD: u32 = 3;
 
         // Window reads run `in_flight` chapters at once; every other
-        // phase-1 read, and a dry run, one at a time as before. The
-        // stream is `buffered`: chapters are read concurrently and handed
-        // back in chapter order, and everything a run keeps (progress,
-        // checkpoint, the breakers, `extracted`, the answers a chapter was
-        // given) happens below in that order, so the bytes written do not
-        // depend on `in_flight` (`phase1_concurrency_tests`).
+        // phase-1 read, and a dry run, one at a time as before. Chapters
+        // are read concurrently and handed back in chapter order
+        // ([`in_order`]), and everything a run keeps (progress, checkpoint,
+        // the breakers, `extracted`, the answers a chapter was given)
+        // happens below in that order, so the bytes written do not depend
+        // on `in_flight` (`document_read/concurrency_tests.rs`).
         let in_flight = if document_reading && !self.dry_run {
             self.in_flight.max(1)
         } else {
@@ -777,15 +777,17 @@ impl PhaseRunner {
             let ctx = &ctx;
             let holds = &holds;
             let start = &start;
-            let mut steps = futures::stream::iter(targets.iter().enumerate())
-                .map(|(i, chapter)| {
-                    if in_flight == 1 {
-                        start(i, chapter);
-                    }
-                    let read = self.read_phase1_chapter(chapter, ctx);
-                    async move { (i, holds[i].holding(read).await) }
-                })
-                .buffered(in_flight);
+            let mut steps = std::pin::pin!(in_order(
+                futures::stream::iter(targets.iter().enumerate())
+                    .map(|(i, chapter)| {
+                        if in_flight == 1 {
+                            start(i, chapter);
+                        }
+                        let read = self.read_phase1_chapter(chapter, ctx);
+                        async move { (i, holds[i].holding(read).await) }
+                    })
+                    .buffer_unordered(in_flight),
+            ));
             loop {
                 let Some((i, step)) = steps.next().await else {
                     break Ok(());
@@ -1823,6 +1825,32 @@ fn phase1_query_text(chapter: &ChapterInput) -> String {
         budget -= 1;
     }
     out
+}
+
+/// `reads`' items, each keyed by its index `0..n`, handed back in index
+/// order. The reads finish in any order and a slot frees when its read
+/// finishes, so one slow read holds back only the hand-back of what follows
+/// it, never the reads after it. With `buffered`, a finished read kept its
+/// slot until every earlier one finished: on the SEP read (2026-12-18,
+/// Flash-1214) one 220-second answer left 1 of 48 calls open and no window
+/// read for over two minutes.
+pub(crate) fn in_order<T, S>(reads: S) -> impl futures::Stream<Item = (usize, T)>
+where
+    S: futures::Stream<Item = (usize, T)>,
+{
+    futures::stream::unfold(
+        (Box::pin(reads), std::collections::BTreeMap::new(), 0usize),
+        |(mut reads, mut held, next)| async move {
+            loop {
+                if let Some(item) = held.remove(&next) {
+                    return Some(((next, item), (reads, held, next + 1)));
+                }
+                // The reads cover every index, so `held` is empty when they end.
+                let (i, item) = reads.next().await?;
+                held.insert(i, item);
+            }
+        },
+    )
 }
 
 fn now_rfc3339() -> String {

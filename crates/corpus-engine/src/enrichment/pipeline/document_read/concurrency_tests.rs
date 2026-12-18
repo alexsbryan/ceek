@@ -70,7 +70,15 @@ fn model() -> (InferenceFn, Arc<AtomicUsize>) {
 /// its chapters and failures as the run file holds them; and the most
 /// calls it had in flight.
 async fn run(root: &Path, in_flight: usize) -> (String, String, String, usize) {
-    let (chat, most) = model();
+    run_with(root, in_flight, model()).await
+}
+
+/// [`run`] with a given model and the count it keeps.
+async fn run_with(
+    root: &Path,
+    in_flight: usize,
+    (chat, most): (InferenceFn, Arc<AtomicUsize>),
+) -> (String, String, String, usize) {
     let embed: EmbedFn = Arc::new(|_| panic!("a window read embeds nothing"));
     let (_, asked) = answering(
         Asker::Daemon,
@@ -140,4 +148,61 @@ fn the_in_flight_count_is_a_positive_count_or_the_default() {
     assert_eq!(from(Some(" 1 ")), 1);
     assert_eq!(from(Some("0")), 8);
     assert_eq!(from(Some("eight")), 8);
+}
+
+/// A model whose first chapter answers slowly (400 ms against 10 ms) and
+/// that counts the calls started while that first call is still open.
+fn slow_first() -> (InferenceFn, Arc<AtomicUsize>) {
+    let first_open = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let started = Arc::new(AtomicUsize::new(0));
+    let (open, count) = (Arc::clone(&first_open), Arc::clone(&started));
+    let chat: InferenceFn = Arc::new(move |p: &ChatPrompt, _| {
+        let n = (1..=CHAPTERS)
+            .find(|n| p.user.contains(&statement(*n)))
+            .expect("every window holds one chapter's statement");
+        let answer = json!({
+            "particulars": [{"ref": "p1", "type": "case", "name": format!("issue {n}"),
+                "fields": {"number": {"value": n.to_string(), "quote": format!("Issue {n}")}}}],
+            "claims": [{"kind": "membership", "about": "p1", "document": "d1",
+                "quote": statement(n), "fields": {}}]
+        })
+        .to_string();
+        let (open, count) = (Arc::clone(&open), Arc::clone(&count));
+        Box::pin(async move {
+            if n == 1 {
+                open.store(true, Ordering::SeqCst);
+                count.fetch_add(1, Ordering::SeqCst);
+                tokio::time::sleep(Duration::from_millis(400)).await;
+                open.store(false, Ordering::SeqCst);
+            } else {
+                if open.load(Ordering::SeqCst) {
+                    count.fetch_add(1, Ordering::SeqCst);
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            Ok(answer)
+        })
+    });
+    (chat, started)
+}
+
+/// One slow read holds back only the hand-back, not the reads after it: at
+/// two in flight, every chapter's read starts while the slow first one is
+/// still open, and the checkpoint is still in chapter order. (With an
+/// ordered buffer a finished read kept its slot until the slow one
+/// finished: two calls in all while it was open.)
+#[tokio::test]
+async fn a_slow_read_does_not_hold_the_reads_after_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_, checkpoint, _, started) = run_with(dir.path(), 2, slow_first()).await;
+    assert_eq!(
+        started as u64, CHAPTERS,
+        "every read starts while the slow first one is open"
+    );
+    let order: Vec<String> = checkpoint
+        .lines()
+        .map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()["chapter_id"].to_string())
+        .collect();
+    let expected: Vec<String> = (1..=CHAPTERS).map(|n| format!("\"sec_{n}\"")).collect();
+    assert_eq!(order, expected);
 }
