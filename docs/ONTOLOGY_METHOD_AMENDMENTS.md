@@ -17,9 +17,12 @@ meaning, and those of similar documents. For **every type** whose readers
 name its particulars, a named statement is now shown only the records whose
 names share a rare word with one of its own names (`resolve_records/blocks.rs`),
 with what declared structure offers (a field naming the record, the
-document's thread). Retrieval by meaning is kept for statements with no name
-to block on; a type every statement of which is named builds no nearest
-proposer.
+document's thread). Retrieval by meaning is kept for a type whose statements
+are mostly unnamed; a mostly named type builds no nearest proposer, and its
+few unnamed statements are shown the records of similar documents and of
+declared structure. Ranking by meaning embeds every statement and record of
+the type: on the full SEP read, a few unnamed among 154,577 person statements
+set about two hours of embedding before the first RESOLVE call.
 
 - A word is rare when few distinct names of the type carry it
   (`blocks::COMMON_WORD`), counted over every statement of the type before any

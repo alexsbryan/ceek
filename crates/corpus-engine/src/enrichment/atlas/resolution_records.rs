@@ -632,10 +632,13 @@ async fn resolve_type(
     } else {
         mentions::Seeded::default()
     };
-    // The records nearest in meaning are offered only where a statement has
-    // no name to block on; when every statement has one they are never shown,
-    // and embedding every statement and record of a large type to rank them
-    // would be the build's slowest step (every statement against every record).
+    // The records nearest in meaning serve a type whose statements are mostly
+    // unnamed: nothing else finds their records. A mostly named type is shown
+    // records by name, and its few unnamed statements those of similar
+    // documents and declared structure: ranking every statement against every
+    // record means embedding them all, and a few unnamed statements among the
+    // 154,577 of the SEP build (2026-12-18) set about two hours of embedding.
+    let total: usize = placed.iter().map(|p| p.statements.len()).sum();
     let unnamed = placed
         .iter()
         .flat_map(|p| p.statements.iter())
@@ -647,8 +650,8 @@ async fn resolve_type(
         })
         .count();
     match embed {
-        Some(_) if unnamed == 0 => {
-            info!(r#type = %t.name, "atlas/resolve: every statement is named; records are offered by name and declared structure, none by meaning");
+        Some(_) if unnamed * 2 < total => {
+            info!(r#type = %t.name, unnamed, total, "atlas/resolve: statements are mostly named; records are offered by name, similar documents and declared structure, none by meaning");
         }
         Some(embed) => {
             proposer = proposer
