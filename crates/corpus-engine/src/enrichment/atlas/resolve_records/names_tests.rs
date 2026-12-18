@@ -198,3 +198,68 @@ fn initials_that_agree_are_one_surname_and_two_that_differ_are_ambiguous() {
     let two = NameIndex::of([&s(&["David Lewis"]), &s(&["C. I. Lewis"])]);
     assert!(two.is_ambiguous("lewis"));
 }
+
+#[tokio::test]
+async fn a_one_word_name_no_name_begins_or_ends_with_is_a_key() {
+    // "Aristotle" is no surname and no given name anywhere in the corpus: a
+    // person's one name, so it joins by name with no model; "Ivan" begins a
+    // several-word name and does not (as amended 2026-12-18).
+    let r = resolve(&[
+        ("a", &["Aristotle"]),
+        ("b", &["Ivan Fyodorovitch"]),
+        ("c", &["Aristotle"]),
+        ("d", &["Ivan"]),
+        ("e", &["Ivan"]),
+    ])
+    .await;
+    assert_eq!(r[0].0, "opened", "{r:?}");
+    assert_eq!(r[2].0, "key", "{r:?}");
+    assert_eq!(r[2].1, r[0].1);
+    assert_ne!(r[4].0, "key", "{r:?}");
+}
+
+#[tokio::test]
+async fn a_bare_name_is_shown_no_person_who_bears_it_only_as_a_given_name() {
+    // "Martin" in another document is not Martin Heidegger by the given name
+    // they share (held-out SEP, 2026-12-18: shown him alone, the model joined
+    // them). Blocked on surnames, "Martin" meets no record and opens one with
+    // no call; "Anselm" still meets "Anselm of Canterbury".
+    let bodies = ["a argued.", "b argued.", "c argued.", "d argued."];
+    let sts = [
+        statement("a", bodies[0], &["Martin Heidegger"]),
+        statement("b", bodies[1], &["Martin"]),
+        statement("c", bodies[2], &["Anselm of Canterbury"]),
+        statement("d", bodies[3], &["Anselm"]),
+    ];
+    let mut resolver = Resolver::default()
+        .folding_names()
+        .with_names(NameIndex::of(sts.iter()))
+        .with_blocks(super::super::blocks::BlockIndex::of(sts.iter()));
+    let infer = never();
+    let mut out: Vec<(&'static str, Option<String>)> = Vec::new();
+    for (i, s) in sts.iter().enumerate() {
+        let d = ["a", "b", "c", "d"][i];
+        let r = resolver
+            .resolve_document(
+                &criterion(),
+                Document {
+                    id: d,
+                    title: None,
+                    body: bodies[i],
+                    stamps: &[],
+                },
+                std::slice::from_ref(s),
+                &[],
+                Answerer::Cards(&infer),
+            )
+            .await;
+        let o = &r.outcomes[0].outcome;
+        out.push((o.label(), o.record().map(str::to_string)));
+    }
+    assert_eq!(out[1].0, "opened", "Martin meets no record: {out:?}");
+    assert_ne!(out[1].1, out[0].1);
+    assert_ne!(
+        out[3].0, "opened",
+        "Anselm is shown Anselm of Canterbury: {out:?}"
+    );
+}

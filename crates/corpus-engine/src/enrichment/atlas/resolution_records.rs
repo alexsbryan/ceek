@@ -611,6 +611,15 @@ async fn resolve_type(
         debug!(r#type = %t.name, "atlas/resolve: the base kind person folds names within each document and across documents");
         resolver = resolver.folding_names().with_names(index);
     }
+    // Blocking by name, every type (as amended 2026-12-18): a named statement
+    // is shown the records whose names share a rare word with its own, and
+    // opens one with no call when there are none (`resolve_records::blocks`).
+    // The counts that say which words are rare are built over every
+    // statement of the type, before any document is resolved.
+    let blocking = super::resolve_records::blocks::BlockIndex::of(
+        placed.iter().flat_map(|p| p.statements.iter()),
+    );
+    resolver = resolver.with_blocks(blocking);
     let mut proposer = Proposers::new(
         declares_thread,
         SimilarDocuments::new(NEIGHBOURS, MAX_CANDIDATES, MIN_SIMILARITY),
@@ -623,7 +632,24 @@ async fn resolve_type(
     } else {
         mentions::Seeded::default()
     };
+    // The records nearest in meaning are offered only where a statement has
+    // no name to block on; when every statement has one they are never shown,
+    // and embedding every statement and record of a large type to rank them
+    // would be the build's slowest step (every statement against every record).
+    let unnamed = placed
+        .iter()
+        .flat_map(|p| p.statements.iter())
+        .filter(|s| {
+            s.described
+                .names
+                .iter()
+                .all(|n| super::resolve_records::blocks::words(n).is_empty())
+        })
+        .count();
     match embed {
+        Some(_) if unnamed == 0 => {
+            info!(r#type = %t.name, "atlas/resolve: every statement is named; records are offered by name and declared structure, none by meaning");
+        }
         Some(embed) => {
             proposer = proposer
                 .with_nearest(nearest::nearest(embed, &t.name, &placed, &seeded.cards).await);

@@ -396,6 +396,9 @@ pub enum Reason {
     /// (its words and the lines they lie on) and what the record is shown as
     /// (`propose::Nearest`).
     Nearest { similarity: f32 },
+    /// The record's names share a rare word of one of the statement's names
+    /// (`blocks.rs`): the one reason a blocked statement is shown a record.
+    SharesName,
 }
 
 /// A record a proposer offered, with every reason it was offered for.
@@ -412,7 +415,10 @@ impl Proposal {
             .iter()
             .filter_map(|r| match r {
                 Reason::SimilarDocument { similarity } => Some(*similarity),
-                Reason::SameThread | Reason::NamedInField { .. } | Reason::Nearest { .. } => None,
+                Reason::SameThread
+                | Reason::NamedInField { .. }
+                | Reason::Nearest { .. }
+                | Reason::SharesName => None,
             })
             .fold(0.0, f32::max)
     }
@@ -555,6 +561,11 @@ pub struct Resolver {
     /// The person name fold across documents (`names.rs`): when set, each
     /// statement's names are sufficient keys under the corpus-wide guard.
     names: Option<names::NameIndex>,
+    /// Blocking by name (`blocks.rs`): when set, a named statement is shown
+    /// only the records whose names share a rare word with its own.
+    blocks: Option<blocks::BlockIndex>,
+    /// Block form -> the records filed under it.
+    by_block: HashMap<String, BTreeSet<usize>>,
 }
 
 impl Resolver {
@@ -579,6 +590,13 @@ impl Resolver {
     /// kind `person` alone.
     pub fn with_names(mut self, index: names::NameIndex) -> Self {
         self.names = Some(index);
+        self
+    }
+
+    /// Block named statements by name (`blocks.rs`), under counts built over
+    /// every statement of the type before any document is resolved.
+    pub fn with_blocks(mut self, index: blocks::BlockIndex) -> Self {
+        self.blocks = Some(index);
         self
     }
 
@@ -754,11 +772,116 @@ impl Resolver {
             }
         }
 
+        // Blocking by name (`blocks.rs`): a named statement can be only a
+        // record whose names share a rare word with its own. With none, no
+        // record can be it, and it opens with no call: statements of this
+        // document with the same name open one record, and one whose name
+        // differs from another's it shares a word with ("Apple", "Apple
+        // Music") is the model's question.
+        let mut blocked: Vec<Option<BTreeSet<usize>>> = vec![None; n];
+        if let Some(index) = &self.blocks {
+            let mut words: Vec<BTreeSet<String>> = vec![BTreeSet::new(); n];
+            for i in (0..n).filter(|&i| plan[i].is_none()) {
+                words[i] = index.blocks(&statements[i]);
+                if words[i].is_empty() {
+                    continue;
+                }
+                let mut records: BTreeSet<usize> = words[i]
+                    .iter()
+                    .filter_map(|w| self.by_block.get(w))
+                    .flatten()
+                    .copied()
+                    .collect();
+                // A person is one only with a record of the same surname (or
+                // one name): a word two names share elsewhere is no
+                // compatibility. "Martin" in the Strawson entry was shown
+                // Martin Heidegger, filed under his given name, alone, and was
+                // joined to him (held-out SEP, 2026-12-18).
+                if self.names.is_some() {
+                    // The surname, and for "Anselm of Canterbury" the name
+                    // before "of" too.
+                    let last = |names: &BTreeSet<String>| -> BTreeSet<String> {
+                        let mut out = BTreeSet::new();
+                        for nm in names {
+                            let w = blocks::words(nm);
+                            out.extend(w.last().cloned());
+                            if format!(" {} ", nm.to_lowercase()).contains(" of ") {
+                                out.extend(w.first().cloned());
+                            }
+                        }
+                        out
+                    };
+                    let mine = last(&statements[i].described.names);
+                    records.retain(|&r| !last(&self.records[r].described.names).is_disjoint(&mine));
+                }
+                blocked[i] = Some(records);
+            }
+            let name_of = |i: usize| -> BTreeSet<String> {
+                statements[i]
+                    .described
+                    .names
+                    .iter()
+                    .map(|nm| blocks::words(nm).join(" "))
+                    .filter(|w| !w.is_empty())
+                    .collect()
+            };
+            let empty: Vec<usize> = (0..n)
+                .filter(|&i| blocked[i].as_ref().is_some_and(BTreeSet::is_empty))
+                .collect();
+            let mut group_of: HashMap<BTreeSet<String>, usize> = HashMap::new();
+            for &i in &empty {
+                let name = name_of(i);
+                let differs = empty
+                    .iter()
+                    .any(|&j| j != i && !words[i].is_disjoint(&words[j]) && name_of(j) != name);
+                if differs {
+                    continue;
+                }
+                let g = *group_of.entry(name).or_insert(i);
+                debug!(document = doc.id, statement = %statements[i].id, "atlas/resolve: no record shares a word of its names; opened with no call");
+                plan[i] = Some(Plan::Open {
+                    group: names::FRESH_GROUP + g,
+                    cite: None,
+                });
+            }
+        }
+
         // The rest go to the model, in document order.
         let mut asked: Vec<usize> = (0..n).filter(|&i| plan[i].is_none()).collect();
         asked.sort_by_key(|&i| (statements[i].start, statements[i].end));
+        // A blocked statement is shown its block, and what declared structure
+        // offers (a field naming the record, the document's thread); the
+        // records offered by meaning are shown only for a statement with no
+        // name to block on.
+        let by_name: Vec<Proposal> = asked
+            .iter()
+            .filter_map(|&i| blocked[i].as_ref())
+            .flatten()
+            .copied()
+            .collect::<BTreeSet<usize>>()
+            .into_iter()
+            .map(|r| Proposal {
+                record: self.records[r].id.clone(),
+                reasons: vec![Reason::SharesName],
+            })
+            .collect();
+        let unnamed = asked.iter().any(|&i| blocked[i].is_none());
+        let structural = |p: &&Proposal| {
+            p.reasons
+                .iter()
+                .any(|r| matches!(r, Reason::SameThread | Reason::NamedInField { .. }))
+        };
+        let offered: Vec<&Proposal> = if self.blocks.is_some() && !unnamed {
+            proposals
+                .iter()
+                .filter(structural)
+                .chain(&by_name)
+                .collect()
+        } else {
+            proposals.iter().chain(&by_name).collect()
+        };
         let mut shown: Vec<(usize, &Proposal)> = Vec::new();
-        for p in proposals {
+        for p in offered {
             match self.position.get(&p.record) {
                 Some(&r) if !shown.iter().any(|&(s, _)| s == r) => shown.push((r, p)),
                 Some(_) => {}
@@ -1144,6 +1267,11 @@ impl Resolver {
         supplied: &BTreeMap<String, BTreeSet<String>>,
         cite: Option<&str>,
     ) {
+        if self.blocks.is_some() {
+            for form in blocks::BlockIndex::filed_under(statement) {
+                self.by_block.entry(form).or_default().insert(r);
+            }
+        }
         let record = &mut self.records[r];
         for (attr, values) in supplied {
             record
@@ -1198,6 +1326,7 @@ pub use weigh::Carried;
 mod passage;
 pub(crate) use passage::marked_context;
 use passage::{context, document_view, lines_of};
+pub mod blocks;
 mod drive;
 mod estimate;
 mod fields;

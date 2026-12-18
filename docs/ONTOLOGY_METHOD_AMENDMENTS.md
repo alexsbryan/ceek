@@ -9,6 +9,54 @@ Where the two disagree, this file is the method for this repository.
 
 ## §Identity
 
+### Records are shown by name, every type; a person's one name is a key (2026-12-18, operator decision)
+
+The method's proposers "bound which open records the model is shown" by
+declared structure and by retrieval: the records nearest each statement in
+meaning, and those of similar documents. For **every type** whose readers
+name its particulars, a named statement is now shown only the records whose
+names share a rare word with one of its own names (`resolve_records/blocks.rs`),
+with what declared structure offers (a field naming the record, the
+document's thread). Retrieval by meaning is kept for statements with no name
+to block on; a type every statement of which is named builds no nearest
+proposer.
+
+- A word is rare when few distinct names of the type carry it
+  (`blocks::COMMON_WORD`), counted over every statement of the type before any
+  document is resolved. Common words (given names, "university", "inc") drop
+  out by count, with no list of them; a name whose every word is common keeps
+  its rarest. A several-word name also carries its acronym. Diacritics fold.
+- A statement no record shares a word with opens a record with **no model
+  call**: no record can be it. Statements of one document with the same name
+  open one record; names that differ but share a word ("Apple", "Apple Music")
+  are the model's question.
+- For the base kind `person`, a record is shown only when it shares the
+  statement's surname (or, for "X of Y", the name before "of"): a shared given
+  name is no compatibility.
+- Blocking decides which records are shown, never a join; a join is still a
+  key's or the model's.
+
+For the base kind `person`, the 2026-12-17 guard below gains one key: a
+one-word name the corpus holds as no surname and as no given name is a
+person's one name ("Aristotle", "Mencius") and joins by name
+(`NameIndex::is_one_name`). A word that begins some several-word name ("Ivan",
+"John") stays the model's question. The cost: a corpus whose people go by one
+nickname never written with a surname joins them by that nickname.
+
+Why: on 20 held-out SEP entries (the 1214 read, 1,052 person statements,
+2026-12-18), a document was shown 65 to 96 records, mostly people written
+about in similar terms. A call holds `CARD_WINDOW` cards and records together,
+so most calls could ask about one statement. RESOLVE asked 380 calls and
+merged distinct people: Broome with Parfit, Feldman and Skorupski; Strawson
+with Grice, Putnam, Snowdon and Cassam; Aquinas with Keys; Socrates with Leo
+Strauss. Shown records by name it asked 23 calls (the run 196 s against
+589 s), kept those people apart, and joined two people the model had split
+(Schölkopf, Foot). Every surname it leaves on two records is two people
+(Benjamin and James Franklin, Gilbert and Peter of Poitiers) or a joint
+citation. The one wrong join seen in review ("Martin" in the Strawson entry
+shown Martin Heidegger, filed under his given name) is what the surname rule
+for `person` closes.
+
 ### `person` folds names across documents, under a corpus-wide guard (2026-12-17, operator decision)
 
 The 2026-11-01 amendment below compares names "within one document" and
