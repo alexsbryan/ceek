@@ -182,6 +182,10 @@ opt-level = 3
 [profile.dev.package.lance-index]
 opt-level = 3
 
+# claims-map lays out every claim of a corpus (170k for SEP) with t-SNE.
+[profile.dev.package.bhtsne]
+opt-level = 3
+
 # The release profile is what ships (.github/workflows/build.yml): one
 # link-time-optimised pass over a single codegen unit, so code the binary
 # never reaches is dropped and the rest is not duplicated across units, and

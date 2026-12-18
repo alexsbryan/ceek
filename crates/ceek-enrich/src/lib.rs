@@ -13,6 +13,7 @@ mod atlas_json;
 mod bundle_cache;
 mod bundle_history;
 mod bundle_sources;
+mod claims_map;
 mod coverage;
 mod disagreements;
 mod door_access;
@@ -164,6 +165,12 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                                               read of the same source, recipe and windows (reader A):
                                               one disagreement record per claim only one holds,
                                               written to atlas/disagreements.jsonl; model-free
+  claims-map <corpus> --out <dir> [--group <document field>] [--colour <claim field>]
+                [--text <claim field>] [--against <field>=<value>,...] [--title <text>]
+                                              the claims as a map of meaning: claims-map.json
+                                              (ceek-claims-map/1) and its page, index.html; places
+                                              from the graph's own vectors, laid out the same way
+                                              every time; model-free
   records <corpus> [--table t] [--where c=v]... [--min c=v]... [--max c=v]... [--group-by c] [--sum c] [--json]
                                               filter, group and sum a corpus's typed records
   atlas <corpus> --json                       the resolved atlas as cec-atlas/1: entities,
@@ -233,6 +240,7 @@ pub async fn run(dr_verb: Option<&'static str>) -> ExitCode {
         "guide" => guide::run(rest).await,
         "research" => research::cli(rest).await,
         "disagreements" => disagreements::run(rest),
+        "claims-map" => claims_map::run(rest).await,
         "atlas" => atlas_json::run(rest),
         "windows" => windows_json::run(rest),
         "miniature" => miniature::run(rest),

@@ -17,6 +17,7 @@ will be today's, not the film's. The film's are as of mid-December
 | [2. What Congress says and trades](#2-what-congress-says-and-trades) | What Congress says, next to what it trades; a speech next to the trades; what isn't there | Ready |
 | 3. The manual and the code (llama.cpp) | The manual and the code disagree; 1,000 questions | Being moved into this repository |
 | 4. City hall | Every night, a city's decisions in one place | Its own project, built on ceek: [cityhall](https://github.com/alexsbryan/cityhall) |
+| [5. The Stanford Encyclopedia of Philosophy](#5-the-stanford-encyclopedia-of-philosophy) | This is philosophy: every claim, quoted, on one map | Being built |
 
 ## Before you start
 
@@ -161,3 +162,51 @@ tutorial/congress/questions.sh
 The film's last Congress scene, a score against an independent audit, is
 not in this chapter: those ten answers were given over another record and
 scored by their author, so they are not something you can rebuild.
+
+## 5. The Stanford Encyclopedia of Philosophy
+
+Being built: the commands are settled, the film's numbers are not yet. Unlike
+chapters 1 and 2 this record is **read** by a chat model (the models file's
+`[reader]`), claim by claim: who holds, proposes or rejects which view, each
+claim pinned to its sentence.
+
+**Prepare the source**: the public parquet mirror of the encyclopedia
+(Hugging Face `AiresPucrs/stanford-encyclopedia-philosophy`, one row a
+paragraph), and the encyclopedia's own table of contents for each entry's
+title, which the parquet does not carry. `sep-prep` is a Rust program in
+`tutorial/sep/prep/`.
+
+```sh
+curl -o contents.html https://plato.stanford.edu/contents.html
+(cd tutorial/sep/prep && cargo build --release)
+tutorial/sep/prep/target/release/sep-prep sep.parquet jsonl all.jsonl 10 --titles contents.html --all
+```
+
+Each line is one section of ten paragraphs, with its entry's title
+(`entry_title`, "Spinoza, Baruch: physical theory") as the contents page
+gives it. The title is the documents' metadata, not part of what the reader is
+shown, so adding it to a record already read (`ceek refresh` with the titled
+file) asks the model nothing: every window's question is the one it answered.
+
+**Read and build** the record `sep-all` (resumable; run again to continue):
+
+```sh
+ceek install tutorial/sep/sep-all.recipe.toml --param source=all.jsonl --models models.toml
+```
+
+**The map.** `claims-map` writes the record's claims as a map of meaning, an
+`index.html` and its `claims-map.json`, from the record alone: the claims
+from its atlas, each placed by its vector in the record's own search index,
+grouped and labelled by the entry titles, with a line from a philosopher to
+each one a rejecting claim names as the one opposed. Serve the folder with
+any static web server (the page fetches its data) and open it.
+
+```sh
+ceek claims-map sep-all --out map --group entry_title --colour stance --text theory \
+  --against stance=rejects,criticizes --title "This is philosophy."
+```
+
+The groups, names, counts and lines are the same each time for the same
+record; the places of the points are not, quite (the layout's neighbour
+search draws from the system's entropy), so a map meant to stay put keeps its
+`claims-map.json`.

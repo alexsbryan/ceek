@@ -44,6 +44,9 @@ sovereign-enrichment-catalog = { workspace = true }
 # (lifted 2026-11-07; docs/OPEN_LAYERS.md §10.1).
 corpus-engine = { workspace = true, features = ["code"] }
 corpus-engine-atlas-reader = { workspace = true }
+# claims-map: Barnes-Hut t-SNE, the layout of a corpus's claims (claims_map.rs);
+# pure Rust over rayon and rand_distr.
+bhtsne = "0.5"
 understanding-atlas = { workspace = true }
 corpus-index = { workspace = true }
 understanding-vocab = { workspace = true }
