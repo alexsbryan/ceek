@@ -53,6 +53,14 @@ type = "atlas"
 [enrichment.ontology]
 version = 1
 reader = "document"
+# One section a window: the reader neglects the end of its input whatever its
+# length (30 SEP entries read; 20 held out): packed windows left the last
+# section with no claim 28-43% of the time against 1-8% earlier; alone, 8%
+# flat, and 19% more claims. Sections are documents only with a url each
+# (prep/ writes "#section-NNN"): the window planner keys documents by url.
+# (A description of the `theory` field asking for a short name took whole
+# sentences there from 48% to 0%, and 19% of the claims with them: left out.)
+window_alone = true
 guidance = """
 This is an encyclopedia article in philosophy, in sections. It discusses
 philosophers and scientists and the positions, theories and problems they hold,

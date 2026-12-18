@@ -15,7 +15,7 @@
 //!       one JSON line an entry's section: `id` (`<slug>/section-NNN`), `title`
 //!       and the section fields the markdown extractor gives a `## Section NNN`
 //!       of a `write` file (`section_name`, `section_path`, `section_depth`,
-//!       `heading_anchor`), `url`, `entry` (the slug) and `content` (the
+//!       `heading_anchor`), `url` (the entry's, with "#section-NNN"), `entry` (the slug) and `content` (the
 //!       section's paragraphs). The reader packs whole sections into windows as
 //!       it does a single file's: one document an entry, read in mid-document
 //!       slices, gave a quarter fewer claims on the same words (2026-12-17,
@@ -165,9 +165,17 @@ fn main() {
             let file = File::create(path).unwrap_or_else(|e| die(&format!("create {path}: {e}")));
             let mut w = BufWriter::new(file);
             let (mut chars, mut lines) = (0usize, 0usize);
+            // Each section its own url (the entry's, with the section's anchor):
+            // the window planner keys documents by url, and with one url an
+            // entry it saw one entry-long document, cut where its chunks fell,
+            // so `window_alone` could not give a section its own window
+            // (2026-12-17, 20 held-out entries).
             for (slug, e) in &entries {
-                let url = e.url.as_deref().map(json_str).unwrap_or_else(|| "null".into());
                 for (n, group) in e.paragraphs.chunks(per).enumerate() {
+                    let url = match &e.url {
+                        Some(u) => json_str(&format!("{u}#section-{:03}", n + 1)),
+                        None => "null".into(),
+                    };
                     let content = group.join("\n\n");
                     chars += content.chars().count();
                     lines += 1;
