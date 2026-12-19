@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use serde_json::{Value, json};
 
-use super::{Options, build, layout};
+use super::{Options, build, layout, layout_by_group, region_labels, regions_of};
 
 /// Claim `k` of subject `s` (0..3): a vector near the subject's own corner of
 /// an 8-dimensional space, deterministic.
@@ -96,15 +96,15 @@ fn options() -> Options {
     }
 }
 
-/// The map without its places: claims' coordinates and people's centres.
+/// The map without its places: the claims' coordinates and every centre.
 fn unplaced(mut m: Value) -> Value {
-    for c in m["claims"].as_array_mut().unwrap() {
-        c[0] = Value::Null;
-        c[1] = Value::Null;
-    }
-    for p in m["people"].as_array_mut().unwrap() {
-        p["x"] = Value::Null;
-        p["y"] = Value::Null;
+    m["claims"]["x"] = Value::Null;
+    m["claims"]["y"] = Value::Null;
+    for list in ["people", "groups", "regions"] {
+        for p in m[list].as_array_mut().unwrap() {
+            p["x"] = Value::Null;
+            p["y"] = Value::Null;
+        }
     }
     m
 }
@@ -114,9 +114,41 @@ fn the_same_graph_gives_the_same_map_but_for_the_places() {
     // bhtsne draws its neighbour search's vantage points from the system's
     // entropy, so the places may differ between runs; nothing else may.
     let (a, v) = atlas();
-    let one = build(&a, &HashMap::new(), &v, &options()).unwrap();
-    let two = build(&a, &HashMap::new(), &v, &options()).unwrap();
-    assert_eq!(unplaced(one), unplaced(two));
+    let one = build(&a, &HashMap::new(), &v, &options(), &[]).unwrap();
+    let two = build(&a, &HashMap::new(), &v, &options(), &[]).unwrap();
+    assert_eq!(one.texts, two.texts);
+    assert_eq!(unplaced(one.data), unplaced(two.data));
+}
+
+/// Mean distance of each set's points to its own centre, and between centres.
+fn spread(xy: &[[f64; 2]], sets: usize, each: usize) -> (f64, f64) {
+    let centre = |s: usize| {
+        let pts = &xy[s * each..s * each + each];
+        (
+            pts.iter().map(|p| p[0]).sum::<f64>() / each as f64,
+            pts.iter().map(|p| p[1]).sum::<f64>() / each as f64,
+        )
+    };
+    let dist = |a: (f64, f64), b: (f64, f64)| ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt();
+    let within: f64 = (0..sets)
+        .map(|s| {
+            xy[s * each..s * each + each]
+                .iter()
+                .map(|p| dist((p[0], p[1]), centre(s)))
+                .sum::<f64>()
+                / each as f64
+        })
+        .sum::<f64>()
+        / sets as f64;
+    let mut between = 0.0;
+    let mut pairs = 0.0;
+    for a in 0..sets {
+        for b in a + 1..sets {
+            between += dist(centre(a), centre(b));
+            pairs += 1.0;
+        }
+    }
+    (within, between / pairs)
 }
 
 #[test]
@@ -125,40 +157,72 @@ fn claims_of_one_region_of_meaning_lie_together() {
         .flat_map(|s| (0..10).map(move |k| vector(s, k)))
         .collect();
     let refs: Vec<&[f32]> = vs.iter().map(Vec::as_slice).collect();
-    let xy = layout(&refs);
-    let centre = |s: usize| {
-        let pts = &xy[s * 10..s * 10 + 10];
-        (
-            pts.iter().map(|p| p[0]).sum::<f64>() / 10.0,
-            pts.iter().map(|p| p[1]).sum::<f64>() / 10.0,
-        )
-    };
-    let dist = |a: (f64, f64), b: (f64, f64)| ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt();
-    let within: f64 = (0..3)
-        .map(|s| {
-            xy[s * 10..s * 10 + 10]
-                .iter()
-                .map(|p| dist((p[0], p[1]), centre(s)))
-                .sum::<f64>()
-                / 10.0
-        })
-        .sum::<f64>()
-        / 3.0;
-    let between =
-        (dist(centre(0), centre(1)) + dist(centre(1), centre(2)) + dist(centre(0), centre(2)))
-            / 3.0;
+    let (within, between) = spread(&layout(&refs), 3, 10);
     assert!(between > 2.0 * within, "between {between} within {within}");
+}
+
+#[test]
+fn placed_by_group_a_groups_claims_lie_about_its_place() {
+    // Twelve groups of ten claims, the groups in three regions of meaning.
+    let vs: Vec<Vec<f32>> = (0..12)
+        .flat_map(|g| (0..10).map(move |k| vector(g % 3, g * 10 + k)))
+        .collect();
+    let refs: Vec<&[f32]> = vs.iter().map(Vec::as_slice).collect();
+    let group_of: Vec<usize> = (0..120).map(|k| k / 10).collect();
+    let xy = layout_by_group(&refs, &group_of, 12);
+    let (within, between) = spread(&xy, 12, 10);
+    assert!(between > 2.0 * within, "between {between} within {within}");
+}
+
+#[test]
+fn groups_near_in_meaning_share_a_region() {
+    let vs: Vec<Vec<f32>> = (0..12)
+        .flat_map(|g| (0..10).map(move |k| vector(g % 3, g * 10 + k)))
+        .collect();
+    let refs: Vec<&[f32]> = vs.iter().map(Vec::as_slice).collect();
+    let group_of: Vec<usize> = (0..120).map(|k| k / 10).collect();
+    let r = regions_of(&refs, &group_of, 12, 3);
+    for g in 0..12 {
+        assert_eq!(r[g], r[g % 3], "group {g}: {r:?}");
+    }
+    assert_eq!(r[..3], [0, 1, 2], "{r:?}");
+}
+
+#[test]
+fn a_region_is_named_by_the_subjects_most_its_own() {
+    // Kant: 30 claims in region 0, 6 in region 1. Hegel: 10 in region 0.
+    // Hume: 8 in region 1. Smith: 2 in region 1, too few to name it.
+    let names: Vec<String> = ["Immanuel Kant", "Hegel", "David Hume", "Adam Smith"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let mut cols: Vec<[usize; 4]> = Vec::new();
+    let mut region: Vec<usize> = Vec::new();
+    for (s, r, n) in [(0, 0, 30), (0, 1, 6), (1, 0, 10), (2, 1, 8), (3, 1, 2)] {
+        for _ in 0..n {
+            cols.push([0, s, 0, 0]);
+            region.push(r);
+        }
+    }
+    let labels = region_labels(&names, &cols, &|k| region[k], 2);
+    assert_eq!(labels, vec!["Kant · Hegel".to_string(), "Hume".to_string()]);
 }
 
 #[test]
 fn a_claim_is_grouped_by_its_documents_field_or_else_by_its_page() {
     let (a, v) = atlas();
-    let by_page = build(&a, &HashMap::new(), &v, &options()).unwrap();
+    let names = |m: &Value| -> Vec<Value> {
+        m["groups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|g| g["name"].clone())
+            .collect()
+    };
+    let by_page = build(&a, &HashMap::new(), &v, &options(), &[]).unwrap();
     assert_eq!(
-        by_page["groups"],
-        json!(["topic 0", "topic 1", "topic 2"]),
-        "{}",
-        by_page["groups"]
+        names(&by_page.data),
+        vec![json!("topic 0"), json!("topic 1"), json!("topic 2")]
     );
     let titled: HashMap<String, String> = (0..2)
         .map(|k| {
@@ -168,27 +232,36 @@ fn a_claim_is_grouped_by_its_documents_field_or_else_by_its_page() {
             )
         })
         .collect();
-    let by_field = build(&a, &titled, &v, &options()).unwrap();
-    assert!(
-        by_field["groups"]
-            .as_array()
-            .unwrap()
-            .contains(&json!("Peter Frederick Strawson"))
-    );
+    let by_field = build(&a, &titled, &v, &options(), &[]).unwrap();
+    assert!(names(&by_field.data).contains(&json!("Peter Frederick Strawson")));
 }
 
 #[test]
 fn claims_with_no_subject_or_no_vector_are_counted_not_drawn() {
     let (a, v) = atlas();
-    let m = build(&a, &HashMap::new(), &v, &options()).unwrap();
-    assert_eq!(m["claims"].as_array().unwrap().len(), 20);
-    assert_eq!(m["left_out"], json!({"no_subject": 1, "no_vector": 1}));
+    let m = build(&a, &HashMap::new(), &v, &options(), &[]).unwrap();
+    assert_eq!(m.data["claims"]["x"].as_array().unwrap().len(), 20);
+    assert_eq!(m.data["left_out"], json!({"no_subject": 1, "no_vector": 1}));
+    // No regions for three groups: every text in the one shard, in claim order.
+    assert_eq!(m.data["texts"], json!(1));
+    let rows = m.texts[0].as_array().unwrap();
+    assert_eq!(rows.len(), 20);
+    assert_eq!(
+        rows[18],
+        json!([
+            18,
+            "Russell's theory of descriptions",
+            "Strawson rejects Russell’s theory of descriptions."
+        ])
+    );
 }
 
 #[test]
 fn a_line_runs_to_the_one_whose_view_is_named_not_to_names_beside_the_subjects() {
     let (a, v) = atlas();
-    let m = build(&a, &HashMap::new(), &v, &options()).unwrap();
+    let m = build(&a, &HashMap::new(), &v, &options(), &[])
+        .unwrap()
+        .data;
     let name = |i: &Value| m["people"][i.as_u64().unwrap() as usize]["name"].clone();
     let lines: Vec<(Value, Value)> = m["lines"]
         .as_array()
@@ -204,4 +277,55 @@ fn a_line_runs_to_the_one_whose_view_is_named_not_to_names_beside_the_subjects()
     // "like Kant and Russell" names no one opposed, and Kant, a one-word name
     // of four letters, is drawn to only when named so.
     assert_eq!(m["lines"][0][2].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn an_answer_plays_as_its_sentences_with_the_claims_each_cites() {
+    let (a, v) = atlas();
+    let token = |kind: &str, claim: &str| json!({"token": format!("cite:t:{kind}:0:{claim}")});
+    let answer = json!({
+        "format": "cec-answer/1", "corpus": "t", "question": "Who rejects Russell?",
+        "snapshot": {"atoms_sha256": "0"},
+        "sentences": [
+            {"text": "Strawson rejects Russell's theory.", "citations": [token("atlas", "r1"), token("atlas", "r1")]},
+            {"text": "Not drawn.", "citations": [token("atlas", "nv"), token("archive", "c00")]}
+        ]
+    });
+    let m = build(&a, &HashMap::new(), &v, &options(), &[answer.clone()])
+        .unwrap()
+        .data;
+    assert_eq!(m["tours"][0]["question"], "Who rejects Russell?");
+    assert_eq!(m["tours"][0]["sentences"][0]["claims"], json!([18]));
+    assert_eq!(
+        m["tours"][0]["sentences"][1],
+        json!({"text": "Not drawn.", "claims": [], "not_drawn": 2})
+    );
+    let mut stale = answer;
+    stale["snapshot"]["atoms_sha256"] = json!("1");
+    let e = build(&a, &HashMap::new(), &v, &options(), &[stale]).unwrap_err();
+    assert!(e.contains("written against"), "{e}");
+}
+
+#[test]
+fn an_outlier_group_is_no_region_of_its_own() {
+    // Twelve groups in three regions of meaning, and one claim far from all.
+    let mut vs: Vec<Vec<f32>> = (0..12)
+        .flat_map(|g| (0..10).map(move |k| vector(g % 3, g * 10 + k)))
+        .collect();
+    vs.push((0..8).map(|d| if d == 7 { 1.0 } else { 0.0 }).collect());
+    let refs: Vec<&[f32]> = vs.iter().map(Vec::as_slice).collect();
+    let group_of: Vec<usize> = (0..121).map(|k| (k / 10).min(12)).collect();
+    let r = regions_of(&refs, &group_of, 13, 4);
+    assert_eq!(r.iter().max(), Some(&2), "{r:?}");
+}
+
+#[test]
+fn a_region_names_a_surname_with_its_particle() {
+    let names = vec![
+        "W. E. B. Du Bois".to_string(),
+        "Bas van Fraassen".to_string(),
+    ];
+    let cols: Vec<[usize; 4]> = (0..12).map(|k| [0, k % 2, 0, 0]).collect();
+    let labels = region_labels(&names, &cols, &|_| 0, 1);
+    assert_eq!(labels, vec!["Du Bois · van Fraassen".to_string()]);
 }

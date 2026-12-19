@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Claims map</title>
-<meta name="claude:search" content="A map of a corpus's claims, each point one quoted sentence placed by meaning and coloured by the part of the corpus it comes from. Zoom in to see the names the claims are about; click a name to see whom it opposes, or a point to read the sentence and open its source.">
+<meta name="claude:search" content="A night-sky map of a corpus's claims: every point one quoted sentence, placed by meaning and coloured by region. Regions are named by the people most their own; zoom in for the parts of the corpus and the people. Find a name to see their claims and whom they oppose, or click a point to read the sentence and open its source.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Written by `ceek-enrich claims-map` (crates/ceek-enrich/src/claims_map.rs) beside claims-map.json.
-   VOICE occasion, hushed. IDEA a celestial atlas: groups as nebulae, claims as stars, names when you come close.
-   COLOUR night ground, one soft hue a group, vermilion only for opposition. TYPE EB Garamond + IBM Plex Sans. */
+/* Written by `ceek-enrich claims-map` (crates/ceek-enrich/src/claims_map.rs) beside claims-map.json and texts/.
+   VOICE occasion, hushed. IDEA a celestial atlas: regions as constellations, claims as stars, names when you come close.
+   PICTURE the whole map, full-bleed. COLOUR night ground, one soft hue a region, vermilion only for opposition.
+   TYPE EB Garamond + IBM Plex Sans. LAYOUT title in the quiet top-left corner, finder at the foot, reading panel right (bottom sheet on a phone). */
 :root{color-scheme:dark;--bg:#070b16;--ink:#ece8dc;--dim:#9aa3b8;--line:#1f2a44;--blue:#8cc8ff;--panel:#0d1426}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -24,20 +25,31 @@ h1{font:600 clamp(34px,5vw,52px)/1.02 "EB Garamond",Georgia,serif;letter-spacing
 .dock{position:absolute;left:max(4vw,16px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100% - 32px)}
 .chip{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:rgba(13,20,38,.85);color:var(--dim);font:inherit;font-size:14px;cursor:pointer}
 .chip[aria-pressed=true]{color:var(--ink);border-color:#3a4a70}
-.chip:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.chip:focus-visible,#find:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #find{min-height:40px;width:13em;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:rgba(13,20,38,.85);color:var(--ink);font:inherit;font-size:16px}
+[hidden]{display:none!important}
 #legend{display:flex;flex-wrap:wrap;gap:12px;color:var(--dim);font-size:13px;padding:0 6px}
 #legend i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px}
 #panel{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:max(16px,env(safe-area-inset-right,0px));width:min(380px,calc(100% - 32px));max-height:calc(100% - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 20px 18px}
-#panel h2{font:600 26px/1.1 "EB Garamond",Georgia,serif;margin:0 0 4px}
+#panel h2{font:600 26px/1.1 "EB Garamond",Georgia,serif;margin:0 0 4px;padding-right:28px}
 .sub{font-size:14px;margin:0 0 14px;color:var(--dim)}
 .text{font-size:16px;margin:0 0 14px}
 blockquote{margin:0 0 14px;padding-left:12px;border-left:2px solid var(--line);color:var(--dim);font-size:14px}
 #panel a{color:var(--blue)}
 #panel ul{margin:0 0 12px;padding-left:18px;font-size:14px;color:var(--dim)}
+#panel li button{all:unset;cursor:pointer;color:var(--ink)}
+#panel li button:hover,#panel li button:focus-visible{text-decoration:underline}
 .x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;background:none;color:var(--dim);font-size:22px;cursor:pointer}
-.note{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);color:var(--dim);font-size:13px;max-width:280px;text-align:right}
+.note{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);color:var(--dim);font-size:13px;max-width:300px;text-align:right}
 #status{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+.tour p{font-size:16px;margin:0 0 12px;transition:opacity .4s}
+.tour p.later{opacity:0}
+.tour p.past{color:var(--dim)}
+.tour sup button{all:unset;cursor:pointer;color:var(--blue);font-size:12px;padding:0 2px}
+.tour sup button:focus-visible{outline:2px solid var(--blue)}
+.tour .ctl{display:flex;gap:8px;margin-top:6px}
+.tour .ctl .chip{min-height:36px}
+.tour .miss{font-size:13px;color:var(--dim)}
 @media(max-width:640px){#panel{top:auto;bottom:0;right:0;left:0;width:auto;max-height:55%;border-radius:12px 12px 0 0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}.note{display:none}#find{width:10em}}
 </style>
 </head>
@@ -46,6 +58,7 @@ blockquote{margin:0 0 14px;padding-left:12px;border-left:2px solid var(--line);c
 <div id="status">Loading the claims…</div>
 <div class="title"><h1 id="h1">Claims</h1><p id="lede"></p></div>
 <div class="dock">
+  <span id="tours"></span>
   <button class="chip" id="bycolour" aria-pressed="false" hidden></button>
   <span id="legend" hidden></span>
   <input id="find" list="names" placeholder="Find a name" autocomplete="off">
@@ -56,12 +69,65 @@ blockquote{margin:0 0 14px;padding-left:12px;border-left:2px solid var(--line);c
 <script src="https://unpkg.com/deck.gl@8.9.35/dist.min.js"></script>
 <script>
 {
-const PAL = [[120,170,255],[255,170,120],[150,230,170],[230,150,230],[255,220,120],[120,220,230],[200,180,255],[255,140,160],[180,230,120],[255,200,170],[140,200,255],[240,180,120],[170,240,210],[220,170,210],[250,235,160],[150,210,255],[210,200,150],[255,170,200],[190,255,170],[200,210,255]];
-const RED = [255,93,74], IVORY = [242,238,226], BLUE = [140,200,255];
-let byColour = false, focus = -1, picked = -1, zoom0 = 0, zoom = 0, D = null, deckgl = null, VAL = [];
+const RED = [255, 93, 74], IVORY = [242, 238, 226], BLUE = [140, 200, 255];
+const S = { byColour: false, focus: -1, picked: -1, zoom0: 0, zoom: 0, painted: 0 };
+let D = null, deckgl = null, N = 0, POS = null, FILL = null, VAL = [], HUE = [];
+const shards = new Map();
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = (a, q) => a[Math.min(a.length - 1, Math.floor(a.length * q))];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const near = () => S.zoom - S.zoom0;
+
+// A soft colour at hue h, light and calm against the night.
+function hsl(h) {
+  const s = 0.55, l = 0.68, a = s * Math.min(l, 1 - l);
+  const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return [f(0), f(8), f(4)];
+}
+
+// Twelve hues round the wheel; each region, largest first, takes the hue
+// farthest from those its four nearest regions already took.
+function regionHues(regions) {
+  if (!regions.length) return [hsl(210)];
+  const order = regions.map((_, i) => i).sort((a, b) => regions[b].n - regions[a].n), took = [];
+  const d2 = (a, b) => (regions[a].x - regions[b].x) ** 2 + (regions[a].y - regions[b].y) ** 2;
+  for (const i of order) {
+    const near = regions.map((_, j) => j).filter(j => j !== i && took[j] !== undefined).sort((a, b) => d2(i, a) - d2(i, b)).slice(0, 4);
+    let best = 0, score = -1;
+    for (let h = 0; h < 12; h++) {
+      const gap = Math.min(6, ...near.map(j => Math.min(Math.abs(h - took[j]), 12 - Math.abs(h - took[j]))));
+      if (gap > score) { score = gap; best = h; }
+    }
+    took[i] = best;
+  }
+  return took.map(h => hsl((h * 30 + 200) % 360));
+}
+
+// Names placed greedily on the screen, largest first, among those in view: one
+// that would overlap a name already placed (or one of `taken`) waits for a
+// closer zoom. Sizes are in pixels; boxes in map units.
+function place(items, size, taken = [], most = 400) {
+  let vp = null;
+  try { vp = deckgl.getViewports()[0]; } catch (e) { vp = null; } // before deck's first frame
+  if (!vp) return [];
+  const [ax, ay] = vp.unproject([0, 0]), [bx, by] = vp.unproject([vp.width, vp.height]);
+  const scale = 2 ** S.zoom, out = [], boxes = [...taken];
+  // The title, the dock and an open panel are no place for a name.
+  for (const sel of [".title", ".dock", "#panel:not([hidden])"]) {
+    const el = document.querySelector(sel); if (!el) continue;
+    const r = el.getBoundingClientRect(), [x0, y0] = vp.unproject([r.left, r.top]), [x1, y1] = vp.unproject([r.right, r.bottom]);
+    boxes.push([x0, y0, x1, y1]);
+  }
+  const sz = typeof size === "function" ? size : () => size;
+  for (const r of items.filter(r => r.x > ax && r.x < bx && r.y > ay && r.y < by).sort((a, b) => b.n - a.n)) {
+    const s = sz(r), w = (r.name.length * s * 0.5 + 6) / scale, h = (s * 1.25) / scale;
+    const box = [r.x - w / 2, r.y - h / 2, r.x + w / 2, r.y + h / 2];
+    if (boxes.every(o => box[2] < o[0] || box[0] > o[2] || box[3] < o[1] || box[1] > o[3])) { out.push(r); boxes.push(box); }
+    if (out.length >= most) break;
+  }
+  out.boxes = boxes;
+  return out;
+}
 
 function curve(a, b) {
   const [x1, y1] = a, [x2, y2] = b, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
@@ -70,76 +136,199 @@ function curve(a, b) {
   return pts;
 }
 
+function paint() {
+  const C = D.claims, f = S.focus, base = S.tour ? 45 : f < 0 ? 150 : 22;
+  for (let k = 0; k < N; k++) {
+    const c = S.byColour ? VAL[C.colour[k]] : HUE[D.groups[C.group[k]].region];
+    FILL[4 * k] = c[0]; FILL[4 * k + 1] = c[1]; FILL[4 * k + 2] = c[2];
+    FILL[4 * k + 3] = f >= 0 && C.subject[k] === f ? 255 : base;
+  }
+  S.painted++;
+}
+
+const label = (id, data, opt) => new deck.TextLayer({
+  id, data, getPosition: d => [d.x, d.y], getText: d => d.name,
+  fontFamily: '"EB Garamond", Georgia, serif', fontWeight: 600, characterSet: "auto",
+  outlineWidth: 5, outlineColor: [7, 11, 22, 255], fontSettings: { sdf: true },
+  ...opt
+});
+
 function layers() {
-  const mine = c => focus < 0 || c[3] === focus;
-  const close = zoom >= zoom0 + 0.9;
-  const lines = focus < 0 ? [] : D.lines.filter(l => l[0] === focus || l[1] === focus);
-  const names = D.people.filter(p => p.i === focus || (close && p.n >= 2));
+  const z = near(), f = S.focus, shown = lit();
+  // On a tour, the lines its cited claims draw; focused, the person's own.
+  const litSet = new Set(shown.map(d => d.k));
+  const lines = S.tour ? D.lines.filter(l => l[2].some(k => litSet.has(k)))
+    : f < 0 ? [] : D.lines.filter(l => l[0] === f || l[1] === f);
+  // Focused, only the one found and those at the ends of their lines are named;
+  // on a tour, only the holders of the claims lit now, beside them.
+  const partners = new Set(lines.flatMap(l => [l[0], l[1]]));
+  const holders = shown.filter(d => d.now).map(d => ({ x: POS[2 * d.k], y: POS[2 * d.k + 1], name: D.people[D.claims.subject[d.k]].name, n: 1e6, i: D.claims.subject[d.k] }))
+    .filter((d, j, a) => a.findIndex(e => e.i === d.i) === j);
+  const people = S.tour ? D.people.filter(p => partners.has(p.i))
+    : f >= 0 ? D.people.filter(p => p.i === f || partners.has(p.i))
+    : z >= 2.2 ? place(D.people.filter(p => p.n >= (z >= 3.4 ? 1 : 3)), p => Math.min(19, 12 + Math.log2(1 + p.n)), [], 250) : [];
+  const regions = D.regions.length && z < 1.6 ? place(D.regions, 21, S.tour ? holders.map(d => [d.x - 2, d.y - 2, d.x + 2, d.y + 2]) : []) : [];
+  const groups = !D.regions.length || z >= 0.9 ? place(D.groups, z >= 2.2 ? 12 : 14, (people.boxes || []).concat(regions.boxes || []), 300) : [];
   return [
     new deck.ScatterplotLayer({
-      id: "claims", data: D.claims, pickable: true, radiusUnits: "pixels",
-      getPosition: c => [c[0], c[1]],
-      getRadius: c => (c[8] === picked ? 8 : focus >= 0 && mine(c) ? 4 : 2.8),
-      getFillColor: c => [...(byColour ? VAL[c[2]] : PAL[c[4] % PAL.length]), mine(c) ? 215 : 28],
-      updateTriggers: { getRadius: [picked, focus], getFillColor: [focus, byColour] },
-      onClick: ({ object }) => open(object[8])
+      id: "claims", pickable: true, radiusUnits: "common", radiusMinPixels: 1, radiusMaxPixels: 7,
+      data: { length: N, attributes: { getPosition: { value: POS, size: 2 }, getFillColor: { value: FILL, size: 4, normalized: true } } },
+      getRadius: 0.5, updateTriggers: { getFillColor: S.painted },
+      onClick: ({ index }) => open(index)
+    }),
+    new deck.ScatterplotLayer({
+      id: "lit", data: lit(), radiusUnits: "pixels", getRadius: d => d.now ? 6 : 3.5, stroked: true,
+      lineWidthUnits: "pixels", getLineWidth: d => d.now ? 2 : 0, getFillColor: d => d.now ? IVORY : [...IVORY, 150],
+      getLineColor: d => HUE[D.groups[D.claims.group[d.k]].region], getPosition: d => [POS[2 * d.k], POS[2 * d.k + 1]],
+      pickable: true, onClick: ({ object }) => open(object.k), updateTriggers: { getRadius: S.tourStep, getFillColor: S.tourStep, getLineWidth: S.tourStep }
+    }),
+    new deck.ScatterplotLayer({
+      id: "picked", data: S.picked < 0 ? [] : [S.picked], radiusUnits: "pixels", getRadius: 7, stroked: true, filled: false,
+      lineWidthUnits: "pixels", getLineWidth: 2, getLineColor: IVORY, getPosition: k => [POS[2 * k], POS[2 * k + 1]]
     }),
     new deck.PathLayer({
       id: "lines", data: lines, widthUnits: "pixels",
       getPath: l => curve([D.people[l[0]].x, D.people[l[0]].y], [D.people[l[1]].x, D.people[l[1]].y]),
-      getWidth: l => 1.2 + l[2].length * 0.8, getColor: [...RED, 210]
+      getWidth: l => Math.min(6, 1.2 + l[2].length * 0.6), getColor: [...RED, 210]
     }),
-    new deck.TextLayer({
-      id: "groups", data: D.groupAt, getPosition: g => [g.x, g.y], getText: g => g.name,
-      getSize: close ? 13 : 17, getColor: g => [...PAL[g.g % PAL.length], focus < 0 ? (close ? 150 : 235) : 60],
-      fontFamily: '"EB Garamond", Georgia, serif', fontWeight: 600, characterSet: "auto",
-      outlineWidth: 5, outlineColor: [7, 11, 22, 255], fontSettings: { sdf: true },
-      extensions: [new deck.CollisionFilterExtension()], getCollisionPriority: g => g.n,
-      updateTriggers: { getSize: [close], getColor: [focus, close] }
+    label("regions", regions, {
+      getSize: 21, getColor: d => [...HUE[d.r], f < 0 ? Math.round(255 * Math.max(0.25, 1 - z / 1.6)) : 60],
+      updateTriggers: { getColor: [f, Math.round(z * 10)] }
     }),
-    new deck.TextLayer({
-      id: "people", data: names, pickable: true, getPosition: p => [p.x, p.y], getText: p => p.name,
-      getSize: p => Math.min(19, 12 + p.n * 0.4), getColor: p => [236, 232, 220, p.i === focus || focus < 0 ? 255 : 90],
-      fontFamily: '"EB Garamond", Georgia, serif', fontWeight: 600, characterSet: "auto",
-      outlineWidth: 5, outlineColor: [7, 11, 22, 255], fontSettings: { sdf: true },
-      extensions: [new deck.CollisionFilterExtension()], getCollisionPriority: p => p.n,
-      updateTriggers: { getColor: [focus] },
-      onClick: ({ object }) => setFocus(focus === object.i ? -1 : object.i)
+    label("groups", groups, {
+      getSize: z >= 2.2 ? 12 : 14, getColor: d => [...HUE[d.region], f < 0 ? (z >= 2.2 ? 150 : 230) : 45],
+      updateTriggers: { getSize: [z >= 2.2], getColor: [f, z >= 2.2] }
+    }),
+    label("people", people, {
+      pickable: true, getSize: p => Math.min(19, 12 + Math.log2(1 + p.n)),
+      getColor: p => [236, 232, 220, p.i === f || f < 0 ? 255 : 90], updateTriggers: { getColor: [f] },
+      onClick: ({ object }) => setFocus(S.focus === object.i ? -1 : object.i)
+    }),
+    label("holders", holders, {
+      getSize: 18, getColor: IVORY, getTextAnchor: "start", getPixelOffset: [12, 0]
     })
   ];
 }
 
 const render = () => deckgl.setProps({ layers: layers() });
 
-function setFocus(i) {
-  focus = i;
+// A tour: an answer record's sentences in turn, each lighting the claims it cites.
+function lit() {
+  if (!S.tour) return [];
+  const out = [], seen = new Set();
+  S.tour.sentences.slice(0, S.tourStep + 1).forEach((s, i) => s.claims.forEach(k => {
+    if (!seen.has(k)) { seen.add(k); out.push({ k, now: i === S.tourStep }); }
+  }));
+  return out.sort((a, b) => a.now - b.now);
+}
+
+function fit(ks) {
+  if (!ks.length) return;
+  const xs = ks.map(k => POS[2 * k]), ys = ks.map(k => POS[2 * k + 1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const el = document.getElementById("map"), pad = 140;
+  const z = Math.log2(Math.min((el.clientWidth - pad) / Math.max(40, x1 - x0), (el.clientHeight - pad) / Math.max(40, y1 - y0)));
+  deckgl.setProps({ initialViewState: { target: [(x0 + x1) / 2, (y0 + y1) / 2, 0], zoom: Math.min(z, S.zoom0 + 2.6), minZoom: S.zoom0 - 1, maxZoom: S.zoom0 + 8, transitionDuration: 1400 } });
+}
+
+function step(i) {
+  clearTimeout(S.timer);
+  const t = S.tour; if (!t) return;
+  S.tourStep = Math.min(i, t.sentences.length - 1);
+  const last = S.tourStep === t.sentences.length - 1;
+  document.querySelectorAll(".tour p[data-i]").forEach(p => {
+    const j = +p.dataset.i; p.className = j > S.tourStep ? "later" : j < S.tourStep ? "past" : "";
+  });
+  const next = document.getElementById("tnext"); if (next) next.textContent = last ? "See all" : "Next";
+  fit(t.sentences[S.tourStep].claims);
+  render();
+  if (!last) S.timer = setTimeout(() => step(S.tourStep + 1), 5200);
+}
+
+function play(n) {
+  setFocus(-1);
+  S.tour = D.tours[n]; S.tourStep = 0; S.done = false; S.picked = -1; paint();
+  const p = document.getElementById("panel"), t = S.tour;
+  const cites = s => s.claims.map((k, j) => `<sup><button data-k="${k}" aria-label="Open cited claim">${j + 1}</button></sup>`).join("") +
+    (s.not_drawn ? `<span class="miss"> (${s.not_drawn} not on the map)</span>` : "");
+  p.innerHTML = `<button class="x" aria-label="Close">×</button><h2>${esc(t.question)}</h2>
+    <p class="sub">An answer from the record, each sentence lit by the claims it cites.</p>
+    <div class="tour">${t.sentences.map((s, i) => `<p data-i="${i}" class="later">${esc(s.text)} ${cites(s)}</p>`).join("")}
+    <div class="ctl"><button class="chip" id="tnext">Next</button><button class="chip" id="tstop">Stop</button></div></div>`;
+  p.hidden = false;
+  const stop = () => { clearTimeout(S.timer); S.tour = null; p.hidden = true; paint(); render(); };
+  p.querySelector(".x").onclick = stop;
+  document.getElementById("tstop").onclick = stop;
+  document.getElementById("tnext").onclick = () => {
+    if (S.tourStep < t.sentences.length - 1) step(S.tourStep + 1);
+    else { S.done = true; fit(t.sentences.flatMap(s => s.claims)); }
+  };
+  p.querySelectorAll("sup button").forEach(b => { b.onclick = () => { clearTimeout(S.timer); openInTour(+b.dataset.k); }; });
+  step(0);
+}
+
+// A cited claim opened during a tour shows under the answer, which stays.
+async function openInTour(k) {
+  S.picked = k; render();
+  let box = document.getElementById("tclaim");
+  if (!box) { box = document.createElement("div"); box.id = "tclaim"; document.querySelector(".tour").append(box); }
+  const C = D.claims, doc = D.documents[C.document[k]];
+  box.innerHTML = `<p class="sub">${esc(D.people[C.subject[k]].name)}, reading…</p>`;
+  try {
+    const [, t, q] = await text(k);
+    box.innerHTML = `<p class="sub">${esc(D.people[C.subject[k]].name)}${D.colour_field ? ", " + esc(D.colours[C.colour[k]] || "") : ""}</p>` +
+      (t ? `<p>${esc(t)}</p>` : "") + `<blockquote>${esc(q)}</blockquote><a href="${esc(doc)}">${esc(D.groups[C.group[k]].name)} ↗</a>`;
+  } catch (e) { box.innerHTML = `<p class="sub">The sentence could not load: ${esc(e.message)}</p>`; }
+}
+
+function setFocus(i, fly) {
+  S.focus = i;
   document.getElementById("find").value = i >= 0 ? D.people[i].name : "";
+  paint();
   const p = document.getElementById("panel");
   if (i < 0) { p.hidden = true; render(); return; }
-  const out = D.lines.filter(l => l[0] === i), inn = D.lines.filter(l => l[1] === i);
-  const list = (arr, k) => arr.map(l => `<li>${esc(D.people[l[k]].name)} (${l[2].length})</li>`).join("") || "<li>none</li>";
-  p.innerHTML = `<button class="x" aria-label="Close">×</button><h2>${esc(D.people[i].name)}</h2>
-    <p class="sub">${D.people[i].n} claims</p>` + (D.against ? `
+  const who = D.people[i], out = D.lines.filter(l => l[0] === i), inn = D.lines.filter(l => l[1] === i);
+  const list = (arr, k) => arr.sort((a, b) => b[2].length - a[2].length).slice(0, 12)
+    .map(l => `<li><button data-i="${l[k]}">${esc(D.people[l[k]].name)}</button> (${l[2].length})</li>`).join("") || "<li>none found</li>";
+  const where = new Map();
+  for (let k = 0; k < N; k++) if (D.claims.subject[k] === i) { const g = D.claims.group[k]; where.set(g, (where.get(g) || 0) + 1); }
+  const top = [...where].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([g, n]) => `<li>${esc(D.groups[g].name)} (${n})</li>`).join("");
+  p.innerHTML = `<button class="x" aria-label="Close">×</button><h2>${esc(who.name)}</h2>
+    <p class="sub">${who.n.toLocaleString()} ${who.n === 1 ? "claim" : "claims"} in ${where.size.toLocaleString()} ${where.size === 1 ? "part" : "parts"}</p>
+    <p class="text">Most written about in</p><ul>${top}</ul>` + (D.against ? `
     <p class="text">Opposes</p><ul>${list(out, 1)}</ul>
     <p class="text">Opposed by</p><ul>${list(inn, 0)}</ul>` : "");
   p.hidden = false;
   p.querySelector(".x").onclick = () => setFocus(-1);
+  p.querySelectorAll("li button").forEach(b => { b.onclick = () => setFocus(+b.dataset.i, true); });
+  if (fly) deckgl.setProps({ initialViewState: { target: [who.x, who.y, 0], zoom: S.zoom0 + 1.2, minZoom: S.zoom0 - 1, maxZoom: S.zoom0 + 8, transitionDuration: 900 } });
   render();
 }
 
-function open(k) {
-  picked = k;
-  const c = D.claims[k], p = document.getElementById("panel");
-  const where = (c[7].split("#")[1] || "").replace(/-/g, " ");
-  p.innerHTML = `<button class="x" aria-label="Close">×</button>
-    <h2>${esc(D.people[c[3]].name)}</h2>
-    ${D.colour_field ? `<p class="sub" style="color:rgb(${VAL[c[2]]})">${esc(D.colours[c[2]])}</p>` : ""}
-    ${c[5] ? `<p class="text">${esc(c[5])}</p>` : ""}
-    <blockquote>${esc(c[6])}</blockquote>
-    <a href="${esc(c[7])}">${esc(cap(D.groups[c[4]]))}${where ? ", " + esc(where) : ""} ↗</a>`;
-  p.hidden = false;
-  p.querySelector(".x").onclick = () => { p.hidden = true; picked = -1; render(); };
-  render();
+async function text(k) {
+  const r = D.groups[D.claims.group[k]].region;
+  if (!shards.has(r)) shards.set(r, fetch(`texts/${r}.json`).then(x => { if (!x.ok) throw new Error(`texts/${r}.json: HTTP ${x.status}`); return x.json(); }));
+  const rows = await shards.get(r);
+  let lo = 0, hi = rows.length - 1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (rows[m][0] === k) return rows[m]; if (rows[m][0] < k) lo = m + 1; else hi = m - 1; }
+  return [k, "", ""];
+}
+
+async function open(k) {
+  S.picked = k; render();
+  const C = D.claims, p = document.getElementById("panel"), doc = D.documents[C.document[k]];
+  const where = (doc.split("#")[1] || "").replace(/-/g, " ");
+  const head = `<button class="x" aria-label="Close">×</button><h2>${esc(D.people[C.subject[k]].name)}</h2>
+    ${D.colour_field ? `<p class="sub" style="color:rgb(${VAL[C.colour[k]]})">${esc(D.colours[C.colour[k]] || "")}</p>` : ""}`;
+  const foot = `<a href="${esc(doc)}">${esc(D.groups[C.group[k]].name)}${where ? ", " + esc(where) : ""} ↗</a>`;
+  const bind = () => { p.querySelector(".x").onclick = () => { p.hidden = true; S.picked = -1; render(); }; };
+  p.innerHTML = head + `<p class="sub">Reading…</p>` + foot; p.hidden = false; bind();
+  try {
+    const [, t, q] = await text(k);
+    if (S.picked !== k) return;
+    p.innerHTML = head + (t ? `<p class="text">${esc(t)}</p>` : "") + `<blockquote>${esc(q)}</blockquote>` + foot;
+  } catch (e) { p.innerHTML = head + `<p class="sub">The sentence could not load: ${esc(e.message)}</p>` + foot; }
+  bind();
 }
 
 async function start() {
@@ -149,38 +338,53 @@ async function start() {
   const reader = res.body.getReader(); const parts = []; let got = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; st.textContent = `Loading the claims… ${(got / 1e6).toFixed(1)} MB`; }
   D = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
-  D.claims.forEach((c, k) => { c[8] = k; });
+  if (D.format !== "ceek-claims-map/2") throw new Error(`claims-map.json is ${D.format}, not ceek-claims-map/2`);
+  const C = D.claims; N = C.x.length;
+  POS = new Float32Array(2 * N); FILL = new Uint8Array(4 * N);
+  for (let k = 0; k < N; k++) { POS[2 * k] = C.x[k] / 10; POS[2 * k + 1] = C.y[k] / 10; }
   D.people.forEach((p, i) => { p.i = i; });
+  D.regions.forEach((r, i) => { r.r = i; });
+  D.groups.forEach(g => { g.name = cap(g.name); if (!D.regions.length) g.region = 0; });
+  HUE = regionHues(D.regions);
   const against = new Set(D.against ? D.against.values : []);
   VAL = D.colours.map((v, i) => against.has(v) ? RED : i === 0 ? IVORY : BLUE);
-  const by = {};
-  D.claims.forEach(c => (by[c[4]] ||= []).push(c));
-  D.groupAt = Object.entries(by).map(([g, cs]) => ({ g: +g, n: cs.length, name: cap(D.groups[g]),
-    x: pct(cs.map(c => c[0]).sort((a, b) => a - b), 0.5), y: pct(cs.map(c => c[1]).sort((a, b) => a - b), 0.5) }));
+  paint();
   document.title = D.title;
   document.getElementById("h1").textContent = D.title;
-  document.getElementById("lede").innerHTML = `Every point is one of <b>${D.claims.length.toLocaleString()} claims</b>, each quoted from its document, placed by meaning. Zoom in to see names.`;
-  document.getElementById("names").innerHTML = [...D.people].sort((a, b) => b.n - a.n).map(p => `<option value="${esc(p.name)}">`).join("");
-  document.getElementById("note").textContent = `${D.corpus}: ${D.groups.length.toLocaleString()} groups, ${D.people.length.toLocaleString()} names` +
-    (D.against ? `; lines where a ${D.against.field} of ${D.against.values.join(" or ")} names the one opposed (a rule over the text)` : "") + ".";
+  document.getElementById("lede").innerHTML = `Every point is one of <b>${N.toLocaleString()} claims</b>, each quoted from its source and placed by meaning. ` +
+    (D.regions.length ? `Each region is named for the people most its own. Zoom in to see more.` : `Zoom in to see names.`);
+  document.getElementById("names").innerHTML = [...D.people].sort((a, b) => b.n - a.n).slice(0, 3000).map(p => `<option value="${esc(p.name)}">`).join("");
+  document.getElementById("note").textContent = `${D.corpus}: ${D.groups.length.toLocaleString()} parts, ${D.people.length.toLocaleString()} people` +
+    (D.against ? `. Red lines: a claim that ${D.against.values.join(" or ")} names the one opposed (a rule over the text).` : ".");
   if (D.colour_field) {
     const b = document.getElementById("bycolour"), lg = document.getElementById("legend");
     b.textContent = `Colour by ${D.colour_field}`; b.hidden = false;
     lg.innerHTML = D.colours.map((v, i) => `<span><i style="background:rgb(${VAL[i]})"></i>${esc(v || "none")}</span>`).join("");
-    b.onclick = () => { byColour = !byColour; b.setAttribute("aria-pressed", byColour); lg.hidden = !byColour; render(); };
+    b.onclick = () => { S.byColour = !S.byColour; b.setAttribute("aria-pressed", S.byColour); lg.hidden = !S.byColour; paint(); render(); };
   }
+  document.getElementById("tours").innerHTML = (D.tours || []).map((t, n) =>
+    `<button class="chip" data-n="${n}">Ask: ${esc(t.question.length > 48 ? t.question.slice(0, 46) + "…" : t.question)}</button>`).join("");
+  document.querySelectorAll("#tours button").forEach(b => { b.onclick = () => play(+b.dataset.n); });
   st.remove();
-  const xs = D.claims.map(c => c[0]).sort((a, b) => a - b), ys = D.claims.map(c => c[1]).sort((a, b) => a - b);
-  const [x0, x1, y0, y1] = [pct(xs, .02), pct(xs, .98), pct(ys, .02), pct(ys, .98)];
+  const xs = Array.from(C.x).sort((a, b) => a - b), ys = Array.from(C.y).sort((a, b) => a - b);
+  const [x0, x1, y0, y1] = [pct(xs, .02) / 10, pct(xs, .98) / 10, pct(ys, .02) / 10, pct(ys, .98) / 10];
   const el = document.getElementById("map");
-  zoom0 = zoom = Math.log2(Math.min(el.clientWidth / Math.max(1, x1 - x0), el.clientHeight / Math.max(1, y1 - y0)) * 0.86);
+  // On a wide screen the map sits right of the title, in open sky.
+  const padL = el.clientWidth >= 900 ? Math.min(460, el.clientWidth * 0.3) : 0, padB = 90;
+  S.zoom0 = S.zoom = Math.log2(Math.min((el.clientWidth - padL) / Math.max(1, x1 - x0), (el.clientHeight - padB) / Math.max(1, y1 - y0)) * 0.92);
+  const scale = 2 ** S.zoom;
+  let band = 0;
   deckgl = new deck.DeckGL({
     parent: el, views: new deck.OrthographicView({ flipY: true }),
-    initialViewState: { target: [(x0 + x1) / 2, (y0 + y1) / 2, 0], zoom, minZoom: zoom - 1, maxZoom: zoom + 7 },
-    controller: true,
-    onViewStateChange: ({ viewState }) => { const was = zoom >= zoom0 + 0.9; zoom = viewState.zoom; if ((zoom >= zoom0 + 0.9) !== was) render(); },
-    getTooltip: ({ object, layer }) => object && layer && layer.id === "claims"
-      ? { text: `${D.people[object[3]].name}${D.colour_field ? " " + D.colours[object[2]] : ""}: ${(object[5] || object[6]).slice(0, 140)}`,
+    initialViewState: { target: [(x0 + x1) / 2 - padL / 2 / scale, (y0 + y1) / 2 + padB / 2 / scale, 0], zoom: S.zoom, minZoom: S.zoom - 1, maxZoom: S.zoom + 8 },
+    controller: true, onLoad: () => render(),
+    onViewStateChange: ({ viewState }) => {
+      S.zoom = viewState.zoom; const b = Math.round(near() * 10);
+      // Names are placed for what is in view: again at each zoom step, and once a pan settles.
+      if (b !== band) { band = b; render(); } else { clearTimeout(S.settle); S.settle = setTimeout(render, 120); }
+    },
+    getTooltip: ({ index, layer }) => layer && layer.id === "claims" && index >= 0
+      ? { text: `${D.people[C.subject[index]].name}, in ${D.groups[C.group[index]].name}`,
           style: { background: "#0d1426", color: "#ece8dc", fontSize: "13px", maxWidth: "320px", border: "1px solid #1f2a44" } }
       : null,
     layers: []
@@ -188,8 +392,15 @@ async function start() {
   render();
 }
 
-document.getElementById("find").addEventListener("change", e => setFocus(D.people.findIndex(p => p.name === e.target.value)));
-start().catch(e => { document.getElementById("status").textContent = "The map could not load: " + e.message; });
+document.getElementById("find").addEventListener("change", e => {
+  const i = D.people.findIndex(p => p.name === e.target.value);
+  if (i >= 0 || !e.target.value) setFocus(i, i >= 0);
+});
+start().catch(e => {
+  let st = document.getElementById("status");
+  if (!st) { st = document.createElement("div"); st.id = "status"; document.body.append(st); }
+  st.textContent = "The map could not load: " + e.message;
+});
 }
 </script>
 </body>

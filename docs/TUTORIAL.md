@@ -195,18 +195,36 @@ ceek install tutorial/sep/sep-all.recipe.toml --param source=all.jsonl --models 
 ```
 
 **The map.** `claims-map` writes the record's claims as a map of meaning, an
-`index.html` and its `claims-map.json`, from the record alone: the claims
-from its atlas, each placed by its vector in the record's own search index,
-grouped and labelled by the entry titles, with a line from a philosopher to
-each one a rejecting claim names as the one opposed. Serve the folder with
-any static web server (the page fetches its data) and open it.
+`index.html`, its `claims-map.json` and the claims' texts in `texts/`, from
+the record alone: the claims from its atlas, each placed by its vector in the
+record's own search index, grouped and labelled by the entry titles, the
+entries gathered into regions named for the philosophers most their own, with
+a line from a philosopher to each one a rejecting claim names as the one
+opposed. Serve the folder with any static web server (the page fetches its
+data) and open it.
 
 ```sh
 ceek claims-map sep-all --out map --group entry_title --colour stance --text theory \
-  --against stance=rejects,criticizes --title "This is philosophy."
+  --against stance=rejects,criticizes --title "This is philosophy." \
+  --answer chinese-room.answer.json
 ```
 
-The groups, names, counts and lines are the same each time for the same
-record; the places of the points are not, quite (the layout's neighbour
+The groups, regions, names, counts and lines are the same each time for the
+same record; the places of the points are not, quite (the layout's neighbour
 search draws from the system's entropy), so a map meant to stay put keeps its
 `claims-map.json`.
+
+**An answer, lit.** `--answer` takes an answer record, and the page plays it:
+each sentence in turn, the claims it cites lit where they lie. The answer is
+written by any agent that asks the record through ceek's tools (`ceek tool
+ask`, or the MCP door) and cites what it returns; `ceek answer` records it
+against the record's snapshot, and `ceek tool check` finds its faults (a
+sentence citing a claim whose holder is not the one it names, say).
+`tutorial/sep/tour/` holds the Chinese Room answer's sentences, each with the
+holder and the opening words of the quote it cites, and the script that finds
+those claims in a new build and writes the record.
+
+```sh
+tutorial/sep/tour/write-answer.sh tutorial/sep/tour/chinese-room.tsv \
+  "What does the Chinese Room argue, and how did its critics answer it?" chinese-room.answer.json
+```
