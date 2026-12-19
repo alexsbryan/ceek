@@ -263,3 +263,106 @@ async fn a_bare_name_is_shown_no_person_who_bears_it_only_as_a_given_name() {
         "Anselm is shown Anselm of Canterbury: {out:?}"
     );
 }
+
+/// A model that puts the statement card naming `who` in a group with the
+/// first existing record whose card names `with`, and every other statement
+/// card alone: a partition joining a mention to a record of another name.
+fn joining(who: &'static str, with: &'static str) -> InferenceFn {
+    Arc::new(
+        move |p: &crate::enrichment::pipeline::types::ChatPrompt, _| {
+            let numbered = |l: &str| -> Option<i64> { l.split('.').next()?.trim().parse().ok() };
+            let mut groups: Vec<Vec<i64>> = Vec::new();
+            let target = p
+                .user
+                .lines()
+                .find(|l| l.contains("existing record") && l.contains(with))
+                .and_then(numbered);
+            for l in p.user.lines().filter(|l| !l.contains("existing record")) {
+                let Some(n) = numbered(l) else { continue };
+                match target {
+                    Some(t) if l.contains(who) => groups.push(vec![n, t]),
+                    _ => groups.push(vec![n]),
+                }
+            }
+            let answer = serde_json::json!({ "groups": groups }).to_string();
+            Box::pin(async move { Ok(answer) })
+        },
+    )
+}
+
+#[tokio::test]
+async fn a_mention_joins_no_record_outside_its_own_block() {
+    // "Lewis" and "Hume" are each two people's surnames here, so a bare one is
+    // the model's question; the document naming both is shown all four
+    // records, and the model puts Hume with David Lewis. Hume's block holds
+    // only the Humes: the join is refused and Hume opens a record of its own.
+    let firsts = [
+        ("a", "David Lewis"),
+        ("b", "Clarence Lewis"),
+        ("c", "David Hume"),
+        ("d", "Joseph Hume"),
+    ];
+    let mut all: Vec<Statement> = firsts
+        .iter()
+        .map(|(d, n)| statement(d, &format!("{n} argued."), &[n]))
+        .collect();
+    let body = "Lewis and Hume argued.";
+    let mut lewis = statement("e", body, &["Lewis"]);
+    (lewis.start, lewis.end) = (0, 5);
+    let mut hume = statement("e", body, &["Hume"]);
+    hume.id = "e/s1".into();
+    (hume.start, hume.end) = (10, 14);
+    all.push(lewis);
+    all.push(hume);
+    let mut resolver = Resolver::default()
+        .folding_names()
+        .with_names(NameIndex::of(all.iter()))
+        .with_blocks(super::super::blocks::BlockIndex::of(all.iter()));
+    let never = never();
+    let mut record_of: Vec<Option<String>> = Vec::new();
+    for (k, (d, n)) in firsts.iter().enumerate() {
+        let b = format!("{n} argued.");
+        let r = resolver
+            .resolve_document(
+                &criterion(),
+                Document {
+                    id: d,
+                    title: None,
+                    body: &b,
+                    stamps: &[],
+                },
+                std::slice::from_ref(&all[k]),
+                &[],
+                Answerer::Cards(&never),
+            )
+            .await;
+        record_of.push(r.outcomes[0].outcome.record().map(str::to_string));
+    }
+    let model = joining("Hume", "David Lewis");
+    let r = resolver
+        .resolve_document(
+            &criterion(),
+            Document {
+                id: "e",
+                title: None,
+                body,
+                stamps: &[],
+            },
+            &all[4..],
+            &[],
+            Answerer::Cards(&model),
+        )
+        .await;
+    let hume_record = r.outcomes[1].outcome.record().map(str::to_string);
+    assert_ne!(
+        hume_record, record_of[0],
+        "Hume joined David Lewis: {:?}",
+        r.outcomes[1].outcome
+    );
+    assert_eq!(
+        r.outcomes[1].outcome.label(),
+        "opened",
+        "{:?}",
+        r.outcomes[1].outcome
+    );
+}

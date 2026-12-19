@@ -970,7 +970,39 @@ impl Resolver {
             for (&i, f) in asked.iter().zip(cards.folded) {
                 folded_with[i] = f;
             }
-            cards.plans
+            let mut plans = cards.plans;
+            // A statement joins only a record of its own block. The window
+            // shows every block of the document, and the partition joined a
+            // statement to a record shown for another one: on the full SEP
+            // read the David Lewis record took the names Hume, Smith and
+            // Lombard, and 242 records another person's own name under
+            // another surname (2026-12-18). Refused so, it opens a record;
+            // statements refused together that share a name open one.
+            let mut opened_for: HashMap<String, usize> = HashMap::new();
+            for (k, &i) in asked.iter().enumerate() {
+                let (Some(Plan::Partitioned { record }), Some(block)) = (plans.get(k), &blocked[i])
+                else {
+                    continue;
+                };
+                if block.contains(record) {
+                    continue;
+                }
+                let name: String = statements[i]
+                    .described
+                    .names
+                    .iter()
+                    .map(|nm| blocks::words(nm).join(" "))
+                    .collect::<Vec<_>>()
+                    .join("|");
+                debug!(document = doc.id, statement = %statements[i].id, record = %self.records[*record].id, "atlas/resolve: the partition joined a statement to a record outside its block; opened instead");
+                let g = *opened_for.entry(name).or_insert(i);
+                plans[k] = Plan::Open {
+                    group: names::FRESH_GROUP + g,
+                    cite: None,
+                };
+                vetoed += 1;
+            }
+            plans
         } else {
             let answer = match answerer {
                 Answerer::Proposed => {

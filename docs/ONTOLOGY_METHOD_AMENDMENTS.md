@@ -37,7 +37,13 @@ set about two hours of embedding before the first RESOLVE call.
   statement's surname (or, for "X of Y", the name before "of"): a shared given
   name is no compatibility.
 - Blocking decides which records are shown, never a join; a join is still a
-  key's or the model's.
+  key's or the model's. A document's window shows every block of its
+  statements, so the model's partition may group a statement with a record
+  shown for another; that join is refused and the statement opens a record
+  (statements refused together that share a name open one). On the full SEP
+  read before this rule, the David Lewis record took the names Hume, Smith
+  and Lombard, and 242 records held another person's own name under another
+  surname.
 
 For the base kind `person`, the 2026-12-17 guard below gains one key: a
 one-word name the corpus holds as no surname and as no given name is a
