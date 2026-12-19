@@ -158,6 +158,17 @@ pub fn render_attributes(attrs: &serde_json::Map<String, serde_json::Value>) -> 
 /// entry's `embed_text` is stable across the build (embed) and read (bag) paths.
 pub const ATLAS_ENTRY_CHAR_LIMIT: usize = 3000;
 
+/// `text` cut to at most [`ATLAS_ENTRY_CHAR_LIMIT`] bytes, at a character's edge: a
+/// cut at the byte limit fell inside "ā" or "’" and panicked the full SEP
+/// build's export (2026-12-18, after RESOLVE of 19,207 sections).
+fn cut_to_limit(text: &mut String) {
+    let mut end = ATLAS_ENTRY_CHAR_LIMIT.min(text.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.truncate(end);
+}
+
 /// Render one atom into its `(canonical_name, embed_text)` bag pair — the SINGLE
 /// source of the atlas embed-text shape, shared by the build-time embedder
 /// (eval / backfill, over `atoms.json`) and the read-time bag builder
@@ -184,7 +195,7 @@ pub fn render_atom_entry(atom: &AtomEnvelope, article_slug: &str) -> Option<(Str
             text.push_str(&e.description);
             text.push_str(&atom_attributes_suffix(&e.attributes));
             if text.len() > ATLAS_ENTRY_CHAR_LIMIT {
-                text.truncate(ATLAS_ENTRY_CHAR_LIMIT);
+                cut_to_limit(&mut text);
             }
             Some((e.canonical_name.clone(), text))
         }
@@ -200,14 +211,14 @@ pub fn render_atom_entry(atom: &AtomEnvelope, article_slug: &str) -> Option<(Str
             let mut text = format!("[Claim: {act}, {status}] {content}", content = c.content);
             text.push_str(&atom_attributes_suffix(&c.attributes));
             if text.len() > ATLAS_ENTRY_CHAR_LIMIT {
-                text.truncate(ATLAS_ENTRY_CHAR_LIMIT);
+                cut_to_limit(&mut text);
             }
             Some((article_slug.to_string(), text))
         }
         AtomEnvelope::Configuration(cfg) => {
             let mut text = format!("[Configuration: {}] {}", cfg.label, cfg.description);
             if text.len() > ATLAS_ENTRY_CHAR_LIMIT {
-                text.truncate(ATLAS_ENTRY_CHAR_LIMIT);
+                cut_to_limit(&mut text);
             }
             Some((article_slug.to_string(), text))
         }
@@ -232,7 +243,7 @@ pub fn render_atom_entry(atom: &AtomEnvelope, article_slug: &str) -> Option<(Str
                 text.push_str(&p.anchors.join("; "));
             }
             if text.len() > ATLAS_ENTRY_CHAR_LIMIT {
-                text.truncate(ATLAS_ENTRY_CHAR_LIMIT);
+                cut_to_limit(&mut text);
             }
             Some((article_slug.to_string(), text))
         }
@@ -243,7 +254,7 @@ pub fn render_atom_entry(atom: &AtomEnvelope, article_slug: &str) -> Option<(Str
                 .to_string();
             let mut text = format!("[State: {state_type}] {}", st.label);
             if text.len() > ATLAS_ENTRY_CHAR_LIMIT {
-                text.truncate(ATLAS_ENTRY_CHAR_LIMIT);
+                cut_to_limit(&mut text);
             }
             Some((article_slug.to_string(), text))
         }
@@ -263,7 +274,7 @@ pub fn render_atom_entry(atom: &AtomEnvelope, article_slug: &str) -> Option<(Str
         AtomEnvelope::Summary(sum) => {
             let mut text = format!("[Summary L{}] {}", sum.level, sum.text);
             if text.len() > ATLAS_ENTRY_CHAR_LIMIT {
-                text.truncate(ATLAS_ENTRY_CHAR_LIMIT);
+                cut_to_limit(&mut text);
             }
             Some((article_slug.to_string(), text))
         }
@@ -287,7 +298,7 @@ pub fn render_atom_entry(atom: &AtomEnvelope, article_slug: &str) -> Option<(Str
                 }
             }
             if text.len() > ATLAS_ENTRY_CHAR_LIMIT {
-                text.truncate(ATLAS_ENTRY_CHAR_LIMIT);
+                cut_to_limit(&mut text);
             }
             Some((article_slug.to_string(), text))
         }
@@ -317,7 +328,7 @@ pub fn render_atom_entry(atom: &AtomEnvelope, article_slug: &str) -> Option<(Str
             let mut text = format!("[Event: {}] {}", e.event_type.as_str_repr(), e.description);
             text.push_str(&atom_attributes_suffix(&e.attributes));
             if text.len() > ATLAS_ENTRY_CHAR_LIMIT {
-                text.truncate(ATLAS_ENTRY_CHAR_LIMIT);
+                cut_to_limit(&mut text);
             }
             Some((article_slug.to_string(), text))
         }
@@ -325,7 +336,7 @@ pub fn render_atom_entry(atom: &AtomEnvelope, article_slug: &str) -> Option<(Str
             let mut text = format!("[Relation: {}] {}", r.relation_type.as_str_repr(), r.label);
             text.push_str(&atom_attributes_suffix(&r.attributes));
             if text.len() > ATLAS_ENTRY_CHAR_LIMIT {
-                text.truncate(ATLAS_ENTRY_CHAR_LIMIT);
+                cut_to_limit(&mut text);
             }
             Some((article_slug.to_string(), text))
         }
@@ -665,6 +676,20 @@ pub fn read_section_rows(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_text_past_the_limit_is_cut_at_a_characters_edge() {
+        // "ā" is two bytes; placed across the limit, a cut at the limit falls inside it.
+        let mut text = format!("{}āb", "a".repeat(ATLAS_ENTRY_CHAR_LIMIT - 1));
+        cut_to_limit(&mut text);
+        assert_eq!(text.len(), ATLAS_ENTRY_CHAR_LIMIT - 1);
+        let mut ascii = "a".repeat(ATLAS_ENTRY_CHAR_LIMIT + 5);
+        cut_to_limit(&mut ascii);
+        assert_eq!(ascii.len(), ATLAS_ENTRY_CHAR_LIMIT, "a cut at an edge is where it was");
+        let mut short = "Kumārila".to_string();
+        cut_to_limit(&mut short);
+        assert_eq!(short, "Kumārila");
+    }
 
     fn entry(name: &str, embed: Vec<f32>) -> AtlasEntry {
         AtlasEntry {
