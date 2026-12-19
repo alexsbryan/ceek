@@ -148,9 +148,18 @@ pub fn sentences(text: &str) -> Vec<(String, Vec<Citation>)> {
         let closes_after_stop = matches!(chars[i], '"' | '\u{201D}')
             && i > 0
             && matches!(chars[i - 1], '.' | '!' | '?');
+        // A full stop after one capital letter that begins a word is a
+        // name's initial ("Andrew S. Gordon", "W. V. O. Quine"): split there,
+        // "Andrew S." was a sentence with no citation and its answer was
+        // faulted `uncited` (the SEP gate, 2026-12-18, 2 of 20 tokens).
+        let initial = chars[i] == '.'
+            && i > 0
+            && chars[i - 1].is_uppercase()
+            && (i == 1 || !chars[i - 2].is_alphanumeric());
         if (matches!(chars[i], '.' | '!' | '?') || closes_after_stop)
             && chars.get(i + 1).is_some_and(|c| c.is_whitespace())
             && !cur.ends_with("..")
+            && !initial
             && open_at.is_none()
         {
             pieces.push(std::mem::take(&mut cur));
@@ -1289,6 +1298,18 @@ mod tests {
         assert_eq!(s[1].1[0].revision.as_deref(), Some("e32d"));
         assert_eq!(s[1].1[0].span, Some((2192, 2244)));
         assert!(s[2].1.is_empty());
+    }
+
+    #[test]
+    fn a_names_initial_does_not_end_the_sentence() {
+        let text = format!(
+            "Andrew S. Gordon holds a view [{T}]. W. V. O. Quine argued against it [{T}]. It ends at B."
+        );
+        let s = sentences(&text);
+        assert_eq!(s.len(), 3, "{s:?}");
+        assert_eq!(s[0].0, "Andrew S. Gordon holds a view.");
+        assert_eq!(s[1].0, "W. V. O. Quine argued against it.");
+        assert!(s.iter().take(2).all(|(_, c)| c.len() == 1), "{s:?}");
     }
 
     /// A passage token opens a span of a text by its sha256; what the
