@@ -638,3 +638,49 @@ async fn a_tiebreak_corrects_a_value_the_check_reverses_or_keeps_the_reading() {
         seen[2].user
     );
 }
+
+#[test]
+fn a_call_holds_one_sections_items_so_a_section_read_again_changes_only_its_own() {
+    let item = |section: usize| Item {
+        section,
+        claim: 0,
+        kind: String::new(),
+        field: String::new(),
+        value: String::new(),
+        quote: String::new(),
+        nearby: Vec::new(),
+        statement: String::new(),
+        subject: String::new(),
+        records: String::new(),
+        record_names: Vec::new(),
+        peer: false,
+        meaning: String::new(),
+        runs: String::new(),
+        toward_subject: false,
+    };
+    // Section 0 has 3 items, section 1 has 12, section 2 has 1.
+    let items: Vec<Item> = [0; 3]
+        .into_iter()
+        .chain([1; 12])
+        .chain([2; 1])
+        .map(item)
+        .collect();
+    let sizes: Vec<(usize, usize)> = super::batches(&items)
+        .iter()
+        .map(|b| (b[0].section, b.len()))
+        .collect();
+    assert_eq!(sizes, vec![(0, 3), (1, super::PER_CALL), (1, 2), (2, 1)]);
+    // Section 0 read again with one item more: the later sections' calls are the same.
+    let again: Vec<Item> = [0; 4]
+        .into_iter()
+        .chain([1; 12])
+        .chain([2; 1])
+        .map(item)
+        .collect();
+    let later: Vec<(usize, usize)> = super::batches(&again)
+        .iter()
+        .skip(1)
+        .map(|b| (b[0].section, b.len()))
+        .collect();
+    assert_eq!(later, sizes[1..].to_vec());
+}

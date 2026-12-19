@@ -965,10 +965,29 @@ fn opposite(a: &str, b: &str) -> bool {
     (a == FOR && b == AGAINST) || (a == AGAINST && b == FOR)
 }
 
-/// Ask the items, [`PER_CALL`] to a call: each judged item's (direction,
-/// words) by its index, and the calls made.
+/// The items' calls: at most [`PER_CALL`] items each, and never two
+/// sections' items in one. Batches across the whole run shifted with any
+/// window read again: on all of SEP, 4,731 windows read again re-asked all
+/// 19,000 checks, the answer store holding none of the shifted prompts
+/// (2026-12-19). Within a section, a call changes only when its section does.
+fn batches(items: &[Item]) -> Vec<&[Item]> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    for i in 1..=items.len() {
+        if i == items.len() || items[i].section != items[start].section || i - start == PER_CALL {
+            if i > start {
+                out.push(&items[start..i]);
+            }
+            start = i;
+        }
+    }
+    out
+}
+
+/// Ask the items, [`PER_CALL`] to a call at most, one section's to a call:
+/// each judged item's (direction, words) by its index, and the calls made.
 async fn ask(items: &[Item], infer: &InferenceFn) -> (BTreeMap<usize, (String, String)>, u32) {
-    let batches: Vec<&[Item]> = items.chunks(PER_CALL).collect();
+    let batches: Vec<&[Item]> = batches(items);
     let pending: Vec<_> = batches
         .iter()
         .map(|b| {
