@@ -600,6 +600,16 @@ impl Resolver {
         self
     }
 
+    /// Whether every one of `statements` is blocked by name: then a document
+    /// of them is shown only its blocks and what declared structure offers,
+    /// never the records nearest in meaning or of similar documents
+    /// ([`propose::Proposers::propose_declared`]).
+    pub fn blocks_every(&self, statements: &[Statement]) -> bool {
+        self.blocks
+            .as_ref()
+            .is_some_and(|index| statements.iter().all(|s| !index.blocks(s).is_empty()))
+    }
+
     pub fn records(&self) -> &[Record] {
         &self.records
     }

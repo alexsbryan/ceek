@@ -46,6 +46,32 @@ impl Proposers {
         self
     }
 
+    /// What declared structure alone offers: the records the document's
+    /// fields name, then those of its thread. A document whose every
+    /// statement is shown records by name (`blocks.rs`) is shown no others,
+    /// so the records nearest in meaning and of similar documents are not
+    /// ranked for it: ranking similar documents walks every earlier document
+    /// sharing a term, and on the full SEP read (19,207 sections, 2026-12-18)
+    /// that work grew with each document until it held the build's one core
+    /// for a third of RESOLVE's time.
+    pub fn propose_declared(&self, doc: Document<'_>) -> Vec<Proposal> {
+        let mut out = self
+            .named
+            .as_ref()
+            .map_or_else(Vec::new, |n| n.propose(doc));
+        for p in self
+            .thread
+            .as_ref()
+            .map_or_else(Vec::new, |t| t.propose(doc))
+        {
+            match out.iter_mut().find(|q| q.record == p.record) {
+                Some(q) => q.reasons.extend(p.reasons),
+                None => out.push(p),
+            }
+        }
+        out
+    }
+
     pub fn propose(&self, doc: Document<'_>, statements: &[Statement]) -> Vec<Proposal> {
         let mut out = self
             .named
