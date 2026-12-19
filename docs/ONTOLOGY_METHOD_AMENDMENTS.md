@@ -9,6 +9,31 @@ Where the two disagree, this file is the method for this repository.
 
 ## §Identity
 
+### A surname's bearer, first initials, and diacritics (2026-12-19, operator: "fix what we can")
+
+Three changes to the `person` name fold and blocking, from the review of the
+whole-SEP build (19,430 people, 181,629 claims):
+
+- **A surname's bearer.** A surname one given initial carries in at least
+  90% of its several-word mentions (`names::DOMINANT_SHARE`) is a key of
+  that initial's bearer, though others carry it too. Before, any second
+  initial anywhere made a surname no key: Kant's parents ("Johann Georg
+  Kant", "Anna Regina Kant") left all 985 bare "Kant" mentions to the
+  model, which opened a second Kant record, and every later mention it put
+  with both was refused as a contradiction. Such refusals left 6,579
+  statements and 13,528 claims with no subject: Kant 834, Descartes 490,
+  Russell 409, Leibniz 331. Only the bearer's full names carry the surname
+  key, so "Anna Kant" never joins Immanuel by the surname. "Lewis", 233
+  "David" in 304, stays the model's question.
+- **First initials.** A named statement is shown no record of its surname
+  whose names write it only with another first initial. The David Lewis
+  record took H. D., Peter and Stephanie Lewis by model joins, then every
+  later mention of theirs by key. The cost: one person written with two
+  first initials ("H. Paul Grice", "Paul Grice") opens two records.
+- **Diacritics and hyphens.** Names fold diacritics ("al-Fārābī",
+  "al-Farabi"), and a hyphened word with a capitalised part ("al-Farabi")
+  is a capitalised word, so it has a surname.
+
 ### Records are shown by name, every type; a person's one name is a key (2026-12-18, operator decision)
 
 The method's proposers "bound which open records the model is shown" by

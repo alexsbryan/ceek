@@ -50,11 +50,18 @@ pub(super) const SURNAME_KEY: &str = "__surname";
 /// they never meet an answerer's groups (small numbers, one per question).
 pub(super) const FRESH_GROUP: usize = 1 << 40;
 
-/// The corpus-wide guard: each surname a several-word name carries, with the
-/// given initials that carry it.
+/// A surname one given initial carries in at least this share of its
+/// several-word mentions is that bearer's key, though other initials carry it
+/// too: on all of SEP "Kant" is "Immanuel Kant" 163 times in 166 (his parents
+/// the rest) and "Descartes" 79 in 80, where "Lewis", 233 in 304, stays the
+/// model's question (as amended 2026-12-19).
+pub const DOMINANT_SHARE: f64 = 0.9;
+
+/// The corpus-wide guard: each surname a several-word name carries, with how
+/// many mentions each given initial carries it in.
 #[derive(Debug, Clone, Default)]
 pub struct NameIndex {
-    initials: BTreeMap<String, BTreeSet<char>>,
+    initials: BTreeMap<String, BTreeMap<char, usize>>,
     /// Every folded given name of a several-word name in the corpus.
     given: BTreeSet<String>,
 }
@@ -62,13 +69,13 @@ pub struct NameIndex {
 impl NameIndex {
     /// The guard over every statement of one type, before any is resolved.
     pub fn of<'a>(statements: impl IntoIterator<Item = &'a Statement>) -> Self {
-        let mut initials: BTreeMap<String, BTreeSet<char>> = BTreeMap::new();
+        let mut initials: BTreeMap<String, BTreeMap<char, usize>> = BTreeMap::new();
         let mut given_names: BTreeSet<String> = BTreeSet::new();
         for s in statements {
             for name in s.described.names.iter().filter(|n| !names_several(n)) {
                 if let Some((surname, given)) = surname_parts(name) {
                     if let Some(c) = given.chars().next() {
-                        initials.entry(surname).or_default().insert(c);
+                        *initials.entry(surname).or_default().entry(c).or_default() += 1;
                         given_names.insert(given);
                     }
                 }
@@ -80,15 +87,27 @@ impl NameIndex {
         }
     }
 
-    /// Whether two given initials share this folded surname in the corpus.
-    pub fn is_ambiguous(&self, surname: &str) -> bool {
-        self.initials.get(surname).is_some_and(|i| i.len() > 1)
+    /// The given initial that bears this folded surname: its only one, or one
+    /// carrying it in [`DOMINANT_SHARE`] of its several-word mentions.
+    pub fn bearer(&self, surname: &str) -> Option<char> {
+        let counts = self.initials.get(surname)?;
+        let total: usize = counts.values().sum();
+        let (&c, &top) = counts
+            .iter()
+            .max_by_key(|(c, n)| (**n, std::cmp::Reverse(**c)))?;
+        (counts.len() == 1 || top as f64 >= DOMINANT_SHARE * total as f64).then_some(c)
     }
 
-    /// Whether the corpus holds this folded word as the surname of one given
-    /// initial: the surname of a several-word name, and of no other initial.
+    /// Whether two given initials share this folded surname in the corpus and
+    /// neither bears it.
+    pub fn is_ambiguous(&self, surname: &str) -> bool {
+        self.initials.contains_key(surname) && self.bearer(surname).is_none()
+    }
+
+    /// Whether the corpus holds this folded word as the surname of a
+    /// several-word name, with a bearer.
     pub fn is_known_surname(&self, surname: &str) -> bool {
-        self.initials.get(surname).is_some_and(|i| i.len() == 1)
+        self.bearer(surname).is_some()
     }
 
     /// Whether a one-word name is a person's one name ("Aristotle",
@@ -121,7 +140,9 @@ impl NameIndex {
                 }
             } else {
                 keys.insert((NAME_KEY.to_string(), folded));
-                if !self.is_ambiguous(&surname) {
+                // The surname is a key only of its bearer: "Anna Kant" is no
+                // Kant a bare "Kant" names.
+                if self.bearer(&surname) == given.chars().next() {
                     keys.insert((SURNAME_KEY.to_string(), surname));
                 }
             }
@@ -138,6 +159,21 @@ impl NameIndex {
 fn names_several(name: &str) -> bool {
     let n = format!(" {} ", name.to_lowercase());
     n.contains(" and ") || n.contains(" & ") || n.contains(" et al")
+}
+
+/// Each surname of a person's names, with the first initials written with
+/// it: "David Lewis" and "D. K. Lewis" give lewis → {d}; a bare "Lewis"
+/// gives none. Names joining several people are left out.
+pub(super) fn first_initials(names: &BTreeSet<String>) -> BTreeMap<String, BTreeSet<char>> {
+    let mut out: BTreeMap<String, BTreeSet<char>> = BTreeMap::new();
+    for name in names.iter().filter(|n| !names_several(n)) {
+        if let Some((surname, given)) = surname_parts(name) {
+            if let Some(c) = given.chars().next() {
+                out.entry(surname).or_default().insert(c);
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]

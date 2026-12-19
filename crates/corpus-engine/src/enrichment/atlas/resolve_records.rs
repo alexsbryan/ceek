@@ -823,6 +823,22 @@ impl Resolver {
                     };
                     let mine = last(&statements[i].described.names);
                     records.retain(|&r| !last(&self.records[r].described.names).is_disjoint(&mine));
+                    // And of the same first initial, where both write one:
+                    // "Peter Lewis" is no record whose Lewis is only ever
+                    // "David" or "D.". On all of SEP the David Lewis record
+                    // took H. D., Peter and Stephanie Lewis this way, one
+                    // model join each, and then every later statement of
+                    // theirs by key (2026-12-19). A person written with two
+                    // first initials ("H. Paul Grice", "Paul Grice") opens
+                    // two records: a split, where the merge was a wrong
+                    // attribution.
+                    let mine = names::first_initials(&statements[i].described.names);
+                    records.retain(|&r| {
+                        let theirs = names::first_initials(&self.records[r].described.names);
+                        mine.iter().all(|(surname, mine)| {
+                            theirs.get(surname).is_none_or(|t| !t.is_disjoint(mine))
+                        })
+                    });
                 }
                 blocked[i] = Some(records);
             }

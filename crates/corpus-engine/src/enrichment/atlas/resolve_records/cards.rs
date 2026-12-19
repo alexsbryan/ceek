@@ -831,7 +831,15 @@ fn line_around(body: &str, start: usize, end: usize) -> String {
 /// A name as the fold compares it (partition.py `fold`): case, punctuation,
 /// a leading article and whitespace dropped; apostrophes kept.
 pub(super) fn fold(name: &str) -> String {
-    let lowered = name.to_lowercase().replace('’', "'");
+    // Diacritics fold: "al-Fārābī" and "al-Farabi" are one name. On all of
+    // SEP the two spellings were two records, and a later mention the model
+    // put with both was refused (2026-12-19).
+    use unicode_normalization::UnicodeNormalization;
+    let bare: String = name
+        .nfkd()
+        .filter(|c| !unicode_normalization::char::is_combining_mark(*c))
+        .collect();
+    let lowered = bare.to_lowercase().replace('’', "'");
     let spaced: String = lowered
         .chars()
         .map(|c| {
@@ -869,7 +877,11 @@ pub(super) fn surname_parts(name: &str) -> Option<(String, String)> {
     {
         return None;
     }
-    let capital = |t: &str| t.chars().next().is_some_and(char::is_uppercase);
+    // A word is capitalised when any of its hyphened parts is: "al-Farabi".
+    let capital = |t: &str| {
+        t.split('-')
+            .any(|p| p.chars().next().is_some_and(char::is_uppercase))
+    };
     if !name.split_whitespace().any(capital) {
         return None;
     }

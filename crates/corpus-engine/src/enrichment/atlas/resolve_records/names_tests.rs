@@ -366,3 +366,133 @@ async fn a_mention_joins_no_record_outside_its_own_block() {
         r.outcomes[1].outcome
     );
 }
+
+#[tokio::test]
+async fn a_name_is_shown_no_record_of_its_surname_with_another_first_initial() {
+    // "Lewis" is two people's surname here. "Peter Lewis" is shown neither
+    // David's nor Clarence's record, so the model cannot put him with David:
+    // he opens his own. "D. Lewis" is still shown David's record and may join.
+    let firsts = [("a", "David Lewis"), ("b", "Clarence Lewis")];
+    let mut all: Vec<Statement> = firsts
+        .iter()
+        .map(|(d, n)| statement(d, &format!("{n} argued."), &[n]))
+        .collect();
+    all.push(statement("e", "Peter Lewis argued.", &["Peter Lewis"]));
+    all.push(statement("f", "D. Lewis argued.", &["D. Lewis"]));
+    let mut resolver = Resolver::default()
+        .folding_names()
+        .with_names(NameIndex::of(all.iter()))
+        .with_blocks(super::super::blocks::BlockIndex::of(all.iter()));
+    let never = never();
+    let mut record_of: Vec<Option<String>> = Vec::new();
+    for (k, (d, n)) in firsts.iter().enumerate() {
+        let b = format!("{n} argued.");
+        let r = resolver
+            .resolve_document(
+                &criterion(),
+                Document {
+                    id: d,
+                    title: None,
+                    body: &b,
+                    stamps: &[],
+                },
+                std::slice::from_ref(&all[k]),
+                &[],
+                Answerer::Cards(&never),
+            )
+            .await;
+        record_of.push(r.outcomes[0].outcome.record().map(str::to_string));
+    }
+    let model = joining("Peter Lewis", "David Lewis");
+    let r = resolver
+        .resolve_document(
+            &criterion(),
+            Document {
+                id: "e",
+                title: None,
+                body: "Peter Lewis argued.",
+                stamps: &[],
+            },
+            &all[2..3],
+            &[],
+            Answerer::Cards(&model),
+        )
+        .await;
+    let peter = r.outcomes[0].outcome.record().map(str::to_string);
+    assert_ne!(
+        peter, record_of[0],
+        "Peter Lewis joined David Lewis: {:?}",
+        r.outcomes[0].outcome
+    );
+    assert_eq!(
+        r.outcomes[0].outcome.label(),
+        "opened",
+        "{:?}",
+        r.outcomes[0].outcome
+    );
+    let model = joining("D. Lewis", "David Lewis");
+    let r = resolver
+        .resolve_document(
+            &criterion(),
+            Document {
+                id: "f",
+                title: None,
+                body: "D. Lewis argued.",
+                stamps: &[],
+            },
+            &all[3..4],
+            &[],
+            Answerer::Cards(&model),
+        )
+        .await;
+    assert_eq!(
+        r.outcomes[0].outcome.record().map(str::to_string),
+        record_of[0],
+        "D. Lewis did not join David Lewis: {:?}",
+        r.outcomes[0].outcome
+    );
+}
+
+#[tokio::test]
+async fn a_surname_one_given_initial_mostly_bears_is_that_ones_key() {
+    // Immanuel Kant nine times, Anna Kant once: a bare "Kant" joins Immanuel
+    // by key, and Anna is never joined to him by the surname.
+    let mut docs: Vec<(String, Vec<&str>)> = (0..9)
+        .map(|i| (format!("i{i}"), vec!["Immanuel Kant"]))
+        .collect();
+    docs.push(("anna".into(), vec!["Anna Kant"]));
+    docs.push(("bare".into(), vec!["Kant"]));
+    let docs: Vec<(&str, &[&str])> = docs
+        .iter()
+        .map(|(d, n)| (d.as_str(), n.as_slice()))
+        .collect();
+    let r = resolve(&docs).await;
+    assert_eq!(r[10].0, "key", "a bare Kant is Immanuel's key: {r:?}");
+    assert_eq!(r[10].1, r[0].1);
+    assert_ne!(r[9].1, r[0].1, "Anna Kant joined Immanuel: {r:?}");
+}
+
+#[test]
+fn a_surname_no_initial_mostly_bears_stays_ambiguous() {
+    let s = |names: &[&str]| statement("x", "x", names);
+    let lewis = [
+        s(&["David Lewis"]),
+        s(&["David Lewis"]),
+        s(&["David Lewis"]),
+        s(&["C. I. Lewis"]),
+    ];
+    assert!(NameIndex::of(lewis.iter()).is_ambiguous("lewis"));
+}
+
+#[tokio::test]
+async fn names_spelled_with_and_without_diacritics_are_one_key() {
+    let r = resolve(&[
+        ("a", &["al-Fārābī"]),
+        ("b", &["al-Farabi"]),
+        ("c", &["Al-Farabi"]),
+    ])
+    .await;
+    assert_eq!(r[1].0, "key", "{r:?}");
+    assert_eq!(r[1].1, r[0].1);
+    assert_eq!(r[2].1, r[0].1);
+}
