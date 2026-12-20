@@ -1,0 +1,107 @@
+# The whole Stanford Encyclopedia of Philosophy as one corpus, read for
+# publishing (operator, 2026-12-17). sep-philosophy.recipe.toml with three
+# differences:
+#
+# - `theory` is the claim's text field, not a type RESOLVE decides. Which
+#   mentions are one theory is an interpretation, kept out of the pinned
+#   evidence: theory identity is a vocabulary built afterwards over these
+#   claims and texts, rebuildable with no re-reading. On 30 entries RESOLVE
+#   spent 474 calls on theories and still split physicalism three ways and
+#   joined functionalism with the identity theory.
+# - mesh_sharing = true: the build is published. publish refuses a recipe
+#   edited after the build, so sharing is set before it.
+# - its own corpus id, so it never mixes with a tutorial build.
+#
+#   sep-prep <sep.parquet> jsonl all.jsonl 10 --all
+#   ceek install tutorial/sep/sep-all.recipe.toml --param source=<all.jsonl>
+[corpus]
+id = "sep-all"
+name = "The Stanford Encyclopedia of Philosophy (document reader, read pins)"
+description = "Entries of the Stanford Encyclopedia of Philosophy read claim by claim: who holds what, each pinned to its words, one graph across the entries."
+license = "Copyright Stanford University (educational/research use)"
+mesh_sharing = true
+custody = "public-web"
+schema_version = 1
+
+[acquire]
+type = "local_file"
+path = "{source}"
+
+[parameters.source]
+type = "string"
+description = "The entries as JSONL (absolute path), one line an entry's section, as tutorial/sep/prep (`sep-prep ... jsonl`) writes it from the parquet."
+required = true
+
+[extract]
+type = "jsonl"
+content_field = "content"
+title_field = "title"
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200
+
+[index]
+fts = true
+vector = true
+
+[enrichment]
+domain = "philosophy"
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+reader = "document"
+# One section a window: the reader neglects the end of its input whatever its
+# length (30 SEP entries read; 20 held out): packed windows left the last
+# section with no claim 28-43% of the time against 1-8% earlier; alone, 8%
+# flat, and 19% more claims. Sections are documents only with a url each
+# (prep/ writes "#section-NNN"): the window planner keys documents by url.
+# (A description of the `theory` field asking for a short name took whole
+# sentences there from 48% to 0%, and 19% of the claims with them: left out.)
+window_alone = true
+guidance = """
+This is an encyclopedia article in philosophy, in sections. It discusses
+philosophers and scientists and the positions, theories and problems they hold,
+propose, argue for or reject. Record each such view with the words that state it,
+naming the person and, where the text names one, the theory or problem it concerns.
+"""
+
+[enrichment.ontology.change]
+clock = "narrative"
+
+# `person` is declared as the method's base kind, word for word
+# (resolve_defaults::base_kind_declaration): the base kind folds names within
+# and across documents with no model call (docs/ONTOLOGY_METHOD_AMENDMENTS.md,
+# 2026-12-17), and a recipe's own `person`, any other wording, is never folded.
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "person"
+description = "A person the statements refer to."
+identity_criterion = "Two mentions are one person when they name the same person, however the name is written."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "view"
+force = "assertive"
+subject = "person"
+description = "A view the article attributes to a person: what they hold, propose, argue for, or reject."
+
+[[enrichment.ontology.types.attributes]]
+name = "theory"
+type = "text"
+
+[[enrichment.ontology.types.attributes]]
+name = "stance"
+type = "text"
+values = ["holds", "proposes", "argues for", "rejects", "criticizes"]
+
+# Installed from the published layers (tutorial/sep/install.sh): the record
+# as the film's build left it, no reader and no source file. The repo is
+# private; the token is HF_TOKEN or the file `hf auth login` writes.
+[prebuilt]
+hf_repo = "svrnmesh/sep-all"
+revision = "main"
+manifest_sha256 = "23f105acd39133032b50d2ee32d322884b271bee68cf3a86a31e19627aeb3733"
+chunk_text = "inline"

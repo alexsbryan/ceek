@@ -1,6 +1,6 @@
 # Rebuild the film
 
-The [film](media/ceek-film.mp4) shows ceek on four public records. This
+The [film](media/ceek-film.mp4) shows ceek on five public records. This
 tutorial rebuilds each one on your own computer, from the public source,
 with the `ceek` program from
 [Releases](https://github.com/alexsbryan/ceek/releases) and the models you
@@ -17,15 +17,17 @@ will be today's, not the film's. The film's are as of mid-December
 | [2. What Congress says and trades](#2-what-congress-says-and-trades) | What Congress says, next to what it trades; a speech next to the trades; what isn't there | Ready |
 | 3. The manual and the code (llama.cpp) | The manual and the code disagree; 1,000 questions | Being moved into this repository |
 | 4. City hall | Every night, a city's decisions in one place | Its own project, built on ceek: [cityhall](https://github.com/alexsbryan/cityhall) |
-| [5. The Stanford Encyclopedia of Philosophy](#5-the-stanford-encyclopedia-of-philosophy) | This is philosophy: every claim, quoted, on one map | Being built |
+| [5. The Stanford Encyclopedia of Philosophy](#5-the-stanford-encyclopedia-of-philosophy) | Every claim in philosophy, on one map; an answer that shows its sources; every citation checked | Ready |
 
 ## Before you start
 
 Run `ceek` with no arguments and follow it until its first step, the
 models, says done. These chapters need only an embedding model (the models
-file's `[embed]`): the records are searched, not read by a model. Answers
-come from the chat app you connect, with its own model, or from the door's
-tools run by hand with `ceek tool` (no model at all).
+file's `[embed]`): the records are searched, not read by a model. Chapter
+5's record was read by one, and installs ready-read; building it yourself
+needs a `[reader]` too. Answers come from the chat app you connect, with its
+own model, or from the door's tools run by hand with `ceek tool` (no model at
+all).
 
 The scripts need `bash`, `jq` and `curl`; chapter 1 also `rsync`, `perl`,
 `pandoc` and `pdftotext` (poppler), chapter 2 also Rust's `cargo`. They keep
@@ -165,10 +167,52 @@ scored by their author, so they are not something you can rebuild.
 
 ## 5. The Stanford Encyclopedia of Philosophy
 
-Being built: the commands are settled, the film's numbers are not yet. Unlike
-chapters 1 and 2 this record is **read** by a chat model (the models file's
-`[reader]`), claim by claim: who holds, proposes or rejects which view, each
-claim pinned to its sentence.
+Unlike chapters 1 and 2 this record is **read** by a chat model, claim by
+claim: who holds, proposes or rejects which view, each claim pinned to its
+sentence. The film's build read all 1,769 entries with DeepSeek V4.1 Flash
+for $40.44 of hosted calls (its relay ledger), into 178,002 mapped claims
+about 19,953 people. You can install that record, or build your own.
+
+**Install the film's record.** The build is published as open layers on
+Hugging Face, in the private repo `svrnmesh/sep-all` (979 MB): its documents,
+chunks and vectors, the graph, and the graph's own search vectors, so the
+install calls no model at all. Ask for access, then `hf auth login` (or set
+`HF_TOKEN`). The models file's `[embed]` must be `qwen3-embedding-0.6b`, the
+space the record was embedded in (install checks, before it fetches
+anything), with its server up for the searches that follow.
+
+```sh
+tutorial/sep/install.sh       # the record sep-all: about 10 minutes
+```
+
+**The map and the answer.** `map.sh` writes the Chinese Room answer against
+your record and checks it (below, "An answer, lit"), then the claims map with
+that answer as its tour, and serves the map on your own computer
+(`ceek claims-map serve`): open the address it prints. Up to 20 minutes and
+6 GB of memory the first time; then it only serves.
+
+```sh
+tutorial/sep/map.sh           # http://127.0.0.1:8791/
+```
+
+- **The record**: 178,002 claims in 1,769 entries and 21 regions, each region
+  named for the philosophers most its own ("Descartes · Leibniz ·
+  Malebranche", "Aquinas · Augustine · Scotus", "Mencius · Zhuangzi ·
+  Xunzi"), and 3,064 lines from a philosopher to one a claim of theirs
+  rejects.
+- **The answer**: nine sentences on the Chinese Room argument and its
+  critics, each lighting the claims it cites; the checker finds no fault in
+  them (each cited claim is held by the person its sentence names).
+
+**The film's scenes** are drawn from that map and that check:
+`demo/film/sep-data.sh ~/ceek-tutorial/sep/map ~/ceek-tutorial/sep/chinese-room.answer.json.check.json`,
+then `demo/film/build.sh`. Your map places the same claims a little
+differently from the film's (below), so the film keeps its own `data/sep.json`.
+
+### Build it yourself
+
+This needs a `[reader]` in the models file as well. Budget a day or two and
+tens of dollars of hosted calls for all of it; a few entries are minutes.
 
 **Prepare the source**: the public parquet mirror of the encyclopedia
 (Hugging Face `AiresPucrs/stanford-encyclopedia-philosophy`, one row a
@@ -228,3 +272,15 @@ those claims in a new build and writes the record.
 tutorial/sep/tour/write-answer.sh tutorial/sep/tour/chinese-room.tsv \
   "What does the Chinese Room argue, and how did its critics answer it?" chinese-room.answer.json
 ```
+
+**Publish it** as the film's build was, to a Hugging Face dataset repo of
+your own (create it private first, `hf repos create <you>/sep-all
+--repo-type dataset --private`, or `hf upload` makes it public):
+
+```sh
+ceek publish sep-all --out sep-all-published --no-snapshot --hf-repo <you>/sep-all --upload
+```
+
+It prints the `[prebuilt]` block to add to the recipe for installing, as
+`tutorial/sep/sep-all.hub.recipe.toml` does, and reads the uploaded manifest
+back to check it.

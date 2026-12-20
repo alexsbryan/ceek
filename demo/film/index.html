@@ -110,6 +110,7 @@ h1{margin:10px 0 8px;font:600 clamp(28px,3.2vw,46px)/1.06 'Inter Tight',Inter,sa
 <script src="vendor/deck.gl-9.1.14.min.js"></script>
 <script src="data/map.js"></script>
 <script src="data/congress.js"></script>
+<script src="data/sep.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -128,6 +129,7 @@ const clockOf = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padSt
 // Case 2: llama.cpp at d0a6dfeb (April 2026): README line 440, common/common.h line 237, commit b80cf3b (#6127); evidence ledger row 42.
 // Case 3: the ceek door over the 119th Congress record, queried 15 Dec 2026; scores from its audit of 10 Dec 2026.
 // Case 4: cityhall's San Francisco page and its numbered facts, 14 Nov 2026.
+// Case 5: the record sep-all (svrnmesh/sep-all, manifest 23f105ac), its claims map and the Chinese Room tour with its check, 19 Dec 2026 (data/sep.json, sep-data.sh); spend from the build's relay ledger.
 const ARRIVED = ['49c480e3f4cef5ad', '59901fa254a354a2', 'dd2fd2df7b12cf98', '9bbe4115ab059afa', '551b6fbfd4ff0ba8', '5f5ae038057fefac'];
 const CHANGED = '0499a598e6da4fed';
 const ISSUER = {APPLE: 'Apple', ALPHABET: 'Alphabet (Google)', NVIDIA: 'NVIDIA', BROADCOM: 'Broadcom', TESLA: 'Tesla'};
@@ -139,11 +141,12 @@ const CHAPTERS = [
   {id: 'c2', label: '2 Docs vs code', name: 'Case 2: the manual and the code'},
   {id: 'c3', label: '3 Congress', name: 'Case 3: what Congress says and trades'},
   {id: 'c4', label: '4 City hall', name: 'Case 4: who lobbies city hall'},
+  {id: 'c5', label: '5 Philosophy', name: 'Case 5: all of philosophy'},
   {id: 'coda', label: 'Always current', name: 'Always up to date'}
 ];
 const SCENES = [
   {ch: 'open', id: 'rest', d: 8, stage: 'map', title: 'Everyone has all this data. Almost none of it is living and breathing.',
-   cap: 'It sits in mailboxes, drives and files. We took four public records and brought them to life.'},
+   cap: 'It sits in mailboxes, drives and files. We took five public records and brought them to life.'},
   {ch: 'c1', id: 'read', d: 9, stage: 'map', title: 'It reads everything',
    cap: 'Ten years of emails and meeting notes from the group that built QUIC, an internet standard.'},
   {ch: 'c1', id: 'ask', d: 13, stage: 'map', title: 'Ask a question. Get an answer with its sources.',
@@ -168,6 +171,12 @@ const SCENES = [
    cap: 'In April, two hotel groups lobbied on a bill about hotel cleaning rules. In November, it was on the city’s agenda.'},
   {ch: 'c4', id: 'h-money', d: 12, stage: 'pic', title: 'The same group, lobbying and funding',
    cap: 'The Chamber of Commerce shows up in both the lobbying records and the campaign money, the same season.'},
+  {ch: 'c5', id: 'p-map', d: 11, stage: 'sep', title: 'Every claim in philosophy, on one map',
+   cap: 'The whole Stanford Encyclopedia of Philosophy, read claim by claim. Each point is one claim, quoted from its source and placed by meaning.'},
+  {ch: 'c5', id: 'p-ask', d: 17, stage: 'sep', title: 'An answer that shows its sources',
+   cap: 'An AI agent asked the record about the Chinese Room. Each sentence of its answer lights the claims it cites.'},
+  {ch: 'c5', id: 'p-check', d: 8, stage: 'sep', title: 'Every citation checked',
+   cap: 'Is each cited claim held by the person the sentence names? The checker reads the record to see.'},
   {ch: 'coda', id: 'watch', d: 9, stage: 'map', title: 'It stays up to date',
    cap: 'New records are added as they arrive. If a source changes, every answer based on it is flagged.'},
   {ch: 'coda', id: 'close', d: 9, stage: 'map', title: 'Now the records talk back',
@@ -177,7 +186,7 @@ let at = 0; SCENES.forEach(s => { s.t0 = at; at += s.d; s.t1 = at; });
 const TOTAL = at;
 CHAPTERS.forEach(c => { const ss = SCENES.filter(s => s.ch === c.id); c.t0 = ss[0].t0; c.t1 = ss[ss.length - 1].t1; c.scenes = ss; });
 
-let D, G, C, deckgl, t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, scene = -1, last = 0;
+let S, SG, D, G, C, deckgl, t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, scene = -1, last = 0;
 let LIT = {pts: new Set(), groups: new Set(), color: RGB.gold}, RINGS = [], RINGS2 = [], view = null, want = null, mix = 1, grey = 0;
 
 /* ---------- case 1: the working group's map ---------- */
@@ -260,6 +269,87 @@ function layers(now) {
     new deck.TextLayer({id: 'ylab', data: placed ? years : [], getPosition: d => [d.x + 182, -1], getText: d => String(d.y), getSize: 12,
       getColor: [179, 168, 147, 170], fontFamily: 'Inter, sans-serif', getTextAnchor: 'middle', getAlignmentBaseline: 'bottom'})
   ];
+}
+
+/* ---------- case 5: all of philosophy ---------- */
+// Region colours: the film's palette turned round the wheel, quiet enough that gold reads as lit.
+function hsl(h, s, l) { const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; }
+function sepLayout(S) {
+  const N = S.x.length, pos = new Float32Array(N * 2), heap = new Float32Array(N * 2);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let k = 0; k < N; k++) {
+    const x = S.x[k] / 10, y = -S.y[k] / 10; pos[2 * k] = x; pos[2 * k + 1] = y;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  const q = (a, f) => a[Math.floor(f * (a.length - 1))];
+  { const xs = [], ys = []; for (let k = 0; k < N; k++) { xs.push(pos[2 * k]); ys.push(pos[2 * k + 1]); } xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+    x0 = q(xs, 0.005); x1 = q(xs, 0.995); y0 = q(ys, 0.005); y1 = q(ys, 0.995); }
+  let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let k = 0; k < N; k++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.18;
+    heap[2 * k] = (x0 + x1) / 2 + Math.cos(a) * r * (x1 - x0); heap[2 * k + 1] = (y0 + y1) / 2 + Math.sin(a) * r * (y1 - y0);
+  }
+  const rcol = S.regions.map((_, i) => hsl((28 + i * 137.508) % 360, 0.34, 0.58));
+  const tour = [...new Set(S.tour.sentences.flatMap(x => x.claims))];
+  let t0 = Infinity, t1 = -Infinity, u0 = Infinity, u1 = -Infinity;
+  tour.forEach(k => { t0 = Math.min(t0, pos[2 * k]); t1 = Math.max(t1, pos[2 * k]); u0 = Math.min(u0, pos[2 * k + 1]); u1 = Math.max(u1, pos[2 * k + 1]); });
+  const pad = Math.max(t1 - t0, u1 - u0, (x1 - x0) / 14);
+  return {N, pos, heap, cur: pos.slice(), rcol, all: [x0, x1, y0, y1], near: [t0 - pad, t1 + pad, u0 - pad, u1 + pad],
+    labels: S.regions.map((r, i) => ({name: r.name, x: r.x, y: -r.y, i})), lit: new Set(), now: new Set(), si: -1, data: null, dirty: true};
+}
+function sepColors() {
+  const c = new Uint8Array(SG.N * 4), any = SG.lit.size > 0;
+  for (let k = 0; k < SG.N; k++) {
+    const on = SG.lit.has(k), col = on ? RGB.gold : SG.rcol[S.r[k]];
+    c[4 * k] = col[0]; c[4 * k + 1] = col[1]; c[4 * k + 2] = col[2]; c[4 * k + 3] = on ? 255 : any ? 34 : 170;
+  }
+  SG.col = c; SG.dirty = true;
+}
+function sepFrame(b) {
+  const box = $('#map'), W = box.clientWidth, H = box.clientHeight, padTop = headRoom(H), padBot = 0.05;
+  const z = Math.log2(Math.min(W * 0.92 / (b[1] - b[0]), H * (1 - padTop - padBot) / (b[3] - b[2])));
+  return {target: [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2 - (H * (padTop - padBot) / 2) / 2 ** z, 0], zoom: z};
+}
+function placed2(items, vs, size) {
+  const box = $('#map'), W = box.clientWidth, H = box.clientHeight, z = 2 ** vs.zoom, taken = [];
+  const top = H * headRoom(H);
+  return items.filter(d => {
+    const sx = (d.x - vs.target[0]) * z + W / 2, sy = (d.y - vs.target[1]) * z + H / 2, w = d.name.length * size * 0.56 + 8, h = size + 6;
+    const r = d.anchor === 'start' ? [sx + 6, sy - h / 2, sx + 6 + w, sy + h / 2] : [sx - w / 2, sy - h / 2, sx + w / 2, sy + h / 2];
+    if (r[0] < 8 || r[2] > W - 8 || r[1] < top || r[3] > H - 8) return false;
+    if (taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) return false;
+    taken.push(r); return true;
+  });
+}
+function sepLayers(now) {
+  const pulse = 1 + 0.35 * Math.sin(now / 260), placed = mix > 0.98, sc = SCENES[scene];
+  if (SG.dirty) { SG.data = {length: SG.N, attributes: {getPosition: {value: SG.cur, size: 2}, getFillColor: {value: SG.col, size: 4, normalized: true}}}; SG.dirty = false; }
+  const P = k => [SG.pos[2 * k], SG.pos[2 * k + 1]];
+  const vs = sepFrame(SG.view), who = [], seen = new Set();
+  [...(SG.now.size ? SG.now : SG.lit)].forEach(k => { const w = S.cited[k].who; if (!seen.has(w)) { seen.add(w); who.push({k, name: w, x: SG.pos[2 * k], y: SG.pos[2 * k + 1], anchor: 'start'}); } });
+  const regions = placed && sc.id === 'p-map' ? placed2(SG.labels.slice().sort((a, b) => S.regions[b.i].n - S.regions[a.i].n), vs, 13) : [];
+  return [
+    new deck.SolidPolygonLayer({id: 'plate', data: [[[-1e5, -1e5], [1e5, -1e5], [1e5, 1e5], [-1e5, 1e5]]], getPolygon: d => d, getFillColor: [13, 11, 10, 255]}),
+    new deck.ScatterplotLayer({id: 'claims', data: SG.data, getRadius: 1.3, radiusUnits: 'pixels', radiusMinPixels: 0.9}),
+    new deck.ScatterplotLayer({id: 'shalo', data: placed ? [...SG.lit] : [], getPosition: P, getRadius: 8, radiusUnits: 'pixels', getFillColor: [...RGB.gold, 60], updateTriggers: {getFillColor: scene}}),
+    new deck.ScatterplotLayer({id: 'snow', data: [...SG.now], getPosition: P, filled: false, stroked: true, radiusUnits: 'pixels', lineWidthUnits: 'pixels',
+      getRadius: 11 * pulse, getLineWidth: 2, getLineColor: [...RGB.pale, 255], updateTriggers: {getRadius: now}}),
+    new deck.TextLayer({id: 'regions', data: regions, getPosition: d => [d.x, d.y], getText: d => d.name, getSize: 13,
+      getColor: d => [...SG.rcol[d.i].map(v => Math.min(255, v + 40)), 235], fontFamily: 'Inter, sans-serif', fontWeight: 600, getTextAnchor: 'middle', getAlignmentBaseline: 'center',
+      outlineWidth: 3, outlineColor: [13, 11, 10, 255], fontSettings: {sdf: true}, characterSet: 'auto'}),
+    new deck.TextLayer({id: 'holders', data: placed ? placed2(who, vs, 14) : [], getPosition: d => [d.x, d.y], getText: d => d.name, getSize: 14, getPixelOffset: [10, 0],
+      getColor: [...RGB.pale, 255], fontFamily: 'Inter, sans-serif', fontWeight: 600, getTextAnchor: 'start', getAlignmentBaseline: 'center',
+      outlineWidth: 3, outlineColor: [13, 11, 10, 255], fontSettings: {sdf: true}, characterSet: 'auto', updateTriggers: {getText: now}})
+  ];
+}
+// The answer as far as sentence i: what is lit, what is ringed, and its card.
+function sepSentence(i) {
+  if (i === SG.si) return; SG.si = i;
+  const ss = S.tour.sentences;
+  SG.lit = new Set(ss.slice(0, i + 1).flatMap(x => x.claims)); SG.now = new Set(i >= 0 ? ss[i].claims : []); sepColors();
+  const a = $('#card .answer'); if (!a) return; a.replaceChildren();
+  ss.slice(0, i + 1).forEach((x, j) => { const p = el('p', j === i ? 'ans' : 'meta', x.text); a.append(p); });
+  if (i >= 0) ss[i].claims.forEach(k => { const c = S.cited[k]; a.append(quote(c.quote.length > 220 ? c.quote.slice(0, 217).replace(/\s+\S*$/, '') + ' …' : c.quote, c.who + ', in the entry “' + c.entry + '”')); });
 }
 
 /* ---------- drawn evidence for cases 2, 3 and 4 ---------- */
@@ -379,7 +469,7 @@ function show(i) {
   $('#title').textContent = s.title; $('#cap').textContent = s.cap; $('#case').textContent = ch.name || 'a living archive';
   document.querySelectorAll('#chapters button').forEach(b => b.setAttribute('aria-current', String(b.dataset.ch === s.ch)));
   LIT = lit(null, RGB.gold); RINGS = []; RINGS2 = []; figs([]); grey = 0; mix = 1; want = [G.x0, G.x1];
-  $('#map').style.opacity = s.stage === 'map' ? 1 : 0; $('#pic').style.opacity = s.stage === 'pic' ? 1 : 0;
+  $('#map').style.opacity = s.stage === 'map' || s.stage === 'sep' ? 1 : 0; $('#pic').style.opacity = s.stage === 'pic' ? 1 : 0;
   const M = D.matters, q24 = M.find(m => m.questions.some(q => q.id === 'quic-q24'));
   const stale = M.find(m => (m.cited['quic-mail'] || []).some(r => r[0] === CHANGED));
   const span = m => { const ts = Object.values(m.cited).flat().map(r => r[2]).filter(x => x != null); return [Math.min(...ts), Math.max(...ts)]; };
@@ -461,6 +551,28 @@ function show(i) {
       el('p', 'note', 'We changed one word in a 2018 email. Only the one topic that relied on it was flagged.'),
       el('p', 'meta', 'It learns as it goes: every answer leaves notes for the next question, and a correction is remembered.'));
   }
+  if (s.stage === 'sep') { SG.si = -2; sepSentence(-1); SG.view = SG.view || SG.all.slice(); SG.want = SG.all.slice(); }
+  if (s.id === 'p-map') {
+    mix = 0;
+    c.append(el('h2', null, 'Read in full'), el('p', 'big', fmt(S.claims)),
+      el('p', 'meta', `claims, from ${fmt(S.entries)} entries, about ${fmt(S.people)} people. Each one is pinned to the sentence that states it.`),
+      el('h2', null, 'Named for the people most their own'), chips(S.regions.slice().sort((a, b) => b.n - a.n).slice(0, 6).map(r => r.name)),
+      el('p', 'meta', 'Read by DeepSeek V4.1 Flash, for about $40 in all.'));
+  }
+  if (s.id === 'p-ask') {
+    SG.want = SG.near.slice();
+    const q = el('p', 'q', ''); q.dataset.full = S.tour.question;
+    c.append(el('h2', null, 'The question'), q, el('h2', null, 'The answer'), el('div', 'answer'));
+    c.lastChild.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+  }
+  if (s.id === 'p-check') {
+    SG.want = SG.near.slice(); SG.si = -2; sepSentence(S.tour.sentences.length - 1); SG.now = new Set();
+    const n = S.check.sentences, k = Object.keys(S.cited).length, f = S.check.faults;
+    c.append(el('h2', null, 'Checked'), el('p', 'big', f + (f === 1 ? ' fault' : ' faults')),
+      el('p', 'meta', `in ${n} sentences citing ${k} claims. Each claim is held by the person its sentence names, in the encyclopedia’s own words.`));
+    [...new Set(Object.values(S.cited).map(x => x.who))].forEach(w => c.append(row('held', w + ': ' + Object.values(S.cited).filter(x => x.who === w).length + ' cited')));
+    c.append(el('p', 'note', 'The check is of who holds each claim. Whether the answer is fair to them is still for a reader to judge.'));
+  }
   if (s.id === 'close') {
     c.append(el('p', 'meta', 'Everything shown here comes from public records. ceek also reads email, court cases, company filings, laws, scanned documents and chat histories.'),
       el('p', 'say', 'Your records next.'));
@@ -502,6 +614,22 @@ function step(dt, now) {
     const q = $('#card .q'); if (q) q.textContent = q.dataset.full.slice(0, Math.floor(q.dataset.full.length * Math.min(1, p / 0.3)));
     document.querySelectorAll('#card [data-fade]').forEach((e, k) => { if (p > 0.36 + k * 0.12) e.style.opacity = 1; });
   }
+  if (s.id === 'p-map') {
+    mix = ease(p / 0.55);
+    for (let k = 0; k < SG.cur.length; k++) SG.cur[k] = SG.heap[k] + (SG.pos[k] - SG.heap[k]) * mix;
+    SG.dirty = true;
+    figs([['Claims', fmt(Math.round(S.claims * mix))], ['People', fmt(Math.round(S.people * mix))], ['Entries', fmt(Math.round(S.entries * mix))]]);
+  }
+  if (s.id === 'p-ask') {
+    const q = $('#card .q'); if (q) q.textContent = q.dataset.full.slice(0, Math.floor(q.dataset.full.length * Math.min(1, p / 0.12)));
+    const n = S.tour.sentences.length; sepSentence(p < 0.16 ? -1 : Math.min(n - 1, Math.floor((p - 0.16) / 0.8 * n)));
+  }
+  if (s.stage === 'sep') {
+    if (s.id !== 'p-map' && mix < 1) { mix = 1; SG.cur.set(SG.pos); SG.dirty = true; }
+    const e = 1 - Math.pow(0.004, dt);
+    SG.view = SG.view.map((v, j) => v + (SG.want[j] - v) * e);
+    deckgl.setProps({viewState: sepFrame(SG.view), layers: sepLayers(now)});
+  }
   if (s.stage === 'map') {
     for (let k = 0; k < G.cur.length; k++) G.cur[k] = G.heap[k] + (G.pos[k] - G.heap[k]) * mix;
     const e = 1 - Math.pow(0.002, dt);
@@ -523,6 +651,7 @@ async function start() {
   C = load('CONGRESS', 'the Congress files');
   D = load('MAP', 'the working group’s files');
   G = layout(D); G.col = colors();
+  S = load('SEP', 'the philosophy files'); SG = sepLayout(S); sepColors();
   CHAPTERS.forEach(c => {
     const b = el('button'); b.type = 'button'; b.dataset.ch = c.id; b.setAttribute('aria-label', c.name || c.label);
     b.style.flex = String(c.t1 - c.t0);
