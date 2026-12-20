@@ -431,7 +431,9 @@ async fn the_seed_table_publishes_and_installs_with_the_family() {
         include_declared_claim_types: false,
         seed_kinds: None,
     };
-    backfill_ann(&embed, &root.join("atlas"), ID, &filter).await.unwrap();
+    backfill_ann(&embed, &root.join("atlas"), ID, &filter)
+        .await
+        .unwrap();
 
     let dest = dir.path().join("repo");
     let report = publish_corpus(PublishOptions {
@@ -470,7 +472,10 @@ async fn the_seed_table_publishes_and_installs_with_the_family() {
     .await
     .expect("install");
     let atlas = installed.dest.join("atlas");
-    assert!(ann_table_is_fresh(&atlas), "the installed seed table is fresh");
+    assert!(
+        ann_table_is_fresh(&atlas),
+        "the installed seed table is fresh"
+    );
     let rows = corpus_engine_atlas_reader::ann_store::AnnSeedTable::open_for_atlas(&atlas)
         .await
         .unwrap()

@@ -259,7 +259,6 @@ pub mod ontology;
 pub mod progress;
 pub mod publish;
 pub mod rebuild;
-pub mod seeds_layer;
 pub mod recipe;
 pub mod recipe_documents;
 pub mod recipe_install;
@@ -269,6 +268,7 @@ mod recipe_parsing;
 pub mod recipe_schema;
 pub mod recipe_source;
 pub mod recipe_templates;
+pub mod seeds_layer;
 // Typed rows beside the documents layer (`[records]`, operator Addition,
 // 2026-11-07, third batch).
 mod pinned;

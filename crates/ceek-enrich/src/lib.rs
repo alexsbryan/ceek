@@ -901,15 +901,22 @@ fn embedding_engine(
 /// `$HF_HOME/token`, else `~/.cache/huggingface/token` (what `hf auth login`
 /// writes). `None` reads a public repo. Never printed.
 fn hf_token() -> Option<String> {
-    if let Some(t) = std::env::var("HF_TOKEN").ok().filter(|t| !t.trim().is_empty()) {
+    if let Some(t) = std::env::var("HF_TOKEN")
+        .ok()
+        .filter(|t| !t.trim().is_empty())
+    {
         return Some(t.trim().to_string());
     }
     let file = std::env::var_os("HF_TOKEN_PATH")
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HF_HOME").map(|h| std::path::PathBuf::from(h).join("token")))
         .or_else(|| {
-            std::env::var_os("HOME")
-                .map(|h| std::path::PathBuf::from(h).join(".cache").join("huggingface").join("token"))
+            std::env::var_os("HOME").map(|h| {
+                std::path::PathBuf::from(h)
+                    .join(".cache")
+                    .join("huggingface")
+                    .join("token")
+            })
         })?;
     std::fs::read_to_string(file)
         .ok()
@@ -926,7 +933,7 @@ async fn seed_installed_atlas(
     embed_model: &str,
     embed_base_url: Option<&str>,
 ) -> Result<String, String> {
-    use corpus_engine::enrichment::atlas::context_loader::{backfill_ann, BackfillOutcome};
+    use corpus_engine::enrichment::atlas::context_loader::{BackfillOutcome, backfill_ann};
     let base =
         sovereign_contracts::setup_config::client_daemon_base().map_err(|e| e.to_string())?;
     let embed_base = embed_base_url.unwrap_or(&base);
@@ -1694,11 +1701,8 @@ async fn publish(args: &[String]) -> i32 {
                         return 1;
                     }
                 }
-                let source = corpus_engine::install::HfLayerSource::new(
-                    repo,
-                    revision.clone(),
-                    hf_token(),
-                );
+                let source =
+                    corpus_engine::install::HfLayerSource::new(repo, revision.clone(), hf_token());
                 let manifest =
                     match corpus_engine::install::LayerSource::get(&source, "cec-manifest.json")
                         .await

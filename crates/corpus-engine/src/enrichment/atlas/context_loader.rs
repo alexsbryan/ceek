@@ -395,10 +395,16 @@ mod tests {
             .await
             .unwrap();
         let ids = |c: &crate::enrichment::atlas::context::AtlasContext| {
-            c.entries.iter().map(|e| e.atom_id.clone()).collect::<Vec<_>>()
+            c.entries
+                .iter()
+                .map(|e| e.atom_id.clone())
+                .collect::<Vec<_>>()
         };
         assert_eq!(one_by_one.entries.len(), 40);
         assert_eq!(ids(&together), ids(&one_by_one));
-        assert!(most.load(Ordering::SeqCst) > 1, "the calls never overlapped");
+        assert!(
+            most.load(Ordering::SeqCst) > 1,
+            "the calls never overlapped"
+        );
     }
 }

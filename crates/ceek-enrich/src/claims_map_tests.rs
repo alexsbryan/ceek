@@ -343,8 +343,13 @@ async fn the_map_is_served_from_its_folder_and_nothing_outside_it() {
     std::fs::create_dir_all(dir.join(".git")).unwrap();
     std::fs::write(dir.join(".git/config"), "no").unwrap();
     let body = |r: axum::response::Response| async move {
-        String::from_utf8(axum::body::to_bytes(r.into_body(), usize::MAX).await.unwrap().to_vec())
-            .unwrap()
+        String::from_utf8(
+            axum::body::to_bytes(r.into_body(), usize::MAX)
+                .await
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap()
     };
     let index = super::serve_file(&dir, "/");
     assert_eq!(index.status(), StatusCode::OK);
@@ -353,7 +358,17 @@ async fn the_map_is_served_from_its_folder_and_nothing_outside_it() {
     let shard = super::serve_file(&dir, "/texts/0.json");
     assert_eq!(shard.headers()["content-type"], "application/json");
     assert_eq!(body(shard).await, "[]");
-    for outside in ["/../secret.txt", "/texts/../../secret.txt", "/.git/config", "//etc/passwd", "/nope.json"] {
-        assert_eq!(super::serve_file(&dir, outside).status(), StatusCode::NOT_FOUND, "{outside}");
+    for outside in [
+        "/../secret.txt",
+        "/texts/../../secret.txt",
+        "/.git/config",
+        "//etc/passwd",
+        "/nope.json",
+    ] {
+        assert_eq!(
+            super::serve_file(&dir, outside).status(),
+            StatusCode::NOT_FOUND,
+            "{outside}"
+        );
     }
 }

@@ -143,7 +143,10 @@ impl BlockIndex {
     /// it", "the six oak chairs") mostly is not, and blocked on, every
     /// message about one order opened a record of its own
     /// (layer_contract_tests, 2026-12-20). `None` when no statement is named.
-    pub fn names_meet<'a>(&self, documents: impl IntoIterator<Item = &'a [Statement]>) -> Option<f64> {
+    pub fn names_meet<'a>(
+        &self,
+        documents: impl IntoIterator<Item = &'a [Statement]>,
+    ) -> Option<f64> {
         let per_doc: Vec<Vec<BTreeSet<String>>> = documents
             .into_iter()
             .map(|ss| ss.iter().map(|s| self.blocks(s)).collect())
@@ -158,7 +161,9 @@ impl BlockIndex {
         let (mut named, mut meet) = (0usize, 0usize);
         for b in per_doc.iter().flatten().filter(|b| !b.is_empty()) {
             named += 1;
-            if b.iter().any(|f| docs_with.get(f.as_str()).copied().unwrap_or(0) >= 2) {
+            if b.iter()
+                .any(|f| docs_with.get(f.as_str()).copied().unwrap_or(0) >= 2)
+            {
                 meet += 1;
             }
         }

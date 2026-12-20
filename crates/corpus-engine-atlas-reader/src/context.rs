@@ -685,7 +685,11 @@ mod tests {
         assert_eq!(text.len(), ATLAS_ENTRY_CHAR_LIMIT - 1);
         let mut ascii = "a".repeat(ATLAS_ENTRY_CHAR_LIMIT + 5);
         cut_to_limit(&mut ascii);
-        assert_eq!(ascii.len(), ATLAS_ENTRY_CHAR_LIMIT, "a cut at an edge is where it was");
+        assert_eq!(
+            ascii.len(),
+            ATLAS_ENTRY_CHAR_LIMIT,
+            "a cut at an edge is where it was"
+        );
         let mut short = "Kumārila".to_string();
         cut_to_limit(&mut short);
         assert_eq!(short, "Kumārila");

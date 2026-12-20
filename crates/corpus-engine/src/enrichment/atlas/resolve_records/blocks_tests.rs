@@ -197,8 +197,14 @@ async fn one_name_twice_in_a_document_opens_one_record_and_two_names_sharing_a_w
 #[test]
 fn names_meet_across_documents_and_descriptions_do_not() {
     let names = vec![
-        vec![statement("a1", 0, 1, &["Acme Corporation"]), statement("a2", 2, 3, &["Globex"])],
-        vec![statement("b1", 0, 1, &["Acme"]), statement("b2", 2, 3, &["Initech"])],
+        vec![
+            statement("a1", 0, 1, &["Acme Corporation"]),
+            statement("a2", 2, 3, &["Globex"]),
+        ],
+        vec![
+            statement("b1", 0, 1, &["Acme"]),
+            statement("b2", 2, 3, &["Initech"]),
+        ],
         vec![statement("c1", 0, 1, &["Globex Inc"])],
     ];
     let index = BlockIndex::of(names.iter().flatten());
@@ -209,12 +215,22 @@ fn names_meet_across_documents_and_descriptions_do_not() {
         vec![statement("d1", 0, 1, &["The board approved it"])],
         vec![statement("e1", 0, 1, &["six oak chairs"])],
         vec![statement("f1", 0, 1, &["I am sorry to"])],
-        vec![statement("g1", 0, 1, &["walnut bookcase for the shop front"])],
+        vec![statement(
+            "g1",
+            0,
+            1,
+            &["walnut bookcase for the shop front"],
+        )],
     ];
     let index = BlockIndex::of(descriptions.iter().flatten());
-    let meet = index.names_meet(descriptions.iter().map(Vec::as_slice)).unwrap();
+    let meet = index
+        .names_meet(descriptions.iter().map(Vec::as_slice))
+        .unwrap();
     assert!(meet < super::NAMES_MEET, "descriptions meet: {meet}");
 
     let unnamed = vec![vec![statement("h1", 0, 1, &[])]];
-    assert_eq!(BlockIndex::of(unnamed.iter().flatten()).names_meet(unnamed.iter().map(Vec::as_slice)), None);
+    assert_eq!(
+        BlockIndex::of(unnamed.iter().flatten()).names_meet(unnamed.iter().map(Vec::as_slice)),
+        None
+    );
 }

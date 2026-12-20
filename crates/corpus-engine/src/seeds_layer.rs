@@ -68,7 +68,10 @@ pub async fn write_seeds(atlas_dir: &Path, dest_dir: &Path) -> Result<Option<u64
         Field::new("key", DataType::Utf8, false),
         Field::new(
             "embedding",
-            DataType::FixedSizeList(Arc::new(Field::new("item", DataType::Float16, true)), dim as i32),
+            DataType::FixedSizeList(
+                Arc::new(Field::new("item", DataType::Float16, true)),
+                dim as i32,
+            ),
             false,
         ),
     ]));
@@ -100,7 +103,10 @@ pub async fn write_seeds(atlas_dir: &Path, dest_dir: &Path) -> Result<Option<u64
     writer
         .close()
         .map_err(|e| Error::Serialization(format!("seed table close: {e}")))?;
-    std::fs::copy(atlas_dir.join(POPULATION_FILE), dest_dir.join(POPULATION_FILE))?;
+    std::fs::copy(
+        atlas_dir.join(POPULATION_FILE),
+        dest_dir.join(POPULATION_FILE),
+    )?;
     Ok(Some(rows.len() as u64))
 }
 
@@ -135,19 +141,25 @@ pub async fn restore_seeds(src_dir: &Path, atlas_dir: &Path) -> Result<Option<u6
                 .ok_or_else(|| Error::Database("seed table: embedding is not float16".into()))?;
             rows.push((
                 keys.value(i).to_string(),
-                (0..values.len()).map(|j| values.value(j).to_f32()).collect(),
+                (0..values.len())
+                    .map(|j| values.value(j).to_f32())
+                    .collect(),
             ));
         }
     }
     if rows.is_empty() {
-        return Err(Error::InvalidInput("install refused: the seed table has no rows".into()));
+        return Err(Error::InvalidInput(
+            "install refused: the seed table has no rows".into(),
+        ));
     }
     let dir = ann_table_dir(atlas_dir);
     if dir.exists() {
         std::fs::remove_dir_all(&dir)?;
     }
     std::fs::create_dir_all(&dir)?;
-    AnnSeedTable::build(&dir, &rows).await.map_err(Error::Database)?;
+    AnnSeedTable::build(&dir, &rows)
+        .await
+        .map_err(Error::Database)?;
     let marker = src_dir.join(POPULATION_FILE);
     if marker.is_file() {
         std::fs::copy(&marker, atlas_dir.join(POPULATION_FILE))?;
@@ -195,7 +207,12 @@ mod tests {
     }
 
     async fn sorted_rows(atlas: &Path) -> Vec<(String, Vec<f32>)> {
-        let mut rows = AnnSeedTable::open_for_atlas(atlas).await.unwrap().all_rows().await.unwrap();
+        let mut rows = AnnSeedTable::open_for_atlas(atlas)
+            .await
+            .unwrap()
+            .all_rows()
+            .await
+            .unwrap();
         rows.sort_by(|a, b| a.0.cmp(&b.0));
         rows
     }
@@ -221,7 +238,10 @@ mod tests {
         assert!(ann_table_is_fresh(&to), "a restored table reads as fresh");
 
         let (a, b) = (sorted_rows(&from).await, sorted_rows(&to).await);
-        assert_eq!(a.iter().map(|r| &r.0).collect::<Vec<_>>(), b.iter().map(|r| &r.0).collect::<Vec<_>>());
+        assert_eq!(
+            a.iter().map(|r| &r.0).collect::<Vec<_>>(),
+            b.iter().map(|r| &r.0).collect::<Vec<_>>()
+        );
         for ((_, x), (_, y)) in a.iter().zip(&b) {
             for (p, q) in x.iter().zip(y) {
                 assert!((p - q).abs() < 1e-3, "{p} vs {q}");
@@ -248,6 +268,11 @@ mod tests {
     #[tokio::test]
     async fn a_package_without_a_seed_table_restores_none() {
         let tmp = tempfile::tempdir().unwrap();
-        assert_eq!(restore_seeds(&tmp.path().join("none"), tmp.path()).await.unwrap(), None);
+        assert_eq!(
+            restore_seeds(&tmp.path().join("none"), tmp.path())
+                .await
+                .unwrap(),
+            None
+        );
     }
 }

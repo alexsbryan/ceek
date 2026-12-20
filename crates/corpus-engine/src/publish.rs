@@ -587,7 +587,10 @@ async fn write_repo(
     {
         for (name, rows) in [
             (crate::seeds_layer::SEEDS_FILE, rows),
-            (crate::enrichment::atlas::seed_population::POPULATION_FILE, 0),
+            (
+                crate::enrichment::atlas::seed_population::POPULATION_FILE,
+                0,
+            ),
         ] {
             let dst = seeds_dir.join(name);
             let bytes = fs::metadata(&dst)?.len();
@@ -818,7 +821,11 @@ fn license_slug(license: &str) -> String {
         }
     }
     let out = out.trim_matches('-').to_string();
-    if out.is_empty() { "unnamed".into() } else { out }
+    if out.is_empty() {
+        "unnamed".into()
+    } else {
+        out
+    }
 }
 
 fn hub_license(license: &str) -> (&'static str, Option<String>) {
@@ -1192,8 +1199,14 @@ mod tests {
         assert_eq!(hub_license("public-domain"), ("pddl", None));
         assert_eq!(
             hub_license("Copyright Stanford University (educational/research use)"),
-            ("other", Some("copyright-stanford-university-educational-research-use".into()))
+            (
+                "other",
+                Some("copyright-stanford-university-educational-research-use".into())
+            )
         );
-        assert_eq!(hub_license("LicenseRef-private-research").1.as_deref(), Some("licenseref-private-research"));
+        assert_eq!(
+            hub_license("LicenseRef-private-research").1.as_deref(),
+            Some("licenseref-private-research")
+        );
     }
 }
