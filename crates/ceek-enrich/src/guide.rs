@@ -39,6 +39,50 @@ fn program_name() -> String {
         .unwrap_or_else(|| DEV_PROGRAM.to_string())
 }
 
+/// Every step's lines and commands, with the development binary's name
+/// respelt as the program actually running.
+fn spell_program(steps: &mut [Step], program: &str) {
+    if program == DEV_PROGRAM {
+        return;
+    }
+    for step in steps {
+        for s in step.lines.iter_mut().chain(step.commands.iter_mut()) {
+            *s = respell(s, program);
+        }
+    }
+}
+
+/// `s` with the development binary's name respelt as `program` wherever it
+/// stands as a command: opened by the start of the text, a space, a backtick
+/// or a bracket, and closed by a space, a backtick or the end. The name inside
+/// a file path is left alone: the models file is `ceek-enrich/models.toml`
+/// under every binary (`full_install::models_path`), and a guide that respelt
+/// it told the release's reader to write a file the program never opens.
+fn respell(s: &str, program: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut last = 0;
+    for (at, _) in s.match_indices(DEV_PROGRAM) {
+        let end = at + DEV_PROGRAM.len();
+        let opens = s[..at]
+            .chars()
+            .next_back()
+            .is_none_or(|c| matches!(c, ' ' | '`' | '('));
+        let closes = s[end..]
+            .chars()
+            .next()
+            .is_none_or(|c| matches!(c, ' ' | '`'));
+        out.push_str(&s[last..at]);
+        out.push_str(if opens && closes {
+            program
+        } else {
+            DEV_PROGRAM
+        });
+        last = end;
+    }
+    out.push_str(&s[last..]);
+    out
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Status {
     Done,
@@ -147,13 +191,7 @@ pub async fn run(args: &[String]) -> i32 {
     // Every command is spelt with the program actually running: `ceek` in
     // the release (crates/ceek), `ceek-enrich` in a development build.
     let program = program_name();
-    if program != DEV_PROGRAM {
-        for step in &mut steps {
-            for s in step.lines.iter_mut().chain(step.commands.iter_mut()) {
-                *s = s.replace(DEV_PROGRAM, &program);
-            }
-        }
-    }
+    spell_program(&mut steps, &program);
     if json_out {
         let out = json!({
             "program": program,
@@ -607,6 +645,43 @@ mod tests {
         assert_eq!(steps[1].status.word(), "done");
         assert_eq!(steps[2].status.word(), "next");
         assert!(steps[2].commands[0].starts_with("ceek-enrich ask notes "));
+    }
+
+    /// The release binary is `ceek`, and the models file stays under
+    /// `ceek-enrich/` (`full_install::models_path`): the guide must spell the
+    /// commands with the running program and still name the file it reads.
+    #[test]
+    fn the_release_name_respells_commands_and_leaves_the_models_file_path() {
+        let path = std::path::PathBuf::from("/home/u/.config/ceek-enrich/models.toml");
+        for exists in [false, true] {
+            let view = ModelsView {
+                path: Some(path.clone()),
+                exists,
+                ..Default::default()
+            };
+            let mut steps = steps(&view, &[], &[("notes".into(), false)]);
+            spell_program(&mut steps, "ceek");
+            let models = steps[0].lines.join("\n");
+            assert!(
+                models.contains("/home/u/.config/ceek-enrich/models.toml"),
+                "the guide names a file the program does not read: {models}"
+            );
+            for step in &steps {
+                for s in step.lines.iter().chain(&step.commands) {
+                    assert!(
+                        !s.contains("ceek-enrich ") && !s.ends_with("ceek-enrich"),
+                        "a command kept the development name: {s}"
+                    );
+                }
+            }
+            assert_eq!(steps[0].commands, ["ceek guide"]);
+            assert!(
+                steps[1]
+                    .lines
+                    .iter()
+                    .any(|l| l.contains("`ceek guide --json`"))
+            );
+        }
     }
 
     #[test]
