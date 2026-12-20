@@ -616,10 +616,20 @@ async fn resolve_type(
     // opens one with no call when there are none (`resolve_records::blocks`).
     // The counts that say which words are rare are built over every
     // statement of the type, before any document is resolved.
+    // A type whose names are descriptions, not names (they seldom meet across
+    // documents: `BlockIndex::names_meet`), is not blocked: its records are
+    // offered by meaning, as before blocking. The base kind person always is.
     let blocking = super::resolve_records::blocks::BlockIndex::of(
         placed.iter().flat_map(|p| p.statements.iter()),
     );
-    resolver = resolver.with_blocks(blocking);
+    let meet = blocking.names_meet(placed.iter().map(|p| p.statements.as_slice()));
+    let person = is_base_kind(t, EntityType::Person.as_str_repr());
+    let blocked = person || meet.is_some_and(|m| m >= super::resolve_records::blocks::NAMES_MEET);
+    if blocked {
+        resolver = resolver.with_blocks(blocking);
+    } else {
+        info!(r#type = %t.name, meet = ?meet, "atlas/resolve: the type's names seldom meet across documents; records are offered by meaning, not blocked by name");
+    }
     let mut proposer = Proposers::new(
         declares_thread,
         SimilarDocuments::new(NEIGHBOURS, MAX_CANDIDATES, MIN_SIMILARITY),
@@ -650,7 +660,7 @@ async fn resolve_type(
         })
         .count();
     match embed {
-        Some(_) if unnamed * 2 < total => {
+        Some(_) if blocked && unnamed * 2 < total => {
             info!(r#type = %t.name, unnamed, total, "atlas/resolve: statements are mostly named; records are offered by name, similar documents and declared structure, none by meaning");
         }
         Some(embed) => {

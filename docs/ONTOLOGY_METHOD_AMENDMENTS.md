@@ -91,6 +91,19 @@ citation. The one wrong join seen in review ("Martin" in the Strawson entry
 shown Martin Heidegger, filed under his given name) is what the surname rule
 for `person` closes.
 
+**Narrowed 2026-12-20** (found by the layer contract tests, not yet the
+operator's word): "every type whose readers name its particulars" is now
+measured, not assumed. A type other than the base kind `person` is blocked
+only when at least half its named statements share a rare word with a
+statement of another document (`BlockIndex::names_meet`, `blocks::NAMES_MEET`):
+its names are names, written alike wherever its particulars recur. Below that
+its "names" are a reader's descriptions, and its records are offered by meaning
+as before blocking. In the mail fixture an order was named "The board approved
+it", "the six oak chairs" and "I am sorry to" in its messages; blocked, every
+message opened an order of its own and no RESOLVE question was ever asked. The
+base kind `person` is always blocked; the SEP build, which resolves only
+`person`, is unchanged.
+
 ### `person` folds names across documents, under a corpus-wide guard (2026-12-17, operator decision)
 
 The 2026-11-01 amendment below compares names "within one document" and

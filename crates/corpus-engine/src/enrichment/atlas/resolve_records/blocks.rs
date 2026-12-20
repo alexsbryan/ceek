@@ -38,6 +38,12 @@ use super::Statement;
 /// show records that share nothing else with the statement.
 pub const COMMON_WORD: usize = 25;
 
+/// A type other than the base kind person is blocked by name when at least
+/// this share of its named statements meets another document's by a rare
+/// word ([`BlockIndex::names_meet`]); below it, its names are descriptions,
+/// and its records are offered by meaning as before blocking.
+pub const NAMES_MEET: f64 = 0.5;
+
 /// Words that never tell one particular from another: articles, joiners and
 /// name particles.
 const PLAIN: [&str; 14] = [
@@ -128,6 +134,35 @@ impl BlockIndex {
             }
         }
         out
+    }
+
+    /// Of the statements with a name to block on, the share whose blocks
+    /// meet a statement of another document: whether the type's names are
+    /// names, written alike wherever its particulars recur. A person's
+    /// surname is; a reader's description of an order ("The board approved
+    /// it", "the six oak chairs") mostly is not, and blocked on, every
+    /// message about one order opened a record of its own
+    /// (layer_contract_tests, 2026-12-20). `None` when no statement is named.
+    pub fn names_meet<'a>(&self, documents: impl IntoIterator<Item = &'a [Statement]>) -> Option<f64> {
+        let per_doc: Vec<Vec<BTreeSet<String>>> = documents
+            .into_iter()
+            .map(|ss| ss.iter().map(|s| self.blocks(s)).collect())
+            .collect();
+        let mut docs_with: HashMap<&str, usize> = HashMap::new();
+        for doc in &per_doc {
+            let forms: BTreeSet<&str> = doc.iter().flatten().map(String::as_str).collect();
+            for f in forms {
+                *docs_with.entry(f).or_default() += 1;
+            }
+        }
+        let (mut named, mut meet) = (0usize, 0usize);
+        for b in per_doc.iter().flatten().filter(|b| !b.is_empty()) {
+            named += 1;
+            if b.iter().any(|f| docs_with.get(f.as_str()).copied().unwrap_or(0) >= 2) {
+                meet += 1;
+            }
+        }
+        (named > 0).then(|| meet as f64 / named as f64)
     }
 
     /// The forms a record is found by: every form of the statement's names,
