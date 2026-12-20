@@ -88,7 +88,7 @@ const PCA_ITERATIONS: usize = 30;
 /// four) meet words of the text too often to name a person.
 const MIN_SURNAME: usize = 4;
 
-const USAGE: &str = "usage: ceek-enrich claims-map <corpus> --out <dir> [--group <document field>] \
+const USAGE: &str = "usage: ceek-enrich claims-map <corpus> [--out <dir>] [--group <document field>] \
 [--colour <claim field>] [--text <claim field>] [--against <field>=<value>,<value>...] [--title <text>] \
 [--answer <cec-answer.json>]...";
 
@@ -143,7 +143,15 @@ fn parse(args: &[String]) -> Result<(String, PathBuf, Options), String> {
             other => return Err(format!("unknown flag `{other}`\n{USAGE}")),
         }
     }
-    Ok((corpus, out.ok_or(USAGE)?, o))
+    let out = out.unwrap_or_else(|| default_dir(&corpus));
+    Ok((corpus, out, o))
+}
+
+/// Where a record's claims map goes when `--out` names no folder: beside
+/// its enrichment state, where the door serves it at `/claims/<corpus>/`.
+/// Not in the record's index, which `publish` hashes into its layers.
+pub fn default_dir(corpus: &str) -> PathBuf {
+    paths::enrichment_root(corpus).join("claims-map")
 }
 
 /// Where `claims-map serve` listens unless `--listen` says.
@@ -305,6 +313,9 @@ async fn write(corpus: &str, out: &std::path::Path, opts: &Options) -> Result<St
     std::fs::write(out.join(DATA_FILE), map.to_string())
         .map_err(|e| format!("{}: {e}", out.display()))?;
     std::fs::write(out.join("index.html"), PAGE).map_err(|e| format!("{}: {e}", out.display()))?;
+    // The page's deck.gl beside it, so the map opens with no network.
+    std::fs::write(out.join(crate::map::DECK_GL_FILE), crate::map::DECK_GL)
+        .map_err(|e| format!("{}: {e}", out.display()))?;
     Ok(format!(
         "{}: {} claims of {} subjects in {} groups and {} regions, {} lines; left out {} with no subject, {} with no vector -> {}",
         corpus,

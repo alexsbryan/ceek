@@ -326,6 +326,27 @@ fn a_date(v: &str) -> bool {
             }))
 }
 
+/// An ISO date's day, the Monday of its week, its month or its year, as
+/// `YYYY-MM-DD`, `YYYY-MM-DD`, `YYYY-MM` and `YYYY`. A date that does not
+/// read as one (`2025-02-30`) is kept as its first ten characters.
+fn date_bucket(v: &str, bucket: &str) -> String {
+    use chrono::Datelike;
+    let day = &v[..10];
+    match bucket {
+        "month" => day[..7].to_string(),
+        "year" => day[..4].to_string(),
+        "week" => chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").map_or_else(
+            |_| day.to_string(),
+            |d| {
+                (d - chrono::Days::new(u64::from(d.weekday().num_days_from_monday())))
+                    .format("%Y-%m-%d")
+                    .to_string()
+            },
+        ),
+        _ => day.to_string(),
+    }
+}
+
 /// Whether a value starts as an ISO date (`YYYY-MM-DD`).
 pub(crate) fn iso_date(v: &str) -> bool {
     let b = v.as_bytes();
@@ -1284,13 +1305,31 @@ fn documents_in(docs: &[Doc], args: &Value, cfg: &Config) -> Result<Value, Strin
         // trade dates; counts alone left "when" to 35 more calls (Q9,
         // 2026-12-10).
         let gv = args["group_values"].as_str();
+        // `bucket` reads an ISO date as its day, week (the Monday it falls
+        // in), month or year, in the group's value and in `group_values`:
+        // the QUIC list's 12,221 mails by week are about 500 groups, where
+        // their `sent` stamps are 12,221.
+        let bucket = match args["bucket"].as_str() {
+            None => None,
+            Some(b @ ("day" | "week" | "month" | "year")) => Some(b),
+            Some(other) => {
+                return Err(format!("bucket is day, week, month or year, not `{other}`"));
+            }
+        };
+        let text_of = |v: &Value| {
+            let t = as_text(v);
+            match bucket {
+                Some(b) if iso_date(&t) => date_bucket(&t, b),
+                _ => t,
+            }
+        };
         let mut groups: BTreeMap<String, (usize, usize)> = BTreeMap::new();
         let mut values: BTreeMap<String, std::collections::BTreeSet<String>> = BTreeMap::new();
         let mut missing = 0usize;
         for (d, places) in &matched {
             // A list counts its document once under each of its members.
             let mut keys: Vec<String> = field(d, g)
-                .map(|v| members(&v).iter().map(as_text).collect())
+                .map(|v| members(&v).iter().map(text_of).collect())
                 .unwrap_or_default();
             keys.sort();
             keys.dedup();
@@ -1299,7 +1338,7 @@ fn documents_in(docs: &[Doc], args: &Value, cfg: &Config) -> Result<Value, Strin
             }
             let shown: Vec<String> = gv
                 .and_then(|f| field(d, f))
-                .map(|x| members(&x).iter().map(as_text).collect())
+                .map(|x| members(&x).iter().map(text_of).collect())
                 .unwrap_or_default();
             for key in keys {
                 values
@@ -1316,6 +1355,9 @@ fn documents_in(docs: &[Doc], args: &Value, cfg: &Config) -> Result<Value, Strin
         let limit = usize_arg(args, "limit", 200);
         let offset = usize_arg(args, "offset", 0);
         out["group_by"] = json!(g);
+        if let Some(b) = bucket {
+            out["bucket"] = json!(b);
+        }
         if let Some(f) = gv {
             out["group_values"] = json!(f);
         }
@@ -2366,6 +2408,32 @@ mod tests {
             dated["groups"],
             json!([["Pelosi", 2, ["2025-03-01", "2025-05-01"]]])
         );
+    }
+
+    #[test]
+    fn grouping_by_a_date_bucket_counts_each_day_week_month_or_year() {
+        let weeks = documents(&fixture(), &json!({"group_by":"date","bucket":"week"})).unwrap();
+        assert_eq!(
+            weeks["groups"],
+            json!([["2025-02-24", 1], ["2025-04-28", 1]]),
+            "each week is named by its Monday"
+        );
+        assert_eq!(weeks["bucket"], "week");
+        let months = documents(
+            &fixture(),
+            &json!({"where":{"kind":"speech"},"group_by":"member","group_values":"date","bucket":"month"}),
+        )
+        .unwrap();
+        assert_eq!(
+            months["groups"],
+            json!([["Pelosi", 2, ["2025-03", "2025-05"]]])
+        );
+        let years = documents(&fixture(), &json!({"group_by":"date","bucket":"year"})).unwrap();
+        assert_eq!(years["groups"], json!([["2025", 2]]));
+        assert_eq!(date_bucket("2025-06-15T10:00:00Z", "week"), "2025-06-09");
+        assert_eq!(date_bucket("2025-06-15T10:00:00Z", "day"), "2025-06-15");
+        let refused = documents(&fixture(), &json!({"group_by":"date","bucket":"decade"}));
+        assert!(refused.unwrap_err().contains("day, week, month or year"));
     }
 
     #[test]

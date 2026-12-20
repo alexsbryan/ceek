@@ -23,6 +23,12 @@ Cases 2 and 4 are drawn from figures in the page itself, each named with its
 source (llama.cpp at d0a6dfeb and its evidence ledger; cityhall's San
 Francisco page of 14 November 2026).
 
+The film is a recording. Its pictures, live, for any record you install, are
+pages the door serves (`ceek mcp --listen ...`): `/map` (case 1), `/explore`
+(the timelines, rows of days and squares of cases 2 to 4, drawn from the
+door's `documents` tool; `tutorial/congress/explore.sh` opens case 3's three)
+and `/claims/<record>/` (case 5). See docs/TUTORIAL.md, "Seeing a record".
+
 ## Watch it
 
 ```sh

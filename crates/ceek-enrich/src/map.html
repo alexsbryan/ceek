@@ -54,10 +54,15 @@ aside{display:flex;flex-direction:column;gap:14px}
 .doc{white-space:pre-wrap;font-size:14px;line-height:1.55;max-height:420px;overflow:auto;margin:10px 0 0;padding:12px;border-radius:10px;background:#1a0f1f;border:1px solid var(--line)}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.fig{height:62svh}}
 @media(max-width:600px){dl{grid-template-columns:repeat(2,max-content)}}
+nav.views{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-bottom:14px}
+nav.views a{color:var(--soft);text-decoration:none;border-bottom:1px solid transparent}
+nav.views a:hover{border-color:var(--soft)}
+nav.views a[aria-current]{color:var(--ink);border-color:var(--rose)}
 </style>
 </head>
 <body>
 <div class="band">
+  <nav class="views" aria-label="Views of the records"><a aria-current="page" href="map">Map</a><a href="explore">Explore</a><span id="claimslinks"></span></nav>
   <header>
     <div>
       <h1>Every document in its place</h1>
@@ -83,7 +88,7 @@ aside{display:flex;flex-direction:column;gap:14px}
   </div>
 </div>
 
-<script src="https://unpkg.com/deck.gl@9.1.14/dist.min.js"></script>
+<script src="vendor/deck.gl-9.1.14.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -434,6 +439,13 @@ async function poll() {
   } catch (e) { ($('#status') || $('#map')).append(el('p', 'note', 'The map could not be drawn: ' + e.message)); }
 })();
 }
+</script>
+<script>
+// A link to each served record's claims map, where one was written.
+fetch('records.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {records: []}).then(j => {
+  const s = document.getElementById('claimslinks');
+  (j.records || []).filter(r => r.claims).forEach(r => { const a = document.createElement('a'); a.href = 'claims/' + encodeURIComponent(r.corpus) + '/'; a.textContent = 'Claims: ' + r.corpus; a.style.marginRight = '18px'; s.append(a); });
+}).catch(() => {});
 </script>
 </body>
 </html>

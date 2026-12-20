@@ -917,9 +917,24 @@ pub(crate) fn body(
     Ok((gen_now, b))
 }
 
+/// The explorer (`GET /explore`): a record's documents counted over time,
+/// by a field and by words, each figure one call to the door's own
+/// `documents` tool, which the page shows. The film's Congress, llama.cpp
+/// and city hall pictures were drawn from such calls by hand; this page
+/// draws them for any record the door serves.
+pub(crate) const EXPLORE_HTML: &str = include_str!("explore.html");
+/// deck.gl, which the map and the claims map draw with, served by the door
+/// itself so neither page needs the network (MIT; demo/film/vendor.sh
+/// fetched this copy from unpkg).
+pub(crate) const DECK_GL: &[u8] = include_bytes!("../assets/deck.gl-9.1.14.min.js");
+pub(crate) const DECK_GL_FILE: &str = "deck.gl-9.1.14.min.js";
+
 /// `GET /map` (the page) and `GET /map.json` (what it draws). The JSON's
 /// ETag is its generation, so a page polling for arrivals is answered 304
-/// until a record or the notebook moves.
+/// until a record or the notebook moves. Beside them: `/explore`,
+/// `/records.json` (the served records, for the pages' record picker), the
+/// pages' deck.gl, and `/claims/<corpus>/`, a record's claims map where
+/// `claims-map <corpus>` wrote it (its default folder).
 pub(crate) fn routes(door: crate::mcp::Door) -> axum::Router {
     axum::Router::new()
         .route(
@@ -927,7 +942,117 @@ pub(crate) fn routes(door: crate::mcp::Door) -> axum::Router {
             axum::routing::get(|| async { axum::response::Html(MAP_HTML) }),
         )
         .route("/map.json", axum::routing::get(map_json))
+        .route(
+            "/explore",
+            axum::routing::get(|| async { axum::response::Html(EXPLORE_HTML) }),
+        )
+        .route("/records.json", axum::routing::get(records_json))
+        .route(
+            &format!("/vendor/{DECK_GL_FILE}"),
+            axum::routing::get(|| async {
+                use axum::http::header;
+                (
+                    [
+                        (header::CONTENT_TYPE, "text/javascript"),
+                        (header::CACHE_CONTROL, "max-age=86400"),
+                    ],
+                    DECK_GL,
+                )
+            }),
+        )
+        .route(
+            "/claims/{corpus}",
+            axum::routing::get(
+                |axum::extract::Path(corpus): axum::extract::Path<String>| async move {
+                    // The page fetches its data by relative path, so it must
+                    // be opened as a folder.
+                    axum::response::Redirect::permanent(&format!("/claims/{corpus}/"))
+                },
+            ),
+        )
+        .route("/claims/{corpus}/", axum::routing::get(claims_index))
+        .route("/claims/{corpus}/{*path}", axum::routing::get(claims_file))
         .with_state(door)
+}
+
+/// The records the door serves, each with its name, its date field and
+/// whether a claims map was written for it.
+async fn records_json(
+    axum::extract::State(door): axum::extract::State<crate::mcp::Door>,
+) -> axum::response::Response {
+    use axum::http::{StatusCode, header};
+    use axum::response::IntoResponse;
+    let made = tokio::task::spawn_blocking(move || {
+        door.served_records().map(|ids| {
+            ids.iter()
+                .map(|c| {
+                    json!({
+                        "corpus": c,
+                        "name": crate::mcp::record_name(c),
+                        "claims": crate::claims_map::default_dir(c).join("claims-map.json").is_file(),
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())
+    .and_then(|r| r);
+    match made {
+        Ok(list) => (
+            [
+                (header::CONTENT_TYPE, "application/json"),
+                (header::CACHE_CONTROL, "no-cache"),
+            ],
+            json!({ "records": list }).to_string(),
+        )
+            .into_response(),
+        Err(why) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            [(header::CONTENT_TYPE, "application/json")],
+            json!({ "error": why }).to_string(),
+        )
+            .into_response(),
+    }
+}
+
+async fn claims_index(
+    door: axum::extract::State<crate::mcp::Door>,
+    axum::extract::Path(corpus): axum::extract::Path<String>,
+) -> axum::response::Response {
+    claims_served(&door, &corpus, "")
+}
+
+async fn claims_file(
+    door: axum::extract::State<crate::mcp::Door>,
+    axum::extract::Path((corpus, path)): axum::extract::Path<(String, String)>,
+) -> axum::response::Response {
+    claims_served(&door, &corpus, &path)
+}
+
+/// A file of a served record's claims map, or 404: a record the door does
+/// not serve, or one with no map in its default folder, has none here.
+fn claims_served(door: &crate::mcp::Door, corpus: &str, path: &str) -> axum::response::Response {
+    use axum::http::StatusCode;
+    use axum::response::IntoResponse;
+    let served = door
+        .served_records()
+        .is_ok_and(|ids| ids.iter().any(|c| c == corpus));
+    if !served {
+        return (StatusCode::NOT_FOUND, "this door serves no such record").into_response();
+    }
+    let dir = crate::claims_map::default_dir(corpus);
+    if path.is_empty() && !dir.join("claims-map.json").is_file() {
+        return (
+            StatusCode::NOT_FOUND,
+            format!(
+                "no claims map for {corpus}: write one with `ceek claims-map {corpus}` (it goes to {})",
+                dir.display()
+            ),
+        )
+            .into_response();
+    }
+    crate::claims_map::serve_file(&dir, path)
 }
 
 async fn map_json(

@@ -142,7 +142,10 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                                               check and changed as MCP tools over Streamable HTTP
                                               (default 127.0.0.1:8790/mcp) or stdio; a request
                                               not from this machine needs the token file's token;
-                                              `research` with --research-model/--research-base-url or [research]
+                                              `research` with --research-model/--research-base-url or [research];
+                                              over HTTP its pages too: /map, /explore (any record
+                                              counted over time, by a field and by words) and
+                                              /claims/<corpus>/ (a claims map in its default folder)
   research <corpus> --question <text> --model <id> --base-url <url> [--embed-base-url <url>] [--max-rounds n] [--search n] [--fetch n] [--json]
                                               an open question worked through by the deep-research
                                               system (`dr`, beside this binary or CEEK_DR_BIN):
@@ -165,13 +168,15 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                                               read of the same source, recipe and windows (reader A):
                                               one disagreement record per claim only one holds,
                                               written to atlas/disagreements.jsonl; model-free
-  claims-map <corpus> --out <dir> [--group <document field>] [--colour <claim field>]
+  claims-map <corpus> [--out <dir>] [--group <document field>] [--colour <claim field>]
                 [--text <claim field>] [--against <field>=<value>,...] [--title <text>]
                 [--answer <cec-answer.json>]...
                                               the claims as a map of meaning: claims-map.json
                                               (ceek-claims-map/2), the claims' texts and its page,
                                               index.html; places from the graph's own vectors; an
-                                              answer plays as a tour of its cited claims; model-free
+                                              answer plays as a tour of its cited claims; model-free;
+                                              without --out, in the record's enrichment folder,
+                                              where the door serves it at /claims/<corpus>/
   claims-map serve <dir> [--listen <addr:port>]
                                               serve a written map on this machine (default
                                               127.0.0.1:8791), as its page needs

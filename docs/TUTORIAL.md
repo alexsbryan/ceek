@@ -36,6 +36,22 @@ everything under `~/ceek-tutorial` (`CEEK_TUTORIAL` moves it), each chapter
 in a data root of its own, so nothing mixes with records you already have.
 `CEEK` names the program if `ceek` is not on your PATH.
 
+**Seeing a record.** The film's pictures are pages the door serves, for
+any record you install, with no network: `ceek mcp --listen 127.0.0.1:28904`,
+then open
+
+- `/explore`: a record's documents counted over time (split by a field such
+  as kind), by a field (an author, a company, an entry) and by words, with
+  every document a filter keeps drawn as a square, so an absence shows; click
+  to narrow and to read. Each figure is one call to the door's `documents`
+  tool, listed on the page, the same call a chat app's model makes. The
+  fields and the date come from the record's own `describe`; nothing is set
+  up per record.
+- `/map`: every document on its conversation through time, the answers you
+  checked lit on it (chapter 1).
+- `/claims/<record>/`: a record's claims as a map of meaning, once
+  `ceek claims-map <record>` has written one (chapter 5).
+
 ## 1. A working group's ten years of mail
 
 The QUIC working group at the IETF designed the protocol under HTTP/3 in
@@ -162,6 +178,17 @@ tutorial/congress/questions.sh
   uses any of the drug-price words searched (each is listed), and the
   nearest he came: the speeches with a drug word and a price word together.
 
+**See it.** `explore.sh` serves the record and prints the explorer's address
+for each of those pictures: the trades and the speeches by week, a strip
+each; Khanna's trades in the five companies, a row per company and a tick
+per day; Carter's 419 speeches, a square each, none lit. Each figure is one
+of the calls above, listed under the page; change the words, click a bar or
+a name to narrow, click a square or a row to read the document.
+
+```sh
+tutorial/congress/explore.sh         # http://127.0.0.1:28905/explore
+```
+
 The film's last Congress scene, a score against an independent audit, is
 not in this chapter: those ten answers were given over another record and
 scored by their author, so they are not something you can rebuild.
@@ -245,8 +272,10 @@ the record alone: the claims from its atlas, each placed by its vector in the
 record's own search index, grouped and labelled by the entry titles, the
 entries gathered into regions named for the philosophers most their own, with
 a line from a philosopher to each one a rejecting claim names as the one
-opposed. Serve the folder with any static web server (the page fetches its
-data) and open it.
+opposed. Without `--out` it goes to the record's own enrichment folder, and
+the door serves it at `/claims/sep-all/` beside the map and the explorer;
+a folder of its own is served by `ceek claims-map serve <folder>`, or any
+static web server (the page fetches its data).
 
 ```sh
 ceek claims-map sep-all --out map --group entry_title --colour stance --text theory \
