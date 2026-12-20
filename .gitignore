@@ -8,7 +8,9 @@
 !/quality/evidence-studies/whole-game/
 upstream/
 __pycache__/
-demo/
+demo/*
+!demo/film/
+demo/film/data/*.js
 # Any build directory at the root (target-spike8/ etc.): on 2026-11-01/02 an unignored
 # target-spike8/ with a 386 MB debug binary left ~222 GB of half-written tmp_obj_* files in .git/objects
 # as something retried adding it every 5-30 s.

@@ -1,7 +1,8 @@
 # Rebuild the film
 
-The [film](media/ceek-film.mp4) shows ceek on five public records. This
-tutorial rebuilds each one on your own computer, from the public source,
+The [film](media/ceek-film.mp4) shows ceek on five public records. Its own source,
+the page and the recorder, is [`demo/film/`](../demo/film/README.md). This
+tutorial rebuilds each record on your own computer, from the public source,
 with the `ceek` program from
 [Releases](https://github.com/alexsbryan/ceek/releases) and the models you
 choose. Each chapter is a folder of short scripts under `tutorial/`; read
