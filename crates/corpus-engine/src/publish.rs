@@ -807,6 +807,20 @@ fn embed_space_json(
 /// The recipe's license as a Hub card id, or `other` with the recipe's own
 /// spelling. The mapping is deliberately small: a license this build does not
 /// know is not guessed, it is named.
+/// `license` as the Hub's `license_name` pattern `^[a-z0-9-.]+$` admits it.
+fn license_slug(license: &str) -> String {
+    let mut out = String::new();
+    for c in license.trim().to_lowercase().chars() {
+        if c.is_ascii_alphanumeric() || c == '.' {
+            out.push(c);
+        } else if !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    let out = out.trim_matches('-').to_string();
+    if out.is_empty() { "unnamed".into() } else { out }
+}
+
 fn hub_license(license: &str) -> (&'static str, Option<String>) {
     let id = match license.trim().to_ascii_lowercase().as_str() {
         "mit" => Some("mit"),
@@ -821,7 +835,11 @@ fn hub_license(license: &str) -> (&'static str, Option<String>) {
     };
     match id {
         Some(id) => (id, None),
-        None => ("other", Some(license.to_string())),
+        // The Hub takes `license_name` only as a slug (lowercase letters,
+        // digits, `-` and `.`): sep-all's "Copyright Stanford University
+        // (educational/research use)" was refused at upload (2026-12-19). The
+        // licence as the recipe words it stays in the card's text.
+        None => ("other", Some(license_slug(license))),
     }
 }
 
@@ -1172,5 +1190,10 @@ mod tests {
     fn a_public_domain_recipe_maps_to_the_hub_license_id() {
         assert_eq!(hub_license("Public Domain"), ("pddl", None));
         assert_eq!(hub_license("public-domain"), ("pddl", None));
+        assert_eq!(
+            hub_license("Copyright Stanford University (educational/research use)"),
+            ("other", Some("copyright-stanford-university-educational-research-use".into()))
+        );
+        assert_eq!(hub_license("LicenseRef-private-research").1.as_deref(), Some("licenseref-private-research"));
     }
 }
