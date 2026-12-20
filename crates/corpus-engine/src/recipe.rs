@@ -2538,6 +2538,12 @@ impl Recipe {
             let raw = provided.get(name).cloned().or_else(|| spec.default.clone());
             let value = match (raw, spec.required) {
                 (Some(v), _) => parameter_value_from_toml(name, &spec.kind, v)?,
+                // A recipe with a [prebuilt] block installs from published
+                // layers or a snapshot and acquires nothing, so a parameter
+                // the acquisition needs is not asked of the one installing
+                // it (sep-all from its layers asked for the source JSONL its
+                // builder read, 2026-12-19).
+                (None, true) if self.prebuilt.is_some() => empty_value(&spec.kind),
                 (None, true) => {
                     return Err(Error::InvalidInput(format!(
                         "missing required parameter `{name}` for recipe `{}`",
@@ -4183,6 +4189,38 @@ type = "sentence"
             format!("{err}").contains("missing required parameter"),
             "{err}"
         );
+    }
+
+    #[test]
+    fn a_recipe_installed_from_published_layers_needs_no_acquisition_parameter() {
+        let toml_str = r#"
+[corpus]
+id = "demo"
+name = "demo"
+
+[parameters.source]
+type = "string"
+required = true
+
+[acquire]
+type = "local_file"
+path = "{source}"
+
+[extract]
+type = "plaintext"
+
+[chunk]
+type = "sentence"
+
+[prebuilt]
+hf_repo = "org/demo"
+manifest_sha256 = "00"
+"#;
+        let r = Recipe::from_toml(toml_str).unwrap();
+        let resolved = r
+            .resolve_parameters(&BTreeMap::new())
+            .expect("a layer install acquires nothing");
+        assert!(resolved.values.contains_key("source"));
     }
 
     #[test]

@@ -246,6 +246,16 @@ pub async fn rebuild_from_layers(options: RebuildOptions) -> Result<RebuildRepor
         std::fs::create_dir_all(&atlas)?;
         std::fs::copy(&vocabulary, atlas.join("ontology.json"))?;
     }
+    // The seed table, when the package carries it (`seeds_layer`), after
+    // the atoms and the vocabulary it is fresh against.
+    let atlas = options.dest.join("atlas");
+    if atlas.join("atoms.json").is_file() {
+        crate::seeds_layer::restore_seeds(
+            &options.source_root.join(crate::seeds_layer::SEEDS_DIR),
+            &atlas,
+        )
+        .await?;
+    }
     Ok(RebuildReport {
         corpus_id,
         dest: options.dest,

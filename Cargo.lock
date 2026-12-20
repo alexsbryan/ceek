@@ -1507,6 +1507,7 @@ dependencies = [
  "flate2",
  "futures",
  "glob",
+ "half",
  "hdbscan",
  "jsonpath-rust",
  "kernel-types",

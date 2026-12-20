@@ -259,6 +259,7 @@ pub mod ontology;
 pub mod progress;
 pub mod publish;
 pub mod rebuild;
+pub mod seeds_layer;
 pub mod recipe;
 pub mod recipe_documents;
 pub mod recipe_install;

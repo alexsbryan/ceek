@@ -578,6 +578,31 @@ async fn write_repo(
             rows: 0,
         });
     }
+    // The atlas's seed table, when it is fresh: the publisher's vectors of
+    // the atoms, so an install searches the graph by meaning without
+    // embedding it again (`seeds_layer`).
+    let seeds_dir = staging.join(crate::seeds_layer::SEEDS_DIR);
+    if let Some(rows) =
+        crate::seeds_layer::write_seeds(&options.corpus_root.join("atlas"), &seeds_dir).await?
+    {
+        for (name, rows) in [
+            (crate::seeds_layer::SEEDS_FILE, rows),
+            (crate::enrichment::atlas::seed_population::POPULATION_FILE, 0),
+        ] {
+            let dst = seeds_dir.join(name);
+            let bytes = fs::metadata(&dst)?.len();
+            let sha256 = Sha256Hash::of_reader(File::open(&dst)?)?.to_hex();
+            published_bytes += bytes;
+            files.push(PublishedFile {
+                layer: "seeds".into(),
+                ontology: None,
+                path: format!("{}/{name}", crate::seeds_layer::SEEDS_DIR),
+                sha256,
+                bytes,
+                rows,
+            });
+        }
+    }
     // The tables the current relations are pinned to, so a checker given the
     // package reopens a cited table relation's row as it reopens a claim's
     // span (VERIFY_SPEC.md, "table relations"; the operator's act of

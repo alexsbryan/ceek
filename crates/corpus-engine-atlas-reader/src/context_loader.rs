@@ -142,6 +142,9 @@ fn endpoint_text(atom: Option<&AtomEnvelope>, atom_id: &str) -> String {
     }
 }
 
+/// Embed calls [`load_atlas_context`] keeps in flight at once.
+pub const EMBED_IN_FLIGHT: usize = 16;
+
 /// Read `atoms.json` for the named atlas corpus and embed each Entity's
 /// `name + aliases + description` once per call. ATLAS_STORAGE_V2 Phase B
 /// removed the `atoms.embeddings.bin` cache, so every call re-embeds from
@@ -385,8 +388,21 @@ pub async fn load_atlas_context(
     let mut entries: Vec<AtlasEntry> = Vec::with_capacity(attempted);
     let mut last_embed_error: Option<String> = None;
     let t0 = Instant::now();
-    for (atom_id, name, text) in payloads {
-        match embed(&text).await {
+    // EMBED_IN_FLIGHT calls at once, answered in order, so the entries are
+    // the ones a call at a time gives: one at a time, sep-all's ~200k atoms
+    // took ~3.5 h at 16 a second against a 4-slot llama-server (2026-12-19).
+    use futures::StreamExt;
+    let mut answered = futures::stream::iter(payloads)
+        .map(|(atom_id, name, text)| {
+            let embed = embed.clone();
+            async move {
+                let got = embed(&text).await;
+                (atom_id, name, text, got)
+            }
+        })
+        .buffered(EMBED_IN_FLIGHT);
+    while let Some((atom_id, name, text, got)) = answered.next().await {
+        match got {
             Ok(v) => entries.push(AtlasEntry {
                 atom_id,
                 canonical_name: name,

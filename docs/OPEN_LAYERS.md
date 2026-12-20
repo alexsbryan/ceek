@@ -522,10 +522,19 @@ chunks and embeddings) to a local repo; `<corpus> <hf-repo>` stages under
    a layer install restores it to `atlas/ontology.json`, so the installed atlas answers typed queries
    (2026-12-17: without it a clean install held the records and refused every typed query, "No declared
    ontology in this atlas"; `publish_layers::the_atlas_vocabulary_is_published_and_a_layer_install_restores_it`);
+   writes the atlas's seed table (`atlas/atoms_ann.lance`, the vectors a search by meaning over the graph
+   starts from) as `ontology/seeds/atoms-ann.parquet` (`key`, an atom's id; `embedding`, its vector as
+   2-byte halves), with its population marker beside it, both in the manifest under the layer `seeds`;
+   only a table fresh for its atlas is written (`seeds_layer::write_seeds`). A layer install restores it
+   with the writer a build uses. The vectors are the publisher's embedder's, and an install already
+   requires that embed space (step 2 below); built on the installing machine instead, sep-all's 204,777
+   atoms took ~3 h on a 4-slot llama-server against a 415 MB download (2026-12-19;
+   `seeds_layer::a_fresh_seed_table_is_published_and_restored_fresh`). A package without it installs as
+   before, and the install embeds the atoms itself;
 3. reports the published footprint (published layer bytes ÷ text bytes);
 4. with `--upload`, uploads with `hf upload --repo-type=dataset`. The upload
    is the Store's (`docs/TWO_SYSTEMS.md` §4.8), and `HF_TOKEN` is the Hub
-   CLI's; it prints the `[prebuilt]` block, verifies the uploaded manifest's
+   CLI's (an install reads `HF_TOKEN`, else the token file `hf auth login` writes); it prints the `[prebuilt]` block, verifies the uploaded manifest's
    sha256 reads back, and offers to delete the local `chunks` and
    `embeddings` layers (`--delete` accepts).
 
@@ -544,7 +553,8 @@ shard.
 2. Check its embed space against this machine's embedder before downloading
    anything else. A mismatch refuses, naming both spaces.
 3. Download the layers, then build the index from them with no model call
-   for any chunk.
+   for any chunk. A recipe with a `[prebuilt]` block acquires nothing, so its
+   acquisition parameters (a source path) are not asked for.
 
 The archive URL form stays `https://huggingface.co/datasets/{hf_repo}/resolve/{revision}/{path}`
 (`corpus-engine/src/engine/ingest_prebuilt.rs:90`, which uses the recipe's

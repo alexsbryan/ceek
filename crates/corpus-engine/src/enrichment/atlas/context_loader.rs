@@ -348,4 +348,57 @@ mod tests {
         assert!(matches!(err, LoadAtlasError::NoAtlas { .. }), "got {err:?}");
         assert!(err.to_string().contains("no atlas at"));
     }
+
+    /// The atoms are embedded several at a time, and the entries come back
+    /// in the order one at a time gives, even when later calls answer first.
+    #[tokio::test]
+    async fn atoms_are_embedded_several_at_a_time_and_kept_in_order() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let tmp = tempfile::tempdir().unwrap();
+        let atlas = tmp.path().join("atlas");
+        std::fs::create_dir_all(&atlas).unwrap();
+        let atoms: Vec<String> = (0..40)
+            .map(|i| {
+                format!(
+                    r#"{{"atom_type":"Entity","data":{{"id":"entity-{i:04}","canonical_name":"logbook {i:02}","entity_type":"work","first_appearance":{{"chunk_id":"sec_00001","passage_preview":"p"}},"description":"A physical record kept by the front door, number {i:02}.","salience":0.33,"enrichment_depth":"extracted","provenance":{{"signal_kind":"llm_batch"}}}}}}"#
+                )
+            })
+            .collect();
+        std::fs::write(
+            atlas.join("atoms.json"),
+            format!(r#"{{"schema_version":"2","atoms":[{}]}}"#, atoms.join(",")),
+        )
+        .unwrap();
+        let in_flight = Arc::new(AtomicUsize::new(0));
+        let most = Arc::new(AtomicUsize::new(0));
+        let calls = Arc::new(AtomicUsize::new(0));
+        let slow: EmbedFn = {
+            let (in_flight, most, calls) = (in_flight.clone(), most.clone(), calls.clone());
+            Arc::new(move |text: &str| {
+                let n = text.len() as f32;
+                let k = calls.fetch_add(1, Ordering::SeqCst) as u64;
+                let (in_flight, most) = (in_flight.clone(), most.clone());
+                Box::pin(async move {
+                    let now = in_flight.fetch_add(1, Ordering::SeqCst) + 1;
+                    most.fetch_max(now, Ordering::SeqCst);
+                    // Earlier calls answer later.
+                    tokio::time::sleep(std::time::Duration::from_millis(40 - k.min(40))).await;
+                    in_flight.fetch_sub(1, Ordering::SeqCst);
+                    Ok(vec![n, 1.0, 0.0, 0.0])
+                })
+            })
+        };
+        let one_by_one = load_atlas_context(&unit_embed(), &atlas, "t", 3, &grounding_filter())
+            .await
+            .unwrap();
+        let together = load_atlas_context(&slow, &atlas, "t", 3, &grounding_filter())
+            .await
+            .unwrap();
+        let ids = |c: &crate::enrichment::atlas::context::AtlasContext| {
+            c.entries.iter().map(|e| e.atom_id.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(one_by_one.entries.len(), 40);
+        assert_eq!(ids(&together), ids(&one_by_one));
+        assert!(most.load(Ordering::SeqCst) > 1, "the calls never overlapped");
+    }
 }

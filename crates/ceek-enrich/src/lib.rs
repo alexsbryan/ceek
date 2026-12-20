@@ -167,10 +167,14 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                                               written to atlas/disagreements.jsonl; model-free
   claims-map <corpus> --out <dir> [--group <document field>] [--colour <claim field>]
                 [--text <claim field>] [--against <field>=<value>,...] [--title <text>]
+                [--answer <cec-answer.json>]...
                                               the claims as a map of meaning: claims-map.json
-                                              (ceek-claims-map/1) and its page, index.html; places
-                                              from the graph's own vectors, laid out the same way
-                                              every time; model-free
+                                              (ceek-claims-map/2), the claims' texts and its page,
+                                              index.html; places from the graph's own vectors; an
+                                              answer plays as a tour of its cited claims; model-free
+  claims-map serve <dir> [--listen <addr:port>]
+                                              serve a written map on this machine (default
+                                              127.0.0.1:8791), as its page needs
   records <corpus> [--table t] [--where c=v]... [--min c=v]... [--max c=v]... [--group-by c] [--sum c] [--json]
                                               filter, group and sum a corpus's typed records
   atlas <corpus> --json                       the resolved atlas as cec-atlas/1: entities,
@@ -337,6 +341,7 @@ impl Params {
             .filter(|(name, spec)| {
                 spec.required
                     && spec.default.is_none()
+                    && recipe.prebuilt.is_none()
                     && !self
                         .plain
                         .iter()
@@ -651,10 +656,10 @@ async fn install(args: &[String]) -> i32 {
                 );
                 return 2;
             }
-            if embed_base_url.is_some() {
-                eprintln!("error: a layer install embeds nothing; --embed-base-url does not apply");
-                return 2;
-            }
+            // A layer install embeds nothing, so the embed server is not
+            // called; it is not refused either, because a models file names
+            // one for every later search (a layer install from the Hub with
+            // the models file `ceek` writes was refused, 2026-12-19).
             let quirks =
                 sovereign_contracts::embed_quirks::EmbedQuirks::for_model_stem(embed_model)
                     .map(|(_, q)| q);
@@ -676,7 +681,7 @@ async fn install(args: &[String]) -> i32 {
                 None => std::sync::Arc::new(corpus_engine::install::HfLayerSource::new(
                     &prebuilt.hf_repo,
                     &prebuilt.revision,
-                    std::env::var("HF_TOKEN").ok(),
+                    hf_token(),
                 )),
             };
             match corpus_engine::install::install_from_layers(
@@ -718,11 +723,14 @@ async fn install(args: &[String]) -> i32 {
                             }
                         };
                     if declares && !paths::config_path(id).exists() {
-                        let rc = crate::init::cmd_init(
-                            &[id, "--from-corpus", id, "--embed-model", embed_model]
-                                .map(str::to_string),
-                        )
-                        .await;
+                        let mut init_args: Vec<String> =
+                            [id, "--from-corpus", id, "--embed-model", embed_model]
+                                .map(str::to_string)
+                                .to_vec();
+                        if let Some(url) = embed_base_url {
+                            init_args.extend(["--embed-base-url".to_string(), url.to_string()]);
+                        }
+                        let rc = crate::init::cmd_init(&init_args).await;
                         if rc != 0 {
                             eprintln!(
                                 "error: init {id} exited {rc}: the records are installed, and typed \
@@ -731,6 +739,34 @@ async fn install(args: &[String]) -> i32 {
                             return 1;
                         }
                         println!("  {id}: ready for typed queries (init, no model call)");
+                    }
+                    // The ontology family restores the atlas's atoms, not the
+                    // seed table a search by meaning starts from
+                    // (`atlas/atoms_ann.lance`). Those vectors are this
+                    // machine's embedder's, so they are built here, by the one
+                    // writer a build uses, with the same raw embedder: on
+                    // sep-all installed from its layers the claims map
+                    // refused, "Table 'seeds' was not found" (2026-12-19).
+                    let atlas_dir = report.dest.join("atlas");
+                    if atlas_dir.join("atoms.json").is_file()
+                        && !atlas_dir
+                            .join(corpus_engine_atlas_reader::ann_store::ANN_TABLE_DIRNAME)
+                            .exists()
+                    {
+                        match seed_installed_atlas(&atlas_dir, id, embed_model, embed_base_url)
+                            .await
+                        {
+                            Ok(line) => println!("  {id}: {line}"),
+                            Err(e) => {
+                                eprintln!(
+                                    "error: the atlas's seed table: {e}; the records are installed, \
+                                     and a search by meaning (the claims map, grounding) is refused; \
+                                     with the embed server up, delete {} and install again",
+                                    report.dest.display()
+                                );
+                                return 1;
+                            }
+                        }
                     }
                     return 0;
                 }
@@ -858,6 +894,57 @@ fn embedding_engine(
         .with_batch_embed_fn(batch_embed);
     pdf::register(&engine);
     Ok(engine)
+}
+
+/// The Hugging Face token for a private repo, where Hugging Face's own tools
+/// look: `HF_TOKEN`, else the file `HF_TOKEN_PATH` names, else
+/// `$HF_HOME/token`, else `~/.cache/huggingface/token` (what `hf auth login`
+/// writes). `None` reads a public repo. Never printed.
+fn hf_token() -> Option<String> {
+    if let Some(t) = std::env::var("HF_TOKEN").ok().filter(|t| !t.trim().is_empty()) {
+        return Some(t.trim().to_string());
+    }
+    let file = std::env::var_os("HF_TOKEN_PATH")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HF_HOME").map(|h| std::path::PathBuf::from(h).join("token")))
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .map(|h| std::path::PathBuf::from(h).join(".cache").join("huggingface").join("token"))
+        })?;
+    std::fs::read_to_string(file)
+        .ok()
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+}
+
+/// Build an installed atlas's seed table (`atlas/atoms_ann.lance`) through
+/// the one writer (`context_loader::backfill_ann`) with the raw embedder a
+/// build's resolve step hands it, so the table and the build's share a space.
+async fn seed_installed_atlas(
+    atlas_dir: &Path,
+    corpus_id: &str,
+    embed_model: &str,
+    embed_base_url: Option<&str>,
+) -> Result<String, String> {
+    use corpus_engine::enrichment::atlas::context_loader::{backfill_ann, BackfillOutcome};
+    let base =
+        sovereign_contracts::setup_config::client_daemon_base().map_err(|e| e.to_string())?;
+    let embed_base = embed_base_url.unwrap_or(&base);
+    let client = DaemonInferenceClient::new(&base, "unused", embed_model)
+        .map_err(|e| format!("building the embed client for {embed_base}: {e}"))?
+        .with_embed_base_url(embed_base);
+    let (embed, _chat) = client.into_closures();
+    match backfill_ann(&embed, atlas_dir, corpus_id, &AtlasContextFilter::default()).await? {
+        BackfillOutcome::Built(stats) => Ok(format!(
+            "seed table built ({} of {} atoms embedded by {embed_model})",
+            stats.resolved, stats.total
+        )),
+        BackfillOutcome::NoSeedableAtoms {
+            min_description_chars,
+        } => Ok(format!(
+            "no atom passes the seed filter (descriptions of {min_description_chars}+ characters); no seed table"
+        )),
+    }
 }
 
 async fn build_into(
@@ -1610,7 +1697,7 @@ async fn publish(args: &[String]) -> i32 {
                 let source = corpus_engine::install::HfLayerSource::new(
                     repo,
                     revision.clone(),
-                    std::env::var("HF_TOKEN").ok(),
+                    hf_token(),
                 );
                 let manifest =
                     match corpus_engine::install::LayerSource::get(&source, "cec-manifest.json")

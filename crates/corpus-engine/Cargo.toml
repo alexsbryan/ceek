@@ -170,6 +170,7 @@ scraper = "0.20"
 # columns (parquet+arrow; arrow is the workspace line lancedb drives —
 # parquet pins to the same 57 series).
 parquet = "57"
+half = "2"
 arrow = { workspace = true }
 arrow-array = { workspace = true }
 arrow-schema = { workspace = true }

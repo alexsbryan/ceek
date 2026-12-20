@@ -146,7 +146,97 @@ fn parse(args: &[String]) -> Result<(String, PathBuf, Options), String> {
     Ok((corpus, out.ok_or(USAGE)?, o))
 }
 
+/// Where `claims-map serve` listens unless `--listen` says.
+const SERVE_DEFAULT: &str = "127.0.0.1:8791";
+
+const SERVE_USAGE: &str = "usage: ceek-enrich claims-map serve <dir> [--listen <addr:port>]";
+
+/// `claims-map serve <dir> [--listen <addr:port>]`: a written map's folder
+/// over HTTP on this machine. The page fetches its data and the claims'
+/// texts, which a browser refuses to a page opened as a file, so the map
+/// needs a server, and this one needs nothing outside ceek.
+async fn serve(args: &[String]) -> i32 {
+    let mut dir: Option<PathBuf> = None;
+    let mut listen = SERVE_DEFAULT.to_string();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--listen" => match it.next() {
+                Some(v) => listen = v.clone(),
+                None => {
+                    eprintln!("--listen needs a value\n{SERVE_USAGE}");
+                    return 2;
+                }
+            },
+            other if dir.is_none() && !other.starts_with("--") => dir = Some(PathBuf::from(other)),
+            other => {
+                eprintln!("unknown argument `{other}`\n{SERVE_USAGE}");
+                return 2;
+            }
+        }
+    }
+    let Some(dir) = dir else {
+        eprintln!("{SERVE_USAGE}");
+        return 2;
+    };
+    if !dir.join("index.html").is_file() || !dir.join("claims-map.json").is_file() {
+        eprintln!(
+            "error: {} holds no map (index.html and claims-map.json): write one with `claims-map <corpus> --out {}`",
+            dir.display(),
+            dir.display()
+        );
+        return 2;
+    }
+    let listener = match tokio::net::TcpListener::bind(&listen).await {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("error: listening on {listen}: {e}");
+            return 1;
+        }
+    };
+    let app = axum::Router::new().fallback(move |uri: axum::http::Uri| {
+        let dir = dir.clone();
+        async move { serve_file(&dir, uri.path()) }
+    });
+    println!("  the map: http://{listen}/  (Ctrl-C stops it)");
+    match axum::serve(listener, app).await {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("error: serving: {e}");
+            1
+        }
+    }
+}
+
+/// The file `path` names under `dir`, or 404. A path with an empty, hidden
+/// or `..` part is never served, so nothing outside the folder is.
+pub(crate) fn serve_file(dir: &std::path::Path, path: &str) -> axum::response::Response {
+    use axum::http::{StatusCode, header};
+    use axum::response::IntoResponse;
+    let rel = match path.trim_start_matches('/') {
+        "" => "index.html",
+        r => r,
+    };
+    if rel.split('/').any(|p| p.is_empty() || p.starts_with('.')) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let kind = match rel.rsplit_once('.').map(|(_, ext)| ext) {
+        Some("html") => "text/html; charset=utf-8",
+        Some("json") => "application/json",
+        Some("js") => "text/javascript",
+        Some("css") => "text/css",
+        _ => "application/octet-stream",
+    };
+    match std::fs::read(dir.join(rel)) {
+        Ok(bytes) => ([(header::CONTENT_TYPE, kind)], bytes).into_response(),
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
 pub async fn run(args: &[String]) -> i32 {
+    if args.first().map(String::as_str) == Some("serve") {
+        return serve(&args[1..]).await;
+    }
     let (corpus, out, opts) = match parse(args) {
         Ok(p) => p,
         Err(e) => {
