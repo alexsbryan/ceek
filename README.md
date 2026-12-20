@@ -3,7 +3,7 @@
 **ceek turns a pile of records into something you can question, and every
 answer shows the exact sentences it rests on.**
 
-<a href="docs/media/ceek-film.mp4"><img src="docs/media/ceek-film.gif" alt="The ceek film: four public records, questioned and answered with their sources" width="100%"></a>
+<a href="docs/media/ceek-film.mp4"><img src="docs/media/ceek-film.gif" alt="The ceek film: five public records, questioned and answered with their sources" width="100%"></a>
 
 [Watch it as video](docs/media/ceek-film.mp4) (2 minutes, full resolution),
 or offline from [demo/film](demo/film/index.html). To rebuild what it shows on
