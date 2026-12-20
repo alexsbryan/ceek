@@ -2271,7 +2271,7 @@ pub async fn run(args: &[String]) -> i32 {
         }
     };
     eprintln!(
-        "ceek-enrich mcp: serving http://{addr}/mcp (receipt: http://{addr}/receipt, map: http://{addr}/map) over {}, receipts kept in {}{}",
+        "ceek-enrich mcp: serving http://{addr}/mcp (explore: http://{addr}/explore, map: http://{addr}/map, receipt: http://{addr}/receipt) over {}, receipts kept in {}{}",
         paths::indexes_dir().display(),
         receipts_dir,
         match &token {

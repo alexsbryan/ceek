@@ -7,6 +7,7 @@ read a first record and ask it something.
 
 | I want to… | Read |
 |---|---|
+| Look through a record in my browser: over time, by author, by words | [See your records](EXPLORE.md) |
 | Ask my records from Open WebUI or another chat app | [Connect a chat app](CONNECT_A_CHAT_APP.md) |
 | Read my own folders, mail or exports | [Recipes](RECIPES.md) |
 | Read a corpus against an ontology I write | [Typed records](ENRICH.md) |

@@ -69,6 +69,11 @@ ceek ask wessex-hoard-doc "Which coins are made of gold?" --json
 ceek tool documents '{"corpus":"wessex-hoard-doc","text_any":["gold"]}' --json   # any door tool, no model
 ```
 
+**In your browser**, `ceek mcp` also serves pages to look at a record:
+open `http://127.0.0.1:8790/explore` to see its documents counted over time,
+by author or any other field, and by the words they hold, and click through
+to read them. It works for any record, offline: [See your records](docs/EXPLORE.md).
+
 **From a chat app**, `ceek mcp` serves every record over MCP and the
 OpenAI API: [Connect a chat app](docs/CONNECT_A_CHAT_APP.md). With a research model,
 and a web search service you name (SearXNG, Brave, Tavily or DuckDuckGo), it also
@@ -93,6 +98,7 @@ the design against a plain RAG stack.
 
 ## More
 
+- [See your records](docs/EXPLORE.md): the explorer, the map and the claims map
 - [Connect a chat app](docs/CONNECT_A_CHAT_APP.md)
 - [Recipes](docs/RECIPES.md): your own folders, mail and exports
 - [Deep research](docs/DEEP_RESEARCH.md): open questions, with quotes checked

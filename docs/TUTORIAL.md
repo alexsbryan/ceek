@@ -52,6 +52,9 @@ then open
 - `/claims/<record>/`: a record's claims as a map of meaning, once
   `ceek claims-map <record>` has written one (chapter 5).
 
+[See your records](EXPLORE.md) walks through each page: what the charts
+show, what clicking does, and what can look strange.
+
 ## 1. A working group's ten years of mail
 
 The QUIC working group at the IETF designed the protocol under HTTP/3 in
