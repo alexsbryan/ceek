@@ -400,3 +400,82 @@ async fn kept_history_publishes_and_installs_with_the_corpus() {
     .unwrap();
     assert_eq!(departed, vec!["a".to_string()]);
 }
+
+/// The atlas's seed table (`atlas/atoms_ann.lance`) publishes with the
+/// family and a layer install restores it fresh, so the installed graph is
+/// searched by meaning with no embedding: built at install, sep-all's 204,777
+/// atoms took ~3 h (2026-12-19).
+#[tokio::test]
+async fn the_seed_table_publishes_and_installs_with_the_family() {
+    use corpus_engine::enrichment::atlas::ann_store::ann_table_is_fresh;
+    use corpus_engine::enrichment::atlas::context_loader::{backfill_ann, AtlasContextFilter};
+    let dir = tempfile::tempdir().unwrap();
+    let (root, recipe) = build(dir.path()).await;
+    let chunks = read_chunks_layer(&root).unwrap();
+    let first = chunks.first().unwrap();
+    write_atlas(&root, first.chunk_id, &first.doc_id, "alpha keeps");
+    let evidence = LayerEvidence::new(&root).unwrap();
+    export_atlas(&root, &root.join("atlas"), "atlas", key(), &evidence).unwrap();
+    let embed: EmbedFn = Arc::new(|text: &str| {
+        let n = text.len() as f32;
+        Box::pin(async move { Ok(vec![n, 1.0, 0.0, 0.0]) })
+    });
+    let filter = AtlasContextFilter {
+        min_description_chars: 10,
+        depth_allowlist: vec!["extracted".into()],
+        max_entries: None,
+        top_k: 3,
+        include_claims: false,
+        include_tensions: false,
+        include_configurations: false,
+        include_declared_claim_types: false,
+        seed_kinds: None,
+    };
+    backfill_ann(&embed, &root.join("atlas"), ID, &filter).await.unwrap();
+
+    let dest = dir.path().join("repo");
+    let report = publish_corpus(PublishOptions {
+        corpus_root: root.clone(),
+        recipe_path: recipe.clone(),
+        dest: dest.clone(),
+        grant: kernel_types::Custody::PublicWeb,
+        hf_repo: Some("test/ontology".into()),
+        enrichment_dir: None,
+        snapshot: false,
+    })
+    .await
+    .expect("publish");
+    let seeds: Vec<_> = report.files.iter().filter(|f| f.layer == "seeds").collect();
+    assert_eq!(seeds.len(), 2, "the table and its population marker");
+    assert_eq!(seeds.iter().map(|f| f.rows).sum::<u64>(), 2);
+
+    let install_recipe = dir.path().join("install-recipe.toml");
+    std::fs::write(
+        &install_recipe,
+        format!(
+            "{}\n{}",
+            std::fs::read_to_string(&recipe).unwrap(),
+            prebuilt_block(&report, "test/ontology", "main")
+        ),
+    )
+    .unwrap();
+    let installed = install_from_layers(InstallOptions {
+        recipe: Recipe::from_file(&install_recipe).unwrap(),
+        index_dir: dir.path().join("clean-indexes"),
+        source: Arc::new(LocalLayerSource::new(&dest)),
+        local_model: "test-mock".into(),
+        local_dimensions: 8,
+        local_quirks: None,
+    })
+    .await
+    .expect("install");
+    let atlas = installed.dest.join("atlas");
+    assert!(ann_table_is_fresh(&atlas), "the installed seed table is fresh");
+    let rows = corpus_engine_atlas_reader::ann_store::AnnSeedTable::open_for_atlas(&atlas)
+        .await
+        .unwrap()
+        .all_rows()
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+}
