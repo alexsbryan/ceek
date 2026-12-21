@@ -8,15 +8,18 @@
 //! not judge); a check that did not run is never ran and is not printed as
 //! any of them. The bar is every check passed.
 //!
-//! Two tests need a read and are ignored without one:
+//! One test needs a read and is ignored without one:
 //!
 //! ```text
 //! CEEK_SCORECARD_ROOT=<data root> cargo test -p ceek-enrich --test read_scorecard \
 //!     -- --ignored --nocapture a_read_under_the_named_root
-//! cargo test -p ceek-enrich --test read_scorecard -- --ignored --nocapture the_shipped_read
 //! ```
 //!
-//! The first scores the one record under `<data root>/indexes` (or the one
+//! `the_shipped_read_meets_the_bar` runs with the rest: it installs the read
+//! bundled in the program from its layers and holds it to the bar (add
+//! `--nocapture` to see each check).
+//!
+//! The ignored one scores the one record under `<data root>/indexes` (or the one
 //! `CEEK_SCORECARD_ID` names) and prints the score; asking writes the door's
 //! cache under that root and nothing else. No test here reaches a model: the
 //! binary runs with an empty config folder and its service pointed at a port
@@ -777,7 +780,6 @@ fn a_read_under_the_named_root_meets_the_bar() {
 /// newcomer installs it. What layers do not carry (RESOLVE's account of
 /// drops) could not be judged and is the one check allowed not to pass.
 #[test]
-#[ignore = "the read bundled on 2026-12-20 scores 45 of 53 (the ruler Beonna has two records, one of Halstead's two datings is linked to no record, and its declaration has no moneyer and does not say a coin has one metal): switch this on when wessex-hoard-read/layers are republished from a read that meets the bar. Run: cargo test -p ceek-enrich --test read_scorecard -- --ignored --nocapture the_shipped_read"]
 fn the_shipped_read_meets_the_bar() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("data");

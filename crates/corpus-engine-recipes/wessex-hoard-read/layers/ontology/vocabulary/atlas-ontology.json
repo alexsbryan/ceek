@@ -100,19 +100,25 @@
         {
           "name": "coin_fact",
           "kind": "claim",
-          "description": "What the text states about one coin: who it was struck for, where, in what metal, its weight or when.",
+          "description": "What the text states about one coin: who it was struck for, by which moneyer, where, in what metal, its weight or when.",
           "attributes": [
             {
               "name": "ruler",
               "type": "ref",
               "of": "ruler",
-              "description": ""
+              "description": "The ruler the coin was struck for, when the words name one."
+            },
+            {
+              "name": "moneyer",
+              "type": "ref",
+              "of": "person",
+              "description": "The moneyer who struck it, when the words name one."
             },
             {
               "name": "mint",
               "type": "ref",
               "of": "mint",
-              "description": ""
+              "description": "The mint where it was struck, when the words name one."
             },
             {
               "name": "metal",
@@ -123,7 +129,8 @@
                 "billon",
                 "copper"
               ],
-              "description": ""
+              "description": "",
+              "exclusive": true
             },
             {
               "name": "weight",
@@ -135,7 +142,7 @@
               "name": "struck",
               "type": "time",
               "range": true,
-              "description": ""
+              "description": "When it was struck, as the text dates it."
             }
           ],
           "specializes": null,
@@ -164,13 +171,13 @@
               "name": "scholar",
               "type": "ref",
               "of": "person",
-              "description": ""
+              "description": "The scholar whose argument this is. Every attribution names one."
             },
             {
               "name": "proposed_date",
               "type": "time",
               "range": true,
-              "description": ""
+              "description": "The date or range of years that scholar proposes."
             }
           ],
           "specializes": null,
@@ -233,7 +240,7 @@
       }
     },
     "prose": {
-      "guidance": "This corpus is numismatic scholarship: coin catalogues, hoard reports and dating\narguments. Each coin type is a thing in its own right. Record what the text states\nabout each coin, each fact with the words that state it: who it was struck for,\nwhere, in what metal, its weight, and when. Attributions are dating arguments made\nby a scholar, graded by the evidence offered; later articles dispute earlier ones.\n",
+      "guidance": "This corpus is numismatic scholarship: coin catalogues, hoard reports and dating\narguments. Each coin type is a thing in its own right. Record what the text states\nabout each coin, each fact with the words that state it: who it was struck for and\nby which moneyer, where, in what metal, its weight, and when. Attributions are\ndating arguments made by a scholar, graded by the evidence offered; later articles\ndispute earlier ones. Each attribution is one scholar's and carries that scholar's\nname in its scholar field as well as in who says it: an argument two scholars share\nis written once for each of them.\n",
       "terms": {
         "concern_term": "concern",
         "position_term": "position",

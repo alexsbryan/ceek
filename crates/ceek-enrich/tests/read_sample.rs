@@ -164,8 +164,8 @@ fn with_no_models_file_the_guides_two_commands_give_the_gold_coins() {
     assert_eq!(
         names,
         [
-            "Coenwulf gold mancus (Wessex Down 5)",
-            "Offa gold imitation dinar (Wessex Down 4)"
+            "Coenwulf gold mancus, Wessex Down 5",
+            "Offa gold imitation dinar, Wessex Down 4"
         ]
     );
     for row in rows {

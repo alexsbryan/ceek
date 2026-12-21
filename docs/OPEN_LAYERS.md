@@ -684,7 +684,7 @@ hash in the manifest; `shipped_read::shipped_bytes_that_do_not_match_are_refused
 The recipe's `hf_repo` is empty, and `--from <repo>` still overrides the
 source. One record ships this way, `wessex-hoard-read`: the hoard sample,
 read on 2026-12-20 by `qwen/qwen4-35b-a3b` and embedded by
-`Qwen3-Embedding-0.6B`, nine files and 324,913 bytes. An install writes
+`Qwen3-Embedding-0.6B`, nine files and 309,100 bytes. An install writes
 `wessex-hoard.md` beside the installed recipe, so its documents are named
 there (`file://<data root>/recipes/wessex-hoard-read/wessex-hoard.md#ordinal=3`),
 and `shipped_read::the_shipped_layers_name_no_path_of_the_machine_that_read_them`
