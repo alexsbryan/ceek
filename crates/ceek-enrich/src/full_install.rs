@@ -232,10 +232,10 @@ pub(crate) struct Models {
     pub reader: Option<(String, String)>,
 }
 
-/// Where the models file is: `--models`, else `$CEEK_MODELS`, else
-/// `$XDG_CONFIG_HOME/ceek-enrich/models.toml`, else
-/// `~/.config/ceek-enrich/models.toml`. The second element says whether it
-/// was named (a named file must exist; the default place may be empty).
+/// Where the models file is: `--models`, else `$CEEK_MODELS`, else its
+/// [`default_models_path`] under `$XDG_CONFIG_HOME` or `~/.config`. The
+/// second element says whether it was named (a named file must exist; the
+/// default place may be empty).
 pub(crate) fn models_path(flag: Option<&str>) -> Option<(PathBuf, bool)> {
     if let Some(f) = flag {
         return Some((PathBuf::from(f), true));
@@ -243,11 +243,42 @@ pub(crate) fn models_path(flag: Option<&str>) -> Option<(PathBuf, bool)> {
     if let Some(f) = std::env::var_os(MODELS_ENV).filter(|v| !v.is_empty()) {
         return Some((PathBuf::from(f), true));
     }
-    let config = std::env::var_os("XDG_CONFIG_HOME")
+    Some((default_models_path(&config_home()?), false))
+}
+
+/// `$XDG_CONFIG_HOME`, else `.config` in the home folder. The home folder is
+/// std's: `$HOME`, and on Windows, which sets no `HOME`, the user's profile
+/// (through v0.1.0 a Windows user was named no place to write the file).
+fn config_home() -> Option<PathBuf> {
+    std::env::var_os("XDG_CONFIG_HOME")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
-    Some((config.join("ceek-enrich").join("models.toml"), false))
+        .or_else(|| std::env::home_dir().map(|h| h.join(".config")))
+}
+
+/// `ceek/models.toml` under the config folder: the place the guide names, the
+/// same for the release and a development build. Through v0.1.0 the program
+/// read `ceek-enrich/models.toml`, so a file there is still read while there
+/// is none at the new place.
+fn default_models_path(config: &Path) -> PathBuf {
+    let at = config.join("ceek").join("models.toml");
+    let old = older_models_path(config);
+    if !at.is_file() && old.is_file() {
+        old
+    } else {
+        at
+    }
+}
+
+fn older_models_path(config: &Path) -> PathBuf {
+    config.join("ceek-enrich").join("models.toml")
+}
+
+/// The older default file, when another is read in its place.
+fn unread_models_file(at: Option<&(PathBuf, bool)>) -> Option<PathBuf> {
+    let (path, named) = at?;
+    let old = older_models_path(&config_home()?);
+    (!named && old.is_file() && old != *path).then_some(old)
 }
 
 fn load_models_file(at: Option<&(PathBuf, bool)>) -> Result<ModelsFile, String> {
@@ -274,6 +305,9 @@ fn load_models_file(at: Option<&(PathBuf, bool)>) -> Result<ModelsFile, String> 
 pub(crate) struct ModelsView {
     pub path: Option<PathBuf>,
     pub exists: bool,
+    /// The older default file, when there is one and `path` is read in its
+    /// place: named, so an edit to it is not made for nothing.
+    pub unread: Option<PathBuf>,
     pub embed: (Option<String>, Option<String>),
     pub reader: (Option<String>, Option<String>),
     pub query: (Option<String>, Option<String>),
@@ -341,6 +375,7 @@ fn models_view_as(flag: Option<&str>, strict: bool) -> Result<ModelsView, String
     });
     Ok(ModelsView {
         exists: at.as_ref().is_some_and(|(p, _)| p.is_file()),
+        unread: unread_models_file(at.as_ref()),
         path: at.map(|(p, _)| p),
         embed,
         reader: pair(file.reader),
@@ -897,9 +932,9 @@ pub(crate) async fn after_documents_changed(
         } else {
             "so it holds what was read before"
         };
-        let note = format!(
+        let note = crate::program::spell(&format!(
             "`{verb}` changed the documents, and the graph was not read again, {left}: {why}"
-        );
+        ));
         println!("  {verb} {id}: {note}");
         Graph::Behind(note)
     };
@@ -1047,7 +1082,9 @@ pub(crate) fn build_for(id: &str) -> Build {
             .filter(|(_, spec)| spec.required && spec.default.is_none())
             .map(|(name, _)| format!(" --param {name}=<{name}>"))
             .collect();
-        Build::Command(format!("ceek-enrich install {id}{params}"))
+        Build::Command(crate::program::spell(&format!(
+            "ceek-enrich install {id}{params}"
+        )))
     } else {
         Build::None(
             "the document reader does not read its recipe (it declares no `[enrichment.ontology]` \
@@ -1174,6 +1211,20 @@ mod tests {
             err.contains("[embed] and [reader] name the same server"),
             "{err}"
         );
+    }
+
+    /// The one default place, and the older one read only while the new one
+    /// is empty.
+    #[test]
+    fn the_models_file_is_ceeks_and_the_older_one_only_without_it() {
+        let config = tempfile::tempdir().unwrap();
+        let at = |dir: &str| config.path().join(dir).join("models.toml");
+        assert_eq!(default_models_path(config.path()), at("ceek"));
+        for dir in ["ceek-enrich", "ceek"] {
+            std::fs::create_dir(config.path().join(dir)).unwrap();
+            std::fs::write(at(dir), "").unwrap();
+            assert_eq!(default_models_path(config.path()), at(dir));
+        }
     }
 
     /// A read needs all four; each missing one is named with its flag, none

@@ -71,7 +71,7 @@ struct Added {
 pub fn run(args: &[String]) -> i32 {
     // The usage line and the commands printed are spelt as this program
     // was started (`ceek add` in the release), as the help is.
-    let (usage, program) = crate::guide::for_this_program(USAGE);
+    let (usage, program) = (crate::program::spell(USAGE), crate::program::name());
     let mut folder: Option<&str> = None;
     let mut id: Option<&str> = None;
     let mut i = 0;

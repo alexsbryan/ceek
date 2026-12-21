@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use sovereign_enrichment_catalog::paths;
 
 use crate::full_install::{Access, ModelsView, models_view_for_guide};
+use crate::program;
 
 /// The sample record every build ships: twenty short documents about one
 /// coin hoard, and the question its README asks.
@@ -21,82 +22,6 @@ const RECIPES_DOC: &str = "https://github.com/alexsbryan/ceek/blob/main/docs/REC
 const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 /// Records named in the text before the rest are counted.
 const LISTED: usize = 8;
-
-/// The development binary's name, which the step texts are written with.
-const DEV_PROGRAM: &str = "ceek-enrich";
-
-/// The name this program was started as (`ceek`, `ceek-enrich`), for the
-/// commands the guide prints.
-pub(crate) fn program_name() -> String {
-    std::env::args_os()
-        .next()
-        .and_then(|a| {
-            std::path::Path::new(&a)
-                .file_stem()
-                .map(|s| s.to_string_lossy().into_owned())
-        })
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| DEV_PROGRAM.to_string())
-}
-
-/// `text` with its commands spelt as this program was started, and the name
-/// this program was started as: for the help, which is written once, with the
-/// development binary's name (`ceek --help` under v0.1.0 began "usage:
-/// ceek-enrich <verb>" and named `ceek-enrich` in every line a reader would
-/// copy).
-pub(crate) fn for_this_program(text: &str) -> (String, String) {
-    let program = program_name();
-    let text = if program == DEV_PROGRAM {
-        text.to_string()
-    } else {
-        respell(text, &program)
-    };
-    (text, program)
-}
-
-/// Every step's lines and commands, with the development binary's name
-/// respelt as the program actually running.
-fn spell_program(steps: &mut [Step], program: &str) {
-    if program == DEV_PROGRAM {
-        return;
-    }
-    for step in steps {
-        for s in step.lines.iter_mut().chain(step.commands.iter_mut()) {
-            *s = respell(s, program);
-        }
-    }
-}
-
-/// `s` with the development binary's name respelt as `program` wherever it
-/// stands as a command: opened by the start of the text, a space, a backtick
-/// or a bracket, and closed by a space, a backtick or the end. The name inside
-/// a file path is left alone: the models file is `ceek-enrich/models.toml`
-/// under every binary (`full_install::models_path`), and a guide that respelt
-/// it told the release's reader to write a file the program never opens.
-fn respell(s: &str, program: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut last = 0;
-    for (at, _) in s.match_indices(DEV_PROGRAM) {
-        let end = at + DEV_PROGRAM.len();
-        let opens = s[..at]
-            .chars()
-            .next_back()
-            .is_none_or(|c| matches!(c, ' ' | '`' | '('));
-        let closes = s[end..]
-            .chars()
-            .next()
-            .is_none_or(|c| matches!(c, ' ' | '`'));
-        out.push_str(&s[last..at]);
-        out.push_str(if opens && closes {
-            program
-        } else {
-            DEV_PROGRAM
-        });
-        last = end;
-    }
-    out.push_str(&s[last..]);
-    out
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Status {
@@ -248,14 +173,18 @@ pub async fn run(args: &[String]) -> i32 {
     let mut steps = steps_with_local(&view, &probes, &records, &local);
     // Every command is spelt with the program actually running: `ceek` in
     // the release (crates/ceek), `ceek-enrich` in a development build.
-    let program = program_name();
-    spell_program(&mut steps, &program);
+    let program = program::name();
+    for step in &mut steps {
+        for s in step.lines.iter_mut().chain(step.commands.iter_mut()) {
+            *s = program::spell_as(s, &program);
+        }
+    }
     // -- First look with no model (first_look.rs), 1 of 2: begin. With no
     // models file, the sample that ships already read is offered before the
     // steps, in two commands that need no model; `None` otherwise. --
     let mut first = crate::first_look::look(&view, &records);
     for s in first.iter_mut().flat_map(|f| f.texts_mut()) {
-        *s = respell(s, &program);
+        *s = program::spell_as(s, &program);
     }
     // -- First look with no model, 1 of 2: end --
     if json_out {
@@ -452,6 +381,12 @@ fn steps_with_local(
     if view.exists {
         lines.push(format!("The models file is {file}:"));
         lines.extend(probes.iter().map(|p| format!("  {}", p.line())));
+        if let Some(older) = &view.unread {
+            lines.push(format!(
+                "An older models file, {}, is not read while this one exists.",
+                older.display()
+            ));
+        }
     // -- Servers on this machine (detect.rs), 1 of 2: begin. With one
     // answering, the example is the one `local.lines()` writes below, with
     // that server's URL; the placeholder example is for when none does. --
@@ -753,7 +688,7 @@ fn text(first: Option<&crate::first_look::FirstLook>, steps: &[Step]) -> String 
             s.push_str(&format!("   $ {c}\n"));
         }
     }
-    s.push_str(&format!("\nEvery command: {} --help\n", program_name()));
+    s.push_str(&format!("\nEvery command: {} --help\n", program::name()));
     s
 }
 
@@ -822,26 +757,29 @@ mod tests {
         assert!(steps[2].commands[0].starts_with("ceek-enrich ask notes "));
     }
 
-    /// The release binary is `ceek`, and the models file stays under
-    /// `ceek-enrich/` (`full_install::models_path`): the guide must spell the
-    /// commands with the running program and still name the file it reads.
+    /// The help is written once, with the development binary's name, and
+    /// printed through `program::spell`: under the release it must name no
+    /// command the person does not have.
     #[test]
     fn the_help_under_the_release_name_names_no_development_command() {
-        let help = respell(crate::USAGE, "ceek");
+        let help = program::spell_as(crate::USAGE, "ceek");
         assert!(help.starts_with("usage: ceek <verb>"), "{}", &help[..40]);
         // Every `ceek-enrich` left is inside a path or a name, never a
         // command a reader would type.
-        for (at, _) in help.match_indices(DEV_PROGRAM) {
-            let after = help[at + DEV_PROGRAM.len()..].chars().next();
+        for (at, _) in help.match_indices(program::DEV) {
+            let after = help[at + program::DEV.len()..].chars().next();
             assert!(
                 matches!(after, Some('/' | '-' | '_')),
                 "a development command is left in the help: {:?}",
                 &help[at.saturating_sub(40)..(at + 40).min(help.len())]
             );
         }
-        assert!(help.contains("ceek-enrich/models.toml"));
     }
 
+    /// The guide spells its commands with the running program and still
+    /// names the models file by the path it was given, whatever folder that
+    /// is (an older file under `ceek-enrich/` is read while it is the only
+    /// one: `full_install::default_models_path`).
     #[test]
     fn the_release_name_respells_commands_and_leaves_the_models_file_path() {
         let path = std::path::PathBuf::from("/home/u/.config/ceek-enrich/models.toml");
@@ -852,7 +790,11 @@ mod tests {
                 ..Default::default()
             };
             let mut steps = steps(&view, &[], &[("notes".into(), false)]);
-            spell_program(&mut steps, "ceek");
+            for step in &mut steps {
+                for s in step.lines.iter_mut().chain(step.commands.iter_mut()) {
+                    *s = program::spell_as(s, "ceek");
+                }
+            }
             let models = steps[0].lines.join("\n");
             assert!(
                 models.contains("/home/u/.config/ceek-enrich/models.toml"),

@@ -94,6 +94,7 @@ jobs:
           [ "$code" = 2 ] || { echo "ceek dr exited $code, not its usage's 2"; exit 1; }
           "$bin" guide --json > guide.json
           "$bin" --help > /dev/null
+          scripts/first-run.sh "$bin"
       - name: package
         id: package
         shell: bash

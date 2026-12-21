@@ -8,6 +8,16 @@
 //! root); `--asker replay` answers every model question from the corpus's
 //! recorded answers and never reaches the model service.
 
+/// stderr, with the program named as it was started (program.rs): `ceek` in
+/// the release. It stands in for std's in every module below, so no message
+/// can name a command the person does not have. stdout is not touched: it
+/// carries documents and JSON.
+macro_rules! eprintln {
+    ($($arg:tt)*) => {
+        ::std::eprintln!("{}", $crate::program::spell(&::std::format!($($arg)*)))
+    };
+}
+
 mod add;
 mod answer;
 mod atlas_json;
@@ -38,6 +48,7 @@ mod pdf;
 mod pdf_inline;
 mod pdf_marks;
 mod pdf_open;
+mod program;
 mod receipts;
 mod records;
 mod research;
@@ -103,7 +114,7 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                                               (--index-only stops after the index).
                                               Models: the flags, else the models file
                                               (--models, $CEEK_MODELS, else
-                                              ~/.config/ceek-enrich/models.toml: [embed] and
+                                              ~/.config/ceek/models.toml: [embed] and
                                               [reader], each `model` and `base_url`); none is
                                               defaulted. A server off this machine also needs
                                               `consent = \"personal\"` under its section, or it
@@ -280,19 +291,17 @@ pub async fn run(dr_verb: Option<&'static str>) -> ExitCode {
         "resolve" | "atlas-resolve" => resolve(rest).await,
         "build" => build_atlas(rest).await,
         "help" | "-h" | "--help" => {
-            println!("{}", guide::for_this_program(USAGE).0);
+            println!("{}", program::spell(USAGE));
             0
         }
         // The release's own number: a bug report names it, and v0.1.0
         // answered `--version` with "unknown verb" and the whole help.
         "version" | "-V" | "--version" => {
-            let program = guide::for_this_program("").1;
-            println!("{program} {}", env!("CARGO_PKG_VERSION"));
+            println!("{} {}", program::name(), env!("CARGO_PKG_VERSION"));
             0
         }
         other => {
-            let (usage, program) = guide::for_this_program(USAGE);
-            eprintln!("{program}: unknown verb `{other}`\n{usage}");
+            eprintln!("ceek-enrich: unknown verb `{other}`\n{USAGE}");
             2
         }
     };
@@ -905,12 +914,9 @@ async fn install(args: &[String]) -> i32 {
                         }
                     }
                     if let (Some(read), Some(view)) = (shipped, &shipped_view) {
-                        for line in shipped_read_lines(
-                            read,
-                            view,
-                            unnamed_space.as_ref(),
-                            &guide::program_name(),
-                        ) {
+                        for line in
+                            shipped_read_lines(read, view, unnamed_space.as_ref(), &program::name())
+                        {
                             println!("  {id}: {line}");
                         }
                     }
