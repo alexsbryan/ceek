@@ -4,6 +4,9 @@
 //!
 //! Every list is hand-written, one line per directory; the tree test below
 //! names any directory a list is missing, and any entry with no directory.
+//! [`READS`] holds the records that ship already read, each with its open
+//! layers as bytes (`<id>/layers/`); its tree test names a layer file a list
+//! is missing.
 
 macro_rules! recipe {
     ($id:literal) => {
@@ -63,6 +66,7 @@ pub const RECIPES: &[(&str, &str)] = &[
     recipe!("sec-tagged-facts"),
     recipe!("finer-139"),
     recipe!("wessex-hoard-doc"),
+    recipe!("wessex-hoard-read"),
     recipe!("sep-consciousness-doc"),
     recipe!("sep-zombies-doc"),
     recipe!("federalist-10-51-doc"),
@@ -86,6 +90,13 @@ macro_rules! source {
 /// all it takes (docs/UI_LAYER_SPEC.md §7.1).
 pub const SOURCES: &[(&str, &str, &str)] = &[
     source!("wessex-hoard-doc", "wessex-hoard.md"),
+    // The record that ships already read keeps its source beside it too: the
+    // same file, one copy in the tree.
+    (
+        "wessex-hoard-read",
+        "wessex-hoard.md",
+        include_str!("../wessex-hoard-doc/wessex-hoard.md"),
+    ),
     source!("federalist-10-51-doc", "federalist-10-51.md"),
     source!("civil-disobedience-doc", "civil-disobedience.md"),
     source!("communist-manifesto-doc", "communist-manifesto.md"),
@@ -99,6 +110,61 @@ pub const SOURCES: &[(&str, &str, &str)] = &[
     source!("titanic-collision-doc", "accounts/beesley-collision.md"),
     source!("titanic-collision-doc", "accounts/gracie-iceberg.md"),
 ];
+
+macro_rules! layer {
+    ($id:literal, $path:literal) => {
+        (
+            $path,
+            include_bytes!(concat!("../", $id, "/layers/", $path)).as_slice(),
+        )
+    };
+}
+
+/// A catalogued record that ships already read: its published open layers
+/// (docs/OPEN_LAYERS.md §9) are in the program, so an install rebuilds the
+/// record from them with no model call.
+pub struct Read {
+    pub id: &'static str,
+    /// The model that read it, as the service that served it names it. The
+    /// layers do not carry this name (their ontology key names the embedding
+    /// model), so it is stated here and in the recipe's header.
+    pub reader: &'static str,
+    /// The embedding model, as the layers' manifest names its embed space.
+    pub embedder: &'static str,
+    /// The day it was read, where it was read.
+    pub read_on: &'static str,
+    /// A first question the record answers, and the typed query that asks it
+    /// with no model (`ask <id> --query`).
+    pub question: &'static str,
+    pub typed_query: &'static str,
+    /// `(path, bytes)`: `cec-manifest.json` and every file it lists, each
+    /// under `<id>/layers/` at the path the manifest gives it.
+    pub layers: &'static [(&'static str, &'static [u8])],
+}
+
+/// The records that ship already read. The recipe of each pins its
+/// manifest's sha256 under `[prebuilt]`.
+pub const READS: &[Read] = &[Read {
+    id: "wessex-hoard-read",
+    reader: "qwen/qwen4-35b-a3b",
+    embedder: "Qwen3-Embedding-0.6B",
+    read_on: "2026-12-20",
+    question: "Which coins are made of gold?",
+    typed_query: r#"{"target_type":"coin","relations":[{"relation":"coin_fact.subject","other_type":"coin_fact","where":{"filters":[{"attribute":"metal","op":"eq","value":"gold"}]}}]}"#,
+    layers: &[
+        layer!("wessex-hoard-read", "cec-manifest.json"),
+        layer!("wessex-hoard-read", "documents/part-00000.parquet"),
+        layer!("wessex-hoard-read", "chunks/part-00000.parquet"),
+        layer!("wessex-hoard-read", "embeddings/part-00000.parquet"),
+        layer!("wessex-hoard-read", "ontology/atlas/part-00000.parquet"),
+        layer!(
+            "wessex-hoard-read",
+            "ontology/vocabulary/atlas-ontology.json"
+        ),
+        layer!("wessex-hoard-read", "ontology/seeds/atoms-ann.parquet"),
+        layer!("wessex-hoard-read", "ontology/seeds/atoms_ann.population"),
+    ],
+}];
 
 /// Recipe directories outside the catalog. Kept apart from [`RECIPES`]: the
 /// registry's offline fallback resolves any id it is handed, so bundling
@@ -229,6 +295,53 @@ mod tests {
                 .is_some_and(|r| !r.is_empty() && !r.contains('/'));
             assert!(*file == path || in_folder, "{id}: {file} is not {path}");
         }
+    }
+
+    fn files_under(dir: &Path, prefix: &str, out: &mut BTreeSet<String>) {
+        for entry in std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())) {
+            let entry = entry.expect("dir entry");
+            let name = format!("{prefix}{}", entry.file_name().to_string_lossy());
+            if entry.path().is_dir() {
+                files_under(&entry.path(), &format!("{name}/"), out);
+            } else {
+                out.insert(name);
+            }
+        }
+    }
+
+    /// A record that ships already read is a catalogued recipe whose
+    /// `[prebuilt]` pins a manifest, its `layers` are exactly the files under
+    /// `<id>/layers/`, and no other recipe directory holds layers unlisted.
+    #[test]
+    fn every_shipped_read_lists_its_layers_and_pins_its_manifest() {
+        for read in READS {
+            let recipe = RECIPES
+                .iter()
+                .find(|(id, _)| *id == read.id)
+                .unwrap_or_else(|| panic!("READS names {}, which RECIPES does not", read.id));
+            let doc: toml::Value = toml::from_str(recipe.1).expect("recipe parses");
+            assert_eq!(doc["corpus"]["id"].as_str(), Some(read.id));
+            let pin = doc["prebuilt"]["manifest_sha256"].as_str().unwrap_or("");
+            assert_eq!(pin.len(), 64, "{}: [prebuilt] manifest_sha256", read.id);
+            let listed: BTreeSet<String> = read.layers.iter().map(|(p, _)| p.to_string()).collect();
+            assert_eq!(
+                listed.len(),
+                read.layers.len(),
+                "{}: a layer twice",
+                read.id
+            );
+            assert!(listed.contains("cec-manifest.json"), "{}", read.id);
+            let mut on_disk = BTreeSet::new();
+            files_under(&root().join(read.id).join("layers"), "", &mut on_disk);
+            assert_same(&format!("{} layers", read.id), &listed, &on_disk);
+        }
+        let reads: BTreeSet<String> = READS.iter().map(|r| r.id.to_string()).collect();
+        assert_eq!(reads.len(), READS.len(), "an id twice in READS");
+        let with_layers: BTreeSet<String> = dirs_holding(&root(), "recipe.toml")
+            .into_iter()
+            .filter(|id| root().join(id).join("layers").is_dir())
+            .collect();
+        assert_same("READS", &reads, &with_layers);
     }
 
     #[test]

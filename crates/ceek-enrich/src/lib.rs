@@ -19,6 +19,7 @@ mod coverage;
 mod detect;
 mod disagreements;
 mod door_access;
+mod first_look;
 mod fit;
 mod full_install;
 mod gather;
@@ -108,6 +109,11 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                                               `consent = \"personal\"` under its section, or it
                                               is sent nothing, and a hosted one `api_key_env`,
                                               the variable holding its key.
+                                              A record that ships already read
+                                              (wessex-hoard-read) installs from layers
+                                              inside the program and needs no model named;
+                                              it says who read it and what stays out of
+                                              reach until one is.
                                               --param-env reads a value (a token)
                                               from the environment and never prints it
   publish <corpus> --out <dir> [--grant <class>] [--hf-repo <id>] [--upload] [--delete] [--revision <rev>]
@@ -653,7 +659,53 @@ async fn install(args: &[String]) -> i32 {
         && until.is_none()
         && recipe.prebuilt.is_none()
         && full_install::reads_documents(&recipe);
-    let models = match full_install::resolve_models(&given, reads) {
+    // -- A record that ships already read, 1 of 3: begin. Its layers are in
+    // this program (`ShippedRead`), and they are the install's source unless
+    // `--from` names a folder. Such an install calls no model, so it does
+    // not need one named: with no embed model (flag or models file), the
+    // record takes the embed space its own manifest names, and what stays
+    // out of reach is said after the install (`shipped_read_lines`). With
+    // one named, everything below runs as for any layer install. --
+    let shipped = match (recipe.prebuilt.as_ref(), from) {
+        (Some(p), None) if !p.manifest_sha256.is_empty() => {
+            corpus_engine::recipe_source::default_source().shipped_read(&recipe.corpus.id)
+        }
+        _ => None,
+    };
+    let shipped_view = match shipped {
+        Some(_) => match full_install::models_view_for_guide(given.models_file.as_deref()) {
+            Ok(view) => Some(view),
+            Err(e) => {
+                for line in e.lines() {
+                    eprintln!("error: {line}");
+                }
+                return 2;
+            }
+        },
+        None => None,
+    };
+    let unnamed_space = match (shipped, &shipped_view) {
+        (Some(read), Some(view)) if given.embed_model.is_none() && view.embed.0.is_none() => {
+            match shipped_embed_space(read) {
+                Ok(space) => Some(space),
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    return 1;
+                }
+            }
+        }
+        _ => None,
+    };
+    let resolved = match &unnamed_space {
+        Some((model, _)) => Ok(full_install::Models {
+            embed_model: model.clone(),
+            embed_base_url: None,
+            reader: None,
+        }),
+        None => full_install::resolve_models(&given, reads),
+    };
+    // -- A record that ships already read, 1 of 3: end --
+    let models = match resolved {
         Ok(m) => m,
         Err(e) => {
             for line in e.lines() {
@@ -691,7 +743,9 @@ async fn install(args: &[String]) -> i32 {
             let quirks =
                 sovereign_contracts::embed_quirks::EmbedQuirks::for_model_stem(embed_model)
                     .map(|(_, q)| q);
-            let dimensions = if recipe.index.embedding_dimensions > 0 {
+            let dimensions = if let Some((_, published)) = &unnamed_space {
+                *published
+            } else if recipe.index.embedding_dimensions > 0 {
                 recipe.index.embedding_dimensions
             } else {
                 quirks.as_ref().map_or(0, |q| q.output_dimensions)
@@ -702,11 +756,29 @@ async fn install(args: &[String]) -> i32 {
                 );
                 return 1;
             }
-            let source: std::sync::Arc<dyn corpus_engine::install::LayerSource> = match from {
-                Some(dir) => {
+            let source: std::sync::Arc<dyn corpus_engine::install::LayerSource> = match (
+                from, shipped,
+            ) {
+                (Some(dir), _) => {
                     std::sync::Arc::new(corpus_engine::install::LocalLayerSource::new(dir))
                 }
-                None => std::sync::Arc::new(corpus_engine::install::HfLayerSource::new(
+                // -- A record that ships already read, 2 of 3: begin. Its
+                // layers come from this program; a recipe that names no Hub
+                // repo and ships none here has nowhere to install from, and
+                // is refused before the Hub is asked for a repo with no name. --
+                (None, Some(read)) => std::sync::Arc::new(
+                    corpus_engine::install::BundledLayerSource::of(read.layers.to_vec()),
+                ),
+                (None, None) if prebuilt.hf_repo.trim().is_empty() => {
+                    eprintln!(
+                        "error: {}'s [prebuilt] names no Hub repo and this program ships no layers \
+                         for it; install it from a published folder with --from <repo-dir>",
+                        recipe.corpus.id
+                    );
+                    return 1;
+                }
+                // -- A record that ships already read, 2 of 3: end --
+                (None, None) => std::sync::Arc::new(corpus_engine::install::HfLayerSource::new(
                     &prebuilt.hf_repo,
                     &prebuilt.revision,
                     hf_token(),
@@ -781,21 +853,45 @@ async fn install(args: &[String]) -> i32 {
                             .join(corpus_engine_atlas_reader::ann_store::ANN_TABLE_DIRNAME)
                             .exists()
                     {
-                        match seed_installed_atlas(&atlas_dir, id, embed_model, embed_base_url)
-                            .await
-                        {
-                            Ok(line) => println!("  {id}: {line}"),
-                            Err(e) => {
-                                eprintln!(
-                                    "error: the atlas's seed table: {e}; the records are installed, \
-                                     and a search by meaning (the claims map, grounding) is refused; \
-                                     with the embed server up, delete {} and install again",
-                                    report.dest.display()
-                                );
-                                return 1;
+                        // -- A record that ships already read, 3 of 3: begin.
+                        // With no embed model named there is none to build
+                        // the table with: its absence is said, not an error. --
+                        if let Some((model, _)) = &unnamed_space {
+                            println!(
+                                "  {id}: no seed table: these layers carry none, and building one \
+                                 takes the embedding model they were embedded with, {model}, which \
+                                 no flag or models file names; the claims map and grounding are \
+                                 refused until {} is deleted and installed again with it named",
+                                report.dest.display()
+                            );
+                        } else {
+                            match seed_installed_atlas(&atlas_dir, id, embed_model, embed_base_url)
+                                .await
+                            {
+                                Ok(line) => println!("  {id}: {line}"),
+                                Err(e) => {
+                                    eprintln!(
+                                        "error: the atlas's seed table: {e}; the records are installed, \
+                                         and a search by meaning (the claims map, grounding) is refused; \
+                                         with the embed server up, delete {} and install again",
+                                        report.dest.display()
+                                    );
+                                    return 1;
+                                }
                             }
                         }
                     }
+                    if let (Some(read), Some(view)) = (shipped, &shipped_view) {
+                        for line in shipped_read_lines(
+                            read,
+                            view,
+                            unnamed_space.as_ref(),
+                            &guide::program_name(),
+                        ) {
+                            println!("  {id}: {line}");
+                        }
+                    }
+                    // -- A record that ships already read, 3 of 3: end --
                     return 0;
                 }
                 Err(e) => {
@@ -950,6 +1046,92 @@ fn hf_token() -> Option<String> {
         .ok()
         .map(|t| t.trim().to_string())
         .filter(|t| !t.is_empty())
+}
+
+/// The embed space a shipped record's own manifest names: the model and its
+/// dimensions. An install with no embed model named stamps the record with
+/// it, since those are the vectors the layers hold.
+fn shipped_embed_space(
+    read: &corpus_engine::recipe_source::ShippedRead,
+) -> Result<(String, usize), String> {
+    let manifest = read
+        .layers
+        .iter()
+        .find(|(path, _)| *path == "cec-manifest.json")
+        .ok_or_else(|| format!("this program ships no cec-manifest.json for {}", read.id))?;
+    let manifest: serde_json::Value = serde_json::from_slice(manifest.1)
+        .map_err(|e| format!("{}'s shipped cec-manifest.json: {e}", read.id))?;
+    let space = &manifest["embed_space"];
+    match (space["model"].as_str(), space["dimensions"].as_u64()) {
+        (Some(model), Some(dimensions)) if dimensions > 0 => {
+            Ok((model.to_string(), dimensions as usize))
+        }
+        _ => Err(format!(
+            "{}'s shipped cec-manifest.json names no embed space",
+            read.id
+        )),
+    }
+}
+
+/// What an install of a record that ships already read says once the record
+/// is in place: who read it, and each thing this machine cannot do with it
+/// yet, with what to write to get it. Nothing here is skipped in silence
+/// (AGENTS rule 4): a model this machine does not name is named.
+fn shipped_read_lines(
+    read: &corpus_engine::recipe_source::ShippedRead,
+    view: &full_install::ModelsView,
+    unnamed_space: Option<&(String, usize)>,
+    program: &str,
+) -> Vec<String> {
+    let file = view.path.as_ref().map_or_else(
+        || "a models file (--models <file>)".to_string(),
+        |p| p.display().to_string(),
+    );
+    let mut lines = vec![format!(
+        "read by {} on {}, not by a model of yours, and embedded by {}; its layers came from \
+         inside this program",
+        read.reader, read.read_on, read.embedder
+    )];
+    if let Some((model, dimensions)) = unnamed_space {
+        lines.push(format!(
+            "no embed model is named (--embed-model, or [embed] in {file}), so the layers' embed \
+             space, {model} at {dimensions} dimensions, was not checked against a model of yours"
+        ));
+        // Where each is read, so the line says no more than the code does:
+        // `research` embeds at [embed]'s base_url unless [research] names
+        // its own (full_install.rs, `models_view_as`); the door reads a name
+        // by meaning only when started with its two embed flags (mcp.rs).
+        lines.push(format!(
+            "not possible yet: search by meaning, which embeds a question's words with the model \
+             the record was embedded with. `{program} research` embeds at [embed]'s base_url; \
+             the door reads a name no record carries when started as `{program} mcp \
+             --embed-model {model} --embed-base-url <url>`. In {file}:\n      [embed]\n      \
+             model = \"{model}\"\n      base_url = \"<the server that serves it>\""
+        ));
+    }
+    if view.query.0.is_none() || view.query.1.is_none() {
+        lines.push(format!(
+            "not possible yet: a question in plain words, which a model turns into a typed query. \
+             To get it, write in {file}:\n      [query]\n      model = \"<your chat model>\"\n      \
+             base_url = \"<its server>\""
+        ));
+    }
+    // Seen on this sample, 2026-12-20: a question naming a record that no
+    // claim answers came back `searched, not found` from the store the
+    // reader built and `not searched` ("derived documents disagree with the
+    // stamped count") from its layers installed, which hold the claims but
+    // not the reader's answer for each window.
+    lines.push(
+        "not possible from layers: the answer `searched, not found`. The layers hold the read's \
+         claims, not the reader's account of each document, so a question no claim answers \
+         comes back `not searched`"
+            .to_string(),
+    );
+    lines.push(format!(
+        "it answers a typed query now, with no model: {}\n      {program} ask {} --query '{}'",
+        read.question, read.id, read.typed_query
+    ));
+    lines
 }
 
 /// Build an installed atlas's seed table (`atlas/atoms_ann.lance`) through

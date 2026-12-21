@@ -1,0 +1,156 @@
+# The Wessex Down hoard, already read: the sample a newcomer installs with no
+# model at all. Same source and ontology as wessex-hoard-doc/ (which stays the
+# sample a user's own reader reads); this one ships its open layers inside the
+# program (layers/, `READS` in src/lib.rs), so `ceek-enrich install
+# wessex-hoard-read` rebuilds the record from them and makes no model call.
+#
+# Who read it: the reader was qwen/qwen4-35b-a3b, an open model served by
+# OpenRouter (https://openrouter.ai/api); the passages and the graph's atoms
+# were embedded by Qwen3-Embedding-0.6B (Q8_0 GGUF on llama.cpp's
+# llama-server, --pooling last). Read on 2026-12-20 by
+# `ceek-enrich install <this recipe, without its [prebuilt] block>`, a debug
+# build from a working copy at commit 0847d53 (its build folder was shared
+# with other working copies, so it was not shown that every crate in it was
+# that commit's), then `ceek-enrich publish wessex-hoard-read --out <dir>
+# --no-snapshot`; publishing that store again with the build that first
+# shipped these layers gave the same manifest hash. 20 documents, 22 records
+# (9 coin, 5 person, 4 ruler, 4 mint), 84 claims, 13 drops: 11 claims left
+# with no subject, where the resolve step gave no answer for a person or a
+# mint, and 2 with no attribution. The moneyer Deigmund is in a coin's
+# quote but has no record of his own. The layers name the embedding model
+# (the manifest's embed space) but not the reader: the reader's name and the
+# date are this comment's and `READS`'s.
+#
+# The document ids are the path the source had on the machine that read it
+# (file:///private/tmp/.../wessex-hoard-read/wessex-hoard.md): they are the
+# record's names for its documents, not files on yours. The text is this
+# repository's own writing, so the record carries the repository's licence
+# and may be redistributed.
+[corpus]
+custody = "public-web"
+description = "Coin catalogues, hoard reports and articles, already read claim by claim with each claim pinned to its words: installs from layers inside the program, with no model."
+id = "wessex-hoard-read"
+license = "AGPL-3.0-or-later"
+mesh_sharing = true
+name = "The Wessex Down Hoard, already read (document reader, read pins)"
+schema_version = 1
+
+[acquire]
+path = "wessex-hoard.md"
+type = "local_file"
+
+[chunk]
+max_chars = 2000
+overlap_chars = 200
+type = "paragraph"
+
+[extract]
+type = "markdown"
+
+[index]
+fts = true
+vector = true
+
+[enrichment]
+domain = "numismatics"
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+reader = "document"
+guidance = """
+This corpus is numismatic scholarship: coin catalogues, hoard reports and dating
+arguments. Each coin type is a thing in its own right. Record what the text states
+about each coin, each fact with the words that state it: who it was struck for,
+where, in what metal, its weight, and when. Attributions are dating arguments made
+by a scholar, graded by the evidence offered; later articles dispute earlier ones.
+"""
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "coin"
+description = "A coin type or issue: a catalogue entry, a series, a ruler's coinage."
+identity_criterion = "Two mentions are one coin when they name the same coin type or issue: the same catalogue entry, or the same ruler's issue of the same denomination and type."
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "person"
+description = "A king, moneyer or scholar."
+identity_criterion = "Two mentions are one person when they name the same individual, by name alone or with a title or kingdom (Beonna, Beonna of East Anglia, Beonna, king of the East Angles)."
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "ruler"
+role_of = "person"
+
+[[enrichment.ontology.types]]
+kind = "entity"
+name = "mint"
+description = "A place where coins were struck."
+identity_criterion = "Two mentions are one mint when they name the same place of striking, under its old or modern name."
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "coin_fact"
+force = "assertive"
+subject = "coin"
+description = "What the text states about one coin: who it was struck for, where, in what metal, its weight or when."
+
+[[enrichment.ontology.types.attributes]]
+name = "ruler"
+type = "ref"
+of = "ruler"
+
+[[enrichment.ontology.types.attributes]]
+name = "mint"
+type = "ref"
+of = "mint"
+
+[[enrichment.ontology.types.attributes]]
+name = "metal"
+type = "text"
+values = ["gold", "silver", "billon", "copper"]
+
+[[enrichment.ontology.types.attributes]]
+name = "weight"
+type = "quantity"
+unit = "g"
+
+[[enrichment.ontology.types.attributes]]
+name = "struck"
+type = "time"
+range = true
+
+[[enrichment.ontology.types]]
+kind = "claim"
+name = "attribution"
+force = "assertive"
+subject = "coin"
+description = "A scholar's argument for when or for whom a coin was struck, graded by the evidence offered."
+grades = ["die-link", "hoard-context", "stylistic", "metrological"]
+
+[[enrichment.ontology.types.attributes]]
+name = "scholar"
+type = "ref"
+of = "person"
+
+[[enrichment.ontology.types.attributes]]
+name = "proposed_date"
+type = "time"
+range = true
+
+[enrichment.ontology.tension]
+between = ["attribution"]
+
+[enrichment.ontology.change]
+clock = "none"
+
+# The layers ship inside the program, not on the Hub, so there is no repo to
+# name: `install` takes them from the binary and checks them as it checks a
+# download (this manifest hash, then each file's hash in the manifest). A
+# program that does not bundle them refuses by name.
+[prebuilt]
+hf_repo = ""
+manifest_sha256 = "5540f2318b99dceaa8480e6b65e3921b7bd745ff3b780e0ca164bb2454dfa093"
+chunk_text = "inline"

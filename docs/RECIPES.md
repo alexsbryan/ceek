@@ -428,6 +428,12 @@ recipe's `toml_url` (used only when the registry carries its SHA-256 and it
 matches; no entry carries one), then the copy bundled into the binary.
 Passing the recipe as `recipe_toml` skips the lookup.
 
+A shipped recipe may ship its record already read as well: its open layers
+under `crates/corpus-engine-recipes/<id>/layers/`, listed in `READS` in
+`src/lib.rs`, with its `[prebuilt] manifest_sha256` pinning them. `ceek
+install wessex-hoard-read` installs the hoard sample that way, with no model
+and no download ([Open layers](OPEN_LAYERS.md), section 9).
+
 ## What this build reads
 
 | Stage | Supported | Refused in this build |

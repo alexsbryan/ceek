@@ -27,6 +27,14 @@ came along. They work, but they will look strange:
   matches; no entry carries one, so the shipped copy installs. To avoid the
   request, post the recipe as `recipe_toml`, or put an override in
   `<data root>/recipes/`.
+- **A record installed from layers.** `ceek install wessex-hoard-read`
+  installs the read's claims without the reader's answer for each window,
+  which published layers do not carry. A typed question the record states
+  is answered with its quotes and tokens; a question no claim answers comes
+  back `not searched`, where the store the reader built says `searched, not
+  found`, and an answer's `Searched:` line counts 0 documents (seen on that
+  record, 2026-12-20). Its document ids are the paths the source had on the
+  machine that read it, not files on yours.
 - **`sovereign-*` names.** Many crates keep the old prefix. The HTTP
   client's user agent names `sovereign.dev`.
 - **Placeholder binaries.** In a source build, `u-serve`, `u-cli`,

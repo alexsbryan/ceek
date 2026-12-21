@@ -27,7 +27,7 @@ const DEV_PROGRAM: &str = "ceek-enrich";
 
 /// The name this program was started as (`ceek`, `ceek-enrich`), for the
 /// commands the guide prints.
-fn program_name() -> String {
+pub(crate) fn program_name() -> String {
     std::env::args_os()
         .next()
         .and_then(|a| {
@@ -250,6 +250,14 @@ pub async fn run(args: &[String]) -> i32 {
     // the release (crates/ceek), `ceek-enrich` in a development build.
     let program = program_name();
     spell_program(&mut steps, &program);
+    // -- First look with no model (first_look.rs), 1 of 2: begin. With no
+    // models file, the sample that ships already read is offered before the
+    // steps, in two commands that need no model; `None` otherwise. --
+    let mut first = crate::first_look::look(&view, &records);
+    for s in first.iter_mut().flat_map(|f| f.texts_mut()) {
+        *s = respell(s, &program);
+    }
+    // -- First look with no model, 1 of 2: end --
     if json_out {
         let out = json!({
             "program": program,
@@ -258,6 +266,7 @@ pub async fn run(args: &[String]) -> i32 {
             "models_file": view.path.as_ref().map(|p| p.display().to_string()),
             "models_file_exists": view.exists,
             "local_servers": local.json(),
+            "first_look": first.as_ref().map(crate::first_look::FirstLook::json),
             "records": records.iter().map(|(id, graph)| json!({"id": id, "graph": graph})).collect::<Vec<_>>(),
             "steps": steps.iter().map(|s| json!({
                 "id": s.id,
@@ -272,7 +281,7 @@ pub async fn run(args: &[String]) -> i32 {
             serde_json::to_string_pretty(&out).unwrap_or_else(|_| out.to_string())
         );
     } else {
-        print!("{}", text(&steps));
+        print!("{}", text(first.as_ref(), &steps));
     }
     0
 }
@@ -708,13 +717,28 @@ fn research_step(view: &ModelsView, probe: Option<&Probe>, target: &str) -> Step
     }
 }
 
-fn text(steps: &[Step]) -> String {
+fn text(first: Option<&crate::first_look::FirstLook>, steps: &[Step]) -> String {
     let mut s = format!(
         "ceek {} — answers from your own documents, every claim cited to its words.\n\
          Data: {}\n",
         env!("CARGO_PKG_VERSION"),
         paths::data_root().display()
     );
+    // -- First look with no model, 2 of 2: begin. Before step 1 and not
+    // numbered: the steps name each other by number. --
+    if let Some(first) = first {
+        s.push_str(&format!("\n{}\n", first.title));
+        for line in &first.lines {
+            s.push_str(&format!("   {line}\n"));
+        }
+        for c in &first.commands {
+            s.push_str(&format!("   $ {c}\n"));
+        }
+        for line in &first.after {
+            s.push_str(&format!("   {line}\n"));
+        }
+    }
+    // -- First look with no model, 2 of 2: end --
     for (n, step) in steps.iter().enumerate() {
         s.push_str(&format!(
             "\n{}. {}  [{}]\n",

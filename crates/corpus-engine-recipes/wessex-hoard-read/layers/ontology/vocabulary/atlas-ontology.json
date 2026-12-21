@@ -1,0 +1,377 @@
+{
+  "schema_version": "1.0",
+  "ontology_version": 1,
+  "pipeline_id": "custom_atlas",
+  "policies": {
+    "shape": {
+      "types": [
+        {
+          "name": "coin",
+          "kind": "entity",
+          "description": "A coin type or issue: a catalogue entry, a series, a ruler's coinage.",
+          "attributes": [],
+          "specializes": null,
+          "role_of": null,
+          "from": null,
+          "to": null,
+          "participants": {},
+          "of": null,
+          "source": null,
+          "label": null,
+          "identity": [],
+          "identity_fallback": [],
+          "identity_criterion": "Two mentions are one coin when they name the same coin type or issue: the same catalogue entry, or the same ruler's issue of the same denomination and type.",
+          "force": null,
+          "deontic": [],
+          "subject": null,
+          "grades": [],
+          "anchors": [],
+          "scope": null
+        },
+        {
+          "name": "person",
+          "kind": "entity",
+          "description": "A king, moneyer or scholar.",
+          "attributes": [],
+          "specializes": null,
+          "role_of": null,
+          "from": null,
+          "to": null,
+          "participants": {},
+          "of": null,
+          "source": null,
+          "label": null,
+          "identity": [],
+          "identity_fallback": [],
+          "identity_criterion": "Two mentions are one person when they name the same individual, by name alone or with a title or kingdom (Beonna, Beonna of East Anglia, Beonna, king of the East Angles).",
+          "force": null,
+          "deontic": [],
+          "subject": null,
+          "grades": [],
+          "anchors": [],
+          "scope": null
+        },
+        {
+          "name": "ruler",
+          "kind": "entity",
+          "description": "",
+          "attributes": [],
+          "specializes": null,
+          "role_of": "person",
+          "from": null,
+          "to": null,
+          "participants": {},
+          "of": null,
+          "source": null,
+          "label": null,
+          "identity": [],
+          "identity_fallback": [],
+          "identity_criterion": "Two mentions are one ruler when they name the same ruler, however the name is written.",
+          "force": null,
+          "deontic": [],
+          "subject": null,
+          "grades": [],
+          "anchors": [],
+          "scope": null
+        },
+        {
+          "name": "mint",
+          "kind": "entity",
+          "description": "A place where coins were struck.",
+          "attributes": [],
+          "specializes": null,
+          "role_of": null,
+          "from": null,
+          "to": null,
+          "participants": {},
+          "of": null,
+          "source": null,
+          "label": null,
+          "identity": [],
+          "identity_fallback": [],
+          "identity_criterion": "Two mentions are one mint when they name the same place of striking, under its old or modern name.",
+          "force": null,
+          "deontic": [],
+          "subject": null,
+          "grades": [],
+          "anchors": [],
+          "scope": null
+        },
+        {
+          "name": "coin_fact",
+          "kind": "claim",
+          "description": "What the text states about one coin: who it was struck for, where, in what metal, its weight or when.",
+          "attributes": [
+            {
+              "name": "ruler",
+              "type": "ref",
+              "of": "ruler",
+              "description": ""
+            },
+            {
+              "name": "mint",
+              "type": "ref",
+              "of": "mint",
+              "description": ""
+            },
+            {
+              "name": "metal",
+              "type": "text",
+              "values": [
+                "gold",
+                "silver",
+                "billon",
+                "copper"
+              ],
+              "description": ""
+            },
+            {
+              "name": "weight",
+              "type": "quantity",
+              "unit": "g",
+              "description": ""
+            },
+            {
+              "name": "struck",
+              "type": "time",
+              "range": true,
+              "description": ""
+            }
+          ],
+          "specializes": null,
+          "role_of": null,
+          "from": null,
+          "to": null,
+          "participants": {},
+          "of": null,
+          "source": null,
+          "label": null,
+          "identity": [],
+          "identity_fallback": [],
+          "force": "assertive",
+          "deontic": [],
+          "subject": "coin",
+          "grades": [],
+          "anchors": [],
+          "scope": null
+        },
+        {
+          "name": "attribution",
+          "kind": "claim",
+          "description": "A scholar's argument for when or for whom a coin was struck, graded by the evidence offered.",
+          "attributes": [
+            {
+              "name": "scholar",
+              "type": "ref",
+              "of": "person",
+              "description": ""
+            },
+            {
+              "name": "proposed_date",
+              "type": "time",
+              "range": true,
+              "description": ""
+            }
+          ],
+          "specializes": null,
+          "role_of": null,
+          "from": null,
+          "to": null,
+          "participants": {},
+          "of": null,
+          "source": null,
+          "label": null,
+          "identity": [],
+          "identity_fallback": [],
+          "force": "assertive",
+          "deontic": [],
+          "subject": "coin",
+          "grades": [
+            "die-link",
+            "hoard-context",
+            "stylistic",
+            "metrological"
+          ],
+          "anchors": [],
+          "scope": null
+        }
+      ],
+      "max_entities_per_section": null
+    },
+    "assertion": {
+      "voices": {
+        "not_entities": [],
+        "self": null,
+        "attributed_to": []
+      },
+      "must_not": []
+    },
+    "identity": {
+      "identity": {},
+      "identity_fallback": {}
+    },
+    "change": {
+      "clock": "none",
+      "supersedes": {}
+    },
+    "derivation": {
+      "tension": {
+        "label": null,
+        "between": [
+          "attribution"
+        ],
+        "same": null,
+        "not_conflicts": []
+      },
+      "patterns": [],
+      "configurations": false,
+      "arguments": false,
+      "derived": {
+        "paths": [],
+        "sets": [],
+        "folds": []
+      }
+    },
+    "prose": {
+      "guidance": "This corpus is numismatic scholarship: coin catalogues, hoard reports and dating\narguments. Each coin type is a thing in its own right. Record what the text states\nabout each coin, each fact with the words that state it: who it was struck for,\nwhere, in what metal, its weight, and when. Attributions are dating arguments made\nby a scholar, graded by the evidence offered; later articles dispute earlier ones.\n",
+      "terms": {
+        "concern_term": "concern",
+        "position_term": "position",
+        "tension_term": "tension",
+        "absence_term": "gap",
+        "evidence_term": "passage"
+      }
+    },
+    "navigation": {
+      "thematic": {
+        "seed": {
+          "kinds": [
+            "Configuration",
+            "Entity",
+            "Summary"
+          ],
+          "entity_types": [
+            "concept"
+          ],
+          "declared": false,
+          "budgets": {
+            "Summary": 8
+          }
+        },
+        "walk": [
+          "Involves",
+          "Tension",
+          "Grounds",
+          "Configures"
+        ],
+        "hops": 2,
+        "budget": 12,
+        "exemplars": [
+          "what is this about",
+          "what are the themes",
+          "what does this work say as a whole",
+          "summarise what this is concerned with"
+        ],
+        "summary_sources": [
+          "atoms",
+          "raptor"
+        ]
+      },
+      "trajectory": {
+        "seed": {
+          "kinds": [
+            "Entity",
+            "State"
+          ],
+          "entity_types": [],
+          "declared": false,
+          "budgets": {}
+        },
+        "walk": [
+          "Transition",
+          "Causes"
+        ],
+        "hops": 2,
+        "budget": 12,
+        "exemplars": [
+          "how does this change",
+          "how did it develop over time",
+          "what happens to them over the course of it",
+          "trace the arc of this"
+        ],
+        "summary_sources": []
+      },
+      "tension": {
+        "seed": {
+          "kinds": [
+            "Claim",
+            "Position"
+          ],
+          "entity_types": [],
+          "declared": false,
+          "budgets": {}
+        },
+        "walk": [
+          "Tension",
+          "OpposesIn"
+        ],
+        "hops": 1,
+        "budget": 12,
+        "exemplars": [
+          "where does it disagree",
+          "what tensions does it raise",
+          "which claims contradict each other",
+          "what are the objections to this position"
+        ],
+        "summary_sources": []
+      },
+      "enumeration": {
+        "seed": {
+          "kinds": [],
+          "entity_types": [],
+          "declared": true,
+          "budgets": {}
+        },
+        "walk": [],
+        "hops": 0,
+        "budget": 12,
+        "exemplars": [
+          "which ones are there",
+          "list all of them",
+          "which types of things are included",
+          "what items does the collection contain",
+          "which members belong to this group",
+          "what kinds are represented in it",
+          "name every category it covers",
+          "which ones does it record"
+        ],
+        "summary_sources": []
+      },
+      "lookup": {
+        "seed": {
+          "kinds": [
+            "Entity",
+            "Event",
+            "Relation"
+          ],
+          "entity_types": [],
+          "declared": false,
+          "budgets": {}
+        },
+        "walk": [
+          "Involves"
+        ],
+        "hops": 1,
+        "budget": 12,
+        "exemplars": [
+          "who is this person",
+          "tell me about this one",
+          "what is this thing",
+          "give me the entry for it"
+        ],
+        "summary_sources": []
+      }
+    },
+    "reader": "document"
+  }
+}

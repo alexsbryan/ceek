@@ -689,7 +689,9 @@ mod tests {
         // + the seven 2026-12-07 document-reader graphs (sep-zombies-doc and six
         // public-domain texts shipped beside their recipes).
         // + titanic-collision-doc (2026-12-07, two accounts, one document each).
-        assert_eq!(entries.len(), 50, "snapshot should have 50 entries");
+        // + wessex-hoard-read (2026-12-20, the hoard already read: its layers
+        // ship in the program, so it installs with no model).
+        assert_eq!(entries.len(), 51, "snapshot should have 51 entries");
     }
 
     #[test]
@@ -810,7 +812,8 @@ sha256 = ""
         //   + wessex-hoard-doc and sep-consciousness-doc (2026-12 document-reader graphs).
         //   + the seven 2026-12-07 document-reader graphs.
         //   + titanic-collision-doc (2026-12-07, two accounts).
-        assert_eq!(catalog.len(), 50);
+        //   + wessex-hoard-read (2026-12-20, ships already read).
+        assert_eq!(catalog.len(), 51);
         assert!(catalog.iter().any(|c| c.id == "brothers-karamazov-book-1"));
         assert!(catalog.iter().any(|c| c.id == "sec-filings-company"));
         assert!(catalog.iter().any(|c| c.id == "email-archive"));

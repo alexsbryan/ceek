@@ -556,6 +556,42 @@ shard.
    for any chunk. A recipe with a `[prebuilt]` block acquires nothing, so its
    acquisition parameters (a source path) are not asked for.
 
+**A record that ships already read** (2026-12-20). The layers a recipe's
+`manifest_sha256` pins may be inside the program instead of on the Hub:
+`crates/corpus-engine-recipes/<id>/layers/` holds `cec-manifest.json` and
+every file it lists, `READS` in that crate's `src/lib.rs` lists them with who
+read the record, and `install::BundledLayerSource` serves them to the same
+install, under the same checks (the recipe's manifest hash, then each file's
+hash in the manifest; `shipped_read::shipped_bytes_that_do_not_match_are_refused_by_name`).
+The recipe's `hf_repo` is empty, and `--from <repo>` still overrides the
+source. One record ships this way, `wessex-hoard-read`: the hoard sample,
+read on 2026-12-20 by `qwen/qwen4-35b-a3b` and embedded by
+`Qwen3-Embedding-0.6B`, eight files and 323,915 bytes.
+
+Such an install is the one install that needs no model named. With no embed
+model (`--embed-model`, or `[embed]` in the models file) there is nothing to
+check the manifest's embed space against, so the record is stamped with the
+space the manifest names and the install says so; with one named, step 2
+runs as above. It then says what this machine cannot do with the record
+yet, each with what to write in the models file: search by meaning (a
+question's words are embedded by the model the layers were embedded with,
+which `research` reaches at `[embed]`'s `base_url` and the door by its
+`--embed-model` and `--embed-base-url`), and a question in plain words
+(`[query]`). Every other install
+still refuses without its models, the Hub and `--from` installs included.
+
+Two limits of what the layers carry show on it (seen 2026-12-20), and the
+install names the first. The layers hold the read's claims but not the
+reader's answer for each window, so the coverage record is not derived
+again: a typed question the record states is answered with its quotes and
+tokens, but a question no claim answers comes back `not searched` ("derived
+documents disagree with the stamped count"), where the store the reader
+built says `searched, not found`, and an answer's `Searched:` line counts 0
+documents. And the document ids are the paths the source had on the machine
+that read it. The layers also do not name the reader (the ontology key's
+`model` is the embedding model), so the reader's name and the date are
+`READS`'s and the recipe header's.
+
 The archive URL form stays `https://huggingface.co/datasets/{hf_repo}/resolve/{revision}/{path}`
 (`corpus-engine/src/engine/ingest_prebuilt.rs:90`, which uses the recipe's
 `revision`), and `HF_TOKEN` reaches private repos as it does now

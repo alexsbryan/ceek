@@ -21,7 +21,8 @@ use crate::rebuild::{rebuild_from_layers, RebuildMeta, RebuildOptions};
 use crate::recipe::{ChunkText, Recipe};
 
 /// Where a published corpus's files come from. The Hub implementation is
-/// [`HfLayerSource`]; tests use a local directory.
+/// [`HfLayerSource`]; a record that ships already read comes from
+/// [`BundledLayerSource`]; tests use a local directory.
 #[async_trait]
 pub trait LayerSource: Send + Sync {
     async fn get(&self, path: &str) -> Result<Vec<u8>>;
@@ -89,6 +90,36 @@ impl LocalLayerSource {
 impl LayerSource for LocalLayerSource {
     async fn get(&self, path: &str) -> Result<Vec<u8>> {
         Ok(std::fs::read(self.root.join(path))?)
+    }
+}
+
+/// Published layers that ship inside the program, for a record that ships
+/// already read ([`crate::recipe_source::ShippedRead`]): no download and no
+/// folder. The install's checks are the same as the Hub source's, so bytes
+/// that are not the ones the recipe's manifest hash pins are refused.
+pub struct BundledLayerSource {
+    files: Vec<(&'static str, &'static [u8])>,
+}
+
+impl BundledLayerSource {
+    /// A source over `(path, bytes)`, as a shipped read lists its layers.
+    pub fn of(files: Vec<(&'static str, &'static [u8])>) -> Self {
+        Self { files }
+    }
+}
+
+#[async_trait]
+impl LayerSource for BundledLayerSource {
+    async fn get(&self, path: &str) -> Result<Vec<u8>> {
+        self.files
+            .iter()
+            .find(|(p, _)| *p == path)
+            .map(|(_, bytes)| bytes.to_vec())
+            .ok_or_else(|| {
+                Error::InvalidInput(format!(
+                    "install refused: the program ships no layer file {path:?} for this record"
+                ))
+            })
     }
 }
 

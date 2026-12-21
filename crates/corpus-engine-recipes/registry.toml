@@ -644,6 +644,21 @@ mesh_sharing = false
 toml_url = "https://raw.githubusercontent.com/alexsbryan/sovereign-recipes/main/wessex-hoard-doc/recipe.toml"
 sha256 = ""
 
+# The same hoard already read (2026-12-20): its open layers ship inside the
+# program (`READS` in src/lib.rs), so `ceek-enrich install wessex-hoard-read`
+# makes no model call. A first look, not a picker offer: no `catalog_status`.
+[[recipes]]
+id = "wessex-hoard-read"
+name = "The Wessex Down Hoard, already read (document reader, read pins)"
+description = "Coin catalogues, hoard reports and articles, already read claim by claim with each claim pinned to its words: installs from layers inside the program, with no model."
+license = "AGPL-3.0-or-later"
+size_compressed_gb = 0.0003
+size_indexed_gb = 0.001
+enrichment_enabled = true
+mesh_sharing = true
+toml_url = "https://raw.githubusercontent.com/alexsbryan/sovereign-recipes/main/wessex-hoard-read/recipe.toml"
+sha256 = ""
+
 [[recipes]]
 id = "sep-consciousness-doc"
 name = "SEP: Consciousness (document reader, read pins)"

@@ -1,0 +1,105 @@
+{
+  "layout": 1,
+  "corpus_id": "wessex-hoard-read",
+  "recipe_sha256": "1835c4cc24c5e45bfecda3be547f8e1eb9c672369463da9205f5dc9e3c4a6702",
+  "text_bytes": 10023,
+  "chunk_text": "inline",
+  "embed_space": {
+    "model": "Qwen3-Embedding-0.6B",
+    "dimensions": 1024,
+    "element": "f16",
+    "model_revision": null,
+    "quirks": {
+      "pooling": "last",
+      "normalize": "application",
+      "query_instruction": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ",
+      "document_instruction": "",
+      "eos_token": "<|endoftext|>",
+      "output_dimensions": 1024
+    }
+  },
+  "ontologies": [
+    {
+      "name": "atlas",
+      "layout": 1,
+      "key": {
+        "ontology_version": "2.5",
+        "pass": "atlas",
+        "pass_version": "0.1.0",
+        "config_sha256": "2b1029776f1b9d5f983a802884348f1a9a912c5bf70da03c7a8f60253da40925",
+        "model": "Qwen3-Embedding-0.6B",
+        "input_fingerprint": "bf6d597d345eaa64ec767092e9c5580cec6d517bb25ceb4b45e416f61c93dadd"
+      },
+      "files": [
+        {
+          "path": "ontology/atlas/part-00000.parquet",
+          "layer": "ontology",
+          "sha256": "316a842d439340e86f12aaf8d61f3718f17f32ecc4f77397d38886ce45d4f234",
+          "bytes": 29093,
+          "rows": 195
+        }
+      ]
+    }
+  ],
+  "atlas": {
+    "atoms_sha256": "81f55745c880ce4c498839d9c9c05a5b0b4b5eb79ffb95bdd7b54c6de0fea127"
+  },
+  "files": [
+    {
+      "path": "documents/part-00000.parquet",
+      "layer": "documents",
+      "ontology": null,
+      "sha256": "aa944f0c7cb8b09b83338f98ba11502341910eef48498964972edafa67d6b05a",
+      "bytes": 12218,
+      "rows": 20
+    },
+    {
+      "path": "chunks/part-00000.parquet",
+      "layer": "chunks",
+      "ontology": null,
+      "sha256": "4eb790d19570a67706a53b82aed86d40c3154e0bf9501eec65b805c60b439754",
+      "bytes": 10137,
+      "rows": 20
+    },
+    {
+      "path": "embeddings/part-00000.parquet",
+      "layer": "embeddings",
+      "ontology": null,
+      "sha256": "a4680b977d7e1cec6e018379458fe04bf136e27a601a76e6bd89169f28ea19a3",
+      "bytes": 40060,
+      "rows": 20
+    },
+    {
+      "path": "ontology/atlas/part-00000.parquet",
+      "layer": "ontology",
+      "ontology": "atlas",
+      "sha256": "316a842d439340e86f12aaf8d61f3718f17f32ecc4f77397d38886ce45d4f234",
+      "bytes": 29093,
+      "rows": 195
+    },
+    {
+      "path": "ontology/vocabulary/atlas-ontology.json",
+      "layer": "vocabulary",
+      "ontology": null,
+      "sha256": "96c4826ee475b56738ac9b84edd84120c717f13940cb6bcb9aeb70c4300c7786",
+      "bytes": 10223,
+      "rows": 0
+    },
+    {
+      "path": "ontology/seeds/atoms-ann.parquet",
+      "layer": "seeds",
+      "ontology": null,
+      "sha256": "1302b51c288ad1355adc8686de2cf8b6d0d44bdb84822c182ab620ff388d9a0b",
+      "bytes": 218985,
+      "rows": 106
+    },
+    {
+      "path": "ontology/seeds/atoms_ann.population",
+      "layer": "seeds",
+      "ontology": null,
+      "sha256": "12543c43ac63b2dc9026d8323a96b545bc8ca2ece3de4a89854264e611ad1be8",
+      "bytes": 100,
+      "rows": 0
+    }
+  ]
+}

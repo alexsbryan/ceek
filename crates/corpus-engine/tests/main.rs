@@ -119,6 +119,8 @@ mod records_tables;
 mod reindex_stamps_freshness;
 #[path = "main/sharding_round_trip_e2e.rs"]
 mod sharding_round_trip_e2e;
+#[path = "main/shipped_read.rs"]
+mod shipped_read;
 #[path = "main/snapshot_restore_e2e.rs"]
 mod snapshot_restore_e2e;
 // Not a test file: the two source-tree deciders the gates below share.

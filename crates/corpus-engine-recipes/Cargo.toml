@@ -4,7 +4,7 @@ name = "corpus-engine-recipes"
 version.workspace = true
 edition = "2021"
 license.workspace = true
-description = "The bundled recipe definitions: every recipe.toml, the registry catalog, the ontology-v1 templates, the Vital-Articles lists and the mailbox-provider list, as static data."
+description = "The bundled recipe definitions: every recipe.toml, the registry catalog, the ontology-v1 templates, the Vital-Articles lists, the mailbox-provider list and the open layers of the records that ship already read, as static data."
 
 # The DIRECTORY keeps its name; the PACKAGE may not be `sovereign-*`, because
 # `[[forbid]] corpus-engine* -> sovereign-*` in quality/ARCH_LAYERS.toml would

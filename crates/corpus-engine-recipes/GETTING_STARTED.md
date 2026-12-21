@@ -65,7 +65,10 @@ model = "qwen4-35b-a3b"
 base_url = "http://127.0.0.1:28081"
 ```
 
-`ceek-enrich install wessex-hoard-doc` then builds the shipped hoard graph. A
+`ceek-enrich install wessex-hoard-doc` then builds the shipped hoard graph.
+`ceek-enrich install wessex-hoard-read` installs the same hoard already read,
+from layers inside the program: no models file, no reader and no embedder
+(its recipe's header says which models read it, and when). A
 recipe whose source may not ship declares it as a required parameter, and
 install refuses without it, naming the parameter and what it is:
 `sep-consciousness-doc` takes the SEP entry as `--param source=<file>`, because

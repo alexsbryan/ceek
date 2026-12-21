@@ -55,6 +55,16 @@ arguments:
 ./ceek
 ```
 
+You can see a real answer before you choose any model. With no models file,
+the first thing it prints is two commands to paste: `ceek install
+wessex-hoard-read` installs a sample that ships inside the program already
+read (twenty short documents about one coin hoard, read on 2026-12-20 by
+`qwen/qwen4-35b-a3b`, not by a model of yours), and the second asks it which
+coins are made of gold, written as a typed query. The answer is the record's
+two gold coins, each with the sentence it rests on and a citation token,
+with no model called; the install says what stays out of reach until you
+name models: a question in plain words, and a search by meaning.
+
 It looks at your machine and prints the next step as a command to copy:
 which models it needs and whether they answer, a first record to read (the
 sample is twenty short documents about one coin hoard), and a first

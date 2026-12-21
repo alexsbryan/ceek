@@ -10,6 +10,10 @@
 
 pub(crate) mod bundled;
 
+/// A catalogued record that ships already read, its open layers in the
+/// program: who read it, a first question, and the layers as bytes.
+pub use bundled::ShippedRead;
+
 /// Where recipe definitions come from.
 pub trait RecipeSource: Send + Sync {
     /// The registry catalog TOML.
@@ -21,6 +25,9 @@ pub trait RecipeSource: Send + Sync {
     /// The local source files that ship beside a catalogued recipe, as
     /// `(file, text)`, each named as its relative `[acquire] path` names it.
     fn recipe_files(&self, id: &str) -> Vec<(&'static str, &'static str)>;
+    /// The record that ships already read under a catalogued id, with its
+    /// published layers; `None` for an id that ships none.
+    fn shipped_read(&self, id: &str) -> Option<&'static ShippedRead>;
     /// Every ontology template name, sorted.
     fn template_names(&self) -> Vec<&'static str>;
     /// The recipe TOML of an ontology template.
