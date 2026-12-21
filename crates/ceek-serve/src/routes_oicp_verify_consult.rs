@@ -356,6 +356,30 @@ impl Flights {
         self.len() == 0
     }
 
+    /// Askers waiting now on the consults in flight: for each consult, the
+    /// one that started it and each that joined it, less those whose client
+    /// has left. A test reads it to know that a second asker has joined, or
+    /// that the host has seen a client go, before its next step
+    /// (`oicp_consult_flight_e2e`). Each waiting asker holds its consult
+    /// once; the hold taken here to count them is the one subtracted. A
+    /// count taken at the same moment on another thread would be seen as
+    /// one more asker, so it is exact only for one counter at a time.
+    pub fn waiting(&self) -> usize {
+        // As in `len`: held while counted, let go after the lock is.
+        let live: Vec<Shared<Consult>> = self
+            .0
+            .running
+            .lock()
+            .expect("the flights are never poisoned")
+            .values()
+            .filter_map(|(_, w)| w.upgrade())
+            .collect();
+        live.iter()
+            .filter_map(Shared::strong_count)
+            .map(|held| held - 1)
+            .sum()
+    }
+
     /// The consult in flight for `key`, joined, or `start`ed.
     fn join(&self, key: FlightKey, start: impl FnOnce() -> Consult) -> Shared<Consult> {
         let mut flights = self

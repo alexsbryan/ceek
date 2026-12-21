@@ -20,6 +20,7 @@
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -32,19 +33,36 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::oicp_consult_e2e::{harbour_at, CORPUS, NOTE};
 
-/// What the stub does with a request: answer it after this long, or hold
-/// it until its client goes.
+/// What the stub does with a request: answer it after this long, answer it
+/// once the test has opened the stub ([`Seen::open`]), or hold it until its
+/// client goes.
 #[derive(Debug, Clone, Copy)]
 enum Then {
     Answer(Duration),
+    Opened,
     Hold,
 }
 
-/// What the stub saw: each request's store key, what became of it, and when.
+/// What the stub saw: each request's store key, what became of it, and when;
+/// and whether the test has opened it.
 #[derive(Clone, Default)]
-struct Seen(Arc<Mutex<Vec<(String, &'static str, Instant)>>>);
+struct Seen(
+    Arc<Mutex<Vec<(String, &'static str, Instant)>>>,
+    Arc<AtomicBool>,
+);
 
 impl Seen {
+    /// Opens the stub: the requests [`Then::Opened`] has kept are answered,
+    /// and every one after them as it arrives.
+    fn open(&self) {
+        self.1.store(true, Ordering::SeqCst);
+    }
+    /// Returns once the stub is open.
+    async fn opened(&self) {
+        while !self.1.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }
     fn push(&self, key: &str, event: &'static str) {
         self.0
             .lock()
@@ -175,6 +193,15 @@ async fn stub(then: fn(bool) -> Then) -> (String, Seen) {
                             _ = socket.read(&mut chunk) => log.push(&key, "gone"),
                         }
                     }
+                    Then::Opened => {
+                        tokio::select! {
+                            () = log.opened() => {
+                                let _ = socket.write_all(response.as_bytes()).await;
+                                log.push(&key, "answered");
+                            }
+                            _ = socket.read(&mut chunk) => log.push(&key, "gone"),
+                        }
+                    }
                 }
             });
         }
@@ -253,6 +280,16 @@ async fn host(c: &Consulting) -> (tempfile::TempDir, SocketAddr) {
     (tmp, ceek_serve::double::spawn_router(router).await)
 }
 
+/// Waits until `seen` holds, a test's step for the one before it; fails,
+/// naming `what`, if it does not within 30 s.
+async fn until(what: &str, seen: impl Fn() -> bool) {
+    let by = Instant::now() + Duration::from_secs(30);
+    while !seen() {
+        assert!(Instant::now() < by, "not within 30 s: {what}");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
 /// The harbour consult, asked by a client that waits `wait` for it.
 async fn ask(addr: SocketAddr, wait: Duration) -> Result<Value, String> {
     let reply = reqwest::Client::new()
@@ -323,20 +360,61 @@ async fn a_consult_whose_client_leaves_is_dropped_with_every_model_call_it_made(
 /// An identical consult while one is running joins it: one consult is
 /// started for both clients, the one that stays is answered, and the one
 /// that leaves takes nothing with it.
+///
+/// Each step waits to see the one before it, not for a time. The stub
+/// answers nothing until the first client has left, so the consult is
+/// running, a model call of it in flight, when the second client asks and
+/// when the first leaves; the host's count of waiting askers says when the
+/// second has joined and when the first is seen to have gone.
+///
+/// It was timed before: answers after 150 ms, the second client asking at
+/// 50 ms, the first leaving 250 ms after its request was sent. Each `ask`
+/// builds its client first, and on macOS `reqwest::Client::new()` held the
+/// test's one thread for 150 to 240 ms (a debug build, 2026-12-20), so the
+/// second's request was sent about as the first's 250 ms ran out. On 5 of
+/// 20 runs, and more on a busier machine, it reached the host after the
+/// first had left and taken its consult with it, and the host, rightly,
+/// started a second: `started() == 2`.
 #[tokio::test]
 async fn an_identical_consult_joins_the_running_one_and_outlives_a_client_that_leaves() {
-    let (url, seen) = stub(|_| Then::Answer(Duration::from_millis(150))).await;
+    let (url, seen) = stub(|_| Then::Opened).await;
     let stores = tempfile::tempdir().unwrap();
     let c = consulting_at(&url, stores.path());
     let (_tmp, addr) = host(&c).await;
-    let leaves = ask(addr, Duration::from_millis(250));
-    let stays = async {
-        tokio::time::sleep(Duration::from_millis(50)).await;
-        ask(addr, Duration::from_secs(30)).await
-    };
-    let (left, stayed) = tokio::join!(leaves, stays);
-    assert!(left.is_err(), "the first client left");
-    let reply = stayed.unwrap();
+    let leaves = tokio::spawn(ask(addr, Duration::from_secs(30)));
+    until(
+        "the first client's consult has a model call in flight",
+        || c.flights.waiting() == 1 && !seen.keys("arrived").is_empty(),
+    )
+    .await;
+    let stays = tokio::spawn(ask(addr, Duration::from_secs(30)));
+    // Its request has reached the host when it waits beside the first, or
+    // on a consult of its own; the line after says which.
+    until("the second client waits on a consult", || {
+        c.flights.waiting() == 2 || c.flights.started() == 2
+    })
+    .await;
+    assert_eq!(c.flights.started(), 1, "the second joined the first's");
+    leaves.abort();
+    assert!(
+        leaves.await.unwrap_err().is_cancelled(),
+        "the first client left"
+    );
+    until("the host sees the first client gone", || {
+        c.flights.waiting() < 2
+    })
+    .await;
+    assert_eq!(
+        c.flights.waiting(),
+        1,
+        "its consult stays for the client that waits"
+    );
+    assert!(
+        seen.keys("answered").is_empty(),
+        "the consult's calls were in flight when the first client left"
+    );
+    seen.open();
+    let reply = stays.await.unwrap().unwrap();
     assert!(
         !reply["considerations"].as_array().unwrap().is_empty(),
         "the second was answered as the recorded run was: {reply}"
