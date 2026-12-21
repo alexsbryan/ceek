@@ -112,6 +112,24 @@ fn recorded() -> HashMap<String, Value> {
     out
 }
 
+/// The store keys of the requests the recorded run made in `phase`.
+fn recorded_in(phase: &str) -> Vec<String> {
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/consult");
+    let mut out = Vec::new();
+    for role in ["cheap", "reader"] {
+        for line in std::fs::read_to_string(dir.join(format!("{role}.jsonl")))
+            .unwrap()
+            .lines()
+        {
+            let a: Value = serde_json::from_str(line).unwrap();
+            if a["phase"] == phase {
+                out.push(a["key"].as_str().unwrap().to_string());
+            }
+        }
+    }
+    out
+}
+
 /// A chat completions endpoint on loopback, over raw TCP so a client that
 /// goes is seen as its socket's end. `then` says, by a request's key and
 /// whether the cheap model is named, what to do with it.
@@ -308,6 +326,19 @@ async fn ask(addr: SocketAddr, wait: Duration) -> Result<Value, String> {
 /// calls are held. When the client leaves, every call the consult had in
 /// flight is dropped, its connection closed, none answered; and no call is
 /// asked after it left.
+///
+/// The client leaves when the consult is seen at rest on the reader, not
+/// after a time: when the stub holds every screen the recorded run asked
+/// the reader for. The screens are the reader's first calls, and the
+/// consult asks nothing more until one of them is answered, so no call is
+/// on its way to the stub as the client goes.
+///
+/// It left on a clock before, 1.5 s after its request was sent. The consult
+/// reaches the reader 0.1 s after the request on an idle machine and about
+/// 1 s after it beside two cargo builds; with 48 copies of this test running
+/// at once it had not reached it in 1.5 s in 92 of 96 (macOS, a debug build,
+/// 2026-12-20), so no reader call was in flight to be dropped: "in flight
+/// together when it left: 0".
 #[tokio::test]
 async fn a_consult_whose_client_leaves_is_dropped_with_every_model_call_it_made() {
     let (url, seen) = stub(|cheap| {
@@ -321,9 +352,33 @@ async fn a_consult_whose_client_leaves_is_dropped_with_every_model_call_it_made(
     let stores = tempfile::tempdir().unwrap();
     let c = consulting_at(&url, stores.path());
     let (_tmp, addr) = host(&c).await;
-    let left = ask(addr, Duration::from_millis(1500)).await;
+    let screens = recorded_in("consult-screen");
+    assert!(
+        screens.len() >= 2,
+        "the recorded run screened for the reader"
+    );
+    let asks = tokio::spawn(ask(addr, Duration::from_secs(30)));
+    until(
+        "the stub holds every screen the recorded run asked for",
+        || {
+            let held = seen.keys("reader");
+            screens.iter().all(|key| held.contains(key))
+        },
+    )
+    .await;
+    assert_eq!(c.flights.waiting(), 1, "its one client waits on it");
+    assert_eq!(
+        c.reader.in_flight(),
+        screens.len(),
+        "the reader has the screens in flight, and no other call"
+    );
+    asks.abort();
+    let left = asks.await;
     let left_at = Instant::now();
-    assert!(left.is_err(), "the client left before the consult answered");
+    assert!(
+        left.unwrap_err().is_cancelled(),
+        "the client left before the consult answered"
+    );
     assert!(
         seen.settled(Duration::from_secs(3)).await,
         "every call the consult made ended after its client left: {:?}",
