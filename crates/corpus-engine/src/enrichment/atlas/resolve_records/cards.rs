@@ -248,7 +248,30 @@ pub(super) async fn partition(
         windows.push(window);
         rest = after;
     }
-    let asks = |window: &[Card]| !(window.len() == 1 && shown.is_empty());
+    // Nothing to ask of a window that shows no record and no two cards that
+    // could be one: a card alone, or cards one window's reader read apart,
+    // each from every other (two references of that window). The model's
+    // answer could only be each card alone, since `split_read_apart` undoes
+    // any group of two, and a question whose answer failed left every card of
+    // the window in no record. Failing input, named: wessex-hoard-read
+    // (2026-12-20), whose essay on Offa names Offa and Beonna, two
+    // particulars of its one window, with no other window to meet.
+    let reference = |j: usize| supplied[asked[j]].get(super::CHAPTER_SUBJECT_KEY);
+    let read_apart = |a: &Card, b: &Card| {
+        a.members.iter().all(|&x| {
+            b.members.iter().all(|&y| {
+                !super::apart::chapters_compatible(reference(x), reference(y))
+                    || !super::apart::chapters_compatible(reference(y), reference(x))
+            })
+        })
+    };
+    let asks = |window: &[Card]| {
+        let none_could_be_one = window
+            .iter()
+            .enumerate()
+            .all(|(k, a)| window[k + 1..].iter().all(|b| read_apart(a, b)));
+        !(shown.is_empty() && none_could_be_one)
+    };
     // Each ask owns its prompt and a handle on the model, so the stream
     // borrows nothing (a borrowing stream is not `Send` for every lifetime
     // the resolve tool's future must be).
@@ -275,10 +298,12 @@ pub(super) async fn partition(
         .await
         .into_iter();
     for window in windows {
-        // One card and no record: it is its own group, with nothing to ask.
+        // Nothing was asked: each card is its own group.
         if !asks(window) {
-            placed.push(Ok(group_records.len()));
-            group_records.push(BTreeSet::new());
+            for _ in window {
+                placed.push(Ok(group_records.len()));
+                group_records.push(BTreeSet::new());
+            }
             continue;
         }
         calls += 1;

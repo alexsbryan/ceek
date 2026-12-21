@@ -53,6 +53,43 @@ came along. They work, but they will look strange:
   installed where its source is issues tokens under its own records-store
   digest, so a token copied from the publisher's machine does not open in
   it.
+- **A read differs from run to run.** The reader's answer is a model's.
+  Nine reads of the wessex-hoard sample by one hosted model
+  (`qwen/qwen4-35b-a3b`, 2026-12-20) wrote 27 to 32 statements; three of
+  them left the scholar off every dating argument, and one of those read
+  nothing from the article two scholars share. Typed questions through
+  `attribution.scholar` then answer `not searched`. That part is the
+  reader's and is not fixed: a read is scored, not assumed
+  (`crates/ceek-enrich/tests/read_scorecard.rs`: 53 checks drawn from the
+  sample's words, asked with no model), and the read that ships is one
+  that passed. The rest was ceek's and is fixed. A ruler, mint or person
+  that no statement is about was asked of the model again in every
+  document naming it, 23 to 29 questions a read, though the one window's
+  reader had already written it once. Every doubled record came from those
+  questions (two records named Aldfrith, three named Eoforwic), and every
+  drop but two, where a reader wrote two scholars as one speaker; a
+  window's particulars are now one record by key, with no question, and
+  the three reads since asked none and dropped nothing. A
+  name was found inside a longer word (the moneyer Efe in "reference"),
+  which put him on seven documents that never name him. And the sample's
+  recipe declared no moneyer, did not say a coin has one metal, and
+  described no field.
+- **A hosted model that reasons unasked.** OpenRouter reasons by default
+  and counts the reasoning inside a request's token limit, and none of the
+  four ways ceek says "no thinking" reaches it. A question that plans no
+  thinking has a limit sized for its answer, so the answer came back empty
+  or cut mid-list. On the sample that left 6 to 14 statements a read in no
+  record, and the cut text was handed on as if it were the answer. Now an
+  answer cut at its limit with no thinking asked for is asked once more
+  with 2,048 tokens more, and a second cut is an error naming both, never
+  an answer; a cut one costs a second call. `reasoning: {"effort":
+  "none"}` does switch that relay's reasoning off (measured: 76 reasoning
+  tokens without it, 0 with), and ceek does not send it: with it this
+  model split cards of one name in two reads of two, and with its
+  reasoning left on it did not in one of one.
+- **The install's token line counts the reader only.** `token spend` and
+  `_tokens.json` count the window reads. RESOLVE's calls and the field
+  check's are made by clients whose counts are not printed or kept.
 - **`sovereign-*` names.** Many crates keep the old prefix. The HTTP
   client's user agent names `sovereign.dev`.
 - **Placeholder binaries.** In a source build, `u-serve`, `u-cli`,

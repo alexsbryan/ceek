@@ -514,6 +514,71 @@ async fn a_group_one_window_read_apart_is_split_by_the_readers_names() {
     assert_ne!(recs[0], recs[1], "Ivan is not Alexey");
 }
 
+/// Two particulars one window read apart, met in one document with no record
+/// to show, are two records and nothing is asked: no answer could join them,
+/// and a failed one left both in no record. With a third statement that
+/// window did not read (no reference), the question is asked as before.
+/// Failing input, named: wessex-hoard-read (2026-12-20), one window: the
+/// essay on Offa names Offa and Beonna, and the question about them was one
+/// of the three still asked once a particular's statements carried the
+/// window's reference.
+#[tokio::test]
+async fn cards_one_window_read_apart_with_no_record_are_not_asked() {
+    let keyed = Criterion {
+        keys: vec![CHAPTER_SUBJECT_KEY.to_string()],
+        ..criterion()
+    };
+    let body = lines(3);
+    let at = |n: usize, names: &[&str], reference: Option<&str>| {
+        let mut s = named("d", &body, n, names);
+        if let Some(reference) = reference {
+            s.keys
+                .insert(CHAPTER_SUBJECT_KEY.to_string(), reference.to_string());
+        }
+        s
+    };
+    let apart = vec![
+        at(0, &["Offa"], Some("w1/p1")),
+        at(1, &["Beonna"], Some("w1/p2")),
+    ];
+    let (infer, seen) = scripted(vec![]);
+    let r = Resolver::default()
+        .resolve_document(
+            &keyed,
+            doc("d", &body),
+            &apart,
+            &[],
+            Answerer::Cards(&infer),
+        )
+        .await;
+    assert!(seen.lock().unwrap().is_empty(), "nothing is asked");
+    assert_eq!(r.calls, 0);
+    assert_eq!(labels(&r), ["opened", "opened"]);
+    assert_ne!(records(&r)[0], records(&r)[1], "Beonna is not Offa");
+
+    let mut with_unread = apart;
+    with_unread.push(at(2, &["Offa of Mercia"], None));
+    let (infer, seen) = scripted(vec![groups(&[&[1, 3], &[2]])]);
+    let r = Resolver::default()
+        .resolve_document(
+            &keyed,
+            doc("d", &body),
+            &with_unread,
+            &[],
+            Answerer::Cards(&infer),
+        )
+        .await;
+    assert_eq!(
+        seen.lock().unwrap().len(),
+        1,
+        "a card that could be one of them is asked"
+    );
+    assert_eq!(r.calls, 1);
+    let recs = records(&r);
+    assert_eq!(recs[0], recs[2]);
+    assert_ne!(recs[0], recs[1]);
+}
+
 /// A split group with a part read apart from neither side is asked again,
 /// told which parts a reader read apart, and the part joins where the second
 /// answer puts it. Without the second ask it stood alone: on

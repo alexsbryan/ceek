@@ -236,7 +236,16 @@ fn other_names_value(
 /// asserts it is about the particular, at the words that first name it. It
 /// declares no claim kind; its type rides on [`ABOUT_ATTRIBUTE`], and its
 /// reference, document and identifying readings as a claim's do. A window
-/// read's name for it rides on [`SUBJECT_NAME_ATTRIBUTE`].
+/// read's name for it rides on [`SUBJECT_NAME_ATTRIBUTE`], and its reference
+/// on [`CHAPTER_SUBJECT_ATTRIBUTE`] as a claim's does: the window's reader
+/// wrote the particular once for all its documents, so its statements in them
+/// are one record by key and RESOLVE is asked only across windows
+/// (`window_particulars::unstated`). Failing input, named: wessex-hoard-read
+/// (2026-12-20), one window of 20 sections, whose rulers, mints and people
+/// are named by fields only. Without the key each was asked again of the
+/// model, document by document, 23 to 29 questions a read: the answers cut at
+/// their limit left 6 to 14 statements in no record, and two reads split
+/// Aldfrith in two records and Eoforwic in three, all under the one name.
 fn particular_sketch(
     particular: &DocumentReadParticular,
     document_id: &str,
@@ -256,6 +265,10 @@ fn particular_sketch(
         Value::String(document_id.to_string()),
     );
     if subjects == SubjectScope::Chapter {
+        attributes.insert(
+            CHAPTER_SUBJECT_ATTRIBUTE.into(),
+            Value::String(particular.subject_local_ref.clone()),
+        );
         attributes.insert(
             SUBJECT_NAME_ATTRIBUTE.into(),
             Value::String(particular.subject_name.clone()),

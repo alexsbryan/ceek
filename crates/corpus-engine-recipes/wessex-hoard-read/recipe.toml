@@ -10,22 +10,30 @@
 # llama-server, --pooling last). Read on 2026-12-20 by
 # `ceek-enrich install <this recipe, without its [prebuilt] block>`, a debug
 # build of commit 486e27c, and published from that read by
-# scripts/republish-shipped-read.sh. 20 documents, 22 records (7 coin, 6 person, 5 ruler,
-# 4 mint), 84 claims, 8 drops: 8 claims left with no subject, where the
-# resolve step gave no answer for a person, a ruler or a mint. The ruler
-# Beonna has two records (four claims name one, three the other). The date
-# is this comment's and `READS`'s; the reader's name is also in the layers'
-# account of the read.
+# scripts/republish-shipped-read.sh. 20 documents, 22 records (7 coin, 6
+# person, 5 ruler, 4 mint), 84 claims, 8 drops: 8 claims left with no
+# subject, where the resolve step gave no answer for a person, a ruler or a
+# mint. The ruler Beonna has two records (four claims name one, three the
+# other). The date is this comment's and `READS`'s; the reader's name is
+# also in the layers' account of the read.
+#
+# The declaration below is newer than that read: since it, a coin's fact
+# names its moneyer, a coin has one metal, and each field says what it holds
+# (wessex-hoard-doc/ carries the same). The layers hold the earlier read, and
+# a record installed from them answers by the declaration they carry, until
+# they are published again from a read of this one. A read is scored by
+# crates/ceek-enrich/tests/read_scorecard.rs; the bundled one scores 45 of
+# 53: Beonna's two records, one of Halstead's two datings linked to no
+# record, and the two things the earlier declaration did not say.
 #
 # Its layers name its documents from the source's root
 # (file://{source}/wessex-hoard.md#ordinal=N), and an install names them
 # where its own copy of wessex-hoard.md is. They carry the reader's verdict
 # on each document (ontology/account/read-account.json), so the installed
 # record says what was searched as the read it came from does. To ship
-# another read:
-# scripts/republish-shipped-read.sh <the data root that holds it>. The text
-# is this repository's own writing, so the record carries the repository's
-# licence and may be redistributed.
+# another read: scripts/republish-shipped-read.sh <the data root that holds
+# it>. The text is this repository's own writing, so the record carries the
+# repository's licence and may be redistributed.
 [corpus]
 custody = "public-web"
 description = "Coin catalogues, hoard reports and articles, already read claim by claim with each claim pinned to its words: installs from layers inside the program, with no model."
@@ -62,9 +70,12 @@ reader = "document"
 guidance = """
 This corpus is numismatic scholarship: coin catalogues, hoard reports and dating
 arguments. Each coin type is a thing in its own right. Record what the text states
-about each coin, each fact with the words that state it: who it was struck for,
-where, in what metal, its weight, and when. Attributions are dating arguments made
-by a scholar, graded by the evidence offered; later articles dispute earlier ones.
+about each coin, each fact with the words that state it: who it was struck for and
+by which moneyer, where, in what metal, its weight, and when. Attributions are
+dating arguments made by a scholar, graded by the evidence offered; later articles
+dispute earlier ones. Each attribution is one scholar's and carries that scholar's
+name in its scholar field as well as in who says it: an argument two scholars share
+is written once for each of them.
 """
 
 [[enrichment.ontology.types]]
@@ -95,22 +106,31 @@ kind = "claim"
 name = "coin_fact"
 force = "assertive"
 subject = "coin"
-description = "What the text states about one coin: who it was struck for, where, in what metal, its weight or when."
+description = "What the text states about one coin: who it was struck for, by which moneyer, where, in what metal, its weight or when."
 
 [[enrichment.ontology.types.attributes]]
 name = "ruler"
 type = "ref"
+description = "The ruler the coin was struck for, when the words name one."
 of = "ruler"
+
+[[enrichment.ontology.types.attributes]]
+name = "moneyer"
+type = "ref"
+description = "The moneyer who struck it, when the words name one."
+of = "person"
 
 [[enrichment.ontology.types.attributes]]
 name = "mint"
 type = "ref"
+description = "The mint where it was struck, when the words name one."
 of = "mint"
 
 [[enrichment.ontology.types.attributes]]
 name = "metal"
 type = "text"
 values = ["gold", "silver", "billon", "copper"]
+exclusive = true
 
 [[enrichment.ontology.types.attributes]]
 name = "weight"
@@ -120,6 +140,7 @@ unit = "g"
 [[enrichment.ontology.types.attributes]]
 name = "struck"
 type = "time"
+description = "When it was struck, as the text dates it."
 range = true
 
 [[enrichment.ontology.types]]
@@ -133,11 +154,13 @@ grades = ["die-link", "hoard-context", "stylistic", "metrological"]
 [[enrichment.ontology.types.attributes]]
 name = "scholar"
 type = "ref"
+description = "The scholar whose argument this is. Every attribution names one."
 of = "person"
 
 [[enrichment.ontology.types.attributes]]
 name = "proposed_date"
 type = "time"
+description = "The date or range of years that scholar proposes."
 range = true
 
 [enrichment.ontology.tension]
