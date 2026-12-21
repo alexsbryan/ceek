@@ -59,6 +59,13 @@ API, such as llama.cpp's `llama-server`, LM Studio, vLLM or a hosted
 service. It never picks one for you. We use Qwen3-Embedding-0.6B and
 Qwen4-35B-A3B on `llama-server`.
 
+Until your models file names them, that first step also asks this machine
+what is already answering, at the usual ports of `llama-server`, Ollama,
+LM Studio and vLLM, and prints each server's address and the models it
+lists, for you to copy into the file. It only looks: it writes no file,
+chooses no model, and asks nothing beyond `127.0.0.1`. A server on another
+port or another machine is written in the file the same way.
+
 A hosted service takes two more lines under each section of the models file
 that names it: the environment variable holding your key, and your consent
 for text to leave this computer. Without the consent line ceek sends that

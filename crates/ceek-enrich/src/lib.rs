@@ -15,6 +15,7 @@ mod bundle_history;
 mod bundle_sources;
 mod claims_map;
 mod coverage;
+mod detect;
 mod disagreements;
 mod door_access;
 mod fit;

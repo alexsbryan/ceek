@@ -226,8 +226,11 @@ pub async fn run(args: &[String]) -> i32 {
         }
     };
     let probes = probe_all(&view).await;
+    // Servers answering on this machine (detect.rs): asked only when the
+    // file is missing or leaves [embed], [reader] or [query] unset.
+    let local = crate::detect::look(&view).await;
     let records = installed_records();
-    let mut steps = steps(&view, &probes, &records);
+    let mut steps = steps_with_local(&view, &probes, &records, &local);
     // Every command is spelt with the program actually running: `ceek` in
     // the release (crates/ceek), `ceek-enrich` in a development build.
     let program = program_name();
@@ -239,6 +242,7 @@ pub async fn run(args: &[String]) -> i32 {
             "data_root": paths::data_root().display().to_string(),
             "models_file": view.path.as_ref().map(|p| p.display().to_string()),
             "models_file_exists": view.exists,
+            "local_servers": local.json(),
             "records": records.iter().map(|(id, graph)| json!({"id": id, "graph": graph})).collect::<Vec<_>>(),
             "steps": steps.iter().map(|s| json!({
                 "id": s.id,
@@ -392,7 +396,19 @@ fn installed_records() -> Vec<(String, bool)> {
     out
 }
 
+/// The steps with no look for servers on this machine, as the tests of the
+/// steps themselves are written.
+#[cfg(test)]
 fn steps(view: &ModelsView, probes: &[Probe], records: &[(String, bool)]) -> Vec<Step> {
+    steps_with_local(view, probes, records, &crate::detect::Local::default())
+}
+
+fn steps_with_local(
+    view: &ModelsView,
+    probes: &[Probe],
+    records: &[(String, bool)],
+    local: &crate::detect::Local,
+) -> Vec<Step> {
     let file = view.path.as_ref().map_or_else(
         || "a models file (--models <file>)".to_string(),
         |p| p.display().to_string(),
@@ -412,6 +428,14 @@ fn steps(view: &ModelsView, probes: &[Probe], records: &[(String, bool)]) -> Vec
     if view.exists {
         lines.push(format!("The models file is {file}:"));
         lines.extend(probes.iter().map(|p| format!("  {}", p.line())));
+    // -- Servers on this machine (detect.rs), 1 of 2: begin. With one
+    // answering, the example is the one `local.lines()` writes below, with
+    // that server's URL; the placeholder example is for when none does. --
+    } else if local.any_found() {
+        lines.push(format!(
+            "There is no models file yet. Write {file} with the models you use."
+        ));
+    // -- Servers on this machine, 1 of 2: end --
     } else {
         lines.push(format!(
             "There is no models file yet. Write {file} with the models you use, for example:"
@@ -433,6 +457,15 @@ fn steps(view: &ModelsView, probes: &[Probe], records: &[(String, bool)]) -> Vec
             .map(String::from),
         );
         lines.push("Each `model` is the name the server lists at /v1/models.".to_string());
+    }
+    // -- Servers on this machine (detect.rs), 2 of 2: begin. What answered
+    // at the usual local ports, or that nothing did; no lines when the file
+    // sets every section, since then nothing was asked. --
+    lines.extend(local.lines());
+    // -- Servers on this machine, 2 of 2: end --
+    // The hosted alternative, last, whether or not a server answered here:
+    // someone with a server on this machine may still want a hosted reader.
+    if !view.exists {
         lines.push(
             "A hosted service works the same way, with two more lines under each section that \
              names it, for example:"
@@ -858,5 +891,59 @@ mod tests {
         let p = probe("query", false);
         assert!(!p.ready());
         assert!(p.line().contains("not reachable: down"));
+    }
+
+    fn local(outcome: crate::detect::Outcome) -> crate::detect::Local {
+        crate::detect::Local {
+            unset: vec!["embed", "reader", "query"],
+            tried: vec![crate::detect::Tried {
+                port: crate::detect::UsualPort {
+                    port: 11434,
+                    tool: "Ollama",
+                },
+                base_url: "http://127.0.0.1:11434".into(),
+                outcome,
+            }],
+        }
+    }
+
+    #[test]
+    fn no_models_file_and_a_server_answering_writes_the_example_with_its_url_only() {
+        let found = local(crate::detect::Outcome::Lists(vec!["chat".into()]));
+        let steps = steps_with_local(&ModelsView::default(), &[], &[], &found);
+        let lines = &steps[0].lines;
+        assert_eq!(steps[0].status.word(), "next");
+        assert!(lines.iter().any(|l| l.contains("no models file yet")));
+        assert!(lines.iter().any(|l| l.contains("lists: chat")));
+        // One example, the found server's: three sections, no placeholder
+        // port, and no model chosen.
+        // The hosted example that closes the step names its own service; it
+        // is no placeholder for a server on this machine.
+        let urls: Vec<&String> = lines
+            .iter()
+            .filter(|l| l.contains("base_url = ") && !l.contains("https://"))
+            .collect();
+        assert_eq!(urls, ["  base_url = \"http://127.0.0.1:11434\""; 3]);
+        assert_eq!(
+            lines
+                .iter()
+                .filter(|l| l.contains("base_url = \"https://"))
+                .count(),
+            1,
+            "the hosted example is shown once, after the found server's"
+        );
+        assert!(!lines.iter().any(|l| l.contains("model = \"chat\"")));
+    }
+
+    #[test]
+    fn no_models_file_and_nothing_answering_keeps_the_placeholders_and_names_the_port() {
+        let none = local(crate::detect::Outcome::NothingListening);
+        let steps = steps_with_local(&ModelsView::default(), &[], &[], &none);
+        let lines = &steps[0].lines;
+        assert!(lines.iter().any(|l| l.contains("<your chat model>")));
+        assert!(lines.iter().any(|l| {
+            l.starts_with("No model server answered on this machine")
+                && l.contains("11434 (the usual port of Ollama)")
+        }));
     }
 }
