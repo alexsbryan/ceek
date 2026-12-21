@@ -102,11 +102,13 @@ the sample was installed and asked through OpenRouter, embedded by
 we run ourselves: 102 seconds to install, 2 to answer, one US cent. Any
 other hosted service is untried until you try it.
 
-**Your own files**: `ceek add <folder>` looks at a folder of markdown, text
-and PDF files, says what it found and what it will not read, writes the
+**Your own files**: `ceek add <folder>` looks at a folder of your files
+(notes, PDF, Word, PowerPoint, Excel, web pages, mail, code), says what it
+found and what it will not read, writes the
 [recipe](docs/RECIPES.md) for it and prints the install command. The record
-can then be searched and read, each passage quoted from its file; asking it
-questions needs [typed records](docs/ENRICH.md), which you declare.
+can then be searched, read and asked: `ceek ask` answers from the passages it
+finds, each quote checked against its file. Answers from a graph need
+[typed records](docs/ENRICH.md), which you declare.
 
 **From a script or an agent**, everything is a command with plain or JSON
 output:

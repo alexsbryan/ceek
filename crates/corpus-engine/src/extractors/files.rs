@@ -12,19 +12,20 @@
 //! (their ids were the file stem). So a folder of mixed notes could not be
 //! read whole, and what was not read was never said.
 //!
-//! What this does, with no reader of its own:
+//! What this does:
 //!
 //! - [`survey`] walks the folder and every folder inside it, each folder's
 //!   entries in name order, so two runs read the same files in the same order.
 //!   Each file is of a [`Kind`] by its extension, or is listed with the
 //!   reason it is not read. A folder whose name starts with a dot (`.git`,
-//!   `.obsidian`) is not opened and a symbolic link is not followed; each is
-//!   listed too.
-//! - Each file of a kind goes to the existing reader for it, given the file's
-//!   own path: `markdown` (one part per heading), `plaintext` (the file
-//!   whole), and the `pdf` reader the host registered (one document, its
-//!   pages located). Each of the three reads a path that is a file whatever
-//!   its extension, so none is changed.
+//!   `.obsidian`) or that a program fills (`node_modules`, a build's output)
+//!   is not opened and a symbolic link is not followed; each is listed too.
+//! - Each file of a kind goes to the reader for it: `markdown` (one part per
+//!   heading), `plaintext` (the file whole; source code too), the `pdf` reader
+//!   the host registered (one document, its pages located), `email` (a
+//!   document a message), and since 2026-12-21 Word, PowerPoint and Excel
+//!   files (`office`), CSV files (`tables`) and saved web pages (`web_page`).
+//!   Each reads a path that is a file whatever its extension.
 //! - Every document is named by its file's path relative to the folder
 //!   (`sub/letter.txt`), and carries no url, so that path is its id in the
 //!   index (the install names a document by its url, else its source id).
@@ -35,12 +36,14 @@
 //!   empty file, a PDF with no text in it), is counted in the ingest's skip
 //!   tally by reason, so the install says what it did not read.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 
 use super::custom_file::CustomFileExtractor;
+use super::email_rfc5322::{EmailExtractor, EmailExtractorConfig};
 use super::plaintext::PlaintextExtractor;
-use super::{ExtractedDoc, Extractor, SkipTally};
+use super::{office, tables, web_page};
+use super::{DocSource, ExtractedDoc, Extractor, SkipTally};
 use crate::engine::CustomExtractorFn;
 use crate::error::{Error, Result};
 
@@ -56,11 +59,38 @@ pub enum Kind {
     Text,
     /// `.pdf`: one document, its pages located.
     Pdf,
+    /// `.docx`: one document (`office/word.rs`).
+    Word,
+    /// `.pptx`: one document, its slides located as pages
+    /// (`office/slides.rs`).
+    Slides,
+    /// `.xlsx`, `.xlsm`: a part a sheet (`office/sheet.rs`).
+    Sheet,
+    /// `.csv`, `.tsv`: one document, a line a row.
+    Table,
+    /// `.html`, `.htm`, `.xhtml`: one document (`web_page.rs`).
+    WebPage,
+    /// `.eml`, `.mbox`: a document a message, as the `email` extractor reads
+    /// it.
+    Mail,
+    /// Source code, configuration and other plain text: the file whole.
+    Source,
 }
 
 impl Kind {
     /// Every kind, in the order a report lists them.
-    pub const ALL: [Kind; 3] = [Kind::Markdown, Kind::Text, Kind::Pdf];
+    pub const ALL: [Kind; 10] = [
+        Kind::Markdown,
+        Kind::Text,
+        Kind::Pdf,
+        Kind::Word,
+        Kind::Slides,
+        Kind::Sheet,
+        Kind::Table,
+        Kind::WebPage,
+        Kind::Mail,
+        Kind::Source,
+    ];
 
     /// The extensions of this kind, lower case, without the dot.
     pub fn extensions(self) -> &'static [&'static str] {
@@ -68,6 +98,23 @@ impl Kind {
             Kind::Markdown => &["md", "markdown"],
             Kind::Text => &["txt", "text"],
             Kind::Pdf => &["pdf"],
+            Kind::Word => &["docx"],
+            Kind::Slides => &["pptx"],
+            Kind::Sheet => &["xlsx", "xlsm"],
+            Kind::Table => &["csv", "tsv"],
+            Kind::WebPage => &["html", "htm", "xhtml"],
+            Kind::Mail => &["eml", "mbox"],
+            Kind::Source => &[
+                // Written to be read.
+                "rst", "adoc", "org", "tex", "bib", "log", "srt", "vtt",
+                // Settings and data a person may have written.
+                "yaml", "yml", "toml", "ini", "cfg", "conf", "json", "jsonl", "xml",
+                // Programs.
+                "bash", "bat", "c", "cc", "clj", "cpp", "cs", "css", "dart", "erl", "ex", "exs",
+                "fish", "go", "h", "hpp", "hs", "java", "jl", "js", "jsx", "kt", "lua", "m", "ml",
+                "nix", "php", "pl", "proto", "ps1", "py", "r", "rb", "rs", "scala", "sh", "sql",
+                "swift", "tf", "ts", "tsx", "vue", "zig", "zsh",
+            ],
         }
     }
 
@@ -77,6 +124,13 @@ impl Kind {
             Kind::Markdown => "markdown",
             Kind::Text => "text",
             Kind::Pdf => "PDF",
+            Kind::Word => "Word",
+            Kind::Slides => "PowerPoint",
+            Kind::Sheet => "Excel",
+            Kind::Table => "table",
+            Kind::WebPage => "web page",
+            Kind::Mail => "mail",
+            Kind::Source => "code and settings",
         }
     }
 
@@ -110,6 +164,9 @@ pub enum Unread {
     NoExtension,
     /// A folder whose name starts with a dot: not opened.
     HiddenFolder,
+    /// A folder a program fills (installed packages, build output, caches), not
+    /// a person: not opened.
+    MadeByAProgram,
     /// A symbolic link: not followed, so nothing outside the folder is read
     /// and a link back into it cannot loop.
     Link,
@@ -127,6 +184,9 @@ impl Unread {
             Unread::HiddenFolder => {
                 "a hidden folder (its name starts with a dot), not opened".to_string()
             }
+            Unread::MadeByAProgram => {
+                "a folder a program fills (packages, build output, a cache), not opened".to_string()
+            }
             Unread::Link => "a symbolic link, not followed".to_string(),
             Unread::Unopened(e) => format!("could not be opened: {e}"),
         }
@@ -138,6 +198,9 @@ impl Unread {
             Unread::OtherKind(ext) => format!(".{ext} file(s), a kind `files` does not read"),
             Unread::NoExtension => "file(s) with no extension, so of no kind".to_string(),
             Unread::HiddenFolder => "hidden folder(s) (name starts with a dot), not opened".into(),
+            Unread::MadeByAProgram => {
+                "folder(s) a program fills (packages, build output, a cache), not opened".into()
+            }
             Unread::Link => "symbolic link(s), not followed".to_string(),
             Unread::Unopened(_) => "folder(s) or entries that could not be opened".to_string(),
         }
@@ -206,6 +269,10 @@ fn walk(entries: Vec<std::io::Result<std::fs::DirEntry>>, prefix: &str, out: &mu
                 out.unread.push((name, Unread::HiddenFolder));
                 continue;
             }
+            if made_by_a_program(&entry.path(), &file_name) {
+                out.unread.push((name, Unread::MadeByAProgram));
+                continue;
+            }
             match sorted_entries(&entry.path()) {
                 Ok(inner) => walk(inner, &format!("{name}/"), out),
                 Err(e) => out.unread.push((name, Unread::Unopened(e.to_string()))),
@@ -218,6 +285,15 @@ fn walk(entries: Vec<std::io::Result<std::fs::DirEntry>>, prefix: &str, out: &mu
                 .push((name, Unread::Unopened("not a regular file".to_string())));
         }
     }
+}
+
+/// Whether a program fills this folder: one of two names nothing else uses, or
+/// a folder that says so itself, by the marks cargo and other build tools
+/// (`CACHEDIR.TAG`, bford.info/cachedir) and Python (`pyvenv.cfg`) leave.
+fn made_by_a_program(path: &Path, name: &str) -> bool {
+    matches!(name, "node_modules" | "__pycache__")
+        || path.join("CACHEDIR.TAG").is_file()
+        || path.join("pyvenv.cfg").is_file()
 }
 
 /// List one file as read, by its extension's kind, or as unread.
@@ -240,65 +316,150 @@ pub struct FilesExtractor {
     pub pdf: Option<CustomExtractorFn>,
 }
 
+/// One file's documents, as its reader hands them on.
+type Docs = Box<dyn Iterator<Item = Result<ExtractedDoc>> + Send>;
+
 impl FilesExtractor {
-    /// One file's documents from the reader for its kind, each named `name`.
-    /// A file its reader makes no document of is counted in `skips`.
-    fn read(&self, found: &Found, skips: &SkipTally) -> Vec<Result<ExtractedDoc>> {
-        let reader: Box<dyn Extractor> = match found.kind {
+    /// One file's documents from the reader for its kind, not yet named.
+    /// `None` when this build or host has no reader for it, counted.
+    fn read(&self, found: &Found, skips: &SkipTally) -> Result<Option<Docs>> {
+        let path = found.path.as_path();
+        let whole = |text: String| one(path, None, text, None);
+        Ok(Some(match found.kind {
             #[cfg(feature = "markdown")]
-            Kind::Markdown => Box::new(super::markdown::MarkdownExtractor::new()),
+            Kind::Markdown => super::markdown::MarkdownExtractor::new().extract(path)?,
             #[cfg(not(feature = "markdown"))]
             Kind::Markdown => {
                 skips
                     .add("markdown file(s): corpus-engine is built without its `markdown` feature");
-                return Vec::new();
+                return Ok(None);
             }
-            Kind::Text => Box::new(PlaintextExtractor::new(None, None)),
+            Kind::Text | Kind::Source => PlaintextExtractor::new(None, None).extract(path)?,
             Kind::Pdf => match &self.pdf {
-                Some(extractor) => Box::new(CustomFileExtractor {
+                Some(extractor) => CustomFileExtractor {
                     extension: PDF_KIND.to_string(),
                     kind: PDF_KIND.to_string(),
                     extractor: extractor.clone(),
-                }),
+                }
+                .extract(path)?,
                 None => {
                     skips.add("PDF file(s): this host registered no `pdf` reader");
-                    return Vec::new();
+                    return Ok(None);
                 }
             },
-        };
-        let docs = match reader.extract(&found.path) {
-            Ok(docs) => docs,
-            Err(e) => return vec![Err(e.of_source(&found.name))],
-        };
-        let docs: Vec<Result<ExtractedDoc>> = docs
-            .map(|doc| match doc {
-                Ok(mut doc) => {
-                    // The file's path in the folder is the document's name.
-                    // No url: the install names a document by its url first,
-                    // and markdown's is the file's absolute path.
-                    doc.source_id = found.name.clone();
-                    doc.url = None;
-                    // `source_file` marks a shard of a multi-file dump for
-                    // the resume manifest, by file name alone: two files of
-                    // one name would be one shard.
-                    doc.source_file = None;
-                    Ok(doc)
+            Kind::Word => whole(office::word::text(path)?),
+            Kind::Slides => {
+                let slides = office::slides::slides(path)?;
+                if slides.iter().all(String::is_empty) {
+                    return Ok(Some(Box::new(std::iter::empty())));
                 }
-                Err(e) => Err(e.of_source(&found.name)),
-            })
-            .collect();
-        if docs.is_empty() {
-            // Each reader returns nothing for a file with no text: an empty
-            // or blank file, or a PDF whose pages hold only pictures.
-            skips.add(match found.kind {
-                Kind::Pdf => {
-                    "PDF file(s) with no text in them (a scan has none; this build does not OCR)"
-                }
-                Kind::Markdown | Kind::Text => "empty file(s)",
-            });
-        }
-        docs
+                // A form feed between them, as between a PDF's pages: a
+                // quote from a slide then says which.
+                let (text, metadata) = super::custom_file::paged(slides.join("\x0c"));
+                one(path, None, text, metadata)
+            }
+            Kind::Sheet => {
+                let sheets = office::sheet::sheets(path)?;
+                let docs: Vec<_> = sheets
+                    .into_iter()
+                    .map(|(name, text)| {
+                        let title = format!("{}: {name}", stem(path));
+                        let about = serde_json::json!({ "sheet": name });
+                        doc(path, title, format!("Sheet: {name}\n{text}"), Some(about))
+                    })
+                    .map(Ok)
+                    .collect();
+                Box::new(docs.into_iter())
+            }
+            Kind::Table => {
+                let (text, encoding) = web_page::decoded(&bytes(path)?);
+                one(path, None, table(path, &text)?, read_as(encoding))
+            }
+            Kind::WebPage => {
+                let (html, encoding) = web_page::decoded(&bytes(path)?);
+                let (title, text) = web_page::read(&html);
+                one(path, title, text, read_as(encoding))
+            }
+            Kind::Mail => EmailExtractor::new(EmailExtractorConfig::default()).extract(path)?,
+        }))
     }
+}
+
+fn bytes(path: &Path) -> Result<Vec<u8>> {
+    std::fs::read(path).map_err(|e| Error::Extraction(e.to_string()))
+}
+
+fn stem(path: &Path) -> String {
+    path.file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// The encoding a file was read as, when it was not Unicode: said, since a
+/// wrong one gives wrong letters.
+fn read_as(encoding: Option<&str>) -> Option<serde_json::Value> {
+    encoding.map(|e| serde_json::json!({ "read_as_encoding": e }))
+}
+
+fn doc(
+    path: &Path,
+    title: String,
+    content: String,
+    metadata: Option<serde_json::Value>,
+) -> ExtractedDoc {
+    ExtractedDoc {
+        title: Some(title),
+        content,
+        url: None,
+        source_id: String::new(),
+        metadata,
+        source_file: None,
+        embed_text: None,
+        source: DocSource::File(path.to_path_buf()),
+    }
+}
+
+/// A file read as one document, or as none when it has no text.
+fn one(
+    path: &Path,
+    title: Option<String>,
+    text: String,
+    metadata: Option<serde_json::Value>,
+) -> Docs {
+    let some = (!text.trim().is_empty())
+        .then(|| doc(path, title.unwrap_or_else(|| stem(path)), text, metadata));
+    Box::new(some.into_iter().map(Ok))
+}
+
+/// A CSV or TSV file's rows as text. A `.csv` is cut at whichever of `,`,
+/// `;` and tab its first line holds most of: Excel writes `;` where the
+/// comma is the decimal mark.
+fn table(path: &Path, text: &str) -> Result<String> {
+    let first = text.lines().next().unwrap_or_default();
+    let tsv = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("tsv"));
+    let count = |d: u8| first.bytes().filter(|b| *b == d).count();
+    let delimiter = if tsv {
+        b'\t'
+    } else {
+        [b'\t', b';', b',']
+            .into_iter()
+            .max_by_key(|d| count(*d))
+            .unwrap_or(b',')
+    };
+    let rows = ::csv::ReaderBuilder::new()
+        .has_headers(false)
+        .flexible(true)
+        .delimiter(delimiter)
+        .from_reader(text.as_bytes())
+        .records()
+        .map(|r| {
+            r.map(|r| r.iter().map(office::one_line).collect())
+                .map_err(|e| Error::Extraction(e.to_string()))
+        })
+        .collect::<Result<Vec<Vec<String>>>>()?;
+    Ok(tables::lines(&rows, tables::header_of(&rows)))
 }
 
 impl Extractor for FilesExtractor {
@@ -335,7 +496,7 @@ impl Extractor for FilesExtractor {
         }
         Ok(Box::new(FilesIterator {
             files: survey.read.into(),
-            ready: VecDeque::new(),
+            reading: None,
             extractor: FilesExtractor {
                 pdf: self.pdf.clone(),
             },
@@ -345,21 +506,107 @@ impl Extractor for FilesExtractor {
 }
 
 /// The extensions `files` reads, for a message: `.md, .markdown, .txt, ...`.
+/// The dozens of code and settings files are named as what they are.
 pub fn kinds_read() -> String {
-    Kind::ALL
+    let named: Vec<String> = Kind::ALL
         .iter()
+        .filter(|k| **k != Kind::Source)
         .flat_map(|k| k.extensions())
         .map(|e| format!(".{e}"))
-        .collect::<Vec<_>>()
-        .join(", ")
+        .collect();
+    format!("{}, and source code and settings", named.join(", "))
 }
 
-/// A file at a time: a folder of many files is never held whole.
+/// A file at a time, and a mailbox a message at a time: neither a folder of
+/// many files nor a mailbox of many gigabytes is held whole.
 struct FilesIterator {
     files: VecDeque<Found>,
-    ready: VecDeque<Result<ExtractedDoc>>,
+    reading: Option<Reading>,
     extractor: FilesExtractor,
     skips: SkipTally,
+}
+
+/// The file being read.
+struct Reading {
+    found: Found,
+    docs: Docs,
+    /// Whether it gave a document or an error yet.
+    gave: bool,
+    /// What the mail reader calls its first message.
+    first: Option<String>,
+    /// The names its messages have taken, and how many times.
+    names: HashMap<String, usize>,
+}
+
+impl Reading {
+    /// Name a document by its file's path in the folder.
+    fn name(&mut self, doc: &mut ExtractedDoc, skips: &SkipTally) {
+        // No url: the install names a document by its url first, and
+        // markdown's is the file's absolute path.
+        doc.url = None;
+        // `source_file` marks a shard of a multi-file dump for the resume
+        // manifest, by file name alone: two files of one name would be one
+        // shard.
+        doc.source_file = None;
+        if self.found.kind != Kind::Mail {
+            doc.source_id = self.found.name.clone();
+            return;
+        }
+        // An `.eml` file is one message, named as any file is. A mailbox's
+        // messages, and those a message quotes, are each `<file>#<its id>`:
+        // under the file's name alone they would be the parts of one
+        // document. What the reader wrote of one message inside another is
+        // renamed with it.
+        if self.first.is_none() {
+            self.first = Some(doc.source_id.clone());
+        }
+        if let Some(about) = doc.metadata.as_mut() {
+            for _ in about["attachments"].as_array().into_iter().flatten() {
+                skips.add("attachment(s) in mail: listed with the message, not read");
+            }
+            if let Some(carrier) = about["embedded_in"].as_str() {
+                about["embedded_in"] = self.message(carrier).into();
+            }
+            let segments = about.get_mut("segments").and_then(|s| s.as_array_mut());
+            for segment in segments.into_iter().flatten() {
+                if let Some(message) = segment["message"].as_str() {
+                    segment["message"] = self.message(message).into();
+                }
+            }
+        }
+        let name = self.message(&doc.source_id);
+        let times = self.names.entry(name.clone()).or_insert(0);
+        *times += 1;
+        doc.source_id = match *times {
+            1 => name,
+            // One message kept twice in a mailbox, as Gmail exports do.
+            n => format!("{name}~{n}"),
+        };
+    }
+
+    /// The name of the message the mail reader calls `id`.
+    fn message(&self, id: &str) -> String {
+        let file = &self.found.name;
+        let mailbox = file.to_ascii_lowercase().ends_with(".mbox");
+        if !mailbox && self.first.as_deref() == Some(id) {
+            file.clone()
+        } else {
+            format!("{file}#{id}")
+        }
+    }
+
+    /// Why a file gave no document: each reader gives none for a file with
+    /// no text.
+    fn nothing(&self) -> &'static str {
+        match self.found.kind {
+            Kind::Pdf => {
+                "PDF file(s) with no text in them (a scan has none; this build does not OCR)"
+            }
+            Kind::Markdown | Kind::Text | Kind::Source => "empty file(s)",
+            Kind::Word | Kind::Slides | Kind::Sheet => "Office file(s) with no text in them",
+            Kind::Table | Kind::WebPage | Kind::Mail => "file(s) with no text in them",
+        }
+    }
 }
 
 impl Iterator for FilesIterator {
@@ -367,13 +614,63 @@ impl Iterator for FilesIterator {
 
     fn next(&mut self) -> Option<Self::Item> {
         loop {
-            if let Some(doc) = self.ready.pop_front() {
-                return Some(doc);
+            if let Some(reading) = self.reading.as_mut() {
+                match reading.docs.next() {
+                    Some(Ok(mut doc)) => {
+                        reading.gave = true;
+                        reading.name(&mut doc, &self.skips);
+                        return Some(Ok(doc));
+                    }
+                    Some(Err(e)) => {
+                        reading.gave = true;
+                        return Some(Err(e.of_source(&reading.found.name)));
+                    }
+                    None => {
+                        if !reading.gave {
+                            self.skips.add(reading.nothing());
+                        }
+                        self.reading = None;
+                    }
+                }
             }
             let found = self.files.pop_front()?;
-            self.ready = self.extractor.read(&found, &self.skips).into();
+            match self.extractor.read(&found, &self.skips) {
+                Ok(Some(docs)) => {
+                    self.reading = Some(Reading {
+                        found,
+                        docs,
+                        gave: false,
+                        first: None,
+                        names: HashMap::new(),
+                    });
+                }
+                Ok(None) => {}
+                Err(e) => return Some(Err(e.of_source(&found.name))),
+            }
         }
     }
+}
+
+/// Why a file `files` takes by its extension will not read, looked at
+/// before an install: `None` when it opens as its kind. The file is opened,
+/// not read through, so one that opens can still give no text.
+pub fn will_not_open(path: &Path, kind: Kind) -> Option<String> {
+    let main = match kind {
+        Kind::Word => office::word::MAIN,
+        Kind::Slides => office::slides::MAIN,
+        Kind::Sheet => office::sheet::MAIN,
+        Kind::Markdown
+        | Kind::Text
+        | Kind::Pdf
+        | Kind::Table
+        | Kind::WebPage
+        | Kind::Mail
+        | Kind::Source => return None,
+    };
+    office::holds(path, main).err().map(|e| match e {
+        Error::Extraction(why) => why,
+        other => other.to_string(),
+    })
 }
 
 #[cfg(test)]

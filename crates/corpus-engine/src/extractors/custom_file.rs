@@ -111,7 +111,7 @@ impl Iterator for CustomFileIterator {
 /// 2026-11-08): what of it the extractor could not read, and why (ceek-enrich's
 /// pdf: glyphs that map to no character). The note is not stored as text; it
 /// is listed in `unreadable_pages` as `{page, reason}`, pages counted from 1.
-fn paged(text: String) -> (String, Option<serde_json::Value>) {
+pub(super) fn paged(text: String) -> (String, Option<serde_json::Value>) {
     if !text.contains('\x0c') {
         return (text, None);
     }

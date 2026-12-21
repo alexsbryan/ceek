@@ -15,10 +15,8 @@ came along. They work, but they will look strange:
 - **Old config shape.** `dr`'s `config.toml` uses the old app's layout,
   `.gguf` paths included, even though only the file stem is read as a model
   id.
-- **`svrn` and `ceek-enrich` in help text.** `ceek dr deep-research --help`
-  prints `svrn deep-research`. `ceek --help`, each verb's usage line and the
-  line `ceek mcp` prints when it starts say `ceek-enrich`, the engine's name
-  in a source build; type `ceek`.
+- **`svrn` in help text.** `ceek dr deep-research --help` prints `svrn
+  deep-research`; type `ceek dr deep-research`.
 - **Recipes asked for elsewhere.** `ceek install <id>` writes the recipe
   shipped in the binary into `<data root>/recipes/` and fetches no recipe.
   The HTTP service's install by id first asks the original project's recipe

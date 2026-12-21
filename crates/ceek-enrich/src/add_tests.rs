@@ -155,7 +155,8 @@ fn a_mixed_folder_gets_a_recipe_that_validates_and_every_choice_is_said() {
         "none written, because none is known. `ceek-enrich validate` will note it",
         "Next:\n  ceek-enrich install my-notes-2026\n",
         "ceek-enrich tool documents '{\"corpus\":\"my-notes-2026\",\"text_any\":[\"<a word you expect>\"]}'",
-        "`ceek-enrich ask my-notes-2026 \"<question>\"` will not answer yet: it needs typed records",
+        "\n  ceek-enrich ask my-notes-2026 \"<question>\"\n",
+        "each quote is checked against its file",
         "docs/ENRICH.md",
     ] {
         assert!(said.contains(expected), "missing `{expected}` in:\n{said}");
@@ -173,7 +174,7 @@ fn a_mixed_folder_gets_a_recipe_that_validates_and_every_choice_is_said() {
         "\n  ceek install my-notes-2026\n",
         "`ceek validate` will note it",
         "\n  ceek tool documents '{",
-        "`ceek ask my-notes-2026 ",
+        "\n  ceek ask my-notes-2026 ",
         "`ceek guide` says",
     ] {
         assert!(
@@ -241,9 +242,9 @@ fn a_folder_of_nothing_readable_is_refused_naming_each_file_and_why() {
     let refused = add(&folder, None, &recipes, &[], PROGRAM).unwrap_err();
     for expected in [
         "can be read, so no recipe was written",
-        "`add` reads .md, .markdown, .txt, .text, .pdf files.",
+        "`add` reads .md, .markdown, .txt, .text, .pdf, .docx, ",
         "photo.jpg   no reader for .jpg files",
-        "sheet.XLSX  no reader for .xlsx files",
+        "sheet.XLSX  not an Office file, or one that is damaged",
         "README      no extension, so its kind is unknown",
         "blank.md    empty",
     ] {

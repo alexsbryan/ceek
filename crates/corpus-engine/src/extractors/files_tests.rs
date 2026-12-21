@@ -238,6 +238,137 @@ fn a_source_that_is_one_file_is_read_by_its_kind_or_refused_by_name() {
     );
 }
 
+// ─── the kinds added 2026-12-21 ───────────────────────────────────────────
+
+/// One folder holding each kind the walk learned on 2026-12-21, and the
+/// things about them that are counted.
+#[test]
+fn office_files_tables_pages_mail_and_code_are_each_read_and_named() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    super::super::office::tests::file(
+        root,
+        "plan.docx",
+        &[(
+            "word/document.xml",
+            "<document><body><p><r><t>Dig the well.</t></r></p></body></document>",
+        )],
+    );
+    write(root, "costs.csv", "part;price\nhinge;4,20\n");
+    std::fs::write(root.join("old.csv"), b"name,town\nZo\xeb,Lyon\n").unwrap();
+    write(root, "page.htm", "<title>Rates</title><p>Up in May.</p>");
+    write(root, "src/main.go", "package main\n");
+    write(root, "node_modules/x/index.js", "nothing of mine");
+    write(
+        root,
+        "out/CACHEDIR.TAG",
+        "Signature: 8a477f597d28d172789f06886806bc55",
+    );
+    write(root, "out/log.txt", "built");
+    let message = |id: &str, body: &str| {
+        format!(
+            "Message-ID: <{id}@x>\nFrom: Ines <i@x>\nTo: Jo <j@x>\nSubject: Well\n\
+             Date: Mon, 6 May 2024 09:00:00 +0000\n\n{body}\n"
+        )
+    };
+    write(root, "note.eml", &message("a", "Start on Monday."));
+    write(
+        root,
+        "all.mbox",
+        &format!(
+            "From i@x Mon May  6 09:00:00 2024\n{}\nFrom i@x Mon May  6 09:00:00 2024\n{}\n\
+             From i@x Mon May  6 09:00:00 2024\n{}\n",
+            message("b", "One."),
+            message("c", "Two."),
+            message("b", "One.")
+        ),
+    );
+    write(
+        root,
+        "with.eml",
+        "Message-ID: <d@x>\nFrom: i@x\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=\"B\"\n\n\
+         --B\nContent-Type: text/plain\n\nSee the plan.\n--B\nContent-Type: application/pdf; name=\"plan.pdf\"\n\
+         Content-Disposition: attachment; filename=\"plan.pdf\"\n\nbytes\n--B--\n",
+    );
+    let skips = SkipTally::default();
+    let docs: Vec<ExtractedDoc> = FilesExtractor { pdf: None }
+        .extract_counted(root, &skips)
+        .unwrap()
+        .collect::<Result<Vec<_>>>()
+        .unwrap();
+    let names: Vec<&str> = docs.iter().map(|d| d.source_id.as_str()).collect();
+    assert_eq!(
+        names,
+        vec![
+            "all.mbox#b-x",
+            "all.mbox#c-x",
+            "all.mbox#b-x~2",
+            "costs.csv",
+            "note.eml",
+            "old.csv",
+            "page.htm",
+            "plan.docx",
+            "src/main.go",
+            "with.eml",
+        ]
+    );
+    let of = |name: &str| docs.iter().find(|d| d.source_id == name).unwrap();
+    assert_eq!(
+        of("costs.csv").content,
+        "part | price\npart: hinge | price: 4,20"
+    );
+    assert_eq!(of("old.csv").content, "name | town\nname: Zoë | town: Lyon");
+    assert_eq!(
+        of("old.csv").metadata.as_ref().unwrap()["read_as_encoding"],
+        "windows-1252"
+    );
+    assert_eq!(of("page.htm").title.as_deref(), Some("Rates"));
+    assert_eq!(of("plan.docx").content, "Dig the well.");
+    assert!(of("note.eml").content.contains("Start on Monday."));
+    assert_eq!(
+        tally(&skips),
+        BTreeMap::from([
+            (
+                "attachment(s) in mail: listed with the message, not read".to_string(),
+                1
+            ),
+            (
+                "folder(s) a program fills (packages, build output, a cache), not opened"
+                    .to_string(),
+                2
+            ),
+        ])
+    );
+}
+
+/// A message quoted inside another is a document of its own, and what names
+/// it in the one carrying it still does under its new name.
+#[test]
+fn a_quoted_message_is_named_under_its_file_and_its_carrier_still_names_it() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "re.eml",
+        "Message-ID: <a@x>\nFrom: Ines <i@x>\nSubject: Re: Well\nDate: Tue, 7 May 2024 09:00:00 +0000\n\n\
+         Agreed.\n\n-----Original Message-----\nFrom: Jo <j@x>\nSent: Monday, May 6, 2024 9:00 AM\n\
+         To: Ines <i@x>\nSubject: Well\n\nCan we dig in June?\n",
+    );
+    let docs: Vec<ExtractedDoc> = FilesExtractor { pdf: None }
+        .extract(dir.path())
+        .unwrap()
+        .collect::<Result<Vec<_>>>()
+        .unwrap();
+    assert_eq!(docs.len(), 2, "{docs:#?}");
+    assert_eq!(docs[0].source_id, "re.eml");
+    assert!(docs[1].source_id.starts_with("re.eml#"));
+    let about = |i: usize| docs[i].metadata.as_ref().unwrap();
+    assert_eq!(about(1)["embedded_in"], "re.eml");
+    assert_eq!(
+        about(0)["segments"][0]["message"],
+        docs[1].source_id.as_str()
+    );
+}
+
 // ─── install and update, through the engine ───────────────────────────────
 
 const ID: &str = "folder";

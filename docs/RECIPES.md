@@ -22,7 +22,8 @@ ceek tool documents '{"corpus":"notes","text_any":["budget"]}'   # search it, ea
 `add` looks through the folder and the folders inside it and says what it
 found: the files it will read, counted by kind with their size, and every
 file it will not read, each with the reason (a kind with no reader, no
-extension, empty, not UTF-8 text, could not be opened). It writes the recipe
+extension, empty, not UTF-8 text, protected with a password, could not be
+opened). It writes the recipe
 where `install <recipe.toml>` copies one, and prints where it is, every
 choice in it and the install command. The recipe is an ordinary file; open
 it and change anything.
@@ -31,7 +32,7 @@ it and change anything.
 [corpus]
 id = "notes"                 # from the folder's name; --id <id> picks another
 name = "notes"
-description = "The markdown, text and PDF files in /home/you/notes and the folders inside it."
+description = "The files in /home/you/notes and the folders inside it."
 custody = "personal"         # your own files
 mesh_sharing = false         # not offered to peers
 
@@ -52,12 +53,31 @@ fts = true
 vector = true
 ```
 
-`[extract] type = "files"` (decided 2026-12-20 under the maintainer's
-approval) reads `.md` and `.markdown` files a part per heading, `.txt` and
-`.text` files whole, and `.pdf` files with their pages located. Each document
-is named by its file's path in the folder (`2024/letter.txt`), so two files
-of one name in different folders are two documents. A folder whose name
-starts with a dot (`.git`) is not opened, and a symbolic link is not
+`[extract] type = "files"` reads each file by its extension:
+
+| Files | Read as |
+|---|---|
+| `.md`, `.markdown` | a part per heading |
+| `.txt`, `.text` | the text whole |
+| `.pdf` | its text, with its pages located; a scan has none |
+| `.docx` | the text in order: headings, clause numbers as Word shows them, tables a row a line, then notes, comments, and page headers and footers. A tracked change is read as accepted |
+| `.pptx` | a page a slide, in the order shown, with speaker notes |
+| `.xlsx`, `.xlsm` | a part per sheet, a line per row, each cell with its column's name when the sheet has a row of names; dates and percentages as shown |
+| `.csv`, `.tsv` | a line per row, the same way |
+| `.html`, `.htm`, `.xhtml` | the page's text without its menus and scripts, tables a row a line |
+| `.eml`, `.mbox` | a document per message, and one per message quoted inside it; attachments are listed, not read |
+| source code, settings and plain text (`.py`, `.go`, `.rst`, `.yaml`, `.json` and others) | the text whole |
+
+Not read: `.doc`, `.xls` and `.ppt` (the formats before 2007), `.odt`, `.rtf`,
+pictures, and a file with no extension (`LICENSE`, `Makefile`). A web page or
+CSV that is not Unicode is read in the encoding it names, else as
+Windows-1252, and its record says which.
+
+Each document is named by its file's path in the folder (`2024/letter.txt`),
+so two files of one name in different folders are two documents; a mailbox's
+messages are named under it (`mail.mbox#<message id>`). A folder whose name
+starts with a dot (`.git`) or that a program fills (`node_modules`, build
+output, a Python environment) is not opened, and a symbolic link is not
 followed. Whatever is not read is counted by reason when the install ends:
 
 ```text
@@ -69,8 +89,13 @@ What `add` leaves out, and says it has:
 - **No license.** None is known, so none is written. `validate` notes its
   absence; it matters only if you publish the record.
 - **No typed records.** The record can be searched and read, with quotes
-  (`ceek tool documents`, the [explorer](EXPLORE.md)), but `ceek ask` refuses
-  it until the recipe declares what to read for: [Typed records](ENRICH.md).
+  (`ceek tool documents`, the [explorer](EXPLORE.md)), and `ceek ask` answers
+  from the passages it finds: the model under `[query]` names what to search
+  for and reads what is found, and a sentence whose quoted words are not in
+  the file it names is taken out of the answer. That the words mean what the
+  sentence says is the model's reading, and "not found" means by the searches
+  it lists. For answers from a graph, which counts what it searched, declare
+  what to read for: [Typed records](ENRICH.md).
 
 `add` refuses, and writes nothing, when the folder is not there or holds
 nothing it can read, and when a recipe of that id exists: it names the one

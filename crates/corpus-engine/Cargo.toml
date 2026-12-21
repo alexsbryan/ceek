@@ -166,6 +166,12 @@ regex = { workspace = true }
 quick-xml = "0.36"
 # HTML: the html/html_sections selector readers (scraper).
 scraper = "0.20"
+# The parsed page's tree, which `scraper` hands back and does not re-export
+# (extractors/web_page.rs walks it).
+ego-tree = "0.6"
+# A web page or CSV that is not UTF-8 (extractors/web_page.rs). Already here
+# under `mailparse`.
+encoding_rs = "0.8"
 # Data formats: the parquet extractor + wikipedia_structured's typed
 # columns (parquet+arrow; arrow is the workspace line lancedb drives —
 # parquet pins to the same 57 series).

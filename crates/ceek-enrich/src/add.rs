@@ -137,7 +137,7 @@ fn add(
     // reads (it opens no file), so this refusal is `add`'s to make.
     if scan.readable.is_empty() {
         let mut why = format!(
-            "nothing in {shown} can be read, so no recipe was written. `add` reads {} files.",
+            "nothing in {shown} can be read, so no recipe was written. `add` reads {}.",
             files::kinds_read()
         );
         if scan.unread.is_empty() {
@@ -266,12 +266,12 @@ fn scan(folder: &Path) -> Result<Scan, String> {
 }
 
 /// The file's size if it can be read, else why not. A text file is read
-/// whole, as the install reads it; a PDF is only opened, its pages are read
-/// at install.
+/// whole, as the install reads it; any other is only opened, and read at
+/// install.
 fn opened(path: &Path, kind: Kind) -> Result<u64, String> {
     let unopened = |e: std::io::Error| format!("could not be opened: {e}");
     match kind {
-        Kind::Markdown | Kind::Text => {
+        Kind::Markdown | Kind::Text | Kind::Source => {
             let bytes = std::fs::read(path).map_err(unopened)?;
             match std::str::from_utf8(&bytes) {
                 Err(_) => Err("not UTF-8 text".to_string()),
@@ -279,13 +279,22 @@ fn opened(path: &Path, kind: Kind) -> Result<u64, String> {
                 Ok(_) => Ok(bytes.len() as u64),
             }
         }
-        Kind::Pdf => {
+        Kind::Pdf
+        | Kind::Word
+        | Kind::Slides
+        | Kind::Sheet
+        | Kind::Table
+        | Kind::WebPage
+        | Kind::Mail => {
             let len = std::fs::File::open(path)
                 .and_then(|f| f.metadata())
                 .map_err(unopened)?
                 .len();
             if len == 0 {
                 return Err("empty".to_string());
+            }
+            if let Some(why) = files::will_not_open(path, kind) {
+                return Err(why);
             }
             Ok(len)
         }
@@ -371,9 +380,7 @@ fn recipe_toml(scan: &Scan, id: &str) -> Result<String, String> {
          vector = true\n",
         id = s(id),
         name = s(&name),
-        description = s(&format!(
-            "The markdown, text and PDF files in {folder} and the folders inside it."
-        )),
+        description = s(&format!("The files in {folder} and the folders inside it.")),
         path = s(folder),
     ))
 }
@@ -405,9 +412,9 @@ fn render(added: &Added, program: &str) -> String {
         if of_kind.is_empty() {
             continue;
         }
-        let extensions: Vec<String> = kind.extensions().iter().map(|e| format!(".{e}")).collect();
+        let extensions = shown_extensions(kind, &of_kind);
         out.push_str(&format!(
-            "  {:<28}{:<12}{}",
+            "  {:<26}  {:<12}{}",
             format!("{} ({})", kind.label(), extensions.join(", ")),
             count(of_kind.len(), "file"),
             size(of_kind.iter().map(|r| r.bytes).sum())
@@ -420,6 +427,13 @@ fn render(added: &Added, program: &str) -> String {
     } else {
         out.push_str(&format!("\nWill not read: {}", scan.unread.len()));
         out.push_str(&unread_lines(&scan.unread));
+        out.push('\n');
+    }
+    if scan.readable.iter().any(|r| r.kind == Kind::Mail) {
+        out.push_str(
+            "A message lists its attachments; what is in them is not read. Save the ones that \
+             matter into the folder.",
+        );
         out.push('\n');
     }
     if scan.readable.iter().any(|r| r.kind == Kind::Pdf) {
@@ -452,8 +466,8 @@ fn render(added: &Added, program: &str) -> String {
         ),
         (
             "reader",
-            "each file by its kind: markdown a part per heading, text whole, PDF with its \
-             pages located"
+            "each file by its kind: markdown a part per heading, a spreadsheet a part per \
+             sheet, a mailbox a document per message, any other whole"
                 .to_string(),
             "[extract] type = \"files\"".to_string(),
         ),
@@ -493,8 +507,8 @@ fn render(added: &Added, program: &str) -> String {
         ),
         (
             "types",
-            "none declared, so the record can be searched and read but not yet asked (see \
-             below)"
+            "none declared, so `ask` answers from the passages it finds, not from a graph \
+             (see below)"
                 .to_string(),
             String::new(),
         ),
@@ -522,10 +536,27 @@ fn render(added: &Added, program: &str) -> String {
     ));
     out.push('\n');
     out.push_str(&format!(
-        "`{program} ask {id} \"<question>\"` will not answer yet: it needs typed records, \
-         which this recipe does not declare. How to declare them: {ENRICH_DOC}"
+        "To ask it a question, name a model under [query] in the models file, then:\n  \
+         {program} ask {id} \"<question>\"\n\
+         The model reads the passages found and quotes them; each quote is checked against \
+         its file. For answers from a graph (every item, counted), declare typed records: \
+         {ENRICH_DOC}"
     ));
     out.push('\n');
+    out
+}
+
+/// The extensions beside a kind's name: all of them, or for the kind that
+/// has dozens the ones found here.
+fn shown_extensions(kind: Kind, found: &[&Readable]) -> Vec<String> {
+    let mut out: Vec<String> = kind.extensions().iter().map(|e| format!(".{e}")).collect();
+    if kind == Kind::Source {
+        out.retain(|e| {
+            found
+                .iter()
+                .any(|r| r.name.to_ascii_lowercase().ends_with(e.as_str()))
+        });
+    }
     out
 }
 

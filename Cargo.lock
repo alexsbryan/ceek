@@ -1504,6 +1504,8 @@ dependencies = [
  "corpus-engine-yield",
  "corpus-index",
  "csv",
+ "ego-tree",
+ "encoding_rs",
  "flate2",
  "futures",
  "glob",

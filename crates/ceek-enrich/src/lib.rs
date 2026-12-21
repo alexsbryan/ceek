@@ -87,8 +87,9 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
   guide [--json] [--models <file>]            where this machine stands on the way to a first
                                               answer, and the next command (also: no verb)
   add <folder> [--id <id>]                    write the recipe for a folder of your own files
-                                              (.md, .markdown, .txt, .text, .pdf, in it and
-                                              the folders inside it): says what it found and
+                                              (notes, PDF, Word, PowerPoint, Excel, CSV, web
+                                              pages, mail, code; in it and the folders inside
+                                              it): says what it found and
                                               what it will not read and why, every choice it
                                               wrote, and the install command. Refuses, writing
                                               nothing, a folder with nothing to read or an id

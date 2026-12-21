@@ -83,8 +83,8 @@ snapshot whose SHA and embedding space the install checks.
 
 ## 2. Author the recipe
 
-For a folder of your own markdown, text and PDF files, `ceek-enrich add
-<folder>` writes the recipe (`[extract] type = "files"`) and says what it
+For a folder of your own files (notes, PDF, Office files, web pages, mail,
+code), `ceek-enrich add <folder>` writes the recipe (`[extract] type = "files"`) and says what it
 chose: see `docs/RECIPES.md`, "A folder of your own files". For anything
 else, write one:
 

@@ -51,6 +51,11 @@ mod email_embedded;
 mod email_parties;
 pub mod email_rfc5322;
 mod email_segments;
+// 2026-12-21: Word, PowerPoint and Excel files, for `files`.
+pub mod office;
+// 2026-12-21: rows as text, and a saved web page as text, for `files`.
+mod tables;
+mod web_page;
 // Recipe-format Addition (2026-12-20): a folder of mixed files, each read by
 // the reader for its kind.
 pub mod files;
