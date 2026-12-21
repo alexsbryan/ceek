@@ -38,6 +38,12 @@ your own computer, follow [the tutorial](docs/TUTORIAL.md).
 - **San Francisco city hall**: 9 sources and 23,795 records on one page
   (14 November 2026), built by [cityhall](https://github.com/alexsbryan/cityhall).
 
+[The tutorial](docs/TUTORIAL.md) rebuilds these from their public sources
+and says, chapter by chapter, what you can check yourself. The manual
+against the code rebuilds to the same graph, byte for byte. The
+1,000-question test does not yet: its questions, answer key and grader are
+on the computer that ran it, not in this repository.
+
 ## Try it
 
 Download ceek for your computer from
