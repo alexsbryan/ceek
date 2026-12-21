@@ -12,7 +12,6 @@
 # archived.
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
-bin=$here/target/debug
 
 T=$(mktemp -d "${TMPDIR:-/tmp}/cec-findings.XXXXXX")
 serve_pid=""; double_pid=""
@@ -24,6 +23,13 @@ cleanup() {
 trap cleanup EXIT INT TERM
 (cd "$here" && cargo build -q -p ceek-enrich -p ceek-serve -p xtask) > "$T/build.log" 2>&1 ||
   { echo "findings: could not build the binaries"; tail -20 "$T/build.log"; exit 1; }
+# The binaries driven are the ones that build made: cargo names its own target directory, which is target/ here
+# unless CARGO_TARGET_DIR or a cargo config moves it. A fixed $here/target/debug ran whatever an earlier build had
+# left there.
+bin=$(cd "$here" && cargo metadata --format-version 1 --no-deps 2>> "$T/build.log" | jq -r '.target_directory // empty')/debug
+for b in ceek-enrich ceek-serve xtask; do
+  [ -x "$bin/$b" ] || { echo "findings: the build left no $b in $bin"; tail -5 "$T/build.log"; exit 1; }
+done
 export SOVEREIGN_DATA_DIR="$T/data" SOVEREIGN_DAEMON_URL=http://127.0.0.1:9 NO_COLOR=1 RUST_LOG=warn
 unset SVRNMESH_DATA_DIR SVRNMESH_DAEMON_URL SOVEREIGN_CLIENT_TOKEN CEEK_SERVE_BIND
 ID=demo-findings
