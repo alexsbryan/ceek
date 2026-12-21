@@ -7,7 +7,7 @@ speaks MCP (tools) or the OpenAI wire (models), and nothing is installed into th
 With no chat app, or from a script or an agent that runs commands, `ceek ask` asks the same `ask`
 from the shell: `ceek ask <record> "<question>"` prints the receipt a chat app would show, and
 `--json` the structured result. The query model is `--query-model` and `--query-base-url`, else `[query]`
-in the models file (`ceek-enrich guide` says where that is and whether its server answers); `--query
+in the models file (`ceek guide` says where that is and whether its server answers); `--query
 '<typed query JSON>'` needs no model.
 
 ## Start the door
@@ -33,15 +33,18 @@ does not serve it (a llama-server started without `--embeddings`), name the one 
 
 `--query-model` is needed for the OpenAI face, and for any chat model that cannot write a typed query from
 `grammar` itself. A model on another machine is refused unless `--query-consent` names the custody you accept
-for what leaves.
+for what leaves, or its `[query]` section in the config file says `consent = "personal"`. A hosted service's key
+is named there too, as `api_key_env`, the variable holding it.
 
-**The config file** (`ceek-enrich guide` says where it is) holds the same, so the door needs no flags; a flag
+**The config file** (`ceek guide` says where it is) holds the same, so the door needs no flags; a flag
 outranks its section:
 
 ```toml
 [query]                     # writes the typed query (the OpenAI face, `ask`)
 model = "<chat model>"
 base_url = "http://127.0.0.1:8080"
+# api_key_env = "OPENROUTER_API_KEY"  # a hosted service: the variable holding its key
+# consent = "personal"                # a server off this machine: your questions may go to it
 
 [research]                  # the deep-research model (on this machine)
 model = "<chat model>"
@@ -230,7 +233,7 @@ can use the door.
   an aligned quote carries a `[cite:...]` token when a pinned claim of the graph stands at that place (the same
   token `check` reopens), and a quote the record does not hold is marked UNALIGNED. The report's other sentences
   are the model's. `source: "web"` searches the web through the door's `[search]` service instead of the
-  record. The same run from a terminal: `ceek-enrich research <record> --question "..."` (the model from
+  record. The same run from a terminal: `ceek research <record> --question "..."` (the model from
   `[research]`, or `--model` and `--base-url`; `--source web` for the web).
 - **Gathering** (`documents`, `read`) reaches the record's own documents with no model in the way: filters on
   their fields (`where`), exact whole-word matches in their text (`text_any`, `text_all`, `text_none`, and
