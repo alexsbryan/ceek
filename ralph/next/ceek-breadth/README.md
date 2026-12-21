@@ -40,8 +40,8 @@ scripts/ceek-workers run
 
 Use `scripts/ceek-workers status --line` or `scripts/ceek-workers status --you` from a second terminal. Use `scripts/ceek-workers stop --drain` to finish active rows and stop claiming new ones. Only the operator merges the queue branch.
 
-The [lane setup](../../../scripts/ceek-lane) runs `cargo xtask rewrite` and compiles the parent workspace tests and demo binaries before claims. New lanes clone the template's debug outputs using copy-on-write on APFS or a Linux filesystem with reflinks. Use a filesystem that supports this. Each lane has a private writable target. The wrapper clears an inherited `CARGO_TARGET_DIR`.
+The template runs `cargo xtask rewrite --prepare` to check the rewrite and compile parent tests and demo binaries before claims. [New lanes](../../../scripts/ceek-lane) clone the template's debug outputs using copy-on-write on APFS or a Linux filesystem with reflinks. Use a filesystem that supports this. Each lane has a private writable target. The wrapper clears an inherited `CARGO_TARGET_DIR`.
 
-Workers run `scripts/ceek-lane warm` in the lane before reporting done. Some native libraries rebuild after a change of path. Finish this build before starting the gate. Two builds using a single target can replace a library while a documentation test reads it.
+Workers run `cargo xtask rewrite --prepare` in the lane before reporting done. Some native libraries rebuild after a change of path. Finish this build before starting the gate. Two builds using a single target can replace a library while a documentation test reads it.
 
 Each landing runs the full `cargo xtask gate`. Eutropia 0.1.0 at `4125d8b` allows 15 minutes for this step. Check disk use under `target/ceek-breadth-lanes/` and the first two landing times before increasing concurrency. A timeout is a capacity issue to investigate. Never skip a failed check.

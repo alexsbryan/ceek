@@ -47,7 +47,9 @@ fn main() -> ExitCode {
         .unwrap_or_else(|| "gate".to_string());
     let code = match arg.as_str() {
         "gate" => gate(),
-        "rewrite" => command(rewrite()),
+        "rewrite" => command(rewrite(
+            std::env::args().nth(2).as_deref() == Some("--prepare"),
+        )),
         "roles" => command(roles()),
         "names" => command(names()),
         "private" => command(private()),
@@ -128,7 +130,7 @@ fn gate() -> u8 {
             &["test", "--workspace", "--no-fail-fast"],
             "cargo test --workspace --no-fail-fast",
         ),
-        row("rewrite", rewrite()),
+        row("rewrite", rewrite(false)),
         row("roles", roles()),
         row("names", names()),
         row("private", private()),
@@ -165,7 +167,7 @@ fn gate() -> u8 {
 
 // The independent Cargo workspace is invisible to the root's --workspace.
 // Workers run this same subset locally before the full land check.
-fn rewrite() -> Result<(), String> {
+fn rewrite(prepare: bool) -> Result<(), String> {
     for args in [
         &["fmt", "--all", "--check"][..],
         &[
@@ -179,15 +181,39 @@ fn rewrite() -> Result<(), String> {
         ],
         &["test", "--locked", "--workspace", "--no-fail-fast"],
     ] {
-        let label = format!("rewrite/ cargo {}", args.join(" "));
-        let status = Command::new("cargo")
-            .current_dir("rewrite")
-            .args(args)
-            .status()
-            .map_err(|err| format!("{label}: {err}"))?;
-        if !status.success() {
-            return Err(format!("{label}: {status}"));
-        }
+        cargo_in("rewrite", args)?;
+    }
+    if prepare {
+        // Match the gate's environment as well as its three dependency sets.
+        // ring tracks the outer CARGO_MANIFEST_DIR and CARGO_PKG_* variables.
+        cargo_in(".", &["test", "--workspace", "--locked", "--no-run"])?;
+        cargo_in(".", &["build", "--locked", "-p", "ceek-enrich"])?;
+        cargo_in(
+            ".",
+            &[
+                "build",
+                "--locked",
+                "-p",
+                "ceek-enrich",
+                "-p",
+                "ceek-serve",
+                "-p",
+                "xtask",
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+fn cargo_in(dir: &str, args: &[&str]) -> Result<(), String> {
+    let label = format!("{dir}/ cargo {}", args.join(" "));
+    let status = Command::new("cargo")
+        .current_dir(dir)
+        .args(args)
+        .status()
+        .map_err(|err| format!("{label}: {err}"))?;
+    if !status.success() {
+        return Err(format!("{label}: {status}"));
     }
     Ok(())
 }
