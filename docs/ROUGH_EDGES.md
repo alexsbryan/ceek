@@ -3,32 +3,40 @@
 The code was lifted from a larger system, and some of that system's names
 came along. They work, but they will look strange:
 
-- **Two names, and old formats.** What this repository builds is ceek; the
-  repository and many crates keep their working names (`corpus-engine-*`,
-  `dr`, `u-*`). Files ceek writes keep a `cec-` format name (`cec-answer/1`,
-  `cec-atlas/1`, `cec-receipt/1`, `cec-manifest.json` and the layers' `cec`
-  footer), so records written before the name changed still read.
+- **Two names, and old formats.** What this repository builds is ceek; many
+  crates keep their working names (`corpus-engine-*`, `dr`, `u-*`), and
+  comments still call the repository `corpus-engine-core`. Files ceek writes
+  keep a `cec-` format name (`cec-answer/1`, `cec-atlas/1`, `cec-receipt/1`,
+  `cec-manifest.json` and the layers' `cec` footer), so records written
+  before the name changed still read.
 - **Old environment names.** `SOVEREIGN_DAEMON_URL` is the model server,
   `SOVEREIGN_CLIENT_TOKEN` is the client token, and `SVRNMESH_DATA_DIR` or
   `SOVEREIGN_DATA_DIR` is the data root (default `~/.svrnmesh`).
 - **Old config shape.** `dr`'s `config.toml` uses the old app's layout,
   `.gguf` paths included, even though only the file stem is read as a model
   id.
-- **`svrn` in help text.** `dr deep-research --help` prints
-  `svrn deep-research`.
-- **Recipes fetched from elsewhere.** Installing by id first fetches the
-  recipe from the original project's recipe repository on GitHub, checked
-  against the SHA-256 in `crates/corpus-engine-recipes/registry.toml`. The
-  bundled copy is only a fallback. To avoid the fetch, post the recipe as
-  `recipe_toml`, or put an override in `<data root>/recipes/`.
+- **`svrn` and `ceek-enrich` in help text.** `ceek dr deep-research --help`
+  prints `svrn deep-research`. `ceek --help`, each verb's usage line and the
+  line `ceek mcp` prints when it starts say `ceek-enrich`, the engine's name
+  in a source build; type `ceek`.
+- **Recipes asked for elsewhere.** `ceek install <id>` writes the recipe
+  shipped in the binary into `<data root>/recipes/` and fetches no recipe.
+  The HTTP service's install by id first asks the original project's recipe
+  repository on GitHub. A fetched recipe replaces the shipped one only when
+  `crates/corpus-engine-recipes/registry.toml` carries its SHA-256 and it
+  matches; no entry carries one, so the shipped copy installs. To avoid the
+  request, post the recipe as `recipe_toml`, or put an override in
+  `<data root>/recipes/`.
 - **`sovereign-*` names.** Many crates keep the old prefix. The HTTP
   client's user agent names `sovereign.dev`.
-- **Placeholder binaries.** `u-serve`, `u-cli`, `dr-serve` and `dr-cli`
-  print `not built`. Use `ceek-serve`, `ceek-enrich` and `dr`.
-- **Model servers.** The model client follows the OpenAI API, and its docs
-  name vLLM, Ollama and llama.cpp server. The end-to-end runs here used the
-  original system's model daemon, so treat the other servers as untried
-  until you try one.
+- **Placeholder binaries.** In a source build, `u-serve`, `u-cli`,
+  `dr-serve` and `dr-cli` print `not built`. Use `ceek`, or `ceek-serve`,
+  `ceek-enrich` and `dr` built apart. The release's one program is `ceek`.
+- **Model servers.** The model client follows the OpenAI API. ceek's guide
+  names llama.cpp's `llama-server`, LM Studio and vLLM, and the client's
+  docs name Ollama too. The runs recorded here used `llama-server` or the
+  original system's model daemon, so treat LM Studio, vLLM and Ollama as
+  untried until you try one.
 - **Web crawling is off.** `web_crawl` is refused in this build. The
   upstream README describes a `robots.txt` policy for crawls; this port
   has no such code, and it does not need it while crawling is refused.

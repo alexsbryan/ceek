@@ -1,11 +1,11 @@
 # Connect a chat app to ceek
 
-ceek's door is `ceek-enrich mcp`. It serves the records installed on this machine to any chat app that
+ceek's door is `ceek mcp`. It serves the records installed on this machine to any chat app that
 speaks MCP (tools) or the OpenAI wire (models), and nothing is installed into the app. What it is and why:
 `docs/UI_LAYER_SPEC.md`.
 
-With no chat app, or from a script or an agent that runs commands, `ceek-enrich ask` asks the same `ask`
-from the shell: `ceek-enrich ask <record> "<question>"` prints the receipt a chat app would show, and
+With no chat app, or from a script or an agent that runs commands, `ceek ask` asks the same `ask`
+from the shell: `ceek ask <record> "<question>"` prints the receipt a chat app would show, and
 `--json` the structured result. The query model is `--query-model` and `--query-base-url`, else `[query]`
 in the models file (`ceek-enrich guide` says where that is and whether its server answers); `--query
 '<typed query JSON>'` needs no model.
@@ -13,14 +13,14 @@ in the models file (`ceek-enrich guide` says where that is and whether its serve
 ## Start the door
 
 ```sh
-ceek-enrich mcp                                  # every installed record, on http://127.0.0.1:8790
-ceek-enrich mcp --corpus my-record               # only these records (repeat, or comma-separate)
-ceek-enrich mcp --query-model <model> --query-base-url <url>
+ceek mcp                                         # every installed record, on http://127.0.0.1:8790
+ceek mcp --corpus my-record                      # only these records (repeat, or comma-separate)
+ceek mcp --query-model <model> --query-base-url <url>
                                                 # let the engine write queries itself, with that model
 ```
 
 ```sh
-ceek-enrich mcp --research-model <model> --research-base-url <url>
+ceek mcp --research-model <model> --research-base-url <url>
                                                 # also offer `research`, run by the deep-research system
 ```
 
@@ -119,15 +119,15 @@ memory when the tools are not on.
 
 Ask the chat model to keep a question ("keep this", "follow this"): it calls `ask` with `keep: true`, and the
 answer's text says "Kept". The engine stores the question, the query it was answered with and the answer under
-`<data root>/kept/<record>/`, and runs the query again at the end of every `ceek-enrich update`, `reindex` and
+`<data root>/kept/<record>/`, and runs the query again at the end of every `ceek update`, `reindex` and
 `refresh` of that record (after the update has read the graph again from the changed documents), and of
 `install`, `resolve` and `build`, which read its graph again. Nothing runs in the background, and no model is
 asked by the kept question: the stored query is run as it is. From a shell:
 
 ```sh
-ceek-enrich keep my-record --question "What is the timeout?" --query '{"target_type":"timeout_setting"}'
-ceek-enrich kept changed my-record           # the saved answers that changed, before and now
-ceek-enrich kept seen my-record              # mark them seen
+ceek keep my-record --question "What is the timeout?" --query '{"target_type":"timeout_setting"}'
+ceek kept changed my-record                  # the saved answers that changed, before and now
+ceek kept seen my-record                     # mark them seen
 ```
 
 When a saved answer changes, `corpora` says how many ("1 of your saved answers changed"), so does every answer
@@ -181,7 +181,7 @@ The door answers processes on this machine. A container on podman's default netw
 door a token and listen where the container can reach it:
 
 ```sh
-ceek-enrich mcp --listen 0.0.0.0:8790 --token-file ~/.config/ceek/door.token
+ceek mcp --listen 0.0.0.0:8790 --token-file ~/.config/ceek/door.token
 ```
 
 The file is made, owner-only, if it does not exist. In the chat app, use `http://host.containers.internal:8790`

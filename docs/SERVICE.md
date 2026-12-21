@@ -1,7 +1,8 @@
 # The service: ceek-serve
 
 `ceek-serve` serves the corpus engine over HTTP. By default it listens on
-`127.0.0.1:9842`.
+`127.0.0.1:9842`. It is built from source; the release's one program,
+`ceek`, does not carry it.
 
 ## Start it
 

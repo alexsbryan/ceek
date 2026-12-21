@@ -19,6 +19,10 @@ ceek-enrich resolve <corpus>
 ceek-enrich build <corpus>
 ```
 
+`ceek-enrich` is the engine's name in a source build. The release `ceek`
+takes the same verbs: type `ceek` where this page says `ceek-enrich`, and
+skip the build.
+
 A document whose metadata carries `voice = "paratext"` (a contents page, a
 list of figures, the references, an index) is not the work's text. `init`
 carries the voice onto its section; `extract` skips that section unread, and
@@ -49,7 +53,8 @@ document's own structure (a PDF's outline), not from the page's words.
 | `footprint <corpus>` | Report the bytes the corpus keeps, by part |
 | `lean-gate` | Build the lean fixture and check its caps and recall floor |
 
-Run `ceek-enrich` with no arguments for the full usage text.
+Run `ceek-enrich --help` for the full usage text. With no arguments it
+prints the first-run guide.
 
 ## Trial installs and separate embedding services
 

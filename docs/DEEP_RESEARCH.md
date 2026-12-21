@@ -16,6 +16,11 @@ SVRNMESH_DATA_DIR=~/corpora target/debug/dr deep-research \
 `dr deep-research --help` still prints `svrn deep-research`. See
 [ROUGH_EDGES.md](ROUGH_EDGES.md).
 
+`dr` is the name in a source build. The release `ceek` carries the same
+command line as `ceek dr deep-research`, and `ceek research <record>
+--question "..."` runs it over an installed record
+([Connect a chat app](CONNECT_A_CHAT_APP.md), "Reading what comes back").
+
 ## The main flags
 
 | Flag | What it does |

@@ -29,8 +29,9 @@ read a first record and ask it something.
 ## Work on it
 
 [Contributing](CONTRIBUTING.md) covers the build, the one gate, and where
-each design record lives. The repository is named `corpus-engine-core`;
-ceek is the name of what it builds.
+each design record lives. The repository was named `corpus-engine-core`,
+and comments in the code still call it that; ceek is its name now, and the
+name of what it builds.
 
 The rest of this folder is the project's working record: the evidence
 goals, bars and ledger (`EVIDENCE_*.md`), the port from commonwealth-ai

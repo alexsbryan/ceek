@@ -26,9 +26,9 @@ embeddings/  one vector per distinct embedded text
 ```
 
 The index is built from those layers and can be deleted and rebuilt
-(`ceek-enrich rebuild`). A published corpus carries the layers, so installing
+(`ceek rebuild`). A published corpus carries the layers, so installing
 it elsewhere does not re-embed the text. An old index can be exported back to
-the layers (`ceek-enrich export-layers`).
+the layers (`ceek export-layers`).
 
 The point is not that the index is fast or clever. It is that the expensive
 part — the embeddings, and later the ontology — is a file you can keep,
@@ -82,7 +82,7 @@ verdict on ontology in general.
 
 ## 4. Research judges every claim, and names what it could not find.
 
-`dr deep-research` gathers evidence within a budget, drafts a report, and
+`ceek dr deep-research` gathers evidence within a budget, drafts a report, and
 passes every claim through a local judge. Each claim gets one of four
 verdicts: passed, failed, could not judge, or never ran. A failed claim stays
 in the report, flagged. A source that did not answer, or a budget that ran
@@ -95,21 +95,25 @@ claim pass. A web leg is denied unless you grant consent. More:
 ## 5. It is local, and it is two systems.
 
 No accounts, no hosted backend. You bring an OpenAI-compatible model server
-(llama.cpp server, Ollama, vLLM). The corpus engine and Deep Research are
-separate crates: the corpus engine can run without the research loop, and the
-research loop can run without the corpus engine's enrichment. The only
-shared code is `corpus-protocol`. More: [TWO_SYSTEMS.md](TWO_SYSTEMS.md),
-[PROTOCOL.md](PROTOCOL.md).
+(llama.cpp's `llama-server`, LM Studio, vLLM). The corpus engine and Deep
+Research are separate crates: the corpus engine can run without the research
+loop, and the research loop can run without the corpus engine's enrichment.
+Neither depends on the other; they share library crates (the index, the
+model client, the quote aligner), and the release binary `ceek` carries
+both. More: [TWO_SYSTEMS.md](TWO_SYSTEMS.md), [PROTOCOL.md](PROTOCOL.md).
 
 ## What it does not do yet
 
-- It has no UI. The service is HTTP, and `dr` is a CLI.
+- It has no chat window of its own. You ask from the command line or from a
+  chat app you connect. The pages it serves in your browser show a record
+  ([See your records](EXPLORE.md)); they do not take questions.
 - Web crawling is refused in this build.
 - Some extractors and chunkers from the original are cut; the supported list
   is in [RECIPES.md](RECIPES.md).
 - The names are old in places (`SOVEREIGN_*`, `svrn`, `sovereign-*`).
-- Installing a recipe by id fetches it from the original project's registry;
-  the bundled copy is a fallback.
+- The HTTP service's install by id still asks the original project's recipe
+  repository for the recipe, then installs the copy shipped in the binary.
+  `ceek install <id>` does not ask; it uses the shipped copy.
 - The port is in progress. The full list is [ROUGH_EDGES.md](ROUGH_EDGES.md).
 
 ## Where to start

@@ -41,10 +41,10 @@ Start from the annotated template, not a blank file:
 ```sh
 cp crates/corpus-engine-recipes/_templates/annotated/recipe.toml my-corpus.toml
 # edit my-corpus.toml, then install it
-ceek-enrich install my-corpus.toml --embed-model qwen3-embedding-0.6b
+ceek install my-corpus.toml --embed-model qwen3-embedding-0.6b
 ```
 
-`ceek-enrich install` reads the `[corpus] id`, copies the recipe into your
+`ceek install` reads the `[corpus] id`, copies the recipe into your
 data root, and installs that id. Every option is in
 `crates/corpus-engine-recipes/SCHEMA.md`. The authored walkthrough is
 `crates/corpus-engine-recipes/GETTING_STARTED.md`.
@@ -82,13 +82,13 @@ filter dropped, and what the extractor skipped and why.
 A recipe's `[parameters]` are given at install:
 
 ```sh
-ceek-enrich install scotus-opinions.toml --embed-model qwen3-embedding-0.6b \
+ceek install scotus-opinions.toml --embed-model qwen3-embedding-0.6b \
   --param start_date=2026-06-01 --param-env api_token=COURT_LISTENER_KEY
 ```
 
 `--param-env` reads the value from the environment variable, so it is never in
 your shell history or the process list, and the install never prints or
-writes it. `ceek-enrich validate` takes the same flags, and refuses what
+writes it. `ceek validate` takes the same flags, and refuses what
 `install` would refuse, by install's own checks.
 
 ## Templates, list columns and zip members
@@ -142,6 +142,7 @@ members = ["train.jsonl", "validation.jsonl", "test.jsonl"]   # read as one fold
 type = "jsonl"
 content_tokens = "tokens"     # "$ 11 million" reads "$11 million"
 token_labels = "ner_tags"     # IOB2 runs become metadata `spans`
+```
 
 ## Linked resources, budgets, GraphQL and code
 
@@ -253,15 +254,17 @@ type = "int"                  # string | int | float | date (YYYY-MM-DD)
 pattern = "^CIK(\\d+)_"     # the first capture group is the value
 ```
 
-Ask the records with `ceek-enrich records <corpus> --where cik=2488 --where
+Ask the records with `ceek records <corpus> --where cik=2488 --where
 tag=DerivativeNotionalAmount --group-by end --sum value`; `--min` and `--max`
 filter by value. A value absent is null; one present and not readable as its
 type is null and counted by the install.
 
-`ceek-enrich` reads PDFs: `[extract] type = "custom"`, `kind = "pdf"`,
+ceek reads PDFs: `[extract] type = "custom"`, `kind = "pdf"`,
 `extension = "pdf"` gives one document per file with its pages located, so a
 span names its page.
 
+```toml
+[extract]
 type = "code"                # C, C++, Python, JS, TS, Go, Rust
 context_lines = 0            # line_start..line_end is the symbol's own span
 max_lines_per_chunk = 150
@@ -308,7 +311,7 @@ from = "justiceName"          # a column of the file; one it lacks is refused
 type = "string"
 ```
 
-Ask a table with `ceek-enrich records scdb --table votes --where
+Ask a table with `ceek records scdb --table votes --where
 caseId=2019-009 --group-by majority`; the documents' own is `--table
 records`, the default. A query reads a batch at a time and only the columns
 it names, so a table of 122M rows (the SEC mirror's Facts_UsGaap) is never
@@ -328,8 +331,8 @@ A source that changes (a city's nightly open-data sync, a meeting calendar)
 is pulled again with `refresh`, decided by the operator on 2026-11-13:
 
 ```sh
-ceek-enrich refresh sf-lobbying --embed-model qwen3-embedding-0.6b --until documents
-ceek-enrich refresh my-corpus.toml --embed-model qwen3-embedding-0.6b   # registers the edited recipe first
+ceek refresh sf-lobbying --embed-model qwen3-embedding-0.6b --until documents
+ceek refresh my-corpus.toml --embed-model qwen3-embedding-0.6b   # registers the edited recipe first
 ```
 
 The build goes to `<indexes>/_refresh/<id>` with a fresh fetch journal and is
@@ -346,10 +349,12 @@ timer or cron line running `refresh` per corpus.
 | Just for you | `<data root>/recipes/<id>/recipe.toml` | No. Edit and re-install. |
 | Shipped | `crates/corpus-engine-recipes/<id>/recipe.toml`, listed in `registry.toml` and `RECIPES` in `src/lib.rs` | Yes, it ships on the next build |
 
-When you install by id, the engine looks in this order: a local override,
-then the recipe's `toml_url` (checked against its SHA-256), then the copy
-bundled into the binary. Passing the recipe as `recipe_toml` skips the
-lookup.
+`ceek install <id>` uses the recipe already in `<data root>/recipes/`, else
+writes the shipped one there; it fetches no recipe. When the HTTP service
+installs by id, the engine looks in this order: a local override, then the
+recipe's `toml_url` (used only when the registry carries its SHA-256 and it
+matches; no entry carries one), then the copy bundled into the binary.
+Passing the recipe as `recipe_toml` skips the lookup.
 
 ## What this build reads
 

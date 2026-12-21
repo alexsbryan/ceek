@@ -1,7 +1,7 @@
 # Checking an answer against a package: the spec
 
 For someone writing their own checker, with nothing but this page, an answer record and a published package.
-It describes what `ceek-enrich verify` does (`crates/ceek-enrich/src/answer.rs`). A checker built from this
+It describes what `ceek verify` does (`crates/ceek-enrich/src/answer.rs`). A checker built from this
 page must give every sentence the same set of faults. This is promise 14's first rung (`EVIDENCE_BARS.md`
 section 8).
 
@@ -19,7 +19,7 @@ section 8).
 Only `format`, `sentences[].text` and `sentences[].citations` are used for checking. A record whose `format` is
 not `cec-answer/1` is refused.
 
-**A package**, a directory written by `ceek-enrich publish`. Every file below is Parquet unless named otherwise. A package's Parquet files are compressed with zstd or snappy (both occur; a checker reads both, and should read any codec the Parquet format defines).
+**A package**, a directory written by `ceek publish`. Every file below is Parquet unless named otherwise. A package's Parquet files are compressed with zstd or snappy (both occur; a checker reads both, and should read any codec the Parquet format defines).
 
 | Path | What |
 |---|---|
@@ -163,7 +163,7 @@ double-quoted passage does not end the sentence, unless the quote mark is left o
 ## What you report
 
 For each sentence: its text, its set of faults, and for each issued citation the opened span beside the
-claim's quote. The answer passes when no sentence has a fault. `ceek-enrich verify` exits 0 then, and 3 when
+claim's quote. The answer passes when no sentence has a fault. `ceek verify` exits 0 then, and 3 when
 any fault is found.
 
 ## What is not judged
@@ -172,4 +172,4 @@ Whether a sentence follows from the span it cites. Show the two side by side and
 7, which reads only the names a sentence gives, never what it says of them.
 
 Currency is not judged either. A current token whose document has since changed is not a fault here; that is
-`ceek-enrich invalidated`'s question.
+`ceek invalidated`'s question.

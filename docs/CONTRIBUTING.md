@@ -1,7 +1,7 @@
 # Contributing
 
-Read `AGENTS.md` first. Three rules cover most of it: fork, don't rewrite;
-behaviour comes first; one gate.
+Read `AGENTS.md` first. Two rules cover most of it: behaviour comes first;
+one gate.
 
 ## Set up
 
@@ -22,8 +22,8 @@ cargo xtask gate
 ```
 
 The gate checks formatting, runs the whole workspace's tests, runs clippy
-and the roles check over the boundary crates, and runs the names, private, bundle, notbuilt
-and lean checks. It gives one of four verdicts for each check: passed,
+and the roles check over the boundary crates, and runs the names, private, bundle, notbuilt,
+lean and demo checks. It gives one of four verdicts for each check: passed,
 failed, could not judge, or never ran. A
 check that is not built yet reads `never ran`, so it never passes by
 silence. The roles check lives in `quality/ROLES.toml`.
@@ -49,4 +49,4 @@ silence. The roles check lives in `quality/ROLES.toml`.
 
 | Deferred | |
 |---|---|
-| `docs/EUTROPIA_CAMPAIGN.md`, `docs/GATES.md`, `docs/LAYOUT.md`, `docs/TWO_SYSTEMS_PLAN.md`, `docs/PLAN_UNDERSTANDING.md`, `deploy/README.md`, `WORKER_PROMPT.md` | A later, larger re-derivation of the core |
+| `docs/EUTROPIA_CAMPAIGN.md`, `docs/GATES.md`, `docs/LAYOUT.md`, `docs/TWO_SYSTEMS_PLAN.md`, `docs/PLAN_UNDERSTANDING.md` | A later, larger re-derivation of the core |
