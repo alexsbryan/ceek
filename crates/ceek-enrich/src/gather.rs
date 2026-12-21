@@ -763,7 +763,7 @@ impl TextQuery {
 
 /// The token that cites `[start, end)` of a document's text (answer.rs,
 /// `check_passage`): what `check` reopens to hold a quote from it.
-fn cite(corpus: &str, key: &str, start: usize, end: usize) -> String {
+pub(crate) fn cite(corpus: &str, key: &str, start: usize, end: usize) -> String {
     format!("[cite:{corpus}:text:{key}:{start}-{end}]")
 }
 

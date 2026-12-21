@@ -20,6 +20,7 @@ macro_rules! eprintln {
 
 mod add;
 mod answer;
+mod ask_text;
 mod atlas_json;
 mod bundle_cache;
 mod bundle_history;

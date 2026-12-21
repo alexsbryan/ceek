@@ -766,4 +766,6 @@ Each is general, not about one record:
 - Which of the documents' first users the layer serves first: one person on one machine (`EVIDENCE_GOALS.md`), a
   group lending one chat app (`svrn-docs/rings/current/SVRN_IN_SVRNGS.md`), or an organisation behind a sign-in
   (`FIVE_PROGRAMS.md` §2b).
-- Whether a search-only record is offered through the door.
+- Whether a search-only record is offered through the door. Yes (operator, 2026-12-20): `ceek ask` answers one
+  from its passages (`crates/ceek-enrich/src/ask_text.rs`, 2026-12-21). The door's own `ask`, for a chat app,
+  does not yet.

@@ -1884,13 +1884,22 @@ pub async fn ask_cli(args: &[String]) -> i32 {
         eprintln!("error: give a question or --query, one of the two\n{ASK_USAGE}");
         return 2;
     }
-    if !has_graph(&paths::index_root(corpus)) {
+    let index = paths::index_root(corpus);
+    // A record with no graph is answered from its passages (`ask_text`).
+    let from_passages = !has_graph(&index);
+    if from_passages && !index.join("_corpus_meta.json").is_file() {
         eprintln!(
-            "error: no record `{corpus}` with a graph is installed under {} \
+            "error: no record `{corpus}` is installed under {} \
              (`ceek-enrich guide` lists the installed ones and says how to add one)",
             paths::indexes_dir().display()
         );
         return 1;
+    }
+    if from_passages && query.is_some() {
+        eprintln!(
+            "error: `{corpus}` has no graph, so there is nothing a typed query can ask; ask it in words"
+        );
+        return 2;
     }
     let mut args = json!({ "corpus": corpus, "budget": u64::MAX });
     let mut writer = None;
@@ -1944,6 +1953,17 @@ pub async fn ask_cli(args: &[String]) -> i32 {
             }
         }
     }
+    if let (true, Some(writer)) = (from_passages, &writer) {
+        return ask_passages(
+            corpus,
+            &index,
+            &question,
+            writer,
+            models.as_deref(),
+            json_out,
+        )
+        .await;
+    }
     let door = Door {
         only: Some(vec![corpus.clone()]),
         writer,
@@ -1979,6 +1999,80 @@ pub async fn ask_cli(args: &[String]) -> i32 {
             }
             0
         }
+    }
+}
+
+/// [`ask_cli`] of a record with no graph: `ask_text` over its passages,
+/// searched by meaning too when `[embed]` names the model it was indexed with.
+async fn ask_passages(
+    corpus: &str,
+    index: &Path,
+    question: &str,
+    writer: &QueryWriter,
+    models: Option<&str>,
+    json_out: bool,
+) -> i32 {
+    let (embedder, why_none) = passage_embedder(index, models);
+    let answered = crate::ask_text::answer(
+        corpus,
+        index,
+        question,
+        &writer.model,
+        &writer.client,
+        embedder.as_ref(),
+    )
+    .await;
+    match answered {
+        Err(e) => {
+            eprintln!("error: {e}");
+            1
+        }
+        Ok(mut out) => {
+            if let Some(why) = why_none {
+                note(&mut out, why);
+            }
+            if json_out {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&out).unwrap_or_else(|_| out.to_string())
+                );
+            } else {
+                print!("{}", crate::ask_text::text(&out));
+            }
+            0
+        }
+    }
+}
+
+/// The embedder a record's passages are searched with, or why there is none.
+/// Only the model that made the record's vectors can search them: another's
+/// numbers mean something else.
+fn passage_embedder(
+    index: &Path,
+    models: Option<&str>,
+) -> (Option<crate::meaning::Embedder>, Option<String>) {
+    let (Some(model), Some(base)) = (match crate::full_install::models_view(models) {
+        Ok(view) => view.embed,
+        Err(e) => return (None, Some(e)),
+    }) else {
+        return (None, None);
+    };
+    let made_with = std::fs::read_to_string(index.join("_corpus_meta.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|m| m["embedding_model"].as_str().map(str::to_string));
+    if made_with.as_deref() != Some(model.as_str()) {
+        return (
+            None,
+            Some(format!(
+                "[embed] names {model}, and this record's vectors were made with {}.",
+                made_with.as_deref().unwrap_or("a model it does not name")
+            )),
+        );
+    }
+    match crate::meaning::Embedder::new(&model, &base) {
+        Ok(e) => (Some(e), None),
+        Err(e) => (None, Some(e)),
     }
 }
 
