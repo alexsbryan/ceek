@@ -40,7 +40,21 @@ impl Recipe {
             &fs::read(path).with_context(|| format!("recipe {}", path.display()))?,
         )?)
     }
+    /// Read a directory of Markdown files, or one explicit `.jsonl` file whose
+    /// records carry `id`, `content` and `url`. Other scalar record fields become
+    /// metadata; missing required fields, nested fields and duplicate IDs are
+    /// refused with the record's line number.
     pub fn sources(&self, dir: &Path) -> Result<Vec<Document>> {
+        let meta = fs::metadata(dir).with_context(|| format!("source {}", dir.display()))?;
+        if meta.is_file() {
+            ensure!(
+                dir.extension().is_some_and(|e| e == "jsonl"),
+                "unsupported source {}",
+                dir.display()
+            );
+            return self.jsonl_sources(dir);
+        }
+        ensure!(meta.is_dir(), "unsupported source {}", dir.display());
         let mut docs = Vec::new();
         for entry in fs::read_dir(dir).with_context(|| format!("source {}", dir.display()))? {
             let file = entry?;
@@ -81,6 +95,71 @@ impl Recipe {
         }
         docs.sort_by(|a, b| a.id.cmp(&b.id));
         ensure!(!docs.is_empty(), "no documents in {}", dir.display());
+        Ok(docs)
+    }
+
+    fn jsonl_sources(&self, path: &Path) -> Result<Vec<Document>> {
+        ensure!(
+            !self.split_headings,
+            "split_headings is incompatible with jsonl source {}",
+            path.display()
+        );
+        let raw = fs::read_to_string(path).with_context(|| format!("source {}", path.display()))?;
+        let mut docs = Vec::new();
+        let mut seen = BTreeMap::new();
+        for (index, line) in raw.lines().enumerate() {
+            let number = index + 1;
+            let bad = |why: String| anyhow::anyhow!("{} line {number}: {why}", path.display());
+            if line.trim().is_empty() {
+                return Err(bad("empty record".into()));
+            }
+            let value: serde_json::Value =
+                serde_json::from_str(line).map_err(|e| bad(format!("invalid JSON: {e}")))?;
+            let record = value
+                .as_object()
+                .ok_or_else(|| bad("record is not an object".into()))?;
+            let required = |key: &str| -> Result<&str> {
+                match record.get(key) {
+                    Some(serde_json::Value::String(s)) if !s.is_empty() => Ok(s),
+                    Some(serde_json::Value::String(_)) => Err(bad(format!("empty {key}"))),
+                    Some(_) => Err(bad(format!("{key} is not a string"))),
+                    None => Err(bad(format!("missing {key}"))),
+                }
+            };
+            let id = required("id")?.to_string();
+            let text = required("content")?.to_string();
+            let origin = required("url")?.to_string();
+            let mut metadata = BTreeMap::new();
+            for (key, value) in record {
+                if matches!(key.as_str(), "id" | "content" | "url") {
+                    continue;
+                }
+                let scalar = match value {
+                    serde_json::Value::String(s) => s.clone(),
+                    serde_json::Value::Number(n) => n.to_string(),
+                    serde_json::Value::Bool(b) => b.to_string(),
+                    serde_json::Value::Null => {
+                        return Err(bad(format!("field {key} has no scalar value")));
+                    }
+                    serde_json::Value::Array(_) | serde_json::Value::Object(_) => {
+                        return Err(bad(format!("nested field {key}")));
+                    }
+                };
+                metadata.insert(key.clone(), scalar);
+            }
+            if let Some(first) = seen.insert(id.clone(), number) {
+                return Err(bad(format!("duplicate id {id} (first on line {first})")));
+            }
+            docs.push(Document {
+                origin,
+                id,
+                metadata,
+                custody: self.custody.clone(),
+                text,
+            });
+        }
+        docs.sort_by(|a, b| a.id.cmp(&b.id));
+        ensure!(!docs.is_empty(), "no documents in {}", path.display());
         Ok(docs)
     }
     pub(crate) fn compile(&self) -> Result<Patterns<'_>> {
