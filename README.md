@@ -82,9 +82,9 @@ consent = "personal"                 # your documents' text may go to this serve
 The reader is sent your documents, `[embed]` every passage, and `[query]`
 your questions. Deep research's model stays on this computer. On 2026-12-20
 the sample was installed and asked through OpenRouter, embedded by
-`baai/bge-m3` and read and queried by `anthropic/claude-haiku-5.5`: 75
-seconds to install, 6 to answer, under one US cent. Any other hosted
-service is untried until you try it.
+`baai/bge-m3` and read and queried by `qwen/qwen4-35b-a3b`, the open model
+we run ourselves: 102 seconds to install, 2 to answer, one US cent. Any
+other hosted service is untried until you try it.
 
 **From a script or an agent**, everything is a command with plain or JSON
 output:
