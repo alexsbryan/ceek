@@ -677,6 +677,8 @@ One document per row, its text the `content_column` cell, which must be a string
 
 ### `type = "plaintext"`
 
+Plain text. A source that is one file is read whole, whatever its extension. A source that is a folder is one document per `.txt` file in it and in every folder inside it; a file with any other extension is not read, and the install does not count it. A document is named by its title (the line `title_pattern` opens, `Title: ` when absent, else the file's name without its extension), so two files of one name in different folders are stored as one document: for a folder of mixed or same-named files use `files`.
+
 | TOML key | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `title_pattern` | `Option<String>` | no | type default |  |
@@ -716,7 +718,13 @@ Tree-sitter code extractor. Walks the source directory, parses each supported fi
 
 ### `type = "markdown"`
 
-Section-aware markdown extractor. Walks a single `.md` file (or a directory of them) and yields one `ExtractedDoc` per heading-bounded section. Each chunk carries [`crate::extractors::markdown_types::MarkdownChunkMetadata`] (section_path, section_depth, heading_anchor, outgoing_links, inline_code_spans). Used by the narrative-stream branch of the two-stream atlas pipeline (CHARTER, ARCH_PRINCIPLES, ADRs, accepted spec.md files). Requires the `markdown` Cargo feature.
+Section-aware markdown extractor. Reads a single `.md` file, or the `.md` files directly in a directory (not those in the folders inside it, and no file with another extension; a directory with no `.md` file is refused), and yields one `ExtractedDoc` per heading-bounded section. For a folder with folders inside it, or of mixed kinds, use `files`. Each chunk carries [`crate::extractors::markdown_types::MarkdownChunkMetadata`] (section_path, section_depth, heading_anchor, outgoing_links, inline_code_spans). Used by the narrative-stream branch of the two-stream atlas pipeline (CHARTER, ARCH_PRINCIPLES, ADRs, accepted spec.md files). Requires the `markdown` Cargo feature.
+
+_No fields._
+
+### `type = "files"`
+
+A folder of a person's own files, each read by the reader for its kind (decided 2026-12-20 under the maintainer's approval). The folder and every folder inside it are walked in name order. A `.md` or `.markdown` file is read as `markdown` reads one file (a part per heading), a `.txt` or `.text` file as `plaintext` reads one (whole), a `.pdf` file by the `pdf` reader the host registered, as `custom` with `kind = "pdf"` reads one (its pages located); ceek-enrich registers it. Each document is named by its file's path relative to the folder (`sub/letter.txt`) and carries no url, so two files of one name in different folders are two documents. Nothing is passed over unsaid: a file of any other kind or with no extension, an empty file, a PDF with no text in it, a symbolic link (not followed) and a folder whose name starts with a dot (not opened) are each counted by reason in the install's report. It takes no keys. `ceek-enrich add <folder>` writes a recipe that uses it.
 
 _No fields._
 

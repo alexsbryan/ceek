@@ -9,6 +9,77 @@ your data.
 acquire → extract → filter → chunk → embed → index → (optional) enrich
 ```
 
+## A folder of your own files
+
+For a folder on disk you do not write the recipe: `ceek add` writes it.
+
+```sh
+ceek add ~/notes        # looks, reports, writes <data root>/recipes/notes/recipe.toml
+ceek install notes      # reads the folder into a record
+ceek tool documents '{"corpus":"notes","text_any":["budget"]}'   # search it, each passage quoted, no model
+```
+
+`add` looks through the folder and the folders inside it and says what it
+found: the files it will read, counted by kind with their size, and every
+file it will not read, each with the reason (a kind with no reader, no
+extension, empty, not UTF-8 text, could not be opened). It writes the recipe
+where `install <recipe.toml>` copies one, and prints where it is, every
+choice in it and the install command. The recipe is an ordinary file; open
+it and change anything.
+
+```toml
+[corpus]
+id = "notes"                 # from the folder's name; --id <id> picks another
+name = "notes"
+description = "The markdown, text and PDF files in /home/you/notes and the folders inside it."
+custody = "personal"         # your own files
+mesh_sharing = false         # not offered to peers
+
+[acquire]
+type = "local_file"
+path = "/home/you/notes"     # read where it is; nothing is copied
+
+[extract]
+type = "files"               # each file by its kind
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200
+
+[index]
+fts = true
+vector = true
+```
+
+`[extract] type = "files"` (decided 2026-12-20 under the maintainer's
+approval) reads `.md` and `.markdown` files a part per heading, `.txt` and
+`.text` files whole, and `.pdf` files with their pages located. Each document
+is named by its file's path in the folder (`2024/letter.txt`), so two files
+of one name in different folders are two documents. A folder whose name
+starts with a dot (`.git`) is not opened, and a symbolic link is not
+followed. Whatever is not read is counted by reason when the install ends:
+
+```text
+[notes] the extractor skipped 3 record(s): 1 .jpg file(s), a kind `files` does not read; 1 empty file(s); 1 hidden folder(s) (name starts with a dot), not opened
+```
+
+What `add` leaves out, and says it has:
+
+- **No license.** None is known, so none is written. `validate` notes its
+  absence; it matters only if you publish the record.
+- **No typed records.** The record can be searched and read, with quotes
+  (`ceek tool documents`, the [explorer](EXPLORE.md)), but `ceek ask` refuses
+  it until the recipe declares what to read for: [Typed records](ENRICH.md).
+
+`add` refuses, and writes nothing, when the folder is not there or holds
+nothing it can read, and when a recipe of that id exists: it names the one
+there and what it reads, and gives the two ways on, `--id <another-id>` for
+a record of its own, or `ceek update <recipe.toml>` to bring the installed
+record up to the folder as it is now (new and changed files are read, the
+old kept as history). `reindex` takes a record of a `jsonl` source and
+refuses a `files` one by name.
+
 ## A small one
 
 ```toml
@@ -261,7 +332,8 @@ type is null and counted by the install.
 
 ceek reads PDFs: `[extract] type = "custom"`, `kind = "pdf"`,
 `extension = "pdf"` gives one document per file with its pages located, so a
-span names its page.
+span names its page. `[extract] type = "files"` reads a folder's PDFs the same
+way, beside its markdown and text files.
 
 ```toml
 [extract]
@@ -361,8 +433,17 @@ Passing the recipe as `recipe_toml` skips the lookup.
 | Stage | Supported | Refused in this build |
 |---|---|---|
 | Acquire | `bulk_download`, `huggingface_dataset`, `http_api`, `local_file`, `inline`, `custom` | `web_crawl` |
-| Extract | `mediawiki_xml`, `wikipedia_jsonl`, `wikipedia_structured`, `wikipedia_catalog`, `wikipedia_api_article`, `stackexchange_xml`, `jsonl`, `json`, `html`, `html_sections`, `xml_sections`, `csv`, `parquet`, `plaintext`, `markdown`, `email`, `gutenberg_catalog`, `chatgpt_export`, `anthropic_export`, `alignment_workspace`, `custom`; `code` with the `code` feature (on in ceek-enrich); ceek-enrich registers `pdf` | `described_asset`, `tabular_atoms` (typed facts go through `[records]`) |
+| Extract | `mediawiki_xml`, `wikipedia_jsonl`, `wikipedia_structured`, `wikipedia_catalog`, `wikipedia_api_article`, `stackexchange_xml`, `jsonl`, `json`, `html`, `html_sections`, `xml_sections`, `csv`, `parquet`, `plaintext`, `markdown`, `files`, `email`, `gutenberg_catalog`, `chatgpt_export`, `anthropic_export`, `alignment_workspace`, `custom`; `code` with the `code` feature (on in ceek-enrich); ceek-enrich registers `pdf` | `described_asset`, `tabular_atoms` (typed facts go through `[records]`) |
 | Chunk | `paragraph`, `sentence`, `fixed`, `passthrough` | `semantic`, `threaded_turns`, `portal_event_bullet` |
+
+Given a folder, three of the extractors keep one kind of file and pass over
+every other without counting it: `plaintext` the `.txt` files (those in the
+folders inside it too), `markdown` the `.md` files directly in it (not those
+in the folders inside it), and `custom` with `kind = "pdf"` the files of its
+one `extension`. `plaintext` and `custom` name a document by its file's name
+without the extension, so two files of one name in different folders are
+stored as one document. `files` reads all three kinds, names each document
+by its path, and counts what it does not read.
 
 A refused stage names why at dispatch rather than failing quietly. The
 `custom` acquirer and extractor are extension points, registered with

@@ -80,6 +80,11 @@ snapshot whose SHA and embedding space the install checks.
 
 ## 2. Author the recipe
 
+For a folder of your own markdown, text and PDF files, `ceek-enrich add
+<folder>` writes the recipe (`[extract] type = "files"`) and says what it
+chose: see `docs/RECIPES.md`, "A folder of your own files". For anything
+else, write one:
+
 Copy the annotated template — do not write from a blank file:
 
 ```bash
@@ -129,7 +134,8 @@ store_texts = true
   REST), `inline` (the documents are in the recipe). `web_crawl` is not in
   this build and refuses by name.
 - **`[extract]`** — match your bytes: `jsonl`, `parquet`, `csv`, `html`,
-  `html_sections`, `xml_sections`, `email`, `markdown`, `plaintext`,
+  `html_sections`, `xml_sections`, `email`, `markdown`, `plaintext`, `files`
+  (a folder of `.md`, `.txt` and `.pdf` files, each read by its kind),
   `mediawiki_xml`, `wikipedia_jsonl`, … Each has its own fields (e.g.
   `content_field`, `content_column`). The cut families (`code`,
   `described_asset`, `tabular_atoms`) refuse with the row that owns them.

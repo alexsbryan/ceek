@@ -513,6 +513,13 @@ impl CorpusEngine {
             ExtractorConfig::Markdown {} => {
                 Box::new(extractors::markdown::MarkdownExtractor::new())
             }
+            // Recipe-format Addition (2026-12-20): each file of a folder to
+            // the reader for its kind. The host's `pdf` reader is looked up
+            // here and may be absent: a `.pdf` file is then counted as not
+            // read, saying so, and the folder's other files are still read.
+            ExtractorConfig::Files {} => Box::new(extractors::files::FilesExtractor {
+                pdf: self.custom_extractor(extractors::files::PDF_KIND),
+            }),
             ExtractorConfig::AlignmentWorkspace {} => {
                 Box::new(extractors::alignment_workspace::AlignmentWorkspaceExtractor)
             }

@@ -92,6 +92,12 @@ the sample was installed and asked through OpenRouter, embedded by
 we run ourselves: 102 seconds to install, 2 to answer, one US cent. Any
 other hosted service is untried until you try it.
 
+**Your own files**: `ceek add <folder>` looks at a folder of markdown, text
+and PDF files, says what it found and what it will not read, writes the
+[recipe](docs/RECIPES.md) for it and prints the install command. The record
+can then be searched and read, each passage quoted from its file; asking it
+questions needs [typed records](docs/ENRICH.md), which you declare.
+
 **From a script or an agent**, everything is a command with plain or JSON
 output:
 
@@ -110,9 +116,9 @@ to read them. It works for any record, offline: [See your records](docs/EXPLORE.
 **From a chat app**, `ceek mcp` serves every record over MCP and the
 OpenAI API: [Connect a chat app](docs/CONNECT_A_CHAT_APP.md). With a research model,
 and a web search service you name (SearXNG, Brave, Tavily or DuckDuckGo), it also
-runs deep research over a record or the web. To read your
-own documents, write a [recipe](docs/RECIPES.md): a short TOML file that
-says where they are.
+runs deep research over a record or the web. To read a source that is not
+a folder of files (mail, an export, an API), write a
+[recipe](docs/RECIPES.md): a short TOML file that says where it is.
 
 To build from source: Rust (pinned in `rust-toolchain.toml`) and `protoc`,
 then `cargo build --release -p ceek`: one binary, `ceek`. In development

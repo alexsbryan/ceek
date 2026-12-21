@@ -43,7 +43,9 @@ title_field   = "title"            # the field holding the title (optional)
 # type = "csv"                    # content_column = "..."
 # type = "html"                   # title_selector, content_selector (CSS)
 # type = "email"                  # RFC-5322 mailboxes (maildir)
-# type = "markdown" | "plaintext"
+# type = "markdown" | "plaintext" # one file; in a folder, one kind of file only
+# type = "files"                  # a folder of .md, .txt and .pdf files, each by its kind
+#                                 # (`ceek-enrich add <folder>` writes this recipe for you)
 # type = "wikipedia_jsonl"        # Wikimedia structured dumps
 
 # ── Optional document filters (FilterConfig) — repeatable [[filter]] ─────────

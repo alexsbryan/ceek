@@ -51,6 +51,9 @@ mod email_embedded;
 mod email_parties;
 pub mod email_rfc5322;
 mod email_segments;
+// Recipe-format Addition (2026-12-20): a folder of mixed files, each read by
+// the reader for its kind.
+pub mod files;
 pub mod gutenberg_catalog;
 pub mod html;
 pub mod html_sections;

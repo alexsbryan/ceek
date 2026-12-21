@@ -130,6 +130,10 @@
       "required": []
     },
     {
+      "key": "files",
+      "required": []
+    },
+    {
       "key": "custom",
       "required": [
         "kind",

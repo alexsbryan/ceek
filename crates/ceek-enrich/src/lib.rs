@@ -8,6 +8,7 @@
 //! root); `--asker replay` answers every model question from the corpus's
 //! recorded answers and never reaches the model service.
 
+mod add;
 mod answer;
 mod atlas_json;
 mod bundle_cache;
@@ -72,6 +73,13 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
 
   guide [--json] [--models <file>]            where this machine stands on the way to a first
                                               answer, and the next command (also: no verb)
+  add <folder> [--id <id>]                    write the recipe for a folder of your own files
+                                              (.md, .markdown, .txt, .text, .pdf, in it and
+                                              the folders inside it): says what it found and
+                                              what it will not read and why, every choice it
+                                              wrote, and the install command. Refuses, writing
+                                              nothing, a folder with nothing to read or an id
+                                              already taken
   ask <record> <question...> [--json] [--query <typed query JSON>] [--models <file>]
                 [--query-model <id> --query-base-url <url>]
                                               ask an installed record from the shell; the
@@ -233,6 +241,7 @@ pub async fn run(dr_verb: Option<&'static str>) -> ExitCode {
     };
     tracing::debug!(verb, data_root = %paths::data_root().display(), "ceek-enrich: dispatch");
     let code = match verb.as_str() {
+        "add" => add::run(rest),
         "validate" => validate(rest),
         "install" => install(rest).await,
         "publish" => publish(rest).await,

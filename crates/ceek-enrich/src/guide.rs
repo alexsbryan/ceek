@@ -555,8 +555,9 @@ fn steps_with_local(
         lines.push(format!(
             "Install the sample, twenty short documents about one coin hoard: the reader reads each \
              one into claims pinned to their words (minutes with a mid-size model; run it again and \
-             it picks up where it stopped). Your own documents need a recipe, a short TOML file \
-             that says where they are: {RECIPES_DOC}."
+             it picks up where it stopped). For a folder of your own files, `ceek-enrich add \
+             <folder>` writes the recipe; any other source needs one written by hand, a short \
+             TOML file that says where the documents are: {RECIPES_DOC}."
         ));
         if status == Status::Waiting {
             lines.push("This waits on step 1: [embed] and [reader] must answer.".to_string());
