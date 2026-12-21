@@ -65,8 +65,15 @@ impl DaemonInferenceClient {
         };
         // Chat only, so the context size is never read on this path.
         let host =
-            RemoteApiProvider::with_client(&self.chat_base, self.client.clone(), None, model, 0)
-                .originating()
+        // The chat host's key, when the models file wrote one beside it.
+            RemoteApiProvider::with_client(
+                &self.chat_base,
+                self.client.clone(),
+                self.chat_api_key.clone(),
+                model,
+                0,
+            )
+            .originating()
                 .waiting_out_sheds()
                 .with_structured_output_mode(mode);
 

@@ -24,6 +24,7 @@ use sovereign_contracts::types::{Custody, SearchPrivacy};
 
 mod consent;
 mod flood;
+pub mod hosted;
 mod negotiate;
 mod wire;
 
@@ -167,6 +168,19 @@ pub struct DaemonInferenceClient {
     /// The run's consent grant (`--consent`). `None` is default-deny: a
     /// payload bound for another host refuses, naming what was withheld.
     consent: Option<ConsentGrant>,
+    /// The key the chat host is sent as its bearer, from the models file's
+    /// row for that host ([`hosted`]). `None` sends none, as a server on
+    /// this machine needs.
+    chat_api_key: Option<String>,
+    /// The same three for the embed host, which may be another server: its
+    /// key, whether it is on this machine, and what its owner released to it.
+    /// Set with the embed URL ([`Self::with_embed_base_url`]).
+    embed_api_key: Option<String>,
+    embed_on_box: bool,
+    embed_consent: Option<ConsentGrant>,
+    /// Whether `consent` is a run's grant ([`Self::with_consent`]) and not
+    /// the chat host's row, so it also covers an embed URL set after it.
+    run_granted: bool,
     /// Where `POST /v1/embeddings` goes, which is `base_url` for every
     /// host that serves both models — a daemon, Ollama, vLLM — and a
     /// DIFFERENT process for `llama-server`, which serves one model per
@@ -241,10 +255,22 @@ impl DaemonInferenceClient {
         let embed_client = model_client(embed_timeout())?;
         let base_url_str = base_url.into();
         let chat_base = v1_base(&base_url_str);
+        // What the models file says of this host: its key, and the custody
+        // released to it. One host serves chat and embeddings until
+        // `with_embed_base_url` says otherwise, so the embed side starts as
+        // the chat side.
+        let row = hosted::lookup(&chat_base).unwrap_or_default();
+        let on_box = oicp_client::endpoint_is_loopback(&chat_base);
+        let consent = row.consent.map(hosted::grant);
         Ok(Self {
             client,
             embed_client,
-            on_box: oicp_client::endpoint_is_loopback(&chat_base),
+            on_box,
+            chat_api_key: row.api_key.clone(),
+            embed_api_key: row.api_key,
+            embed_on_box: on_box,
+            embed_consent: consent.clone(),
+            run_granted: false,
             chat_base,
             chat_model: chat_model.into(),
             embed_model: embed_model.into(),
@@ -255,7 +281,7 @@ impl DaemonInferenceClient {
             usage: Arc::new(TokenUsageLedger::default()),
             structured_output_mode: StructuredOutputMode::default(),
             payload_custody: Custody::Personal,
-            consent: None,
+            consent,
             // One host until told otherwise. `with_embed_base_url` is how a
             // caller says the embeddings live somewhere else.
             embed_base_url: base_url_str,
@@ -269,15 +295,68 @@ impl DaemonInferenceClient {
     /// two routes. Callers that hold one URL for both never call this.
     pub fn with_embed_base_url(mut self, base: impl Into<String>) -> Self {
         self.embed_base_url = base.into();
+        // The embed host's own row: a key written beside one server is never
+        // sent to another.
+        let row = hosted::lookup(&self.embed_base_url).unwrap_or_default();
+        self.embed_api_key = row.api_key;
+        self.embed_on_box = oicp_client::endpoint_is_loopback(&self.embed_base_url);
+        // A run's grant (`--consent`) already given covers the embed host
+        // too; with none, the row's own consent stands.
+        self.embed_consent = if self.run_granted {
+            self.consent.clone()
+        } else {
+            row.consent.map(hosted::grant)
+        };
         self
     }
 
+    /// `request` with the embed host's key as its bearer, when the models
+    /// file wrote one beside that host.
+    fn keyed(&self, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        match &self.embed_api_key {
+            Some(key) => request.bearer_auth(key),
+            None => request,
+        }
+    }
+
     /// Install the run-scoped consent grant consulted at the egress
-    /// boundary when the chat host is off this machine. `None` (the
-    /// default) is default-deny.
+    /// boundary when a host is off this machine: the chat host, and the
+    /// embed host with it, since one run releases one corpus's text.
+    /// `None` leaves what the models file released to each host
+    /// ([`hosted`]), which with no row is default-deny.
     pub fn with_consent(mut self, consent: Option<ConsentGrant>) -> Self {
-        self.consent = consent;
+        if let Some(grant) = consent {
+            self.embed_consent = Some(grant.clone());
+            self.consent = Some(grant);
+            self.run_granted = true;
+        }
         self
+    }
+
+    /// The release gate for text bound for the embed host, the same one a
+    /// chat payload passes ([`Self::complete_inner`]). Until 2026-12-20 an
+    /// embed call passed no gate: every chunk's text went to whatever host
+    /// `embed_base_url` named, on or off this machine.
+    fn embed_gate(&self, detail: &str) -> Result<()> {
+        let privacy = if self.embed_on_box {
+            SearchPrivacy::Local
+        } else {
+            SearchPrivacy::External {
+                provider: "openai-compatible",
+            }
+        };
+        verify(
+            &EgressPayload {
+                privacy,
+                custody: self.payload_custody,
+                what: "chunk",
+                target: &self.embed_base_url,
+                detail,
+                user_formed: false,
+            },
+            self.embed_consent.as_ref(),
+        )
+        .map_err(|r| Error::Safety(format!("{r}. {}", release_hint(&self.embed_base_url))))
     }
 
     /// Install per-phase request-shape overrides — temperature,
@@ -493,13 +572,7 @@ impl DaemonInferenceClient {
             },
             self.consent.as_ref(),
         )
-        .map_err(|r| {
-            Error::Safety(format!(
-                "{r}. To release this corpus's text to {}, pass --consent <class> \
-                 (public-web | peer | personal) or set SVRNMESH_EGRESS_CONSENT",
-                self.chat_base
-            ))
-        })?;
+        .map_err(|r| Error::Safety(format!("{r}. {}", release_hint(&self.chat_base))))?;
         self.complete_openai_compatible(model, prompt, max_tokens)
             .await
     }
@@ -517,6 +590,7 @@ impl DaemonInferenceClient {
     pub async fn embed_one(&self, text: &str) -> Result<Vec<f32>> {
         let started = std::time::Instant::now();
         let text_len_chars = text.chars().count();
+        self.embed_gate(text)?;
         let url = format!("{}/v1/embeddings", self.embed_base_url);
         let body = serde_json::json!({
             "model": self.embed_model,
@@ -525,7 +599,7 @@ impl DaemonInferenceClient {
         // The embed route sheds under load like the chat route does, and a
         // backfill drops an atom's vector when it treats that as an error.
         let (status, payload) = wire::send_honouring_shed(
-            &self.embed_client.post(&url).json(&body),
+            &self.keyed(self.embed_client.post(&url)).json(&body),
             "daemon embed",
             "embed",
         )
@@ -587,6 +661,7 @@ impl DaemonInferenceClient {
 
     async fn embed_batch_one_request(&self, texts: &[String]) -> Result<Vec<Vec<f32>>> {
         let started = std::time::Instant::now();
+        self.embed_gate(texts.first().map_or("", String::as_str))?;
         let url = format!("{}/v1/embeddings", self.embed_base_url);
         let body = serde_json::json!({
             "model": self.embed_model,
@@ -594,8 +669,7 @@ impl DaemonInferenceClient {
         });
         let (status, payload) = wire::send_honouring_shed(
             &self
-                .embed_client
-                .post(&url)
+                .keyed(self.embed_client.post(&url))
                 .json(&body)
                 .timeout(batch_embed_timeout(texts)),
             "daemon embed batch",
@@ -800,6 +874,16 @@ impl DaemonInferenceClient {
 /// The host's `/v1` base. Atlas configs carry the bare host
 /// (`http://localhost:9741`), so `/v1` is appended unless the base already
 /// names a `/vN` segment.
+/// What to do about a refused release, for the refusal's own line: the
+/// models file's `consent` for the server, or the run's grant.
+fn release_hint(target: &str) -> String {
+    format!(
+        "To release this corpus's text to {target}, write `consent = \"personal\"` (or peer, \
+         or public-web) under that server's section of the models file, or pass --consent \
+         <class> or set SVRNMESH_EGRESS_CONSENT"
+    )
+}
+
 fn v1_base(raw: &str) -> String {
     if raw.contains("/v1") || raw.contains("/v2") || raw.contains("/v3") {
         raw.to_string()
@@ -824,6 +908,146 @@ fn model_for_phase<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A server that answers one request with `body` and hands back the
+    /// request's head, lower-cased, so a test can read the headers it was
+    /// sent.
+    async fn one_request(body: &'static str) -> (String, tokio::sync::oneshot::Receiver<String>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        tokio::spawn(async move {
+            let (mut sock, _) = listener.accept().await.unwrap();
+            let mut buf = vec![0u8; 1 << 16];
+            let n = sock.read(&mut buf).await.unwrap();
+            let text = String::from_utf8_lossy(&buf[..n]).to_string();
+            let head = text.split("\r\n\r\n").next().unwrap_or("").to_lowercase();
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{body}",
+                body.len()
+            );
+            sock.write_all(reply.as_bytes()).await.unwrap();
+            let _ = tx.send(head);
+        });
+        (format!("http://{addr}"), rx)
+    }
+
+    const ONE_VECTOR: &str = r#"{"data":[{"index":0,"embedding":[0.5,0.5]}]}"#;
+    const ONE_ANSWER: &str = r#"{"choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}"#;
+
+    /// The models file's key for a server is that server's bearer, on its
+    /// embed route and its chat route, and a server with no row is sent none.
+    #[tokio::test]
+    async fn a_key_goes_to_the_server_it_was_written_beside_and_to_no_other() {
+        let row = || hosted::Hosted {
+            api_key: Some("key-for-one".into()),
+            consent: None,
+        };
+        let (keyed, head) = one_request(ONE_VECTOR).await;
+        hosted::register(&keyed, row());
+        let client = DaemonInferenceClient::new(&keyed, "chat", "embed").unwrap();
+        client.embed_one("a").await.expect("the stub's vector");
+        let head = head.await.unwrap();
+        assert!(
+            head.contains("authorization: bearer key-for-one"),
+            "the embed request carried no key: {head}"
+        );
+
+        let (keyed, head) = one_request(ONE_ANSWER).await;
+        hosted::register(&keyed, row());
+        let client = DaemonInferenceClient::new(&keyed, "chat", "embed").unwrap();
+        // What the stub's answer parses to is not this test's question.
+        let _ = client
+            .complete_inner(&ChatPrompt::new("s", "u"), None)
+            .await;
+        let head = head.await.unwrap();
+        assert!(
+            head.contains("authorization: bearer key-for-one"),
+            "the chat request carried no key: {head}"
+        );
+
+        // A second server, with no row: an embed URL set after the client
+        // was built for the keyed one takes that server's row, which is none.
+        let (bare, head) = one_request(ONE_VECTOR).await;
+        let client = DaemonInferenceClient::new(&keyed, "chat", "embed")
+            .unwrap()
+            .with_embed_base_url(&bare);
+        client.embed_one("a").await.expect("the stub's vector");
+        let head = head.await.unwrap();
+        assert!(
+            !head.contains("authorization"),
+            "a key reached a server it was not written beside: {head}"
+        );
+    }
+
+    /// Text for a server off this machine waits on consent, on the embed
+    /// route as on the chat route: refused before any request with none,
+    /// sent once the models file's row or the run's grant releases it. The
+    /// host is `.invalid`, so a request that is sent fails at the lookup,
+    /// which is a different error from the gate's.
+    #[tokio::test]
+    async fn text_for_a_server_off_this_machine_waits_on_consent() {
+        let refused = |e: &Error| matches!(e, Error::Safety(_));
+
+        let base = "http://no-row.ceek-gate.invalid";
+        let client = DaemonInferenceClient::new(base, "chat", "embed").unwrap();
+        let err = client.embed_one("a").await.expect_err("no consent");
+        assert!(refused(&err), "an embed left with no consent: {err}");
+        assert!(err.to_string().contains("consent = \"personal\""), "{err}");
+        let err = client
+            .embed_batch(&["a".into()])
+            .await
+            .expect_err("no consent");
+        assert!(refused(&err), "a batch embed left with no consent: {err}");
+        let err = client
+            .complete_inner(&ChatPrompt::new("s", "u"), None)
+            .await
+            .expect_err("no consent");
+        assert!(refused(&err), "a chat left with no consent: {err}");
+
+        // The run's grant covers both routes, and an embed URL set after it.
+        let granted = client
+            .with_consent(Some(hosted::grant(Custody::Personal)))
+            .with_embed_base_url("http://other.ceek-gate.invalid");
+        let err = granted.embed_one("a").await.expect_err("no such host");
+        assert!(
+            !refused(&err),
+            "the run's grant did not release an embed: {err}"
+        );
+
+        // The models file's row releases its own server.
+        let base = "http://row.ceek-gate.invalid";
+        hosted::register(
+            base,
+            hosted::Hosted {
+                api_key: None,
+                consent: Some(Custody::Personal),
+            },
+        );
+        let client = DaemonInferenceClient::new(base, "chat", "embed").unwrap();
+        let err = client.embed_one("a").await.expect_err("no such host");
+        assert!(
+            !refused(&err),
+            "the row's consent did not release an embed: {err}"
+        );
+        let err = client
+            .complete_inner(&ChatPrompt::new("s", "u"), None)
+            .await
+            .expect_err("no such host");
+        assert!(
+            !refused(&err),
+            "the row's consent did not release a chat: {err}"
+        );
+        // And only its own: the same client's embeds, moved to a server
+        // with no row, are refused again.
+        let moved = client.with_embed_base_url("http://elsewhere.ceek-gate.invalid");
+        let err = moved.embed_one("a").await.expect_err("no consent");
+        assert!(
+            refused(&err),
+            "one server's consent released another: {err}"
+        );
+    }
 
     /// A corpus's thinking budget rides on top of an answer limit the composer
     /// sized with no thinking in mind, and replaces a composer's own budget

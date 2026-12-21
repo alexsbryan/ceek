@@ -80,6 +80,112 @@ struct SearchService {
 struct Endpoint {
     model: Option<String>,
     base_url: Option<String>,
+    /// For a server that asks for a key (a hosted service): the environment
+    /// variable holding it. The key itself is never written in the file.
+    api_key_env: Option<String>,
+    /// For a server off this machine: the custody released to it
+    /// (`personal`, `peer` or `public-web`). Without it the client sends
+    /// that server no text.
+    consent: Option<String>,
+}
+
+/// How a section's server is reached, for `guide`: what the two lines a
+/// server off this machine needs say.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct Access {
+    /// The server is on this machine, so it needs neither line.
+    pub on_box: bool,
+    /// The variable `api_key_env` names, and whether it is set.
+    pub key_var: Option<(String, bool)>,
+    /// `consent` as written, once checked.
+    pub consent: Option<String>,
+}
+
+impl Access {
+    /// Why this server would be sent nothing, in the guide's words; `None`
+    /// when it can be used.
+    pub(crate) fn blocked(&self, section: &str) -> Option<String> {
+        if let Some((var, false)) = &self.key_var {
+            return Some(format!(
+                "its `api_key_env` names {var}, which is not set in this shell"
+            ));
+        }
+        if !self.on_box && self.consent.is_none() {
+            return Some(format!(
+                "it is not on this machine and [{section}] has no `consent` line, so ceek sends \
+                 it nothing; to let this text go to it, add `consent = \"personal\"` under [{section}]"
+            ));
+        }
+        None
+    }
+}
+
+/// Hand each section's key and consent to the model client's table
+/// (`inference_client::hosted`), keyed by the server's URL, so every client
+/// built for that server sends the key and passes the release gate, and no
+/// other server is sent it. `strict` refuses a key variable that is not set
+/// (an install or an ask would fail at the server with a 401); the guide
+/// reads leniently and says so in its own line. Returns each section's
+/// [`Access`] in the order embed, reader, query.
+fn register_hosted(file: &ModelsFile, strict: bool) -> Result<[Access; 3], String> {
+    use sovereign_enrichment_build::inference_client::{hosted, parse_consent_class};
+    let mut seen: Vec<(String, &str, Option<String>, Option<String>)> = Vec::new();
+    let mut out: [Access; 3] = Default::default();
+    for (i, (section, ep)) in [
+        ("embed", &file.embed),
+        ("reader", &file.reader),
+        ("query", &file.query),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let Some(ep) = ep else { continue };
+        let consent = ep
+            .consent
+            .as_deref()
+            .map(|c| parse_consent_class(c).map_err(|e| format!("[{section}] consent: {e}")))
+            .transpose()?;
+        let mut key = None;
+        if let Some(var) = &ep.api_key_env {
+            match std::env::var(var) {
+                Ok(k) if !k.trim().is_empty() => key = Some(k.trim().to_string()),
+                _ if strict => {
+                    return Err(format!(
+                        "[{section}] api_key_env names {var}, which is not set"
+                    ));
+                }
+                _ => {}
+            }
+            out[i].key_var = Some((var.clone(), key.is_some()));
+        }
+        out[i].consent = consent.map(|c| c.as_str().to_string());
+        let Some(base) = ep.base_url.as_deref() else {
+            continue;
+        };
+        out[i].on_box = hosted::on_this_machine(base);
+        // One server, one row: two sections naming it must say the same of
+        // it, or the later would silently overrule the earlier.
+        let at = base.trim_end_matches('/').to_string();
+        if let Some((_, other, var, said)) = seen.iter().find(|(b, ..)| *b == at) {
+            if *var != ep.api_key_env || *said != out[i].consent {
+                return Err(format!(
+                    "[{other}] and [{section}] name the same server, {base}, with a different \
+                     `api_key_env` or `consent`; write the same two lines under both"
+                ));
+            }
+        }
+        seen.push((at, section, ep.api_key_env.clone(), out[i].consent.clone()));
+        if key.is_some() || consent.is_some() {
+            hosted::register(
+                base,
+                hosted::Hosted {
+                    api_key: key,
+                    consent,
+                },
+            );
+        }
+    }
+    Ok(out)
 }
 
 /// The model flags as given on the command line.
@@ -179,11 +285,27 @@ pub(crate) struct ModelsView {
     /// `[search]`, checked: `None` when absent; `Some(Err)` names what is
     /// wrong with it (a provider without its key, a key variable unset).
     pub search: Option<Result<crate::research::WebSearch, String>>,
+    /// How `[embed]`, `[reader]` and `[query]`'s servers are reached, in
+    /// that order.
+    pub access: [Access; 3],
 }
 
+/// What the models file says, with each hosted section's key and consent
+/// handed to the model client. A key variable that is not set is an error.
 pub(crate) fn models_view(flag: Option<&str>) -> Result<ModelsView, String> {
+    models_view_as(flag, true)
+}
+
+/// [`models_view`] for `guide`, which reports a key variable that is not
+/// set in its own line and goes on.
+pub(crate) fn models_view_for_guide(flag: Option<&str>) -> Result<ModelsView, String> {
+    models_view_as(flag, false)
+}
+
+fn models_view_as(flag: Option<&str>, strict: bool) -> Result<ModelsView, String> {
     let at = models_path(flag);
     let file = load_models_file(at.as_ref())?;
+    let access = register_hosted(&file, strict)?;
     let pair = |e: Option<Endpoint>| e.map_or((None, None), |e| (e.model, e.base_url));
     let embed = pair(file.embed);
     let research_source = match file.research.as_ref().and_then(|r| r.source.as_deref()) {
@@ -226,6 +348,7 @@ pub(crate) fn models_view(flag: Option<&str>) -> Result<ModelsView, String> {
         research,
         research_source,
         search,
+        access,
     })
 }
 
@@ -236,6 +359,7 @@ pub(crate) fn models_view(flag: Option<&str>) -> Result<ModelsView, String> {
 pub(crate) fn resolve_models(given: &Given, reads: bool) -> Result<Models, String> {
     let at = models_path(given.models_file.as_deref());
     let file = load_models_file(at.as_ref())?;
+    register_hosted(&file, true)?;
     let where_file = at.as_ref().map_or_else(
         || "a models file (--models <file>)".to_string(),
         |(p, _)| p.display().to_string(),
@@ -951,6 +1075,105 @@ mod tests {
             }
         }
         g
+    }
+
+    fn models_file(dir: &tempfile::TempDir, name: &str, text: &str) -> String {
+        let file = dir.path().join(name);
+        std::fs::write(&file, text).unwrap();
+        file.to_str().unwrap().to_string()
+    }
+
+    /// A hosted section names the variable holding its key. An install or an
+    /// ask refuses when the variable is not set, naming it; the guide reads
+    /// on and says so in the section's own line. The key is never read from
+    /// the file.
+    #[test]
+    fn a_hosted_sections_key_variable_must_be_set_and_is_named_when_it_is_not() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = models_file(
+            &dir,
+            "m.toml",
+            "[embed]\nmodel = \"e\"\nbase_url = \"http://127.0.0.1:1\"\n\
+             [reader]\nmodel = \"r\"\nbase_url = \"https://unset-key.ceek-models.invalid\"\n\
+             api_key_env = \"CEEK_TEST_KEY_NEVER_SET\"\nconsent = \"personal\"\n",
+        );
+        let err = resolve_models(&given(&[("models_file", &file)]), true).unwrap_err();
+        assert_eq!(
+            err,
+            "[reader] api_key_env names CEEK_TEST_KEY_NEVER_SET, which is not set"
+        );
+        let err = models_view(Some(&file)).unwrap_err();
+        assert!(err.contains("CEEK_TEST_KEY_NEVER_SET"), "{err}");
+
+        let view = models_view_for_guide(Some(&file)).expect("the guide reads on");
+        let [embed, reader, _] = &view.access;
+        assert_eq!(embed.blocked("embed"), None, "a server on this machine");
+        assert_eq!(
+            reader.key_var,
+            Some(("CEEK_TEST_KEY_NEVER_SET".to_string(), false))
+        );
+        let why = reader.blocked("reader").expect("no key, no use");
+        assert!(why.contains("CEEK_TEST_KEY_NEVER_SET"), "{why}");
+
+        let literal = models_file(
+            &dir,
+            "literal.toml",
+            "[reader]\nmodel = \"r\"\nbase_url = \"https://x.invalid\"\napi_key = \"sk-1\"\n",
+        );
+        let err = models_view_for_guide(Some(&literal)).unwrap_err();
+        assert!(
+            err.contains("api_key"),
+            "a key in the file is refused: {err}"
+        );
+    }
+
+    /// A server off this machine is sent nothing until its section says
+    /// `consent`, in the closed set; a server on this machine needs no such
+    /// line; and two sections naming one server say the same of it.
+    #[test]
+    fn a_server_off_this_machine_needs_consent_and_one_server_has_one_answer() {
+        let dir = tempfile::tempdir().unwrap();
+        let section = |name: &str, host: &str, more: &str| {
+            format!(
+                "[{name}]\nmodel = \"m\"\nbase_url = \"https://{host}.ceek-models.invalid\"\n{more}"
+            )
+        };
+
+        let file = models_file(&dir, "none.toml", &section("reader", "no-consent", ""));
+        let view = models_view(Some(&file)).unwrap();
+        let why = view.access[1]
+            .blocked("reader")
+            .expect("no consent, no text");
+        assert!(why.contains("consent = \"personal\""), "{why}");
+
+        let file = models_file(
+            &dir,
+            "yes.toml",
+            &section("reader", "consented", "consent = \"personal\"\n"),
+        );
+        let view = models_view(Some(&file)).unwrap();
+        assert_eq!(view.access[1].blocked("reader"), None);
+        assert_eq!(view.access[1].consent.as_deref(), Some("personal"));
+
+        let file = models_file(
+            &dir,
+            "typo.toml",
+            &section("reader", "typo", "consent = \"everything\"\n"),
+        );
+        let err = models_view(Some(&file)).unwrap_err();
+        assert!(err.starts_with("[reader] consent:"), "{err}");
+
+        let two = format!(
+            "{}{}",
+            section("embed", "shared", ""),
+            section("reader", "shared", "consent = \"personal\"\n")
+        );
+        let file = models_file(&dir, "two.toml", &two);
+        let err = models_view(Some(&file)).unwrap_err();
+        assert!(
+            err.contains("[embed] and [reader] name the same server"),
+            "{err}"
+        );
     }
 
     /// A read needs all four; each missing one is named with its flag, none

@@ -59,6 +59,26 @@ API, such as llama.cpp's `llama-server`, LM Studio, vLLM or a hosted
 service. It never picks one for you. We use Qwen3-Embedding-0.6B and
 Qwen4-35B-A3B on `llama-server`.
 
+A hosted service takes two more lines under each section of the models file
+that names it: the environment variable holding your key, and your consent
+for text to leave this computer. Without the consent line ceek sends that
+server nothing, and says which line to add.
+
+```toml
+[reader]
+model = "<a model the service lists>"
+base_url = "https://openrouter.ai/api"
+api_key_env = "OPENROUTER_API_KEY"   # the key itself is never written here
+consent = "personal"                 # your documents' text may go to this server
+```
+
+The reader is sent your documents, `[embed]` every passage, and `[query]`
+your questions. Deep research's model stays on this computer. On 2026-12-20
+the sample was installed and asked through OpenRouter, embedded by
+`baai/bge-m3` and read and queried by `anthropic/claude-haiku-5.5`: 75
+seconds to install, 6 to answer, under one US cent. Any other hosted
+service is untried until you try it.
+
 **From a script or an agent**, everything is a command with plain or JSON
 output:
 

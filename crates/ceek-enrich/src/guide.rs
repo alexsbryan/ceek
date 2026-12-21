@@ -11,7 +11,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use sovereign_enrichment_catalog::paths;
 
-use crate::full_install::{ModelsView, models_view};
+use crate::full_install::{Access, ModelsView, models_view_for_guide};
 
 /// The sample record every build ships: twenty short documents about one
 /// coin hoard, and the question its README asks.
@@ -118,14 +118,47 @@ struct Probe {
     base_url: Option<String>,
     /// `Some(Ok(ids))`: the server answered `/v1/models` with these ids.
     reached: Option<Result<Vec<String>, String>>,
+    /// The section's key and consent, for a server off this machine.
+    /// `None` for `[research]`, whose model is on this machine or refused.
+    access: Option<Access>,
 }
 
 impl Probe {
+    /// The server answers, and nothing in the models file keeps ceek from
+    /// sending it text: a step is not done on a server an install would
+    /// refuse.
     fn ready(&self) -> bool {
-        self.model.is_some() && matches!(self.reached, Some(Ok(_)))
+        self.model.is_some() && matches!(self.reached, Some(Ok(_))) && self.blocked().is_none()
     }
 
+    /// Why this section's server would be sent nothing, if it would.
+    fn blocked(&self) -> Option<String> {
+        self.access.as_ref().and_then(|a| a.blocked(self.section))
+    }
+
+    /// The reachability line, then for a server off this machine what is
+    /// released to it, or what keeps ceek from using it.
     fn line(&self) -> String {
+        let mut line = self.reach_line();
+        if self.model.is_none() || self.base_url.is_none() {
+            return line;
+        }
+        if let Some(why) = self.blocked() {
+            line.push_str(&format!("; but {why}"));
+        } else if let Some(Access {
+            on_box: false,
+            consent: Some(class),
+            ..
+        }) = &self.access
+        {
+            line.push_str(&format!(
+                "; a server off this machine, sent text up to `{class}` custody (its `consent` line)"
+            ));
+        }
+        line
+    }
+
+    fn reach_line(&self) -> String {
         let (Some(model), Some(base)) = (&self.model, &self.base_url) else {
             return format!(
                 "[{}] ({}): not set; it needs `model` and `base_url`",
@@ -144,11 +177,7 @@ impl Probe {
                  the name must be the one the server serves",
                 self.section,
                 self.role,
-                if ids.is_empty() {
-                    "nothing".to_string()
-                } else {
-                    ids.join(", ")
-                }
+                listed(ids)
             ),
             Some(Err(why)) => format!(
                 "[{}] ({}): {model} at {base}, not reachable: {why}",
@@ -156,6 +185,17 @@ impl Probe {
             ),
             None => format!("[{}] ({}): not checked", self.section, self.role),
         }
+    }
+}
+
+/// The ids a server lists, for a line of the guide: the first few and how
+/// many more, since a hosted service lists hundreds.
+fn listed(ids: &[String]) -> String {
+    const SHOWN: usize = 8;
+    match ids.len() {
+        0 => "nothing".to_string(),
+        n if n <= SHOWN => ids.join(", "),
+        n => format!("{}, and {} more", ids[..SHOWN].join(", "), n - SHOWN),
     }
 }
 
@@ -177,7 +217,7 @@ pub async fn run(args: &[String]) -> i32 {
         }
         i += 1;
     }
-    let view = match models_view(models_flag.as_deref()) {
+    let view = match models_view_for_guide(models_flag.as_deref()) {
         Ok(v) => v,
         Err(e) => {
             // A file that does not read is itself the first step's finding.
@@ -225,18 +265,54 @@ async fn probe_all(view: &ModelsView) -> Vec<Probe> {
         .ok();
     let mut out = Vec::new();
     let research = (view.research.0.clone(), view.research.1.clone());
-    for (section, role, (model, base)) in [
-        ("embed", "turns text into vectors for search", &view.embed),
-        ("reader", "reads each document into claims", &view.reader),
-        ("query", "turns a question into a query", &view.query),
+    let [embed, reader, query] = &view.access;
+    for (section, role, (model, base), access) in [
+        (
+            "embed",
+            "turns text into vectors for search",
+            &view.embed,
+            Some(embed),
+        ),
+        (
+            "reader",
+            "reads each document into claims",
+            &view.reader,
+            Some(reader),
+        ),
+        (
+            "query",
+            "turns a question into a query",
+            &view.query,
+            Some(query),
+        ),
         (
             "research",
             "works an open question through deep research",
             &research,
+            None,
         ),
     ] {
+        // A hosted service lists its models only to a caller with its key.
+        let key = access
+            .and_then(|a| a.key_var.as_ref())
+            .and_then(|(var, _)| std::env::var(var).ok())
+            .filter(|k| !k.trim().is_empty());
+        let key = key.as_deref().map(str::trim);
         let reached = match (&client, base) {
-            (Some(c), Some(b)) if model.is_some() => Some(list_models(c, b).await),
+            (Some(c), Some(b)) if model.is_some() => {
+                let mut ids = list_models(c, b, "models", key).await;
+                // A service may list its embedding models apart from its
+                // chat models (OpenRouter does, at /v1/embeddings/models):
+                // ask there before saying the embed model is not listed.
+                if let (Ok(found), "embed", Some(m)) = (&mut ids, section, model) {
+                    if !found.contains(m) {
+                        if let Ok(more) = list_models(c, b, "embeddings/models", key).await {
+                            found.extend(more);
+                        }
+                    }
+                }
+                Some(ids)
+            }
             _ => None,
         };
         out.push(Probe {
@@ -245,21 +321,31 @@ async fn probe_all(view: &ModelsView) -> Vec<Probe> {
             model: model.clone(),
             base_url: base.clone(),
             reached,
+            access: access.cloned(),
         });
     }
     out
 }
 
-/// The ids a server lists at `/v1/models`, for a `base_url` written with or
-/// without its `/v1`.
-async fn list_models(client: &reqwest::Client, base: &str) -> Result<Vec<String>, String> {
+/// The ids a server lists at `/v1/<route>` (`models`), for a `base_url`
+/// written with or without its `/v1`.
+async fn list_models(
+    client: &reqwest::Client,
+    base: &str,
+    route: &str,
+    key: Option<&str>,
+) -> Result<Vec<String>, String> {
     let base = base.trim_end_matches('/');
     let url = if base.ends_with("/v1") {
-        format!("{base}/models")
+        format!("{base}/{route}")
     } else {
-        format!("{base}/v1/models")
+        format!("{base}/v1/{route}")
     };
-    let resp = client.get(&url).send().await.map_err(|e| {
+    let request = match key {
+        Some(k) => client.get(&url).bearer_auth(k),
+        None => client.get(&url),
+    };
+    let resp = request.send().await.map_err(|e| {
         if e.is_timeout() {
             format!("no answer from {url} in {}s", PROBE_TIMEOUT.as_secs())
         } else if e.is_connect() {
@@ -347,6 +433,21 @@ fn steps(view: &ModelsView, probes: &[Probe], records: &[(String, bool)]) -> Vec
             .map(String::from),
         );
         lines.push("Each `model` is the name the server lists at /v1/models.".to_string());
+        lines.push(
+            "A hosted service works the same way, with two more lines under each section that \
+             names it, for example:"
+                .to_string(),
+        );
+        lines.extend(
+            [
+                "  [reader]",
+                "  model = \"<a model the service lists>\"",
+                "  base_url = \"https://openrouter.ai/api\"",
+                "  api_key_env = \"OPENROUTER_API_KEY\"   # the variable holding your key; the key is never written here",
+                "  consent = \"personal\"                 # lets your documents' text go to that service; without it ceek sends it nothing",
+            ]
+            .map(String::from),
+        );
     }
     let models_status = if install_ready && query_ready {
         Status::Done
@@ -598,6 +699,7 @@ mod tests {
             } else {
                 Err("down".into())
             }),
+            access: None,
         }
     }
 
@@ -682,6 +784,73 @@ mod tests {
                     .any(|l| l.contains("`ceek guide --json`"))
             );
         }
+    }
+
+    /// A hosted server that answers is still not ready while the models file
+    /// keeps ceek from sending it text: the step stays open and the line says
+    /// which line to add. With the line, it is ready and the guide says what
+    /// goes to it.
+    #[test]
+    fn a_hosted_server_is_ready_only_once_its_section_releases_text_to_it() {
+        let hosted = |consent: Option<&str>| Probe {
+            base_url: Some("https://hosted.invalid/api".into()),
+            access: Some(Access {
+                on_box: false,
+                key_var: Some(("HOSTED_KEY".into(), true)),
+                consent: consent.map(String::from),
+            }),
+            ..probe("reader", true)
+        };
+        let view = ModelsView {
+            exists: true,
+            ..Default::default()
+        };
+
+        let withheld = hosted(None);
+        assert!(!withheld.ready());
+        assert!(
+            withheld
+                .line()
+                .contains("add `consent = \"personal\"` under [reader]"),
+            "{}",
+            withheld.line()
+        );
+        let steps_now = steps(
+            &view,
+            &[probe("embed", true), withheld, probe("query", true)],
+            &[],
+        );
+        assert_eq!(steps_now[0].status.word(), "next");
+        assert_eq!(steps_now[1].status.word(), "waiting");
+
+        let released = hosted(Some("personal"));
+        assert!(released.ready());
+        assert!(
+            released
+                .line()
+                .contains("sent text up to `personal` custody"),
+            "{}",
+            released.line()
+        );
+
+        let no_key = Probe {
+            access: Some(Access {
+                on_box: false,
+                key_var: Some(("HOSTED_KEY".into(), false)),
+                consent: Some("personal".into()),
+            }),
+            ..probe("reader", true)
+        };
+        assert!(!no_key.ready());
+        assert!(no_key.line().contains("HOSTED_KEY, which is not set"));
+    }
+
+    #[test]
+    fn a_long_list_of_models_is_shown_by_its_first_few_and_a_count() {
+        let ids: Vec<String> = (0..480).map(|i| format!("m{i}")).collect();
+        assert_eq!(listed(&ids[..2]), "m0, m1");
+        assert_eq!(listed(&ids), "m0, m1, m2, m3, m4, m5, m6, m7, and 472 more");
+        assert_eq!(listed(&[]), "nothing");
     }
 
     #[test]

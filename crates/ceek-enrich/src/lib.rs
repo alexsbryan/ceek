@@ -95,7 +95,11 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                                               (--models, $CEEK_MODELS, else
                                               ~/.config/ceek-enrich/models.toml: [embed] and
                                               [reader], each `model` and `base_url`); none is
-                                              defaulted. --param-env reads a value (a token)
+                                              defaulted. A server off this machine also needs
+                                              `consent = \"personal\"` under its section, or it
+                                              is sent nothing, and a hosted one `api_key_env`,
+                                              the variable holding its key.
+                                              --param-env reads a value (a token)
                                               from the environment and never prints it
   publish <corpus> --out <dir> [--grant <class>] [--hf-repo <id>] [--upload] [--delete] [--revision <rev>]
                                               publish the open layers, card, recipe and manifest
