@@ -1839,7 +1839,11 @@ impl CorpusEngine {
             }
         }
 
-        docs_skipped += skips.total();
+        // Skips the extractor counted by reason (a kind it does not read, an
+        // empty file) are printed with their reasons at the end; they are not
+        // extraction errors, and the warning below is not about them.
+        let named_skips = skips.total();
+        docs_skipped += named_skips;
         if filter.is_some() && scope_matches == 0 {
             return Err(Error::InvalidInput(
                 "the document scope matched no documents; check --only / --only-label against the source ids and exact labels".into(),
@@ -1951,10 +1955,10 @@ impl CorpusEngine {
                     *flushed_chunks_per_file.entry(sf.clone()).or_insert(0) += 1;
                 }
             }
-            if docs_skipped > 0 {
+            if docs_skipped > named_skips {
                 tracing::warn!(
                     corpus = %recipe.corpus.id,
-                    docs_skipped,
+                    docs_skipped = docs_skipped - named_skips,
                     docs_processed,
                     "ingestion complete with extraction errors — source file may be corrupted or partially downloaded"
                 );

@@ -1070,7 +1070,13 @@ async fn build_into(
                     until.as_str(),
                     result.docs_skipped
                 ),
-                None => println!("  installed {id} ({result:?})"),
+                // One line a person reads. This printed the whole result
+                // with `{:?}`, every document's outcome included: 240 KB on
+                // one line for a record of 1,641 documents (2026-12-20).
+                None => println!(
+                    "  installed {id}: {ready} documents, {failed} failed, {} skipped; {} chunks in {}s",
+                    result.docs_skipped, result.chunks_created, result.duration_secs
+                ),
             }
             if until.is_none() {
                 match corpus_index::footprint::Footprint::measure(&index_dir.join(id)).await {
