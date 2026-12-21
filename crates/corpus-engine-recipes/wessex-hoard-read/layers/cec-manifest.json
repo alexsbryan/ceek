@@ -1,7 +1,7 @@
 {
   "layout": 1,
   "corpus_id": "wessex-hoard-read",
-  "recipe_sha256": "1835c4cc24c5e45bfecda3be547f8e1eb9c672369463da9205f5dc9e3c4a6702",
+  "recipe_sha256": "d05c7558cc489be2a32b2d2016a56c8611979e14ed31bb880b1d30a959442381",
   "text_bytes": 10023,
   "chunk_text": "inline",
   "embed_space": {
@@ -34,48 +34,48 @@
         {
           "path": "ontology/atlas/part-00000.parquet",
           "layer": "ontology",
-          "sha256": "316a842d439340e86f12aaf8d61f3718f17f32ecc4f77397d38886ce45d4f234",
-          "bytes": 29093,
-          "rows": 195
+          "sha256": "2ca3517315c974cdd30e149ce40dca75d48757be8d1d82e9c618a55cd4ef7642",
+          "bytes": 27785,
+          "rows": 197
         }
       ]
     }
   ],
   "atlas": {
-    "atoms_sha256": "81f55745c880ce4c498839d9c9c05a5b0b4b5eb79ffb95bdd7b54c6de0fea127"
+    "atoms_sha256": "56f6148e95727c1522b71cbb630e988aecdbf01cb1a6ebd610875007b594525c"
   },
   "files": [
     {
       "path": "documents/part-00000.parquet",
       "layer": "documents",
       "ontology": null,
-      "sha256": "aa944f0c7cb8b09b83338f98ba11502341910eef48498964972edafa67d6b05a",
-      "bytes": 12218,
+      "sha256": "eda4030e56f0466e8505f1fdb5107a4f5864c1305cd894e15190d1fa0f63c473",
+      "bytes": 12175,
       "rows": 20
     },
     {
       "path": "chunks/part-00000.parquet",
       "layer": "chunks",
       "ontology": null,
-      "sha256": "4eb790d19570a67706a53b82aed86d40c3154e0bf9501eec65b805c60b439754",
-      "bytes": 10137,
+      "sha256": "bb152149ed21678d8e278a2e13de238654bf853fdc9ffd9b56b718b929c13e23",
+      "bytes": 10116,
       "rows": 20
     },
     {
       "path": "embeddings/part-00000.parquet",
       "layer": "embeddings",
       "ontology": null,
-      "sha256": "a4680b977d7e1cec6e018379458fe04bf136e27a601a76e6bd89169f28ea19a3",
-      "bytes": 40060,
+      "sha256": "92f18ae4af85d20b7be9b47fbbb2909b577856c9bafc7e4445402e280fcd0551",
+      "bytes": 40067,
       "rows": 20
     },
     {
       "path": "ontology/atlas/part-00000.parquet",
       "layer": "ontology",
       "ontology": "atlas",
-      "sha256": "316a842d439340e86f12aaf8d61f3718f17f32ecc4f77397d38886ce45d4f234",
-      "bytes": 29093,
-      "rows": 195
+      "sha256": "2ca3517315c974cdd30e149ce40dca75d48757be8d1d82e9c618a55cd4ef7642",
+      "bytes": 27785,
+      "rows": 197
     },
     {
       "path": "ontology/vocabulary/atlas-ontology.json",
@@ -89,8 +89,8 @@
       "path": "ontology/seeds/atoms-ann.parquet",
       "layer": "seeds",
       "ontology": null,
-      "sha256": "1302b51c288ad1355adc8686de2cf8b6d0d44bdb84822c182ab620ff388d9a0b",
-      "bytes": 218985,
+      "sha256": "f5aea6685178fa427fdf56cd8945e3d260b6217465b83998385a4784f5bfdaea",
+      "bytes": 218991,
       "rows": 106
     },
     {

@@ -240,3 +240,32 @@ fn resolve_drops_sections_the_manifest_marks_paratext() {
         3
     );
 }
+
+/// A store with no Phase 1 cache says which kind it is by who wrote its
+/// graph: a build here (`trajectories.json` beside `atoms.json`) keeps the
+/// `--no-reader` line, and a graph restored from layers (`atoms.json` alone)
+/// is not told it holds no read claims.
+#[test]
+fn a_graph_restored_from_layers_is_not_called_a_no_reader_build() {
+    let dir = tempfile::tempdir().unwrap();
+    let atlas = dir.path().join("atlas");
+    std::fs::create_dir_all(&atlas).unwrap();
+    // No graph yet: the line is the one it always was.
+    assert_eq!(uncached_sections_line(&atlas, 3), no_reader_line(3));
+    std::fs::write(atlas.join("atoms.json"), "{}").unwrap();
+    let restored = uncached_sections_line(&atlas, 1);
+    assert!(restored.starts_with("  from layers: "), "{restored}");
+    assert!(restored.contains("1 section(s) from the chapter manifest"));
+    assert!(!restored.contains("no read claims"), "{restored}");
+    assert!(!restored.contains("--no-reader"), "{restored}");
+    // Built on this machine: unchanged.
+    std::fs::write(atlas.join("trajectories.json"), "{}").unwrap();
+    let built = uncached_sections_line(&atlas, 1);
+    assert_eq!(built, no_reader_line(1));
+    assert!(
+        built.starts_with(
+            "  no reader (--no-reader): 1 section(s) from the chapter manifest, no read claims;"
+        ),
+        "{built}"
+    );
+}

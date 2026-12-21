@@ -123,6 +123,14 @@ fn with_no_models_file_the_guides_two_commands_give_the_gold_coins() {
     assert!(ask.status.success(), "ask failed:\n{}", text(&ask));
     let answer: Value = serde_json::from_slice(&ask.stdout).expect("ask --json");
     assert_eq!(answer["answer"], "stated", "{answer}");
+    // Above the answer, on stderr: where these claims came from. It printed
+    // "no reader (--no-reader): ... no read claims" over a reader's claims.
+    let above = String::from_utf8_lossy(&ask.stderr);
+    assert!(
+        above.contains("from layers: this record's graph and claims were restored"),
+        "{above}"
+    );
+    assert!(!above.contains("no read claims"), "{above}");
     let rows = answer["rows"].as_array().expect("rows");
     let mut names: Vec<&str> = rows.iter().map(|r| r["name"].as_str().unwrap()).collect();
     names.sort_unstable();

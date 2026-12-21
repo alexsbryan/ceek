@@ -566,7 +566,7 @@ hash in the manifest; `shipped_read::shipped_bytes_that_do_not_match_are_refused
 The recipe's `hf_repo` is empty, and `--from <repo>` still overrides the
 source. One record ships this way, `wessex-hoard-read`: the hoard sample,
 read on 2026-12-20 by `qwen/qwen4-35b-a3b` and embedded by
-`Qwen3-Embedding-0.6B`, eight files and 323,915 bytes.
+`Qwen3-Embedding-0.6B`, eight files and 322,556 bytes.
 
 Such an install is the one install that needs no model named. With no embed
 model (`--embed-model`, or `[embed]` in the models file) there is nothing to
@@ -587,10 +587,14 @@ again: a typed question the record states is answered with its quotes and
 tokens, but a question no claim answers comes back `not searched` ("derived
 documents disagree with the stamped count"), where the store the reader
 built says `searched, not found`, and an answer's `Searched:` line counts 0
-documents. And the document ids are the paths the source had on the machine
-that read it. The layers also do not name the reader (the ontology key's
-`model` is the embedding model), so the reader's name and the date are
-`READS`'s and the recipe header's.
+documents. The first question asked of a record restored from layers says
+so on stderr (`from layers: ...`), where it printed the line of a
+store built with no reader before. And the document ids are the paths the
+source had on the machine that read it, as `publish` writes them for any
+record the markdown reader read ([Rough edges](ROUGH_EDGES.md)); this one
+was read in `/private/tmp/ceek-sample/`. The layers also do not name the
+reader (the ontology key's `model` is the embedding model), so the reader's
+name and the date are `READS`'s and the recipe header's.
 
 The archive URL form stays `https://huggingface.co/datasets/{hf_repo}/resolve/{revision}/{path}`
 (`corpus-engine/src/engine/ingest_prebuilt.rs:90`, which uses the recipe's

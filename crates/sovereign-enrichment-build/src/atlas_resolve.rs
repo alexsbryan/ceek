@@ -406,12 +406,60 @@ pub fn reader_sections(cfg: &EnrichConfig) -> Result<Vec<SectionExtraction>, Str
             let p: Phase1Output = p;
             Ok(collect_section_extractions(&p.questions_by_chapter))
         }
-        Ok(None) => no_reader_sections(cfg),
+        Ok(None) => {
+            let sections = manifest_sections(cfg)?;
+            // To stderr, as `no_reader_sections` says why.
+            eprintln!(
+                "{}",
+                uncached_sections_line(&atlas_dir_for(&cfg.corpus_id), sections.len())
+            );
+            Ok(sections)
+        }
         Err(e) => Err(format!("reading Phase 1 cache: {e}")),
     }
 }
 
+fn no_reader_line(sections: usize) -> String {
+    format!(
+        "  no reader (--no-reader): {sections} section(s) from the chapter manifest, no read \
+         claims; the documents' fields, declared tables and rules make the graph"
+    )
+}
+
+/// What a store with no Phase 1 cache says of its sections when a question's
+/// coverage is derived. No cache has two causes, told apart by who wrote the
+/// graph: a build on this machine writes `trajectories.json` with
+/// `atoms.json` (`write_atlas_full`), and a restore from published layers
+/// writes `atoms.json` and `edges.json` alone
+/// (`corpus_engine::ontology::restore_atlas`). The second graph may hold a
+/// reader's claims, which the `--no-reader` line denied: it was printed
+/// directly above the read claims of wessex-hoard-read installed from its
+/// layers (2026-12-20).
+fn uncached_sections_line(atlas_dir: &Path, sections: usize) -> String {
+    let restored =
+        atlas_dir.join("atoms.json").is_file() && !atlas_dir.join("trajectories.json").is_file();
+    if restored {
+        format!(
+            "  from layers: this record's graph and claims were restored from its published \
+             layers, which carry no reader's record of each section; {sections} section(s) \
+             from the chapter manifest stand in, and no document counts as judged by a reader"
+        )
+    } else {
+        no_reader_line(sections)
+    }
+}
+
 fn no_reader_sections(cfg: &EnrichConfig) -> Result<Vec<SectionExtraction>, String> {
+    let sections = manifest_sections(cfg)?;
+    // To stderr: this runs inside `ontology query --json` and `bundle --json` too (their coverage
+    // record, `searched_documents`), whose stdout is one JSON document (rung 12, 2026-11-29: the
+    // first query of a no-reader store printed this line before its JSON).
+    eprintln!("{}", no_reader_line(sections.len()));
+    Ok(sections)
+}
+
+/// One structural section per chapter of the manifest, with no reader's read.
+fn manifest_sections(cfg: &EnrichConfig) -> Result<Vec<SectionExtraction>, String> {
     let path = paths::chapters_manifest_path(&cfg.corpus_id);
     let manifest = corpus_engine::enrichment::pipeline::ChapterManifest::load(&path)
         .map_err(|e| format!("reading the chapter manifest {}: {e}", path.display()))?
@@ -428,14 +476,6 @@ fn no_reader_sections(cfg: &EnrichConfig) -> Result<Vec<SectionExtraction>, Stri
             path.display()
         ));
     }
-    // To stderr: this runs inside `ontology query --json` and `bundle --json` too (their coverage
-    // record, `searched_documents`), whose stdout is one JSON document (rung 12, 2026-11-29: the
-    // first query of a no-reader store printed this line before its JSON).
-    eprintln!(
-        "  no reader (--no-reader): {} section(s) from the chapter manifest, no read claims; \
-         the documents' fields, declared tables and rules make the graph",
-        manifest.chapters.len()
-    );
     Ok(manifest
         .chapters
         .iter()

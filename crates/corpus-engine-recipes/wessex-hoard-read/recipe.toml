@@ -9,23 +9,19 @@
 # were embedded by Qwen3-Embedding-0.6B (Q8_0 GGUF on llama.cpp's
 # llama-server, --pooling last). Read on 2026-12-20 by
 # `ceek-enrich install <this recipe, without its [prebuilt] block>`, a debug
-# build from a working copy at commit 0847d53 (its build folder was shared
-# with other working copies, so it was not shown that every crate in it was
-# that commit's), then `ceek-enrich publish wessex-hoard-read --out <dir>
-# --no-snapshot`; publishing that store again with the build that first
-# shipped these layers gave the same manifest hash. 20 documents, 22 records
-# (9 coin, 5 person, 4 ruler, 4 mint), 84 claims, 13 drops: 11 claims left
-# with no subject, where the resolve step gave no answer for a person or a
-# mint, and 2 with no attribution. The moneyer Deigmund is in a coin's
-# quote but has no record of his own. The layers name the embedding model
-# (the manifest's embed space) but not the reader: the reader's name and the
-# date are this comment's and `READS`'s.
+# build of commit 486e27c, then `ceek-enrich publish wessex-hoard-read --out
+# <dir> --no-snapshot`. 20 documents, 22 records (7 coin, 6 person, 5 ruler,
+# 4 mint), 84 claims, 8 drops: 8 claims left with no subject, where the
+# resolve step gave no answer for a person, a ruler or a mint. The ruler
+# Beonna has two records (four claims name one, three the other). The layers
+# name the embedding model (the manifest's embed space) but not the reader:
+# the reader's name and the date are this comment's and `READS`'s.
 #
-# The document ids are the path the source had on the machine that read it
-# (file:///private/tmp/.../wessex-hoard-read/wessex-hoard.md): they are the
-# record's names for its documents, not files on yours. The text is this
-# repository's own writing, so the record carries the repository's licence
-# and may be redistributed.
+# It was read in a folder made for it, so its documents are named
+# file:///private/tmp/ceek-sample/wessex-hoard-read/wessex-hoard.md#ordinal=N:
+# the record's names for its documents, not files on your machine. The text
+# is this repository's own writing, so the record carries the repository's
+# licence and may be redistributed.
 [corpus]
 custody = "public-web"
 description = "Coin catalogues, hoard reports and articles, already read claim by claim with each claim pinned to its words: installs from layers inside the program, with no model."
@@ -152,5 +148,5 @@ clock = "none"
 # program that does not bundle them refuses by name.
 [prebuilt]
 hf_repo = ""
-manifest_sha256 = "5540f2318b99dceaa8480e6b65e3921b7bd745ff3b780e0ca164bb2454dfa093"
+manifest_sha256 = "a4e9cce5fa278daaa81dd42cdcc54d7d7f6719a814005cef0b4d9640cad9da13"
 chunk_text = "inline"
