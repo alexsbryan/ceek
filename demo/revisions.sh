@@ -49,7 +49,12 @@ code_doc() { printf '{"id":"example/server:src/server.c","title":"src/server.c",
 LINE_A='int timeout = 5;'
 LINE_B='int timeout = timeout_read;'
 write_source() { { echo "$issue"; code_doc "$1" "$2"; } > "$T/source.jsonl"; }
-code_text_name() { tail -1 "$T/source.jsonl" | jq -j .content | sha256sum | cut -d' ' -f1; }
+# sha256sum is GNU coreutils'; a Mac without it has shasum, whose output has the same form. With neither, say so
+# here, before a text is named by an empty hash.
+if command -v sha256sum > /dev/null 2>&1; then sha256() { sha256sum "$@"; }
+elif command -v shasum > /dev/null 2>&1; then sha256() { shasum -a 256 "$@"; }
+else echo "revisions: no sha256sum or shasum to name a text by"; exit 1; fi
+code_text_name() { tail -1 "$T/source.jsonl" | jq -j .content | sha256 | cut -d' ' -f1; }
 
 cat > "$T/recipe.toml" <<EOF
 [corpus]
@@ -97,10 +102,14 @@ from = "revision"
 type = "string"
 EOF
 
+# A port is free when a connection to it on loopback is refused: curl's exit 7. curl is this demo's client already and
+# is the same on Linux and macOS. `ss` asked this before and is Linux only: where it is missing its pipe found no
+# LISTEN, so every port looked free and the first candidate was taken unchecked.
+port_free() { curl -s -o /dev/null --connect-timeout 1 --max-time 2 "http://127.0.0.1:$1/"; [ $? -eq 7 ]; }
 serve_start() {
   port=""
   for p in $(seq $((20000 + $$ % 20000)) $((20050 + $$ % 20000))); do
-    ss -ltn "sport = :$p" | grep -q LISTEN || { port=$p; break; }
+    port_free "$p" && { port=$p; break; }
   done
   [ -n "$port" ] || fail "no free loopback port"
   "$bin/ceek-serve" --bind "127.0.0.1:$port" --data-dir "$T/data" --embed-model "$EMBED" > "$T/serve-$1.log" 2>&1 &

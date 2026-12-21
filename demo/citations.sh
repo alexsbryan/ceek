@@ -119,10 +119,14 @@ attributes = [{ name = "seconds", type = "text" }]
 rules = [{ id = "timeout-literal", pattern = 'int serve\(void\) \{\s+int timeout = (?P<seconds>[^;]+);', documents = { kind = ["code"] } }]
 EOF
 
+# A port is free when a connection to it on loopback is refused: curl's exit 7. curl is this demo's client already and
+# is the same on Linux and macOS. `ss` asked this before and is Linux only: where it is missing its pipe found no
+# LISTEN, so every port looked free and the first candidate was taken unchecked.
+port_free() { curl -s -o /dev/null --connect-timeout 1 --max-time 2 "http://127.0.0.1:$1/"; [ $? -eq 7 ]; }
 serve_start() {
   port=""
   for p in $(seq $((20000 + $$ % 20000)) $((20050 + $$ % 20000))); do
-    ss -ltn "sport = :$p" | grep -q LISTEN || { port=$p; break; }
+    port_free "$p" && { port=$p; break; }
   done
   [ -n "$port" ] || fail "no free loopback port"
   "$bin/ceek-serve" --bind "127.0.0.1:$port" --data-dir "$T/data" --embed-model "$EMBED" > "$T/serve-$1.log" 2>&1 &
@@ -237,7 +241,11 @@ grep -q '^\[cut: shown ' "$T/view-cut.txt" || fail "step 4: the cut is not shown
   fail "step 4: a partial citation token is shown"
 
 # 5. The same sources re-resolved under a changed rule: the earlier current token is refused, never re-bound.
-sed -i 's/id = "timeout-literal"/id = "timeout-literal-2"/' "$T/recipe.toml"
+# Written beside the recipe and moved over it: `sed -i` with no suffix is GNU's. BSD sed (macOS) reads the script as
+# the suffix and stops, so the rule stayed as it was, and the earlier token, rightly, stayed good.
+sed 's/id = "timeout-literal"/id = "timeout-literal-2"/' "$T/recipe.toml" > "$T/recipe.toml.new" &&
+  mv "$T/recipe.toml.new" "$T/recipe.toml" && grep -q 'id = "timeout-literal-2"' "$T/recipe.toml" ||
+  fail "step 5: the recipe's rule was not changed"
 ceek refresh-rule refresh "$T/recipe.toml" --embed-model "$EMBED" --embed-base-url "$EMBED_URL"
 read_graph c --force
 out=$(resolve_cite "$CUR" "$FILE" "$T/open-old.json"); rc=$?
