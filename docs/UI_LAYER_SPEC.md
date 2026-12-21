@@ -734,7 +734,7 @@ with its own configured model, held to the grammar's schema, and counts that cal
   index is kept, a done read is not asked again, resolve and export rerun only when the read changed (`--index-only`
   stops after the index, as install did before; the demos that drive the read themselves pass it). The reader
   and embedder come from `--reader-model`/`--reader-base-url`/`--embed-model`/`--embed-base-url` or one models
-  file (`--models`, `$CEEK_MODELS`, else `~/.config/ceek-enrich/models.toml`); a missing one is named with its flag.
+  file (`--models`, `$CEEK_MODELS`, else `~/.config/ceek/models.toml`); a missing one is named with its flag.
   `corpora` says per record whether its graph is `pinned`, and for one with no graph or no pins either `build`
   (the one command) or `build_note` (why no install gives it tokens: no recipe, or one the document reader does
   not read).

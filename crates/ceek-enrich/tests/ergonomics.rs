@@ -303,3 +303,64 @@ fn ground_rejects_missing_arguments_and_unknown_kinds_without_panicking() {
         Some(2)
     );
 }
+
+/// What the release does on a new machine, followed as printed: run as
+/// `ceek`, the guide names the models file to write; written there, the
+/// guide and `install` both read it. In v0.1.0 the guide named one file and
+/// the program read another, so nobody got past the first step.
+#[test]
+fn the_models_file_the_guide_names_is_the_one_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("data");
+    let ceek = dir
+        .path()
+        .join(format!("ceek{}", std::env::consts::EXE_SUFFIX));
+    if std::fs::hard_link(env!("CARGO_BIN_EXE_ceek-enrich"), &ceek).is_err() {
+        std::fs::copy(env!("CARGO_BIN_EXE_ceek-enrich"), &ceek).unwrap();
+    }
+    let run = |args: &[&str]| {
+        let out = Command::new(&ceek)
+            .args(args)
+            .env("SOVEREIGN_DATA_DIR", &root)
+            .env("XDG_CONFIG_HOME", dir.path().join("config"))
+            .env_remove("CEEK_MODELS")
+            .env_remove("SVRNMESH_DATA_DIR")
+            .output()
+            .unwrap();
+        (
+            String::from_utf8(out.stdout).unwrap(),
+            String::from_utf8(out.stderr).unwrap(),
+        )
+    };
+
+    let (guide, _) = run(&[]);
+    let named = guide
+        .split_once("There is no models file yet. Write ")
+        .and_then(|(_, rest)| rest.split_once(" with the models you use"))
+        .unwrap_or_else(|| panic!("the guide names no models file:\n{guide}"))
+        .0;
+    std::fs::create_dir_all(Path::new(named).parent().unwrap()).unwrap();
+    // Port 9 answers nothing: the file is what is tested, not a server.
+    std::fs::write(
+        named,
+        "[embed]\nmodel = \"e\"\nbase_url = \"http://127.0.0.1:9\"\n",
+    )
+    .unwrap();
+
+    let (guide, _) = run(&["guide"]);
+    assert!(
+        guide.contains(&format!("The models file is {named}:")),
+        "{guide}"
+    );
+    // The reader is still missing, the embedder no longer is.
+    let (_, err) = run(&["install", "wessex-hoard-doc"]);
+    assert!(err.contains("no reader model"), "{err}");
+    assert!(!err.contains("no embed"), "{err}");
+
+    // Nothing it prints names a program the person does not have.
+    let (help, _) = run(&["--help"]);
+    let (_, unknown) = run(&["no-such-verb"]);
+    for text in [&guide, &err, &help, &unknown] {
+        assert!(!text.contains("ceek-enrich"), "{text}");
+    }
+}

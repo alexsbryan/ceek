@@ -165,9 +165,9 @@ pub(crate) fn windows_line(verb: &str, id: &str, w: &Windows) -> String {
         Windows::Rewritten { before, after } => format!(
             "  {verb} {id}: read windows written again from the updated documents: {before} before, {after} now (config.json unchanged)"
         ),
-        Windows::NotWindowed => format!(
+        Windows::NotWindowed => crate::program::spell(&format!(
             "  {verb} {id}: read by sections, not windows; run `ceek-enrich init {id} --from-corpus {id} --force` with the flags it was first run with before `extract`"
-        ),
+        )),
     }
 }
 
