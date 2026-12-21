@@ -1,0 +1,23 @@
+{
+  "question": "What did construction cost, how was the line built and converted, and what was opening ridership?",
+  "targets": [
+    {
+      "field": "tram.contract"
+    },
+    {
+      "field": "tram.cost"
+    },
+    {
+      "field": "tram.passengers"
+    },
+    {
+      "field": "tram.incline"
+    },
+    {
+      "field": "tram.conversion"
+    }
+  ],
+  "searches": 12,
+  "fetches": 12,
+  "rounds": 3
+}

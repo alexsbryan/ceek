@@ -1,0 +1,34 @@
+{
+  "corpus": "wessex",
+  "scope": "Catalogue material and dated scholars in attribution headings",
+  "custody": "Personal",
+  "split_headings": true,
+  "ontology": {
+    "fields": {
+      "coin.material": "One",
+      "attribution.scholar": "Many"
+    }
+  },
+  "rules": [
+    {
+      "field": "coin.material",
+      "pattern": "(?s)^# Catalogue entry (?<id>[0-9]+) [^\\n]+\\n\\nA (?<value>[a-z]+) (?<type>[a-z ]+?) of (?<ruler>[A-Z][a-z]+)\\b",
+      "subject": "${ruler} ${value} ${type}, Wessex Down ${id}"
+    },
+    {
+      "field": "coin.material",
+      "pattern": "(?s)^# Catalogue entry (?<id>[0-9]+) — (?<title>[^\\n]+)\\n\\nA (?<value>[a-z]+) (?:sceatta of the Series |sceatta,)",
+      "subject": "${title}, Wessex Down ${id}"
+    },
+    {
+      "field": "attribution.scholar",
+      "pattern": "^# (?<value>[A-Z][a-z]+) (?<year>[0-9]{4}) (?<title>[^\\n]+)",
+      "subject": "${year} ${title}"
+    },
+    {
+      "field": "attribution.scholar",
+      "pattern": "^# [A-Z][a-z]+ (?<year>[0-9]{4}) (?<title>and (?<value>[A-Z][a-z]+) [0-9]{4} [^\\n]+)",
+      "subject": "${year} ${title}"
+    }
+  ]
+}

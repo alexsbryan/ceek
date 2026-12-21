@@ -1,0 +1,20 @@
+{
+  "question": "What were final cost, opening ridership, the engineer’s name and the electrification cost?",
+  "targets": [
+    {
+      "field": "tram.cost"
+    },
+    {
+      "field": "tram.passengers"
+    },
+    {
+      "field": "tram.engineer"
+    },
+    {
+      "field": "tram.electric"
+    }
+  ],
+  "searches": 12,
+  "fetches": 12,
+  "rounds": 3
+}

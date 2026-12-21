@@ -1,0 +1,54 @@
+{
+  "corpus": "falkirk",
+  "scope": "All Markdown documents, declared tramway statements only",
+  "custody": "Personal",
+  "split_headings": false,
+  "ontology": {
+    "fields": {
+      "tram.contract": "One",
+      "tram.cost": "One",
+      "tram.passengers": "One",
+      "tram.engineer": "One",
+      "tram.electric": "One",
+      "tram.incline": "One",
+      "tram.conversion": "One"
+    }
+  },
+  "rules": [
+    {
+      "field": "tram.contract",
+      "pattern": "at a contract sum of (?<value>£[0-9,]+)",
+      "subject": "Port Falkirk"
+    },
+    {
+      "field": "tram.cost",
+      "pattern": "final construction cost to the council was therefore (?<value>£[0-9,]+)",
+      "subject": "Port Falkirk"
+    },
+    {
+      "field": "tram.passengers",
+      "pattern": "opening year's figure of (?<value>[0-9,]+) passengers",
+      "subject": "Port Falkirk"
+    },
+    {
+      "field": "tram.engineer",
+      "pattern": "engineer of the cable section was (?<value>[A-Z][a-z]+ [A-Z][a-z]+) of",
+      "subject": "Port Falkirk"
+    },
+    {
+      "field": "tram.electric",
+      "pattern": "conversion contract was signed [^.]*(?:at a price of )(?<value>£[0-9,]+)",
+      "subject": "Port Falkirk"
+    },
+    {
+      "field": "tram.incline",
+      "pattern": "incline: (?<value>[0-9,]+) yards at a ruling gradient",
+      "subject": "Port Falkirk"
+    },
+    {
+      "field": "tram.conversion",
+      "pattern": "conversion was completed on (?<value>[0-9]+ [A-Za-z]+ [0-9]{4})",
+      "subject": "Port Falkirk"
+    }
+  ]
+}

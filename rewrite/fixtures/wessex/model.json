@@ -1,0 +1,16 @@
+{
+  "corpus": "wessex",
+  "scope": "Classify each text by its own heading. Catalogue entries describe specimens. Research notes have named authors and publication years. Ignore mint histories and biographies.",
+  "custody": "Personal",
+  "split_headings": true,
+  "ontology": {
+    "fields": {
+      "coin.material": "One",
+      "attribution.scholar": "Many"
+    }
+  },
+  "descriptions": {
+    "coin.material": "Catalogue entries only. Return the metal as one word. Subject must be \"<issuer> <metal> <full coin type>, <catalogue reference>\". Always include the metal in the subject. Use the full object description from the body, including modifiers, even when the title is shorter. Use the series for anonymous issuers.",
+    "attribution.scholar": "Research notes only. For each author in the heading return just their surname as verbatim (one word, no year). Subject is the full heading. Ignore names in the body."
+  }
+}

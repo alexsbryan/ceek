@@ -1,0 +1,200 @@
+use crate::{
+    Recipe, Snapshot,
+    layers::{self, Reading, atomic, digest, read},
+};
+use anyhow::{Context, Result, ensure};
+use ceek_records::Reader;
+use corpus_protocol::{CorpusRef, Document, VERSION};
+use std::{
+    fs::{self, File},
+    path::{Path, PathBuf},
+};
+use tempfile::TempDir;
+
+pub struct Store {
+    root: PathBuf,
+}
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Step {
+    Document(usize),
+    Sealed,
+    Installed,
+    Indexed,
+    Published,
+}
+
+impl Store {
+    pub fn new(path: impl Into<PathBuf>) -> Self {
+        Self { root: path.into() }
+    }
+    fn lock(&self) -> Result<File> {
+        fs::create_dir_all(&self.root)?;
+        let file = File::options()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(self.root.join("writer.lock"))?;
+        file.try_lock().context("corpus writer is busy")?;
+        Ok(file)
+    }
+    fn version(&self, at: &CorpusRef) -> Result<PathBuf> {
+        ensure!(
+            at.version == VERSION
+                && at.revision.len() == 64
+                && at.revision.bytes().all(|b| b.is_ascii_hexdigit()),
+            "invalid corpus reference"
+        );
+        Ok(self.root.join(&at.revision))
+    }
+    fn index(&self, at: &CorpusRef) -> PathBuf {
+        self.root.join(format!("{}.index.json", at.revision))
+    }
+    pub fn open(&self, at: &CorpusRef) -> Result<Snapshot> {
+        layers::load(&self.version(at)?, at, Some(&self.index(at)))
+    }
+    pub fn head(&self) -> Result<CorpusRef> {
+        read(&self.root.join("CURRENT"))
+    }
+    pub fn current(&self) -> Result<Snapshot> {
+        self.open(&self.head()?)
+    }
+    pub fn rebuild(&self, at: &CorpusRef) -> Result<()> {
+        let _lock = self.lock()?;
+        let s = layers::load(&self.version(at)?, at, None)?;
+        atomic(&self.index(at), &s.index)
+    }
+    pub fn build(&self, recipe: &Recipe, docs: Vec<Document>) -> Result<Snapshot> {
+        self.build_with(recipe, docs, |_| Ok(()))
+    }
+
+    /// A completed reading is reusable only with the same bound recipe and input.
+    /// The checksum catches a torn or damaged checkpoint before it becomes history.
+    pub fn build_with(
+        &self,
+        recipe: &Recipe,
+        docs: Vec<Document>,
+        progress: impl FnMut(Step) -> Result<()>,
+    ) -> Result<Snapshot> {
+        ensure!(
+            recipe.descriptions.is_empty() && recipe.model_reader.is_none(),
+            "model recipe requires an explicit local reader"
+        );
+        self.ingest(recipe, docs, &recipe.compile()?, progress)
+    }
+    pub fn build_with_reader(
+        &self,
+        recipe: &Recipe,
+        docs: Vec<Document>,
+        reader: &impl Reader,
+        stamp: String,
+    ) -> Result<Snapshot> {
+        let mut bound = recipe.clone();
+        bound.model_reader = Some(stamp);
+        self.ingest(&bound, docs, reader, |_| Ok(()))
+    }
+
+    /// Copy complete readings of pinned originals without rerunning a reader.
+    pub fn subset(
+        &self,
+        source: &Snapshot,
+        corpus: String,
+        docs: Vec<Document>,
+    ) -> Result<Snapshot> {
+        let mut recipe = source.recipe().clone();
+        recipe.corpus = corpus;
+        recipe.parent = Some(source.at.clone());
+        recipe.deferred.clear();
+        self.ingest(&recipe, docs, source, |_| Ok(()))
+    }
+
+    fn ingest(
+        &self,
+        recipe: &Recipe,
+        mut docs: Vec<Document>,
+        reader: &impl Reader,
+        mut progress: impl FnMut(Step) -> Result<()>,
+    ) -> Result<Snapshot> {
+        docs.sort_by(|a, b| a.id.cmp(&b.id));
+        crate::validate(&docs, recipe)?;
+        let _lock = self.lock()?;
+        let cache = self.root.join("checkpoints");
+        fs::create_dir_all(&cache)?;
+        let mut graph = Vec::new();
+        let signature = digest(recipe);
+        for (i, doc) in docs.iter().enumerate() {
+            if (recipe.model_reader.is_none() && recipe.rules.is_empty())
+                || recipe.deferred.contains(&doc.id)
+            {
+                graph.push(None);
+                continue;
+            }
+            let record = digest(doc);
+            let path = cache.join(digest(&(&signature, &record)));
+            let reading = if path.try_exists()? {
+                let (sum, r): (String, Reading) = read(&path)?;
+                ensure!(
+                    digest(&r) == sum && r.recipe == signature && r.record == record,
+                    "invalid reader checkpoint {}",
+                    doc.id
+                );
+                r
+            } else {
+                let r = Reading {
+                    recipe: signature.clone(),
+                    record,
+                    findings: reader.read(doc)?,
+                };
+                atomic(&path, &(digest(&r), &r))?;
+                r
+            };
+            graph.push(Some(reading));
+            progress(Step::Document(i + 1))?;
+        }
+        let stage = tempfile::tempdir_in(&self.root)?;
+        let at = layers::seal(stage.path(), recipe, &docs, &graph)?;
+        self.promote(stage, &at, progress)
+    }
+
+    fn promote(
+        &self,
+        stage: TempDir,
+        at: &CorpusRef,
+        mut progress: impl FnMut(Step) -> Result<()>,
+    ) -> Result<Snapshot> {
+        let dest = self.version(at)?;
+        let current = self.root.join("CURRENT");
+        if current.try_exists()? {
+            ensure!(
+                read::<CorpusRef>(&current)?.corpus == at.corpus,
+                "wrong corpus root"
+            );
+        }
+        layers::load(stage.path(), at, None)?;
+        progress(Step::Sealed)?;
+        if !dest.try_exists()? {
+            fs::rename(stage.path(), &dest)?;
+            File::open(&self.root)?.sync_all()?;
+        }
+        // After interruption an existing version can be reused only after verification.
+        let snapshot = layers::load(&dest, at, None)?;
+        progress(Step::Installed)?;
+        atomic(&self.index(at), &snapshot.index)?;
+        progress(Step::Indexed)?;
+        atomic(&current, at)?;
+        progress(Step::Published)?;
+        Ok(snapshot)
+    }
+    pub fn pack(&self, at: &CorpusRef, out: &Path) -> Result<()> {
+        self.open(at)?;
+        fs::create_dir(out)?;
+        layers::copy(&self.version(at)?, out)?;
+        layers::load(out, at, None)?;
+        Ok(())
+    }
+    pub fn install(&self, package: &Path, expected: &CorpusRef) -> Result<Snapshot> {
+        let _lock = self.lock()?;
+        let stage = tempfile::tempdir_in(&self.root)?;
+        layers::copy(package, stage.path())?;
+        self.promote(stage, expected, |_| Ok(()))
+    }
+}

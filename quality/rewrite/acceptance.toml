@@ -1,0 +1,111 @@
+# The four spike cases run in the independent workspace. The remaining cases
+# are proposed checks. A case description alone does not give a verdict.
+# Paths under ceek and history resolve from the pinned Git roots below.
+# Keep expected answers, reference reports and graders outside product inputs.
+ceek = "35b662887184968bb5b758c2eef0f07b1211f9bf"
+history = "ea3a689895203d0cac282889b833616d7293f8a8"
+history_repo = "commonwealth-ai"
+history_root = "research/deep-research"
+
+[case.falkirk]
+stage = "spike"
+history = ["demo/demo11/source", "demo/demo11/bars.md"]
+source_tree = "c4529210ce9a3d2ac87bb29265addc6bbf822560"
+documents = 5
+facts = ["£223,400", "2,314,807", "Amelia Voss", "£88,500"]
+sources = ["act-and-construction.md", "early-ridership.md", "cable-haulage-section.md", "electrification-1906.md"]
+expect = "Build from raw Markdown. Separate the initial contract from final cost. Resolve the four facts to source spans. Rebuild the index offline and reopen each citation unchanged."
+reject = "The same real span paired with £223,401 passes citation integrity only. A missing document fails reopening. Neither earns a supported claim."
+
+[case.reuse]
+stage = "spike"
+history = ["demo/demo11/README.md", "demo/demo11/bars.md"]
+expect = "Survey first, plan from gaps, interrupt after round one, resume at two with each debit once. Save admitted source material through the host. A second run retrieves the four facts from that new corpus alone, offline, before any web call."
+reject = "Refuse a changed charter, tampered checkpoint or wrong pinned revision. The same origin copied twice cannot provide independent corroboration. A checked claim needs its own evidence."
+
+[case.reader]
+stage = "spike"
+ceek = ["crates/ceek-enrich/tests/read_sample.rs", "docs/ENRICH.md"]
+expect = "Declare an ontology, run the reader on raw inputs, checkpoint, resolve identities and relations, query and explain coverage. Separately install a v1 Wessex package with no models. Both gold rows reopen and the negative query names the 20 documents read."
+reject = "Unknown kind, missing reader, incomplete coverage or stale resolution cannot establish absence. Reveal disagreements and retain identity rulings."
+
+[case.revision]
+stage = "spike"
+ceek = ["demo/revisions.sh", "demo/citations.sh", "demo/findings.sh", "docs/SERVICE.md"]
+expect = "Change one word and separately change only metadata. Update and full refresh preserve exact old bytes, archive findings, flag affected receipts, rerun kept queries and clear applicable flags after restoration. A concurrent run stays pinned or refuses."
+reject = "Crash at each promotion step. Recover a complete version. Reject cross-record, cross-graph and malformed tokens, even when another record has identical text."
+
+[case.quic]
+stage = "parity"
+ceek = ["tutorial/quic", "demo/quic", "demo/film/data/map.json"]
+expect = "Join mail and minutes on the live map. Trace the three Seoul decisions, dates, delays, objections and byte-order history to their sources. Check every sentence, highlight the receipt and refresh the map after edits."
+reject = "Ten full reads among 93 matches cannot prove nobody objected. Name missing recordings, transcripts or speech model."
+
+[case.llama]
+stage = "parity"
+ceek = ["tutorial/llama", "docs/TUTORIAL.md", "docs/EVIDENCE_LEDGER.md"]
+revision = "d0a6dfeb"
+expect = "Trace repeat_penalty from README 1.1 through the server to 1.00f and PR 6127. Preserve 17 queries, 60 candidates and five audited mismatches. Exercise all five issue, file and author query shapes offline."
+reject = "Field-only relations invent no quotes. Empty without reader coverage means not searched. The historical 1000/1000 needs the sealed row 42 audit on 72,134 documents."
+
+[case.congress]
+stage = "parity"
+ceek = ["tutorial/congress/prep.sh", "tutorial/congress/questions.sh", "demo/film/data/congress.json"]
+prepared_sha256 = "ab7713fedb68b101b23c1e5144a62f13d24c88462de79058b9832480e5221703"
+expect = "On the pinned record count 17,967 trades, 4,906 speeches, 137 trading members. Join Khanna's June 10 speech to 110 trades in five issuers with dates and owners. Show Carter's 419 speeches, zero hits for the listed terms and nearby matches."
+reject = "Page through all groups. Disclose missing values. The term search says nothing about untested wording or intent."
+
+[case.cityhall]
+stage = "parity"
+ceek = ["demo/film/index.html", "docs/TUTORIAL.md"]
+requires = "City Hall consumer, nine dated input feeds and independent join results for 2026-11-14"
+expect = "Refresh twice like the nightly job. Link 29 and 13 hotel lobbying contacts to the bill and agenda. Trace the Chamber to lobbying and campaign gifts with source identifiers."
+reject = "A missing feed cannot silently become zero contacts. Rerunning the same snapshot adds no duplicates."
+
+[case.sep]
+stage = "parity"
+ceek = ["tutorial/sep", "demo/film/data/sep.json", "docs/TUTORIAL.md"]
+requires = "Pinned sep-all material and source text for fresh extraction"
+expect = "On the frozen reading expose 178,002 claims, 1,769 entries, 21 regions and 3,064 rejection links. Navigate from each of nine Chinese Room sentences to its cited claims and holders. Also read previously unseen text."
+reject = "Wrong holder or altered token is flagged. A different layout is acceptable. Fresh extraction is evaluated separately from replay."
+
+[case.mail]
+stage = "parity"
+ceek = ["demo/mail-game/GAME.md", "docs/CONNECT_A_CHAT_APP.md"]
+expect = "Exercise owner, thread, quoted speakers, duplicates and explicit identity rulings across three mailboxes and twelve question kinds. Retain the original tallies by kind and owner, check faults, calls and elapsed time."
+reject = "Do not give the model the keys or conflate two speakers. Unfinished questions remain visible."
+
+[case.portability]
+stage = "parity"
+ceek = ["docs/OPEN_LAYERS.md", "docs/VERIFY_SPEC.md", "quality/lean.toml", "scripts/layers_check.py"]
+expect = "Acquire from a recipe, search by words and meaning, publish permitted layers locally, validate independently, install in an empty root, rebuild from layers without inference, compare spans, IDs, typed answers and recall."
+reject = "Unknown version, changed digest, missing license or grant, unrelated same-width embedder and renumbering refuse. Skipped retrieval is distinct from zero hits."
+
+[case.clients]
+stage = "parity"
+ceek = ["docs/SERVICE.md", "docs/CONNECT_A_CHAT_APP.md", "docs/PROTOCOL.md", "demo/app/map"]
+expect = "Compare normalized results through CLI, MCP, chat and HTTP. Exercise live /map, /explore and /claims pages. Check capability negotiation, recipe test, install, progress, search, exact reads, align, verify, consult, prove, falsify and correction journal."
+reject = "A read-only client cannot install. Deny unauthorized paths. Partial selectors refuse and missing exact records never fall back to digest-only reads."
+
+[case.research]
+stage = "parity"
+ceek = ["docs/DEEP_RESEARCH.md", "scripts/dr-drill.sh", "scripts/flow.sh", "docs/PROOFS.md"]
+history = ["demo/p5", "demo/demo8/README.md"]
+expect = "Run mock, multi-corpus and consented web paths. Check fetch failures, budgets, gaps, all four verdicts, flagged failures, parent and child reports, and every citation in the rendered package. Exercise the six clean and poisoned drill runs."
+reject = "No ungrounded pass, unsafe egress, secret in artifacts, undeclared judge, invented universal absence or silent truncation. A missing judge cannot produce a pass."
+
+[case.drb1]
+stage = "quality"
+history = ["drb/SHA256SUMS", "drb/query.subset.jsonl", "drb/bars.json", "drb/overall-derivation/score_race.py", "drb/drb-score.py", "demo/demo9/score-hybrid.json", "adversarial/pre-registration.md"]
+tasks = [56, 58, 59, 62, 65, 69, 78, 83, 90, 95]
+query_sha256 = "149150e44a40f0cbc40bac97262c0edf1a55b631e7c053477e9077127c2d1cd9"
+expect = "Pair current and candidate reports under identical conditions. Score RACE, FACT, coverage, unknowns and cost separately. Preserve the historical dr-verdict definition for any claim against it."
+reject = "Exclude reference and competitor reports from retrieval. Never count skipped tasks, pre-audit drafts or a single-task score as a complete flight."
+
+[case.drb2]
+stage = "quality"
+history = ["drb2/README.md", "drb2/selection.json", "drb2/vendor/SHA256SUMS", "drb2/fixtures/MANIFEST.json", "drb2/drb2-score.py"]
+tasks = [4, 96, 126, 112, 98, 114, 70, 128]
+requires = "External tasks_and_rubrics.jsonl, calibrated judge, candidate and current reports"
+expect = "Keep the original paired comparison to Perplexity and blocked rates. Separately compare candidate to current on the same tasks."
+reject = "Do not substitute a leaderboard score, an absent result, an uncalibrated judge or a partial subset for the registered comparison."

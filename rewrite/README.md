@@ -1,0 +1,142 @@
+# ceek rewrite experiment
+
+This is a separate Rust 1.95 workspace with its own lockfile. Give each corpus a new root, a directory of UTF-8 Markdown files and a JSON recipe. Only a fresh model reading needs a local inference server.
+
+## North Star
+
+**Keep the evidence. Make decisions reproducible from it.** A model proposes readings once. A saved corpus must answer questions, reopen citations and support a second investigation with the model turned off.
+
+1. **Keep decisions in Rust.** `corpus-protocol`, `ceek-records`, `ceek-evidence` and `ceek-research` use `#![no_std]` with `alloc`. They own values and decisions. The host owns model calls and run files. The corpus adapter owns source and storage I/O. Research sees only a read-only port over a pinned snapshot.
+2. **One writer per root.** Checkpoint each document by exact record and bound recipe. Publish a verified immutable snapshot by replacing `CURRENT` atomically. An interrupted build leaves the previous snapshot usable. Readers stay pinned across edits.
+3. **Separate durable evidence from derived state.** Keep original records, custody, recipe, admitted readings and manifest together. Rebuild the index from those layers. Save a run's plan, pinned revision and completed rounds together. Derive spending from those rounds. A report can never become source material.
+4. **Bound the model's authority.** Every declared field needs an answer array, including explicit empty arrays. Rust checks that each value occurs verbatim in its cited paragraph and derives Unicode offsets. An invalid reply rejects the document. A valid citation alone leaves semantic support for a model reading `Unknown`. A scoped miss says only what this reader returned.
+5. **Make reuse explicit.** The host copies the complete readings and originals of admitted documents, preserving custody and the parent revision. A new question can use facts the first question never asked about. This operation needs no inference.
+
+The research controller mutates only its own run after a round succeeds. The current host serves its read port entirely from memory. To check the four core crates separately from the host, run the following with the Wasm target installed.
+
+```sh
+cargo check --locked --target wasm32-unknown-unknown \
+  -p corpus-protocol -p ceek-records -p ceek-evidence -p ceek-research
+```
+
+## Read with a local model
+
+The two `model.json` files declare scope, fields and their meanings. Neither contains extraction patterns or answer keys. The same [adapter](crates/ceek/src/model.rs) implements [`Reader`](crates/ceek-records/src/lib.rs) in both cases. Only use a trusted, non-forwarding server. It receives the document text and field definitions. The client connects to loopback with proxies and redirects disabled.
+
+Start a compatible llama.cpp build in one terminal. Set `WEIGHTS` to the local GGUF first.
+
+```sh
+llama-server -m "$WEIGHTS" --alias qwen4-35b-a3b-t-r10 \
+  --host 127.0.0.1 --port 19371 --ctx-size 4096 --parallel 1 \
+  --reasoning off --no-webui --offline --no-warmup
+```
+
+From this directory in another terminal, run the [live test](crates/ceek/tests/local_model.rs) in empty stores or keep a corpus for later.
+
+```sh
+export CEEK_READER_MODEL=qwen4-35b-a3b-t-r10 CEEK_LOCAL_READER_PORT=19371
+cargo test --locked --test local_model -- --ignored --nocapture
+
+work=$(mktemp -d)
+cargo build --locked -p ceek
+for name in falkirk wessex; do
+  target/debug/ceek --root "$work/$name" build "fixtures/$name/model.json" \
+    "fixtures/$name/source" --reader-model "$CEEK_READER_MODEL" \
+    --local-reader-port "$CEEK_LOCAL_READER_PORT"
+done
+# Stop the server here.
+target/debug/ceek --root "$work/falkirk" ask tram.cost
+target/debug/ceek --root "$work/wessex" ask coin.material --value gold
+```
+
+The stamp includes the served model ID and a digest of the prompt, schema, paragraph format version and generation settings. The server must echo the requested ID. Give changed weights a new ID. The client cannot detect a server silently switching weights under the same name. Each document must fit one request. There is no fallback reader.
+
+### Measured on Qwen4 35B A3B
+
+Two fresh builds using the local `t-r10.gguf` variant at temperature zero produced the same revisions. The weights' SHA-256 was `416428b3d311d9077538902adac20dfc1122e41f222e3f0dc3ea166cc8753d50`.
+
+| Fixture | Live result | Replay with inference stopped |
+| --- | --- | --- |
+| Falkirk, 5 files | 7 expected values and source files, including £214,000 contract and £223,400 final cost | Rebuilt the index, paused and resumed research, then recovered all four follow-up values from four saved originals. All four verdicts remained `CouldNotJudge`. |
+| Wessex, 20 sections | 7 specimen materials and 7 author mentions, each in the expected section | Reinstalled the package, reopened Offa and Coenwulf gold citations, and found no Efe author attribution across all 20 sections. |
+
+The live test reopens all 21 findings. A separate paraphrased account with changed figures returned £154,200 and £163,700 for contract and cost. These checks cover the named fixtures and values. They do not establish general accuracy or validate every generated subject label.
+
+## Run the four cases with the pattern reader
+
+From this directory, run the tests and build the local binary.
+
+```sh
+cargo test --workspace --locked
+cargo build --locked -p ceek
+```
+
+The tests include a real child process killed at five publication points and after the first research checkpoint. The CLI test runs without inherited environment variables. To repeat the workflow by hand, use the same shell for the following commands.
+
+### 1. Build, ask and reopen
+
+```sh
+bin="$PWD/target/debug/ceek"
+work=$(mktemp -d)
+mkdir "$work/source"
+cp fixtures/falkirk/source/*.md "$work/source/"
+"$bin" --root "$work/a" build fixtures/falkirk/recipe.json "$work/source"
+"$bin" --root "$work/a" ask tram.cost > "$work/receipt.json"
+"$bin" --root "$work/a" rebuild
+jq '.answer.rows[0]' "$work/receipt.json" > "$work/row.json"
+jq '.cite' "$work/row.json" > "$work/pin.json"
+"$bin" --root "$work/a" read "$work/pin.json"
+"$bin" --root "$work/a" check "$work/row.json"
+```
+
+Only the two JSON selections need jq. The £223,400 final cost differs from the £214,000 contract. Change only the row's value to £223,401. The citation still opens, and the typed check reports a contradiction. With `--citation-only` support remains unassessed.
+
+### 2. Interrupt and reuse
+
+```sh
+"$bin" --root "$work/a" research fixtures/falkirk/first.json "$work/first" --step > "$work/round1.json"
+"$bin" --root "$work/a" resume "$work/first" > "$work/complete.json"
+"$bin" --root "$work/a" reuse "$work/first" "$work/saved"
+"$bin" --root "$work/saved" research fixtures/falkirk/second.json "$work/second" > "$work/followup.json"
+```
+
+The first plan asks about the contract, final cost, opening ridership, incline and conversion date. Five searches lead to five exact reads across four documents. The host copies these original documents with their origins and custody into a new local corpus. The CLI test moves the first corpus and run away before asking the second question.
+
+The follow-up locates £223,400, 2,314,807 passengers, Amelia Voss and £88,500. The last two facts were outside the first plan. Each has one origin, so the verdicts remain `CouldNotJudge`. The tests also exercise corroboration, duplicates and an insufficient budget. See `report.json` for audited claims, quoted sources and gaps.
+
+### 3. Read and reinstall Wessex
+
+```sh
+"$bin" --root "$work/w" build fixtures/wessex/recipe.json fixtures/wessex/source
+"$bin" --root "$work/w" pack "$work/package" > "$work/reference.json"
+"$bin" --root "$work/clean" install "$work/package" "$work/reference.json"
+"$bin" --root "$work/clean" ask coin.material --value gold
+"$bin" --root "$work/clean" ask attribution.scholar --value Efe
+```
+
+The first answer gives the Offa and Coenwulf coins. The second reports no matching attribution in the declared reading of 20 sections. The rules look for dated scholars in headings. This is a scoped statement about that rule. Efe also appears in the text as a moneyer. A missing field reader or deferred document precludes a negative finding.
+
+### 4. Change a record
+
+```sh
+echo '{"act-and-construction.md":{"edition":"B"}}' > "$work/meta.json"
+"$bin" --root "$work/a" build fixtures/falkirk/recipe.json "$work/source" --metadata "$work/meta.json"
+"$bin" --root "$work/a" compare "$work/receipt.json"
+"$bin" --root "$work/a" read "$work/pin.json"
+"$bin" --root "$work/a" build fixtures/falkirk/recipe.json "$work/source"
+"$bin" --root "$work/a" compare "$work/receipt.json"
+```
+
+Metadata alone flags the receipt while the answer remains the same. Restoring the original inputs clears the flag. Edit the amount in the temporary Markdown copy and build again to see both flags change. Prior citations continue to open their exact revisions.
+
+## Boundaries and limits
+
+- Only the host links the research and corpus packages. The research controller accepts a read-only port. An immutable snapshot implements reads. The shared protocol carries identities, coverage, questions, citations, evidence and refusals.
+- Recipes declare field cardinality, explicit identity aliases, scope and either model field descriptions or regular-expression captures. A typed query specifies a field and optional subject and value. A disagreement on a single-valued field retains the conflicting rows. There is no natural-language query interpretation, general graph traversal, vector search or model judge.
+- A manifest pins the Parquet documents, recipe, reading and expected field index digest. This v1 uses Unicode scalar offsets and explicitly has no embedding space. A writer locks the root, reuses matching per-document checkpoints and promotes one complete generation by atomically replacing `CURRENT`. On interruption an unreferenced directory may remain. The current experiment retains all history. Data and indexes must fit in memory.
+- The research question is a label for explicit query targets. The local survey finds matching rows, then each round opens a share of the outstanding evidence. Budget accounting applies to committed local reads. `--step` pauses after a checkpoint. The host saves original sources only when `reuse` is requested. Claims need matching typed evidence from at least two different declared origins with different document text. File names supply origins for Markdown imports. This heuristic cannot establish independent authorship.
+- Use trusted local data and keep package references separately. Digests detect changes relative to an expected reference. They do not authenticate a publisher or protect against replacement of both data and reference. No old formats, remote publication, live web, or DRB evaluation are included.
+
+## Fixture provenance
+
+The five fictional sources are unmodified files from `commonwealth-ai@ea3a689895203d0cac282889b833616d7293f8a8`, tree `research/deep-research/demo/demo11/source` (`c4529210ce9a3d2ac87bb29265addc6bbf822560`). Wessex is the raw `crates/corpus-engine-recipes/wessex-hoard-doc/wessex-hoard.md` from ceek at `35b6628`, Git blob `04e09868c339389f5251267e4ebdf7b7d9abf6d5`. Both repositories use AGPL-3.0-or-later. Recipes, targets and Rust code in this workspace are new.

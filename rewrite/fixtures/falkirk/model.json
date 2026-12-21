@@ -1,0 +1,26 @@
+{
+  "corpus": "falkirk",
+  "scope": "All statements are about one tramway. Use the same subject \"Port Falkirk\" for all findings.",
+  "custody": "Personal",
+  "split_headings": false,
+  "ontology": {
+    "fields": {
+      "tram.contract": "One",
+      "tram.cost": "One",
+      "tram.passengers": "One",
+      "tram.engineer": "One",
+      "tram.electric": "One",
+      "tram.incline": "One",
+      "tram.conversion": "One"
+    }
+  },
+  "descriptions": {
+    "tram.contract": "Original construction contract sum in pounds, before adjustments.",
+    "tram.cost": "Final construction cost to the council in pounds, including arbitration.",
+    "tram.passengers": "Passenger count in the opening year of the original tramway.",
+    "tram.engineer": "Full name of the cable section engineer.",
+    "tram.electric": "Total price in pounds of the contract to convert the tramway to electric traction.",
+    "tram.incline": "Length of the incline in yards, number only.",
+    "tram.conversion": "Completion date of electrification, only if day, month and year are all stated."
+  }
+}

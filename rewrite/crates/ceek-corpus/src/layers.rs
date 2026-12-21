@@ -1,0 +1,218 @@
+use crate::{Index, Recipe, Snapshot};
+use anyhow::{Context, Result, ensure};
+use ceek_records::Finding;
+use corpus_protocol::{CorpusRef, Document, VERSION};
+use parquet::{
+    data_type::{ByteArray, ByteArrayType},
+    file::{
+        reader::{FileReader, SerializedFileReader},
+        writer::SerializedFileWriter,
+    },
+    record::RowAccessor,
+    schema::parser::parse_message_type,
+};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use sha2::{Digest, Sha256};
+use std::{
+    fs::{self, File},
+    io::Write,
+    path::Path,
+    sync::Arc,
+};
+
+const FILES: [&str; 4] = [
+    "manifest.json",
+    "documents.parquet",
+    "recipe.json",
+    "reading.json",
+];
+pub(crate) fn hash(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+pub(crate) fn digest(value: &impl Serialize) -> String {
+    hash(&serde_json::to_vec(value).expect("serializable record"))
+}
+pub(crate) fn read<T: DeserializeOwned>(path: &Path) -> Result<T> {
+    Ok(serde_json::from_slice(
+        &fs::read(path).with_context(|| format!("missing {}", path.display()))?,
+    )?)
+}
+pub(crate) fn atomic(path: &Path, value: &impl Serialize) -> Result<()> {
+    let parent = path.parent().context("no parent")?;
+    let mut file = tempfile::NamedTempFile::new_in(parent)?;
+    file.write_all(&serde_json::to_vec(value)?)?;
+    file.as_file().sync_all()?;
+    file.persist(path)?;
+    File::open(parent)?.sync_all()?;
+    Ok(())
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Manifest {
+    version: u32,
+    corpus: String,
+    documents: String,
+    recipe: String,
+    reading: String,
+    index: String,
+    embed_space: Option<String>,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Reading {
+    pub recipe: String,
+    pub record: String,
+    pub findings: Vec<Finding>,
+}
+
+fn write_docs(path: &Path, docs: &[Document]) -> Result<()> {
+    let schema = parse_message_type(
+        "message documents {
+ REQUIRED BINARY id (UTF8);
+ REQUIRED BINARY origin (UTF8);
+ REQUIRED BINARY custody (UTF8);
+ REQUIRED BINARY metadata (UTF8);
+ REQUIRED BINARY text (UTF8);
+ }",
+    )?;
+    let file = File::create_new(path)?;
+    let mut writer = SerializedFileWriter::new(&file, Arc::new(schema), Default::default())?;
+    let mut group = writer.next_row_group()?;
+    for k in 0..5 {
+        let mut col = group.next_column()?.context("missing column")?;
+        let data = docs
+            .iter()
+            .map(|d| {
+                let v = match k {
+                    0 => d.id.clone(),
+                    1 => d.origin.clone(),
+                    2 => serde_json::to_string(&d.custody)?,
+                    3 => serde_json::to_string(&d.metadata)?,
+                    _ => d.text.clone(),
+                };
+                Ok(ByteArray::from(v.into_bytes()))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        col.typed::<ByteArrayType>()
+            .write_batch(&data, None, None)?;
+        col.close()?;
+    }
+    group.close()?;
+    writer.close()?;
+    file.sync_all()?;
+    Ok(())
+}
+fn read_docs(bytes: Vec<u8>) -> Result<Vec<Document>> {
+    let reader = SerializedFileReader::new(bytes::Bytes::from(bytes))?;
+    reader
+        .get_row_iter(None)?
+        .map(|row| {
+            let r = row?;
+            ensure!(r.len() == 5, "unexpected document schema");
+            Ok(Document {
+                id: r.get_string(0)?.clone(),
+                origin: r.get_string(1)?.clone(),
+                custody: serde_json::from_str(r.get_string(2)?)?,
+                metadata: serde_json::from_str(r.get_string(3)?)?,
+                text: r.get_string(4)?.clone(),
+            })
+        })
+        .collect()
+}
+pub(crate) fn seal(
+    dir: &Path,
+    recipe: &Recipe,
+    docs: &[Document],
+    graph: &[Option<Reading>],
+) -> Result<CorpusRef> {
+    let path = dir.join(FILES[1]);
+    write_docs(&path, docs)?;
+    atomic(&dir.join(FILES[2]), recipe)?;
+    atomic(&dir.join(FILES[3]), &graph)?;
+    let manifest = Manifest {
+        version: VERSION,
+        corpus: recipe.corpus.clone(),
+        documents: hash(&fs::read(path)?),
+        recipe: digest(recipe),
+        reading: digest(&graph),
+        index: digest(&Index::derive(graph)),
+        embed_space: None,
+    };
+    atomic(&dir.join(FILES[0]), &manifest)?;
+    Ok(CorpusRef {
+        version: VERSION,
+        corpus: recipe.corpus.clone(),
+        revision: digest(&manifest),
+    })
+}
+pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Result<Snapshot> {
+    let manifest: Manifest = read(&dir.join(FILES[0]))?;
+    ensure!(
+        at.version == VERSION && manifest.version == VERSION && manifest.embed_space.is_none(),
+        "unsupported layout or embedding space"
+    );
+    ensure!(
+        at.corpus == manifest.corpus && digest(&manifest) == at.revision,
+        "wrong snapshot"
+    );
+    let recipe: Recipe = read(&dir.join(FILES[2]))?;
+    let graph: Vec<Option<Reading>> = read(&dir.join(FILES[3]))?;
+    ensure!(
+        recipe.corpus == at.corpus
+            && digest(&recipe) == manifest.recipe
+            && digest(&graph) == manifest.reading,
+        "recipe or reading mismatch"
+    );
+    let bytes = fs::read(dir.join(FILES[1]))?;
+    ensure!(
+        hash(&bytes) == manifest.documents,
+        "document digest mismatch"
+    );
+    let docs = read_docs(bytes)?;
+    crate::validate(&docs, &recipe)?;
+    ensure!(graph.len() == docs.len(), "coverage mismatch");
+    for (reading, doc) in graph.iter().zip(&docs) {
+        if let Some(r) = reading {
+            ensure!(
+                r.record == digest(doc) && r.recipe == manifest.recipe,
+                "stale graph for {}",
+                doc.id
+            );
+            for finding in &r.findings {
+                let text = crate::span(doc, finding.start, finding.end)
+                    .context("finding outside source")?;
+                ensure!(
+                    recipe.ontology.fields.contains_key(&finding.fact.field)
+                        && !finding.fact.value.is_empty()
+                        && text.contains(&finding.fact.value),
+                    "invalid finding for {}",
+                    doc.id
+                );
+            }
+        }
+    }
+    let index = match index_path {
+        Some(path) => read(path)?,
+        None => Index::derive(&graph),
+    };
+    ensure!(
+        digest(&index) == manifest.index,
+        "invalid index, rebuild required"
+    );
+    Ok(Snapshot {
+        at: at.clone(),
+        docs,
+        recipe,
+        graph,
+        index,
+    })
+}
+pub(crate) fn copy(from: &Path, to: &Path) -> Result<()> {
+    for name in FILES {
+        let target = to.join(name);
+        fs::copy(from.join(name), &target)?;
+        File::open(target)?.sync_all()?;
+    }
+    File::open(to)?.sync_all()?;
+    Ok(())
+}

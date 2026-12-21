@@ -1,0 +1,10 @@
+[package]
+name = "ceek-records"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+corpus-protocol.workspace = true
+serde.workspace = true
