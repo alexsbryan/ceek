@@ -2067,8 +2067,9 @@ pub enum ExtractorConfig {
     /// kinds after PDF added 2026-12-21). The folder and every folder
     /// inside it are walked in name order. A `.md` or `.markdown` file is
     /// read as `markdown` reads one file (a part per heading), a `.txt`
-    /// or `.text` file and source code, settings and other plain text as
-    /// `plaintext` reads one (whole), a `.pdf` file by the `pdf` reader
+    /// or `.text` file, source code and settings, and in a folder any other
+    /// file that holds plain text (`Makefile`, `x.old`) as `plaintext`
+    /// reads one (whole), a `.pdf` file by the `pdf` reader
     /// the host registered, as `custom` with `kind = "pdf"` reads one
     /// (its pages located); ceek-enrich registers it. A `.docx` file is
     /// one document, a `.pptx` one with its slides located as pages, an
@@ -2079,7 +2080,7 @@ pub enum ExtractorConfig {
     /// (`sub/letter.txt`; a mailbox's message `mail.mbox#<id>`) and
     /// carries no url, so two files of one name in different folders are
     /// two documents. Nothing is passed over unsaid: a file of any other
-    /// kind or with no extension, an empty file, a PDF with no text in
+    /// kind, a hidden file, a private key, an empty file, a PDF with no text in
     /// it, an attachment, a symbolic link (not followed) and a folder
     /// whose name starts with a dot or that a program fills (not opened)
     /// are each counted by reason in the install's report. It takes no

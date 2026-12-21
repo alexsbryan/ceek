@@ -27,7 +27,7 @@ fn mixed(root: &Path) {
     write(root, "sub/minutes.markdown", b"# Minutes\n\nAgreed.\n");
     write(root, "report.pdf", b"%PDF-1.4 stand-in bytes");
     write(root, "photo.jpg", b"\xff\xd8\xff\xe0");
-    write(root, "Makefile", b"all:\n");
+    write(root, "Makefile", b"\x00all:\n");
     write(root, "empty.txt", b"  \n");
     write(root, "blank.pdf", b"");
     write(root, "latin1.txt", b"caf\xe9");
@@ -236,7 +236,7 @@ fn a_folder_of_nothing_readable_is_refused_naming_each_file_and_why() {
     let folder = dir.path().join("pictures");
     write(&folder, "photo.jpg", b"\xff\xd8\xff\xe0");
     write(&folder, "sheet.XLSX", b"PK");
-    write(&folder, "README", b"no extension");
+    write(&folder, "README", b"\x00\x01");
     write(&folder, "blank.md", b"\n\n");
     let recipes = dir.path().join("recipes");
     let refused = add(&folder, None, &recipes, &[], PROGRAM).unwrap_err();

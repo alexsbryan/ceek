@@ -72,6 +72,7 @@ fn the_survey_lists_every_file_read_or_not_with_its_reason() {
     assert_eq!(
         read,
         vec![
+            ("Makefile", Kind::Source),
             ("empty.txt", Kind::Text),
             ("letter.txt", Kind::Text),
             ("notes.md", Kind::Markdown),
@@ -97,16 +98,12 @@ fn the_survey_lists_every_file_read_or_not_with_its_reason() {
         unread.get("photo.jpg").map(String::as_str),
         Some("no reader for .jpg files")
     );
-    assert_eq!(
-        unread.get("Makefile").map(String::as_str),
-        Some("no extension, so its kind is unknown")
-    );
     #[cfg(unix)]
     assert_eq!(
         unread.get("link.txt").map(String::as_str),
         Some("a symbolic link, not followed")
     );
-    assert_eq!(unread.len(), if cfg!(unix) { 4 } else { 3 });
+    assert_eq!(unread.len(), if cfg!(unix) { 3 } else { 2 });
 }
 
 /// The fault this extractor answers: `plaintext` and `custom` name a
@@ -131,6 +128,7 @@ fn each_file_is_a_document_named_by_its_path_in_the_folder() {
     assert_eq!(
         got,
         vec![
+            ("Makefile", "all:"),
             ("letter.txt", "The roof was mended in March."),
             ("notes.md", "The meeting moved to Tuesday."),
             ("notes.md", "The budget is 400 pounds."),
@@ -162,7 +160,6 @@ fn each_file_is_a_document_named_by_its_path_in_the_folder() {
                 1
             ),
             ("empty file(s)".to_string(), 1),
-            ("file(s) with no extension, so of no kind".to_string(), 1),
             (
                 "hidden folder(s) (name starts with a dot), not opened".to_string(),
                 1
@@ -235,6 +232,54 @@ fn a_source_that_is_one_file_is_read_by_its_kind_or_refused_by_name() {
     assert!(
         refused.contains("raw") && refused.contains("no extension") && refused.contains(".md"),
         "names the file, the reason and the kinds read: {refused}"
+    );
+}
+
+/// A service file saved as `x.service.old`, a `LICENSE`: a name `files` does
+/// not know is no reason to pass over text. What is not text, is hidden or
+/// is a key stays out, each saying why.
+#[test]
+fn a_file_whose_name_says_nothing_is_read_when_it_is_plain_text() {
+    let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), "LICENSE", "You may copy this.\n");
+    write(dir.path(), "x.service.old", "[Service]\nProtectHome=true\n");
+    // Longer than what is looked at, which ends inside its last letter.
+    write(dir.path(), "long", &format!("a{}", "\u{e9}".repeat(6_000)));
+    write(dir.path(), ".env", "PASSWORD=1\n");
+    write(
+        dir.path(),
+        "id",
+        "-----BEGIN OPENSSH PRIVATE KEY-----\nb3Bl\n",
+    );
+    write(dir.path(), "plan.rtf", "{\\rtf1 words}");
+    write(dir.path(), "zeros", "a\0b");
+    std::fs::write(dir.path().join("a.bin"), [0x7f, 0x45, 0xff, 0x01]).unwrap();
+    let survey = survey(dir.path()).unwrap();
+    let read: Vec<(&str, Kind)> = survey
+        .read
+        .iter()
+        .map(|f| (f.name.as_str(), f.kind))
+        .collect();
+    let source = |n| (n, Kind::Source);
+    assert_eq!(
+        read,
+        [source("LICENSE"), source("long"), source("x.service.old")]
+    );
+    let unread: Vec<(&str, String)> = survey
+        .unread
+        .iter()
+        .map(|(n, why)| (n.as_str(), why.reason()))
+        .collect();
+    let why = |n, w: &str| (n, w.to_string());
+    assert_eq!(
+        unread,
+        [
+            why(".env", "a hidden file (its name starts with a dot)"),
+            why("a.bin", "no reader for .bin files"),
+            why("id", "a private key, left out"),
+            why("plan.rtf", "no reader for .rtf files"),
+            why("zeros", "no extension, so its kind is unknown"),
+        ]
     );
 }
 
@@ -427,6 +472,7 @@ async fn an_installed_folder_is_stored_by_path_and_update_names_what_changed() {
     assert_eq!(
         stored(&engine),
         BTreeMap::from([
+            ("Makefile".to_string(), vec![0]),
             ("letter.txt".to_string(), vec![0]),
             ("notes.md".to_string(), vec![0, 1]),
             ("old.text".to_string(), vec![0]),

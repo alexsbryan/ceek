@@ -16,8 +16,10 @@
 //!
 //! - [`survey`] walks the folder and every folder inside it, each folder's
 //!   entries in name order, so two runs read the same files in the same order.
-//!   Each file is of a [`Kind`] by its extension, or is listed with the
-//!   reason it is not read. A folder whose name starts with a dot (`.git`,
+//!   Each file is of a [`Kind`] by its extension; one whose name says nothing
+//!   (`Makefile`, `LICENSE`, `backup.service.old`) is read as plain text when
+//!   that is what it holds; any other is listed with the reason it is not
+//!   read. A folder whose name starts with a dot (`.git`,
 //!   `.obsidian`) or that a program fills (`node_modules`, a build's output)
 //!   is not opened and a symbolic link is not followed; each is listed too.
 //! - Each file of a kind goes to the reader for it: `markdown` (one part per
@@ -73,7 +75,8 @@ pub enum Kind {
     /// `.eml`, `.mbox`: a document a message, as the `email` extractor reads
     /// it.
     Mail,
-    /// Source code, configuration and other plain text: the file whole.
+    /// Source code, configuration and other plain text: the file whole. By
+    /// its extension, or by what it holds when its name says nothing.
     Source,
 }
 
@@ -160,8 +163,13 @@ pub enum Unread {
     /// A file whose extension is of no kind `files` reads (lower case,
     /// without the dot).
     OtherKind(String),
-    /// A file with no extension, so of no kind.
+    /// A file with no extension that is not plain text, so of no kind.
     NoExtension,
+    /// A file whose name starts with a dot: a program's settings, often with
+    /// a password in them.
+    HiddenFile,
+    /// A private key: text, and nothing to put in an index or before a model.
+    PrivateKey,
     /// A folder whose name starts with a dot: not opened.
     HiddenFolder,
     /// A folder a program fills (installed packages, build output, caches), not
@@ -181,6 +189,8 @@ impl Unread {
         match self {
             Unread::OtherKind(ext) => format!("no reader for .{ext} files"),
             Unread::NoExtension => "no extension, so its kind is unknown".to_string(),
+            Unread::HiddenFile => "a hidden file (its name starts with a dot)".to_string(),
+            Unread::PrivateKey => "a private key, left out".to_string(),
             Unread::HiddenFolder => {
                 "a hidden folder (its name starts with a dot), not opened".to_string()
             }
@@ -197,6 +207,8 @@ impl Unread {
         match self {
             Unread::OtherKind(ext) => format!(".{ext} file(s), a kind `files` does not read"),
             Unread::NoExtension => "file(s) with no extension, so of no kind".to_string(),
+            Unread::HiddenFile => "hidden file(s) (name starts with a dot)".to_string(),
+            Unread::PrivateKey => "private key(s), left out".to_string(),
             Unread::HiddenFolder => "hidden folder(s) (name starts with a dot), not opened".into(),
             Unread::MadeByAProgram => {
                 "folder(s) a program fills (packages, build output, a cache), not opened".into()
@@ -225,7 +237,16 @@ pub fn survey(root: &Path) -> Result<Survey> {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        place(root.to_path_buf(), name, &mut out);
+        // By its extension alone: the engine's reindex of one document hands
+        // over a temporary file whose name says nothing about it.
+        match kind_by_name(root) {
+            Some(kind) => out.read.push(Found {
+                path: root.to_path_buf(),
+                name,
+                kind,
+            }),
+            None => out.unread.push((name, of_no_kind(root))),
+        }
         return Ok(out);
     }
     let entries = sorted_entries(root)
@@ -296,17 +317,78 @@ fn made_by_a_program(path: &Path, name: &str) -> bool {
         || path.join("pyvenv.cfg").is_file()
 }
 
-/// List one file as read, by its extension's kind, or as unread.
+/// List one file as read, by its extension's kind or by being plain text, or
+/// as unread.
 fn place(path: PathBuf, name: String, out: &mut Survey) {
-    match path.extension().and_then(|e| e.to_str()) {
-        Some(ext) => match Kind::of_extension(ext) {
-            Some(kind) => out.read.push(Found { path, name, kind }),
-            None => out
-                .unread
-                .push((name, Unread::OtherKind(ext.to_ascii_lowercase()))),
-        },
-        None => out.unread.push((name, Unread::NoExtension)),
+    let hidden = path
+        .file_name()
+        .is_some_and(|n| n.to_string_lossy().starts_with('.'));
+    let kind = match kind_by_name(&path) {
+        Some(kind) => Ok(kind),
+        None if hidden => Err(Unread::HiddenFile),
+        None => by_content(&path),
+    };
+    match kind {
+        Ok(kind) => out.read.push(Found { path, name, kind }),
+        Err(why) => out.unread.push((name, why)),
     }
+}
+
+fn kind_by_name(path: &Path) -> Option<Kind> {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .and_then(Kind::of_extension)
+}
+
+fn of_no_kind(path: &Path) -> Unread {
+    match path.extension() {
+        Some(ext) => Unread::OtherKind(ext.to_string_lossy().to_ascii_lowercase()),
+        None => Unread::NoExtension,
+    }
+}
+
+/// Never read as plain text, whatever the bytes: pictures; formats whose
+/// bytes are text and whose words are not in reading order in them; and what
+/// a program writes for itself.
+const NOT_FOR_READING: [&str; 16] = [
+    "jpg", "jpeg", "png", "gif", "webp", "heic", "tif", "tiff", "bmp", "svg", "rtf", "ps", "eps",
+    "ipynb", "map", "lock",
+];
+/// Bytes looked at to say what a file holds.
+const HEAD: u64 = 8 * 1024;
+/// A file of no known kind longer than this is a program's data, not
+/// something a person wrote.
+const LONGEST_UNNAMED: u64 = 4 * 1024 * 1024;
+
+/// The kind of a file whose name says nothing: [`Kind::Source`] when its head
+/// is plain text.
+fn by_content(path: &Path) -> std::result::Result<Kind, Unread> {
+    use std::io::Read;
+    let no_kind = of_no_kind(path);
+    if matches!(&no_kind, Unread::OtherKind(e) if NOT_FOR_READING.contains(&e.as_str())) {
+        return Err(no_kind);
+    }
+    let unopened = |e: std::io::Error| Unread::Unopened(e.to_string());
+    let file = std::fs::File::open(path).map_err(unopened)?;
+    let long = file.metadata().map_err(unopened)?.len();
+    let mut head = Vec::new();
+    file.take(HEAD).read_to_end(&mut head).map_err(unopened)?;
+    let text = match std::str::from_utf8(&head) {
+        Ok(t) => t,
+        // The head may end inside a character.
+        Err(e) if e.error_len().is_none() => {
+            std::str::from_utf8(&head[..e.valid_up_to()]).unwrap_or_default()
+        }
+        Err(_) => return Err(no_kind),
+    };
+    let printed = |c: char| !c.is_control() || matches!(c, '\n' | '\r' | '\t' | '\x0c');
+    if text.trim().is_empty() || long > LONGEST_UNNAMED || !text.chars().all(printed) {
+        return Err(no_kind);
+    }
+    if text.contains("PRIVATE KEY-----") {
+        return Err(Unread::PrivateKey);
+    }
+    Ok(Kind::Source)
 }
 
 /// The `files` extractor: each file to the reader for its kind.
@@ -514,7 +596,10 @@ pub fn kinds_read() -> String {
         .flat_map(|k| k.extensions())
         .map(|e| format!(".{e}"))
         .collect();
-    format!("{}, and source code and settings", named.join(", "))
+    format!(
+        "{}, and source code, settings and other plain text",
+        named.join(", ")
+    )
 }
 
 /// A file at a time, and a mailbox a message at a time: neither a folder of

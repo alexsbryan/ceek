@@ -549,15 +549,28 @@ fn render(added: &Added, program: &str) -> String {
 /// The extensions beside a kind's name: all of them, or for the kind that
 /// has dozens the ones found here.
 fn shown_extensions(kind: Kind, found: &[&Readable]) -> Vec<String> {
-    let mut out: Vec<String> = kind.extensions().iter().map(|e| format!(".{e}")).collect();
-    if kind == Kind::Source {
-        out.retain(|e| {
-            found
-                .iter()
-                .any(|r| r.name.to_ascii_lowercase().ends_with(e.as_str()))
-        });
+    let known: Vec<String> = kind.extensions().iter().map(|e| format!(".{e}")).collect();
+    if kind != Kind::Source {
+        return known;
     }
-    out
+    // Read by its extension or by being plain text: what is there is said.
+    let mut there: Vec<String> = Vec::new();
+    for r in found {
+        let ext = match Path::new(&r.name).extension() {
+            Some(e) => format!(".{}", e.to_string_lossy().to_ascii_lowercase()),
+            None => "no extension".to_string(),
+        };
+        if !there.contains(&ext) {
+            there.push(ext);
+        }
+    }
+    there.sort_by_key(|e| {
+        (
+            known.iter().position(|k| k == e).unwrap_or(known.len()),
+            e.clone(),
+        )
+    });
+    there
 }
 
 /// Each thing not read on its own line, its reason beside it.

@@ -66,12 +66,12 @@ vector = true
 | `.csv`, `.tsv` | a line per row, the same way |
 | `.html`, `.htm`, `.xhtml` | the page's text without its menus and scripts, tables a row a line |
 | `.eml`, `.mbox` | a document per message, and one per message quoted inside it; attachments are listed, not read |
-| source code, settings and plain text (`.py`, `.go`, `.rst`, `.yaml`, `.json` and others) | the text whole |
+| source code, settings and plain text (`.py`, `.go`, `.rst`, `.yaml`, `.json` and others), and any other file that holds plain text (`Makefile`, `LICENSE`, `notes.old`) | the text whole |
 
 Not read: `.doc`, `.xls` and `.ppt` (the formats before 2007), `.odt`, `.rtf`,
-pictures, and a file with no extension (`LICENSE`, `Makefile`). A web page or
-CSV that is not Unicode is read in the encoding it names, else as
-Windows-1252, and its record says which.
+pictures, hidden files (`.env`), private keys, and any other file that is not
+plain text. A web page or CSV that is not Unicode is read in the encoding it
+names, else as Windows-1252, and its record says which.
 
 Each document is named by its file's path in the folder (`2024/letter.txt`),
 so two files of one name in different folders are two documents; a mailbox's
