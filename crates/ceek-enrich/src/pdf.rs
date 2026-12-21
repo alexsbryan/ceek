@@ -87,6 +87,8 @@ struct PageText {
     dropped_shows: std::collections::BTreeMap<usize, usize>,
     /// Inline images with no end, where the content was cut short.
     unended_images: usize,
+    /// Forms drawn that the file does not hold.
+    missing_drawings: usize,
     /// The last glyph shown and its width, to tell a monospaced font's hyphen.
     prev: Option<(char, f64)>,
 }
@@ -154,6 +156,12 @@ impl PageText {
                     .to_string(),
             );
         }
+        if self.missing_drawings > 0 {
+            notes.push(format!(
+                "{} drawing(s) the page names are not in the file; any text in them is not read",
+                self.missing_drawings
+            ));
+        }
         (!notes.is_empty()).then(|| notes.join(". "))
     }
 }
@@ -181,7 +189,8 @@ impl OutputDev for PageText {
         path: &pdf_extract::Path,
     ) -> Result<(), OutputError> {
         use crate::pdf_marks::{
-            ACTUAL_BEGIN, ACTUAL_END, INLINE_UNENDED, MISSING_SHOW, UNMAPPED_BEGIN, UNMAPPED_END,
+            ACTUAL_BEGIN, ACTUAL_END, INLINE_UNENDED, MISSING_DRAW, MISSING_SHOW, UNMAPPED_BEGIN,
+            UNMAPPED_END,
         };
         if let [pdf_extract::PathOp::MoveTo(x, index)] = path.ops[..] {
             let index = index as usize;
@@ -196,6 +205,7 @@ impl OutputDev for PageText {
                     *self.dropped_shows.entry(index).or_default() += 1
                 }
                 INLINE_UNENDED => self.unended_images += 1,
+                MISSING_DRAW => self.missing_drawings += 1,
                 _ => {}
             }
         }
@@ -786,6 +796,20 @@ mod tests {
         let text = pages(&p).unwrap();
         assert!(!text.contains(UNREAD), "{text:?}");
         assert_eq!(text.trim(), "Figure\u{c}".trim(), "{text:?}");
+    }
+
+    /// A 2005 report whose every page draws a form its resources do not hold:
+    /// pdf-extract panicked on each, and the file was not read at all.
+    #[test]
+    fn a_form_that_is_not_in_the_file_does_not_lose_the_page() {
+        let (_dir, p) = built(&[b"q /Fm9 Do Q BT /F1 12 Tf 72 700 Td (Reclamation) Tj ET"]);
+        let text = pages(&p).unwrap();
+        let (note, rest) = text
+            .strip_prefix(UNREAD)
+            .and_then(|r| r.split_once(UNREAD))
+            .unwrap_or_else(|| panic!("no note: {text:?}"));
+        assert!(note.contains("1 drawing(s)"), "{note}");
+        assert_eq!(rest.trim(), "Reclamation");
     }
 
     #[test]

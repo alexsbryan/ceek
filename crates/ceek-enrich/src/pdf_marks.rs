@@ -49,6 +49,8 @@ pub const UNMAPPED_END: i64 = -91_000_004;
 pub const MISSING_SHOW: i64 = -91_000_005;
 /// Where an inline image with no end cut the content short ([`crate::pdf_inline`]).
 pub const INLINE_UNENDED: i64 = -91_000_006;
+/// A `Do` of an XObject the resources do not hold.
+pub const MISSING_DRAW: i64 = -91_000_007;
 
 /// What the marks index: a span's ActualText, a font's reason it maps to no
 /// characters.
@@ -180,6 +182,15 @@ fn images_of(doc: &Document, resources: &Dictionary) -> HashSet<Vec<u8>> {
         .collect()
 }
 
+/// Whether `name` is a stream among `xobjects`.
+fn xobject_there(doc: &Document, xobjects: Option<&Dictionary>, name: &[u8]) -> bool {
+    match xobjects.and_then(|x| x.get(name).ok()) {
+        Some(Object::Reference(id)) => doc.get_object(*id).and_then(Object::as_stream).is_ok(),
+        Some(Object::Stream(_)) => true,
+        _ => false,
+    }
+}
+
 fn form_content(doc: &Document, form: ObjectId) -> Option<(Vec<u8>, Option<Dictionary>)> {
     let stream = doc.get_object(form).and_then(Object::as_stream).ok()?;
     let content = stream
@@ -251,7 +262,8 @@ fn rewrite(
     let colour = spaces.is_some_and(|cs| cs.iter().any(|(n, _)| !colour_read(doc, spaces, n)));
     let spans = memchr_find(content, b"ActualText");
     let images = images_of(doc, resources);
-    let drawn = !images.is_empty() && memchr_find(content, b"Do");
+    let xobjects = category(doc, resources, b"XObject");
+    let drawn = memchr_find(content, b"Do");
     if marked.is_empty() && !spans && !colour && !drawn {
         return None;
     }
@@ -346,6 +358,19 @@ fn rewrite(
                 .and_then(|o| o.as_name().ok())
                 .is_some_and(|n| images.contains(n)) =>
             {
+                changed = true;
+                continue;
+            }
+            // A report whose pages draw a form their resources do not hold:
+            // pdf-extract panicked on every page and the file was lost.
+            // pdftotext names the form, draws nothing and reads the text.
+            "Do" if op
+                .operands
+                .first()
+                .and_then(|o| o.as_name().ok())
+                .is_none_or(|n| !xobject_there(doc, xobjects, n)) =>
+            {
+                ops.extend(marker(MISSING_DRAW, 0));
                 changed = true;
                 continue;
             }
