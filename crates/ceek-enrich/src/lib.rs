@@ -203,9 +203,10 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                                               a projection to the manifest; exit 1 when not clean
   resolve <corpus> [--phase 3a|all] [--asker daemon|replay|recorded|gold] [--no-reader]
   build   <corpus> [--full] [--skip <step>]... [--dry-run]
+  version                                     this program's name and number (also: --version)
 
-Data root: SOVEREIGN_DATA_DIR. Models: the model service at client_daemon_base(),
-unless --asker replay|gold answers from the corpus's answer store.";
+Data root: SOVEREIGN_DATA_DIR. Models: the ones the models file names (`ceek-enrich guide`
+says where it is), unless --asker replay|gold answers from the corpus's answer store.";
 
 /// The command line, on this process's arguments. `dr_verb` names the verb
 /// under which this same program runs the deep-research command line, when
@@ -264,11 +265,19 @@ pub async fn run(dr_verb: Option<&'static str>) -> ExitCode {
         "resolve" | "atlas-resolve" => resolve(rest).await,
         "build" => build_atlas(rest).await,
         "help" | "-h" | "--help" => {
-            println!("{USAGE}");
+            println!("{}", guide::for_this_program(USAGE).0);
+            0
+        }
+        // The release's own number: a bug report names it, and v0.1.0
+        // answered `--version` with "unknown verb" and the whole help.
+        "version" | "-V" | "--version" => {
+            let program = guide::for_this_program("").1;
+            println!("{program} {}", env!("CARGO_PKG_VERSION"));
             0
         }
         other => {
-            eprintln!("ceek-enrich: unknown verb `{other}`\n{USAGE}");
+            let (usage, program) = guide::for_this_program(USAGE);
+            eprintln!("{program}: unknown verb `{other}`\n{usage}");
             2
         }
     };

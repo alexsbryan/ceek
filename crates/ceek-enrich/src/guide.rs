@@ -39,6 +39,21 @@ fn program_name() -> String {
         .unwrap_or_else(|| DEV_PROGRAM.to_string())
 }
 
+/// `text` with its commands spelt as this program was started, and the name
+/// this program was started as: for the help, which is written once, with the
+/// development binary's name (`ceek --help` under v0.1.0 began "usage:
+/// ceek-enrich <verb>" and named `ceek-enrich` in every line a reader would
+/// copy).
+pub(crate) fn for_this_program(text: &str) -> (String, String) {
+    let program = program_name();
+    let text = if program == DEV_PROGRAM {
+        text.to_string()
+    } else {
+        respell(text, &program)
+    };
+    (text, program)
+}
+
 /// Every step's lines and commands, with the development binary's name
 /// respelt as the program actually running.
 fn spell_program(steps: &mut [Step], program: &str) {
@@ -785,6 +800,23 @@ mod tests {
     /// The release binary is `ceek`, and the models file stays under
     /// `ceek-enrich/` (`full_install::models_path`): the guide must spell the
     /// commands with the running program and still name the file it reads.
+    #[test]
+    fn the_help_under_the_release_name_names_no_development_command() {
+        let help = respell(crate::USAGE, "ceek");
+        assert!(help.starts_with("usage: ceek <verb>"), "{}", &help[..40]);
+        // Every `ceek-enrich` left is inside a path or a name, never a
+        // command a reader would type.
+        for (at, _) in help.match_indices(DEV_PROGRAM) {
+            let after = help[at + DEV_PROGRAM.len()..].chars().next();
+            assert!(
+                matches!(after, Some('/' | '-' | '_')),
+                "a development command is left in the help: {:?}",
+                &help[at.saturating_sub(40)..(at + 40).min(help.len())]
+            );
+        }
+        assert!(help.contains("ceek-enrich/models.toml"));
+    }
+
     #[test]
     fn the_release_name_respells_commands_and_leaves_the_models_file_path() {
         let path = std::path::PathBuf::from("/home/u/.config/ceek-enrich/models.toml");
