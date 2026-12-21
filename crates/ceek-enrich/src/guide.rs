@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use sovereign_enrichment_catalog::paths;
 
 use crate::full_install::{ModelsView, models_view};
+use crate::program;
 
 /// The sample record every build ships: twenty short documents about one
 /// coin hoard, and the question its README asks.
@@ -21,23 +22,6 @@ const RECIPES_DOC: &str = "https://github.com/alexsbryan/ceek/blob/main/docs/REC
 const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 /// Records named in the text before the rest are counted.
 const LISTED: usize = 8;
-
-/// The development binary's name, which the step texts are written with.
-const DEV_PROGRAM: &str = "ceek-enrich";
-
-/// The name this program was started as (`ceek`, `ceek-enrich`), for the
-/// commands the guide prints.
-fn program_name() -> String {
-    std::env::args_os()
-        .next()
-        .and_then(|a| {
-            std::path::Path::new(&a)
-                .file_stem()
-                .map(|s| s.to_string_lossy().into_owned())
-        })
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| DEV_PROGRAM.to_string())
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Status {
@@ -146,12 +130,10 @@ pub async fn run(args: &[String]) -> i32 {
     let mut steps = steps(&view, &probes, &records);
     // Every command is spelt with the program actually running: `ceek` in
     // the release (crates/ceek), `ceek-enrich` in a development build.
-    let program = program_name();
-    if program != DEV_PROGRAM {
-        for step in &mut steps {
-            for s in step.lines.iter_mut().chain(step.commands.iter_mut()) {
-                *s = s.replace(DEV_PROGRAM, &program);
-            }
+    let program = program::name();
+    for step in &mut steps {
+        for s in step.lines.iter_mut().chain(step.commands.iter_mut()) {
+            *s = program::spell_as(s, &program);
         }
     }
     if json_out {
@@ -288,6 +270,12 @@ fn steps(view: &ModelsView, probes: &[Probe], records: &[(String, bool)]) -> Vec
     if view.exists {
         lines.push(format!("The models file is {file}:"));
         lines.extend(probes.iter().map(|p| format!("  {}", p.line())));
+        if let Some(older) = &view.unread {
+            lines.push(format!(
+                "An older models file, {}, is not read while this one exists.",
+                older.display()
+            ));
+        }
     } else {
         lines.push(format!(
             "There is no models file yet. Write {file} with the models you use, for example:"
@@ -541,7 +529,7 @@ fn text(steps: &[Step]) -> String {
             s.push_str(&format!("   $ {c}\n"));
         }
     }
-    s.push_str(&format!("\nEvery command: {} --help\n", program_name()));
+    s.push_str(&format!("\nEvery command: {} --help\n", program::name()));
     s
 }
 

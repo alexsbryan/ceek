@@ -555,8 +555,8 @@ pub(crate) fn receipt_text(out: &Value, reader: Reader) -> String {
             t.push_str(&format!(
                 "\n**{n} of your saved answers on this record changed since you last looked.** {}\n",
                 match reader {
-                    Reader::Person => "`ceek-enrich kept changed <record>` shows them, before and now.",
-                    Reader::Model => "Call `changed` with this corpus to show them to the person, before and now.",
+                    Reader::Person => crate::program::spell("`ceek-enrich kept changed <record>` shows them, before and now."),
+                    Reader::Model => "Call `changed` with this corpus to show them to the person, before and now.".to_string(),
                 }
             ));
         }

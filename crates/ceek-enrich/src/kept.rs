@@ -363,11 +363,11 @@ pub(crate) fn run_again(corpus: &str, after: &str, graph: &Graph) -> Result<Vec<
 
 /// What a re-run after a verb that left the graph as it was must say.
 fn stale_graph_note(corpus: &str, after: &str) -> String {
-    format!(
+    crate::program::spell(&format!(
         "`{after}` changed the documents but not the graph, which still holds what was read before; a \
          kept answer may change again when it is read: run `ceek-enrich resolve {corpus}` (after `extract` \
          where a reader reads the record), and kept questions run again after it"
-    )
+    ))
 }
 
 /// The kept question's answer now, from its stored query: no model.

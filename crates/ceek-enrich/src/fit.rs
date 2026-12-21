@@ -240,7 +240,7 @@ fn set_records(out: &mut Value, records: &[Value], k: usize) {
     out["coverage"]["records_not_listed"] = json!({
         "count": rest.len(),
         "by_judgement": by,
-        "all_with": ALL_COVERAGE_WITH,
+        "all_with": crate::program::spell(ALL_COVERAGE_WITH),
     });
 }
 

@@ -54,7 +54,7 @@ For a recipe the document reader reads (`[enrichment.ontology] reader =
 "document"`), install goes on through `init`, `extract`, `resolve` and `ontology
 export` to a graph whose answers carry citation tokens, and run again it resumes
 where it stopped. It needs a reader as well as an embedder; give them as flags or
-write them once in `~/.config/ceek-enrich/models.toml` (or `$CEEK_MODELS`):
+write them once in `~/.config/ceek/models.toml` (or `$CEEK_MODELS`):
 
 ```toml
 [embed]

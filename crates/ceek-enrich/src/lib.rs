@@ -8,6 +8,16 @@
 //! root); `--asker replay` answers every model question from the corpus's
 //! recorded answers and never reaches the model service.
 
+/// stderr, with the program named as it was started (program.rs): `ceek` in
+/// the release. It stands in for std's in every module below, so no message
+/// can name a command the person does not have. stdout is not touched: it
+/// carries documents and JSON.
+macro_rules! eprintln {
+    ($($arg:tt)*) => {
+        ::std::eprintln!("{}", $crate::program::spell(&::std::format!($($arg)*)))
+    };
+}
+
 mod answer;
 mod atlas_json;
 mod bundle_cache;
@@ -35,6 +45,7 @@ mod pdf;
 mod pdf_inline;
 mod pdf_marks;
 mod pdf_open;
+mod program;
 mod receipts;
 mod records;
 mod research;
@@ -93,7 +104,7 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
                                               (--index-only stops after the index).
                                               Models: the flags, else the models file
                                               (--models, $CEEK_MODELS, else
-                                              ~/.config/ceek-enrich/models.toml: [embed] and
+                                              ~/.config/ceek/models.toml: [embed] and
                                               [reader], each `model` and `base_url`); none is
                                               defaulted. --param-env reads a value (a token)
                                               from the environment and never prints it
@@ -259,7 +270,7 @@ pub async fn run(dr_verb: Option<&'static str>) -> ExitCode {
         "resolve" | "atlas-resolve" => resolve(rest).await,
         "build" => build_atlas(rest).await,
         "help" | "-h" | "--help" => {
-            println!("{USAGE}");
+            println!("{}", program::spell(USAGE));
             0
         }
         other => {
