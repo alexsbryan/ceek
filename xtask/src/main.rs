@@ -47,6 +47,7 @@ fn main() -> ExitCode {
         .unwrap_or_else(|| "gate".to_string());
     let code = match arg.as_str() {
         "gate" => gate(),
+        "rewrite" => command(rewrite()),
         "roles" => command(roles()),
         "names" => command(names()),
         "private" => command(private()),
@@ -127,6 +128,7 @@ fn gate() -> u8 {
             &["test", "--workspace", "--no-fail-fast"],
             "cargo test --workspace --no-fail-fast",
         ),
+        row("rewrite", rewrite()),
         row("roles", roles()),
         row("names", names()),
         row("private", private()),
@@ -159,6 +161,35 @@ fn gate() -> u8 {
         println!("gate: passed");
         0
     }
+}
+
+// The independent Cargo workspace is invisible to the root's --workspace.
+// Workers run this same subset locally before the full land check.
+fn rewrite() -> Result<(), String> {
+    for args in [
+        &["fmt", "--all", "--check"][..],
+        &[
+            "clippy",
+            "--locked",
+            "--workspace",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ],
+        &["test", "--locked", "--workspace", "--no-fail-fast"],
+    ] {
+        let label = format!("rewrite/ cargo {}", args.join(" "));
+        let status = Command::new("cargo")
+            .current_dir("rewrite")
+            .args(args)
+            .status()
+            .map_err(|err| format!("{label}: {err}"))?;
+        if !status.success() {
+            return Err(format!("{label}: {status}"));
+        }
+    }
+    Ok(())
 }
 
 fn row(name: &str, result: Result<(), String>) -> (String, Verdict, String) {

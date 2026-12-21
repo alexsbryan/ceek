@@ -2,6 +2,8 @@
 
 This is a separate Rust 1.95 workspace with its own lockfile. Give each corpus a new root, a directory of UTF-8 Markdown files and a JSON recipe. Only a fresh model reading needs a local inference server.
 
+For parallel work, see the [Eutropia queue](../ralph/next/ceek-breadth/README.md). From the repository root, run `cargo xtask rewrite` for the offline checks. The full `cargo xtask gate` includes them.
+
 ## North Star
 
 **Keep the evidence. Make decisions reproducible from it.** A model proposes readings once. A saved corpus must answer questions, reopen citations and support a second investigation with the model turned off.

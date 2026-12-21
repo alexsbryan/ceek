@@ -36,6 +36,12 @@ protocol at `docs/PROTOCOL.md`.
 
 ## Building
 
+The clean rewrite lives in the separate `rewrite/` workspace. Its workers
+start with `rewrite/README.md` and their assigned row in
+`ralph/next/ceek-breadth/STATE.md`. From the repository root,
+`cargo xtask rewrite` runs its offline checks. The full `cargo xtask gate`
+includes those checks. Live model tests require a separately named server.
+
 Rust is pinned in `rust-toolchain.toml`. The build also needs `protoc` with
 its standard includes and the bzip2 development headers. Debug builds are
 the norm. Do not `cargo clean`: if a build links against the wrong system

@@ -1,7 +1,13 @@
 /target
 .DS_Store
 # Moved to svrn-docs/ceek on 2026-12-16 (its README says from which commit); local copies stay out.
-/ralph/
+/ralph/*
+!/ralph/next/
+/ralph/next/*
+!/ralph/next/ceek-breadth/
+/ralph/next/ceek-breadth/*
+!/ralph/next/ceek-breadth/*.md
+!/ralph/next/ceek-breadth/queue.toml
 /orders/
 /quality/ontology-value/
 /quality/evidence-studies/*

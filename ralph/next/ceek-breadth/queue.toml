@@ -1,0 +1,14 @@
+label = "ceek-breadth"
+prompt = "ralph/next/ceek-breadth/PROMPT.md"
+charter = "ralph/next/ceek-breadth/CHARTER.md"
+session_timeout = 5400
+audit_every = 4
+lane_prepare = ["cargo", "xtask", "rewrite"]
+
+[models]
+worker = "claude-opus-5-5"
+review = "claude-opus-5-5"
+resolve = "claude-opus-5-5"
+
+[checks]
+land = ["cargo", "xtask", "gate"]

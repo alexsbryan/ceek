@@ -1,0 +1,15 @@
+#!/bin/sh
+# Isolate this clone's queue from the machine's other Eutropia repositories.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+host="$(git rev-parse --path-format=absolute --git-common-dir)/ceek-breadth"
+harness="${XDG_CONFIG_HOME:-$HOME/.config}/eutropia/harness"
+export XDG_CONFIG_HOME="$host/config" XDG_STATE_HOME="$host/state"
+if [ "${1:-}" = init ]; then
+    test -x "$harness" || { echo "Missing Eutropia harness at $harness" >&2; exit 1; }
+    eutropia queue check ralph/next/ceek-breadth
+    exec eutropia init --label ceek-breadth --workers 2 \
+        --disk-floor-gib 20 --memory-floor-gib 8 --lane-root "$PWD/target/ceek-breadth-lanes" \
+        --harness -- "$harness" '{model}' '{prompt}'
+fi
+exec eutropia "$@"
