@@ -1,0 +1,28 @@
+#!/bin/sh
+# Eutropia allows an hour before claiming a row and 15 minutes at land.
+# Compile the large parent workspace once before any lease starts.
+set -eu
+: "${EUTROPIA_TEMPLATE:?expected an Eutropia queue template}"
+case "$1" in
+    prepare)
+        cd "$EUTROPIA_TEMPLATE"
+        cargo xtask rewrite
+        exec cargo test --workspace --locked --no-run
+        ;;
+    setup)
+        cd "${EUTROPIA_LANE_TREE:?expected an Eutropia worker tree}"
+        # Only clone the build outputs. Keep checkout times so Cargo can
+        # rebuild path dependencies, including paths baked into test binaries.
+        if [ -d target/debug ]; then exit 0; fi
+        case "$(uname -s)" in
+            Darwin) clone=-c ;;
+            *) clone=--reflink=always ;;
+        esac
+        mkdir -p target
+        partial=$(mktemp -d target/seed.XXXXXX)
+        cp -a "$clone" "$EUTROPIA_TEMPLATE/target/debug" "$partial/debug"
+        mv "$partial/debug" target/debug
+        rmdir "$partial"
+        ;;
+    *) echo "expected prepare or setup" >&2; exit 2 ;;
+esac

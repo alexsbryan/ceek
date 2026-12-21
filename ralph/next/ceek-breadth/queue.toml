@@ -3,7 +3,8 @@ prompt = "ralph/next/ceek-breadth/PROMPT.md"
 charter = "ralph/next/ceek-breadth/CHARTER.md"
 session_timeout = 5400
 audit_every = 4
-lane_prepare = ["cargo", "xtask", "rewrite"]
+lane_prepare = ["sh", "scripts/ceek-lane", "prepare"]
+lane_setup = ["sh", "scripts/ceek-lane", "setup"]
 
 [models]
 worker = "claude-opus-5-5"

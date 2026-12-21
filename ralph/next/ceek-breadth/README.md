@@ -40,4 +40,6 @@ scripts/ceek-workers run
 
 Use `scripts/ceek-workers status --line` or `scripts/ceek-workers status --you` from a second terminal. Use `scripts/ceek-workers stop --drain` to finish active rows and stop claiming new ones. Only the operator merges the queue branch.
 
-The template runs `cargo xtask rewrite` before claims. Each landing runs the repository's full `cargo xtask gate`, including the independent workspace. Keep room for separate Rust targets under `target/ceek-breadth-lanes/`. Check disk use after the first two builds before increasing concurrency. Never share a writable target between workers.
+The [lane setup](../../../scripts/ceek-lane) runs `cargo xtask rewrite` and compiles the parent workspace tests before claims. New lanes clone the template's debug outputs using copy-on-write on APFS or a Linux filesystem with reflinks. Use a filesystem that supports this. Each lane has a private writable target. The wrapper clears an inherited `CARGO_TARGET_DIR`.
+
+Each landing runs the full `cargo xtask gate`. Eutropia 0.1.0 at `4125d8b` allows 15 minutes for this step. Check disk use under `target/ceek-breadth-lanes/` and the first two landing times before increasing concurrency. A timeout is a capacity issue to investigate. Never skip a failed check.
