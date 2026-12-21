@@ -1,0 +1,145 @@
+# llama.cpp's issues, their comments and its merged pull requests, as one
+# graph: the shipped github-repository recipe
+# (crates/corpus-engine-recipes/github-repository) reading the pages fetch.sh
+# saved, in place of asking GitHub itself, so a fetch can be a part of the
+# record (fetch.sh --since) and can be looked at before it is read. What
+# differs from that recipe: the id, name and description, and `[acquire]`.
+# From `[extract]` to the end it is the shipped recipe's, word for word.
+#
+# One document per issue, per comment and per merged pull request, and four
+# relations read from GitHub's own fields, with no model: `fixes` (a pull
+# request and the issues GitHub records it closing), `touches` (the files it
+# changed), `authored` (who opened it) and `reported` (who opened an issue).
+# install.sh builds the graph from these alone (`resolve --no-reader`).
+
+[corpus]
+id = "llama-cpp-discussions"
+name = "llama.cpp: issues, comments and merged pull requests"
+description = "ggml-org/llama.cpp's issues, their comments and its merged pull requests from GitHub's GraphQL API, with the relations GitHub's own fields state: which pull request closed which issue, which files it changed, and who opened each."
+# No licence grant: issue, comment and pull request text belongs to its
+# authors under GitHub's terms. llama.cpp's MIT licence covers the code.
+license = "LicenseRef-private-research"
+schema_version = 1
+mesh_sharing = false
+query_sharing = false
+# The text as written: issues about reasoning models quote `<think>` tags.
+strip_think_blocks = false
+
+[parameters.path]
+type = "string"
+required = true
+description = "The folder of pages fetch.sh saved ($CEEK_TUTORIAL/llama/source/github)."
+
+[acquire]
+type = "local_file"
+path = "{path}"
+
+[extract]
+type = "json"
+
+[[extract.documents]]
+kind = "issue"
+document_path = "$.data.repository.issues.nodes[*]"
+content_template = "{title}\n\n{body}"
+title_field = "title"
+url_field = "url"
+id_field = "number"
+fields = { issue_number = "$.number", author = "$.author.login", labels = "$.labels.nodes[*].name" }
+
+[[extract.documents]]
+kind = "comment"
+document_path = "$.data.repository.issues.nodes[*]"
+each = "$.comments.nodes[*]"
+content_field = "body"
+url_field = "url"
+id_field = "id"
+fields = { issue = "^.number", thread = "^.number", author = "$.author.login" }
+
+[[extract.documents]]
+kind = "change"
+document_path = "$.data.repository.pullRequests.nodes[*]"
+content_template = "{title}\n\n{body}"
+title_field = "title"
+url_field = "url"
+id_field = "number"
+fields = { change_number = "$.number", author = "$.author.login", merge_commit = "$.mergeCommit.oid", closes = "$.closingIssuesReferences.nodes[*].number", files = "$.files.nodes[*].path" }
+
+[chunk]
+type = "paragraph"
+max_chars = 2000
+overlap_chars = 200
+
+[index]
+fts = true
+vector = true
+
+[enrichment]
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+guidance = "A software repository's issues, their comments and its merged pull requests. A pull request closing an issue is GitHub's own record, read from its fields; a comment saying a fix is coming is not a fix."
+
+[enrichment.ontology.change]
+document = { id = "id", date = "createdAt", thread = "thread", author = "author" }
+
+[[enrichment.ontology.types]]
+name = "issue"
+kind = "entity"
+attributes = [{ name = "number", type = "text" }]
+identity = ["number"]
+source = { metadata = ["issue_number"], attributes = { number = "value" } }
+
+[[enrichment.ontology.types]]
+name = "change"
+kind = "entity"
+description = "One merged pull request, by its number."
+attributes = [{ name = "number", type = "text" }]
+identity = ["number"]
+source = { metadata = ["change_number"], attributes = { number = "value" } }
+
+[[enrichment.ontology.types]]
+name = "person"
+kind = "entity"
+attributes = [{ name = "login", type = "text" }]
+identity = ["login"]
+source = { metadata = ["author"], attributes = { login = "value" } }
+
+[[enrichment.ontology.types]]
+name = "file"
+kind = "entity"
+attributes = [{ name = "path", type = "text" }]
+identity = ["path"]
+
+[[enrichment.ontology.types]]
+name = "fixes"
+kind = "relation"
+from = "change"
+to = "issue"
+description = "GitHub records this merged pull request as closing that issue."
+source = { metadata = ["closes"], from_field = "change_number", documents = { kind = ["change"] }, makes = ["to"] }
+
+[[enrichment.ontology.types]]
+name = "touches"
+kind = "relation"
+from = "change"
+to = "file"
+description = "This merged pull request changed that file."
+source = { metadata = ["files"], from_field = "change_number", documents = { kind = ["change"] }, makes = ["to"] }
+
+[[enrichment.ontology.types]]
+name = "authored"
+kind = "relation"
+from = "person"
+to = "change"
+description = "This person opened that merged pull request (GitHub's author field)."
+source = { metadata = ["author"], to_field = "change_number", documents = { kind = ["change"] } }
+
+[[enrichment.ontology.types]]
+name = "reported"
+kind = "relation"
+from = "person"
+to = "issue"
+description = "This person opened that issue (GitHub's author field)."
+source = { metadata = ["author"], to_field = "issue_number", documents = { kind = ["issue"] } }

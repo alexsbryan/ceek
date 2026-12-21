@@ -1,0 +1,1 @@
+{"target_type":"doc_default","relations":[{"relation":"doc_default.name","other_type":"word","where":{"relations":[{"relation":"code_reads.name","other_type":"code_reads","negate":true}]}}],"aggregate":"none"}

@@ -1,0 +1,13 @@
+[package]
+name = "llama-manual-prep"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "The tutorial's llama.cpp prep: every tracked Markdown and source file of a checkout as one JSONL of documents"
+publish = false
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+
+[workspace]

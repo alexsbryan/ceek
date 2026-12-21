@@ -1,0 +1,359 @@
+# llama.cpp's manual against its code, at one commit. code.sh writes the
+# source: one document per tracked file of the checkout, `doc` (Markdown) or
+# `code`. Both sides are read by the rules below alone, no model: a statement
+# in the documentation and a fact in the code are claims of declared kinds,
+# each pinned to its file's own text. The typed queries in queries/ name
+# where the two disagree; manual.sh runs them.
+#
+# How a contradiction is found. The documentation says "`repeat_penalty`:
+# ... Default: `1.1`" (`doc_default`: a field name and an amount). The server
+# reads that field into a member, `json_value(data, "repeat_penalty",
+# defaults.sampling.penalty_repeat)` (`code_reads`), and a header gives the
+# member its first value, `float penalty_repeat = 1.00f;` (`code_default`).
+# The names meet at one record (what the code spells: prep/ lists each code
+# file's identifiers, options, paths and programs), and the query asks for a
+# documented amount no code amount equals. A documented name no code file
+# spells holds nothing, and that absence is a query too.
+#
+# Moved here on 2026-12-20 from the evidence study behind the film's finding
+# (docs/EVIDENCE_LEDGER.md row 33), its types, rules and queries unchanged.
+# What differs: the name and licence, `[acquire]` (a parameter), and the
+# index takes its embedding model from your models file.
+#
+# Two things are the study's and are kept so that, at the film's commit, the
+# graph is the ledger's byte for byte (install.sh checks): the id, which the
+# graph's record ids are made from, and `custody = "peer"`, which is written
+# on every document's record and so into every statement's pin.
+[corpus]
+id = "llama-cpp-findings"
+name = "llama.cpp: the manual against the code"
+description = "llama.cpp at one commit: every tracked Markdown and source file, one document each, the documentation's statements and the code's facts read by rule."
+# Checked: LICENSE at d0a6dfeb is MIT.
+license = "MIT"
+custody = "peer"
+schema_version = 1
+mesh_sharing = false
+query_sharing = false
+strip_think_blocks = false
+
+[parameters.path]
+type = "string"
+required = true
+description = "code.sh's manual.jsonl ($CEEK_TUTORIAL/llama/source/manual.jsonl)."
+
+[acquire]
+type = "local_file"
+path = "{path}"
+
+[extract]
+type = "jsonl"
+content_field = "text"
+title_field = "title"
+
+[chunk]
+type = "paragraph"
+max_chars = 4096
+overlap_chars = 0
+
+# The claims are pinned to each file's whole text, so it is kept.
+[index]
+fts = true
+vector = true
+store_texts = true
+
+[enrichment]
+enabled = true
+type = "atlas"
+
+[enrichment.ontology]
+version = 1
+guidance = "llama.cpp's Markdown documentation and its source code at one commit. A documentation file states flags, defaults, environment variables and endpoints; a source file defines them."
+
+[enrichment.ontology.change]
+document = { id = "id" }
+
+[[enrichment.ontology.types]]
+name = "file"
+kind = "entity"
+attributes = [{ name = "path", type = "text" }]
+identity = ["path"]
+source = { metadata = ["file_paths"], attributes = { path = "value" } }
+
+# What a source file spells: a lower-case identifier (`word`), an upper-case one (`constant`), a
+# long option it quotes (`option`), a path it quotes (`route`). Only code documents name them
+# (prep's lists), so a documentation claim naming one no source file spells holds
+# nothing, and the derived decision says so ("no `option` ... is"). Four types, because an
+# identity value is matched with its case and punctuation folded away: `--threads` would be the
+# identifier `threads`, and `TOP_K` would be `top_k`.
+[[enrichment.ontology.types]]
+name = "word"
+kind = "entity"
+attributes = [{ name = "spelling", type = "text" }]
+identity = ["spelling"]
+source = { metadata = ["names"], attributes = { spelling = "value" } }
+
+[[enrichment.ontology.types]]
+name = "constant"
+kind = "entity"
+attributes = [{ name = "spelling", type = "text" }]
+identity = ["spelling"]
+source = { metadata = ["constants"], attributes = { spelling = "value" } }
+
+[[enrichment.ontology.types]]
+name = "option"
+kind = "entity"
+attributes = [{ name = "spelling", type = "text" }]
+identity = ["spelling"]
+source = { metadata = ["options"], attributes = { spelling = "value" } }
+
+[[enrichment.ontology.types]]
+name = "route"
+kind = "entity"
+attributes = [{ name = "spelling", type = "text" }]
+identity = ["spelling"]
+source = { metadata = ["routes"], attributes = { spelling = "value" } }
+
+[[enrichment.ontology.types]]
+name = "program"
+kind = "entity"
+attributes = [{ name = "spelling", type = "text" }]
+identity = ["spelling"]
+source = { metadata = ["programs"], attributes = { spelling = "value" } }
+
+# --- What the documentation states -------------------------------------------------------
+
+[[enrichment.ontology.types]]
+name = "doc_default"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A documentation file documents a request field, with its default when it states one."
+attributes = [
+  { name = "name", type = "ref", of = "word" },
+  { name = "amount", type = "quantity" },
+  { name = "value", type = "text" },
+]
+rules = [
+  # tools/server/README.md: "`repeat_penalty`: ... Default: `1.1`"
+  { id = "field-default", pattern = '(?m)^`(?P<name>[a-z_][a-z0-9_]*)`:[^\n]*?Default: `(?P<amount>-?[0-9][0-9.]*)`', documents = { kind = ["doc"] } },
+  { id = "field-default-word", pattern = '(?m)^`(?P<name>[a-z_][a-z0-9_]*)`:[^\n]*?Default: `(?P<value>true|false)`', documents = { kind = ["doc"] } },
+  # a field documented with no default: "`content`: (Required) The text to tokenize." The
+  # longer forms above, where they match, are read instead.
+  { id = "field-entry", pattern = '(?m)^`(?P<name>[a-z_][a-z0-9_]*)`: ', documents = { kind = ["doc"] } },
+]
+
+[[enrichment.ontology.types]]
+name = "doc_option_default"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A documentation file states the default of an option."
+attributes = [
+  { name = "name", type = "ref", of = "option" },
+  { name = "amount", type = "quantity" },
+]
+rules = [
+  # an options table: "| `-c, --ctx-size N` | size of the prompt context (default: 0, ...) |"
+  { id = "table-default", pattern = '\| `(?:-[A-Za-z0-9-]+, )*(?P<name>--[a-z0-9][a-z0-9-]*)[^`|\n]*` \| [^|\n]*?\(default: (?P<amount>-?[0-9][0-9.]*)[,)]', documents = { kind = ["doc"] } },
+  # a list item: "-   `--top-p N`: ... (default: 0.9).", "* `-ofreq | --output-frequency` ...
+  # Default is 10", "-   `-c N, --ctx-size N`: ... The default is 4096, but ..."
+  { id = "list-default", pattern = '(?m)^[-*] +`[^`\n]*?(?P<name>--[a-z0-9][a-z0-9-]*)[^`\n]*`[^\n]*?(?:[Dd]efaults?(?: value)?(?: is|:| of)?|[Bb]y default, this value is set to) +`?(?P<amount>-?[0-9][0-9.]*)', documents = { kind = ["doc"] } },
+  # a usage block: "  -r, --repetitions <n>    number of times ... (default: 5)", its
+  # default on the line or on one continued line below it
+  { id = "usage-default", pattern = '(?m)^ *(?:-[A-Za-z0-9-]+,? +)*(?P<name>--[a-z0-9][a-z0-9-]*)\b[^\n|`]*?(?:\n {8,}[^\n|`-][^\n|`]*?)?\(default: (?P<amount>-?[0-9][0-9.]*)\)', documents = { kind = ["doc"] } },
+]
+
+[[enrichment.ontology.types]]
+name = "doc_option"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A documentation file uses an option: on a command line, in a usage block or an options table; a usage block may give the values it takes (`<0|1|2|3>`)."
+attributes = [{ name = "name", type = "ref", of = "option" }, { name = "values", type = "text" }]
+rules = [
+  # "python convert_hf_to_gguf.py model --outtype q8_0 \" and its continued lines
+  { id = "script-option", pattern = '(?m)\bpython3? +[A-Za-z0-9_./-]+\.py(?P<args>(?:[^\n`\\]|\\\r?\n)*)', each = { group = "args", field = "name", split = '\s+', item = '(?P<value>--[a-z0-9][a-z0-9_-]*)(?:=\S*)?' }, documents = { kind = ["doc"] } },
+  # a usage block's option: "  -ot --override-tensors <tensor name pattern>=<buffer type>;..."
+  { id = "usage-option", pattern = '(?m)^ +(?:-[A-Za-z0-9-]+,? +)*(?P<name>--[a-z0-9][a-z0-9-]*)(?: +(?P<values><[^>\n]+>))?', documents = { kind = ["doc"] } },
+  # an options table's: "| `-c, --ctx-size N` | ..."
+  { id = "table-option", pattern = '\| `(?:-[A-Za-z0-9-]+, )*(?P<name>--[a-z0-9][a-z0-9-]*)', documents = { kind = ["doc"] } },
+  # "./build/bin/llama-server -m model.gguf --port 8080 \" and its continued lines; every
+  # `--option` item on it, the rest skipped and counted.
+  { id = "command-option", pattern = '(?m)(?:^|[\s/`(])llama-[a-z0-9-]+(?P<args>(?:[^\n`\\]|\\\r?\n)*)', each = { group = "args", field = "name", split = '\s+', item = '(?P<value>--[a-z0-9][a-z0-9-]*)(?:=\S*)?' }, documents = { kind = ["doc"] } },
+]
+
+[[enrichment.ontology.types]]
+name = "doc_env"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A documentation file names an environment variable or build variable of llama.cpp's."
+attributes = [{ name = "name", type = "ref", of = "constant" }]
+rules = [
+  { id = "quoted-variable", pattern = '`(?P<name>(?:LLAMA|GGML)_[A-Z0-9_]+)(?:=[^`]*)?`', documents = { kind = ["doc"] } },
+  { id = "assigned-variable", pattern = '(?m)(?:^|[\s;(])(?:export |set )?(?P<name>(?:LLAMA|GGML)_[A-Z0-9_]+)=\S', documents = { kind = ["doc"] } },
+  { id = "cmake-define", pattern = '-D(?P<name>(?:LLAMA|GGML)_[A-Z0-9_]+)=', documents = { kind = ["doc"] } },
+]
+
+[[enrichment.ontology.types]]
+name = "doc_program"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A documentation file runs or builds a llama.cpp program by name."
+attributes = [{ name = "name", type = "ref", of = "program" }]
+rules = [
+  # ./build/bin/llama-server ...   bin/llama-cli ...
+  { id = "program-path", pattern = '(?:\./|/bin/|\bbin/)(?P<name>llama-[a-z0-9-]+)\b', documents = { kind = ["doc"] } },
+  # cmake --build build --target llama-server
+  { id = "program-target", pattern = '--target +(?P<name>llama-[a-z0-9-]+)\b', documents = { kind = ["doc"] } },
+  # EXTRA_TARGETS="llama-run llama-bench"
+  { id = "program-targets", pattern = 'TARGETS="(?P<list>[^"\n]+)"', each = { group = "list", field = "name", split = '\s+', item = '(?P<value>llama-[a-z0-9-]+)' }, documents = { kind = ["doc"] } },
+  # a command line opening with the program: "llama-cli -m model.gguf"
+  { id = "program-command", pattern = '(?m)^\s*\$? *(?P<name>llama-[a-z0-9-]+) +-', documents = { kind = ["doc"] } },
+]
+
+[[enrichment.ontology.types]]
+name = "doc_endpoint"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A documentation file heads a section with an HTTP endpoint."
+attributes = [{ name = "name", type = "ref", of = "route" }, { name = "method", type = "text" }]
+rules = [
+  { id = "endpoint-heading", pattern = '(?m)^#+ +\**(?P<method>GET|POST|PUT|DELETE)\**(?: and POST)? +`(?P<name>/[A-Za-z0-9_./{}:-]*)', documents = { kind = ["doc"] } },
+]
+
+# --- What the code does -------------------------------------------------------------------
+
+[[enrichment.ontology.types]]
+name = "code_reads"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A source file reads a request field by name, and, where it states one, the member it takes when none is given."
+attributes = [{ name = "name", type = "ref", of = "word" }, { name = "member", type = "ref", of = "word" }]
+rules = [
+  # json_value(data, "repeat_penalty", defaults.sampling.penalty_repeat)
+  { id = "json-member", pattern = 'json_value\(\s*\w+,\s*"(?P<name>[a-z_][a-z0-9_]*)",\s*(?:\w+(?:\.|->))+(?P<member>[a-z_][a-z0-9_]*)\s*\)', documents = { kind = ["code"] } },
+  # a field declared with its member: field_num("repeat_penalty", params.sampling.penalty_repeat)
+  # (master's server-schema.cpp reads the request this way)
+  { id = "field-member", pattern = 'field_\w+\(\s*"(?P<name>[a-z_][a-z0-9_]*)",\s*(?:\w+(?:\.|->))+(?P<member>[a-z_][a-z0-9_]*)\s*\)', documents = { kind = ["code"] } },
+  # a field read by name: json_value(body, "add_special", false), data.at("content"),
+  # body.contains("tokens"), data["prompt"]; what it reads into is not stated.
+  { id = "json-read", pattern = 'json_value\(\s*\w+,\s*"(?P<name>[a-z_][a-z0-9_]*)"', documents = { kind = ["code"] } },
+  { id = "json-access", pattern = '\w+(?:\.|->)(?:at|contains|find|value|count)\(\s*"(?P<name>[a-z_][a-z0-9_]*)"', documents = { kind = ["code"] } },
+  { id = "json-index", pattern = '\w+\[\s*"(?P<name>[a-z_][a-z0-9_]*)"\s*\]', documents = { kind = ["code"] } },
+]
+
+[[enrichment.ontology.types]]
+name = "code_option"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A source file's help text for an option prints a member as its default (`member`), or states the default in so many words (`amount`)."
+attributes = [
+  { name = "name", type = "ref", of = "option" },
+  { name = "member", type = "ref", of = "word" },
+  { name = "amount", type = "quantity" },
+  { name = "values", type = "text" },
+]
+rules = [
+  # printf("  --prio <-1|0|1|2|3>   process/thread priority (default: %d)\n", ...): the values it takes
+  { id = "printf-values", pattern = 'printf\("\s+(?:-[A-Za-z0-9-]+,? +)*(?P<name>--[a-z0-9][a-z0-9-]*) +(?P<values><[^>"]+>)', documents = { kind = ["code"] } },
+  # add_opt(common_arg({"-c", "--ctx-size"}, "N", string_format("... (default: %d ...)", params.n_ctx), ...
+  { id = "option-help-member", pattern = '\{(?:"-[A-Za-z0-9-]+",\s*)*"(?P<name>--[a-z0-9][a-z0-9-]*)"\}[^;]*?\(default: %[a-z.0-9]+[^"]*"[^;]*?,\s*(?:\(\w+\)\s*)?params\.(?:\w+\.)*(?P<member>[a-z_][a-z0-9_]*)\s*\)', documents = { kind = ["code"] } },
+  # printf("  -r, --repetitions <n>  ... (default: %d)\n", cmd_params_defaults.reps);
+  { id = "usage-printf-member", pattern = 'printf\("\s+(?:-[A-Za-z0-9-]+, )*(?P<name>--[a-z0-9][a-z0-9-]*)(?: +(?P<values><[^>"]+>))?[^"]*\(default: %[a-z]+\)\\n",\s*(?:join\()?\w+_defaults\.(?P<member>[a-z_][a-z0-9_]*)', documents = { kind = ["code"] } },
+  # printf("  -fitc, --fit-ctx <n>   minimum ctx size for --fit-target (default: 4096)\n");
+  { id = "printf-literal", pattern = 'printf\("\s+(?:-[A-Za-z0-9-]+,? +)*(?P<name>--[a-z0-9][a-z0-9-]*)(?: +(?P<values><[^>"]+>))?[^"]*?\(default: (?P<amount>-?[0-9][0-9.]*)\)', documents = { kind = ["code"] } },
+  # add_opt(common_arg({"--keep"}, "N", "... (default: 0, -1 = all)", ...
+  { id = "option-help-literal", pattern = '\{(?:"-[A-Za-z0-9-]+",\s*)*"(?P<name>--[a-z0-9][a-z0-9-]*)"\}[^;]*?"[^"]*\(default: (?P<amount>-?[0-9][0-9.]*)[,)]', documents = { kind = ["code"] } },
+]
+
+[[enrichment.ontology.types]]
+name = "code_default"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A source file gives a member, or a field it reads, its value when none is given."
+attributes = [
+  { name = "name", type = "ref", of = "word" },
+  { name = "amount", type = "quantity" },
+  { name = "value", type = "text" },
+]
+rules = [
+  # int32_t penalty_last_n = 64;   float penalty_repeat = 1.00f;   in a header, where a
+  # struct's members are declared: a local of the same name in a .cpp is not the member.
+  { id = "member-init", pattern = '(?m)^[ \t]*(?:int|int32_t|int64_t|uint32_t|size_t|float|double)\s+(?P<name>[a-z_][a-z0-9_]*)\s*=\s*(?P<amount>-?[0-9][0-9.]*(?:e-?[0-9]+)?)f?\s*;', documents = { kind = ["code"], ext = ["h"] } },
+  { id = "member-init-word", pattern = '(?m)^[ \t]*bool\s+(?P<name>[a-z_][a-z0-9_]*)\s*=\s*(?P<value>true|false)\s*;', documents = { kind = ["code"], ext = ["h"] } },
+  # /* reps */ 5,   /* n_prompt */ { 512 },
+  { id = "commented-init", pattern = '/\* (?P<name>[a-z_][a-z0-9_]*)\s*\*/\s*\{?\s*(?P<amount>-?[0-9][0-9.]*)f?\s*\}?,', documents = { kind = ["code"] } },
+  { id = "commented-init-word", pattern = '/\* (?P<name>[a-z_][a-z0-9_]*)\s*\*/\s*\{?\s*(?P<value>true|false)\s*\}?,', documents = { kind = ["code"] } },
+  # json_value(data, "cache_prompt", true)
+  { id = "json-literal", pattern = 'json_value\(\s*\w+,\s*"(?P<name>[a-z_][a-z0-9_]*)",\s*(?:\(\w+\)\s*)?(?P<amount>-?[0-9][0-9.]*)f?\s*\)', documents = { kind = ["code"] } },
+  { id = "json-literal-word", pattern = 'json_value\(\s*\w+,\s*"(?P<name>[a-z_][a-z0-9_]*)",\s*(?P<value>true|false)\s*\)', documents = { kind = ["code"] } },
+]
+
+[[enrichment.ontology.types]]
+name = "code_route"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A source file registers an HTTP route with a method."
+attributes = [{ name = "name", type = "ref", of = "route" }, { name = "method", type = "text" }]
+rules = [
+  # ctx_http.post("/props", ex_wrapper(routes.post_props));
+  { id = "route", pattern = '\.(?P<method>get|post|put|delete) ?\(\s*"(?P<name>/[A-Za-z0-9_./{}:-]*)"', documents = { kind = ["code"] } },
+]
+
+[[enrichment.ontology.types]]
+name = "doc_build_default"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A documentation file states the default of a build option or an environment variable."
+attributes = [
+  { name = "name", type = "ref", of = "constant" },
+  { name = "amount", type = "quantity" },
+  { name = "value", type = "text" },
+]
+rules = [
+  # | `GGML_OPENCL_EMBED_KERNELS` | `ON` | ...   | GGML_SYCL_F16 | OFF *(default)* \|ON ...
+  { id = "table-switch", pattern = '(?m)^\| *`?(?P<name>(?:GGML|LLAMA)_[A-Z0-9_]+)`? *\| *`?(?P<value>ON|OFF)`? *(?:\*\(default\)\*|\|)', documents = { kind = ["doc"] } },
+  # | GGML_SYCL_DEBUG | 0 (default) or 1 |   | GGML_SYCL_DISABLE_GRAPH | 0 or 1 (default) |
+  { id = "table-number", pattern = '(?m)^\| *`?(?P<name>(?:GGML|LLAMA)_[A-Z0-9_]+)`? *\| *(?:[0-9]+ or )?(?P<amount>[0-9]+) *\(default\)', documents = { kind = ["doc"] } },
+  # - `GGML_VIRTGPU`: Enable the VirtGPU backend (`ON` or `OFF`, default: `OFF`)
+  { id = "prose-switch", pattern = '`(?P<name>(?:GGML|LLAMA)_[A-Z0-9_]+)`[^\n`]*(?:`[^`\n]*`[^\n`]*)*?[Dd]efault:? `?(?P<value>ON|OFF)\b', documents = { kind = ["doc"] } },
+]
+
+[[enrichment.ontology.types]]
+name = "code_build_default"
+kind = "claim"
+force = "assertive"
+subject = "file"
+read_by = "rules"
+description = "A build file gives an option its default, or a source file an environment variable its value when unset."
+attributes = [
+  { name = "name", type = "ref", of = "constant" },
+  { name = "amount", type = "quantity" },
+  { name = "value", type = "text" },
+]
+rules = [
+  # option(GGML_SYCL_F16 "ggml: use 16 bit floats for sycl calculations" OFF)
+  { id = "cmake-option", pattern = 'option\(\s*(?P<name>(?:GGML|LLAMA)_[A-Z0-9_]+)\s+"[^"]*"\s+(?P<value>ON|OFF)\s*\)', documents = { kind = ["code"] } },
+  { id = "cmake-cache", pattern = 'set\(\s*(?P<name>(?:GGML|LLAMA)_[A-Z0-9_]+)\s+"?(?P<value>ON|OFF)"?\s+CACHE', documents = { kind = ["code"] } },
+  # get_sycl_env("GGML_SYCL_DEBUG", 0)
+  { id = "env-call", pattern = '\w*env\w*\(\s*"(?P<name>(?:GGML|LLAMA)_[A-Z0-9_]+)"\s*,\s*(?P<amount>-?[0-9]+)\s*\)', documents = { kind = ["code"] } },
+]

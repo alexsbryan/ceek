@@ -16,7 +16,7 @@ will be today's, not the film's. The film's are as of mid-December
 |---|---|---|
 | [1. A working group's ten years of mail](#1-a-working-groups-ten-years-of-mail) | It reads everything; ask, with sources; it checks its own work; it stays up to date | Ready |
 | [2. What Congress says and trades](#2-what-congress-says-and-trades) | What Congress says, next to what it trades; a speech next to the trades; what isn't there | Ready |
-| 3. The manual and the code (llama.cpp) | The manual and the code disagree; 1,000 questions | Being moved into this repository |
+| [3. The manual and the code (llama.cpp)](#3-the-manual-and-the-code-llamacpp) | The manual and the code disagree; 1,000 questions | The manual against the code: ready. The issues and pull requests: ready, checked on one week of them. The 1,000-question test: not here (the chapter says what is missing) |
 | 4. City hall | Every night, a city's decisions in one place | Its own project, built on ceek: [cityhall](https://github.com/alexsbryan/cityhall) |
 | [5. The Stanford Encyclopedia of Philosophy](#5-the-stanford-encyclopedia-of-philosophy) | Every claim in philosophy, on one map; an answer that shows its sources; every citation checked | Ready |
 
@@ -31,7 +31,8 @@ own model, or from the door's tools run by hand with `ceek tool` (no model at
 all).
 
 The scripts need `bash`, `jq` and `curl`; chapter 1 also `rsync`, `perl`,
-`pandoc` and `pdftotext` (poppler), chapter 2 also Rust's `cargo`. They keep
+`pandoc` and `pdftotext` (poppler), chapter 2 also Rust's `cargo`, chapter 3
+also `git` and `cargo`, and a GitHub token for its second record. They keep
 everything under `~/ceek-tutorial` (`CEEK_TUTORIAL` moves it), each chapter
 in a data root of its own, so nothing mixes with records you already have.
 `CEEK` names the program if `ceek` is not on your PATH.
@@ -195,6 +196,164 @@ tutorial/congress/explore.sh         # http://127.0.0.1:28905/explore
 The film's last Congress scene, a score against an independent audit, is
 not in this chapter: those ten answers were given over another record and
 scored by their author, so they are not something you can rebuild.
+
+## 3. The manual and the code (llama.cpp)
+
+llama.cpp runs language models on ordinary computers. Its manual (the README
+files), its code, its issues and its pull requests are all public on GitHub.
+This chapter builds two records from them, and no model reads either: one of
+the files at the film's commit, where the manual is set against the code, and
+one of the issues and pull requests, which the film's 1,000 questions were
+asked of.
+
+### The manual against the code
+
+**Fetch the commit and prepare it.** The film's is d0a6dfeb (7 April 2026),
+fetched alone from github.com with git, no token (about 30 MB). The prep, a
+Rust program in `tutorial/llama/prep/`, writes one document per tracked
+file: 105 documentation files and 1,536 code files, each code file with a
+list of what it spells (its identifiers, and the options, paths and programs
+it names).
+
+```sh
+tutorial/llama/code.sh               # or code.sh <another commit's full id>
+tutorial/llama/install.sh            # the record llama-cpp-findings and its graph
+```
+
+**How the two sides are read.** The recipe,
+`tutorial/llama/llama-cpp-findings.recipe.toml`, declares twelve kinds of
+statement and the patterns that read them: seven the documentation makes ("this
+field defaults to 1.1", "this option exists", "this program is run") and five
+the code makes ("this field is read into that member", "that member starts at
+1.00"). Every statement is pinned to its file's own text. A name in a
+statement resolves to the one thing the code spells by that name, or to
+nothing. `install.sh` builds the graph from these rules alone, in about 6
+minutes with a debug build on a laptop: 3,735 statements at the film's
+commit, and a graph that is the one the film's finding was read from, byte
+for byte (the ledger's row 33 gives its sha256, 7b12715b...; `install.sh`
+checks yours and says which it is).
+
+**Ask where they disagree.** Each question is a typed query, a JSON file in
+`tutorial/llama/queries/`, run by `ceek ask --query`: a documented default
+joined through the shared name to the code's, kept where the code gives a
+value and none agrees; or a documented name the code spells nowhere.
+
+```sh
+tutorial/llama/manual.sh             # two queries in full, fifteen counted; --all prints every row
+```
+
+- **The film's finding**: the server's README says "`repeat_penalty`: Control
+  the repetition of token sequences in the generated text. Default: `1.1`";
+  the server reads the field into `defaults.sampling.penalty_repeat`, and
+  `common/common.h` starts that member at `1.00f`. Each of the three is
+  quoted from its file, and the row ends with a citation token: an answer
+  that cites it is checked by `ceek tool check`, which refuses a token the
+  record never issued.
+- **Four like it**, from the second query: `--ctx-size` ("The default is
+  4096", against `n_ctx = 0`), `--top-p` (0.9 against `0.95f`), `--min-p`
+  (0.1 against `0.05f`) and `--diffusion-steps` (256 against `128`).
+- **The rest**: 60 rows from the 17 queries. A row is where the rules found
+  the two sides apart, not yet a fault. The audit of 29 November 2026 (ledger
+  row 33) read every candidate against the code, at each place that sets the
+  value, and those five stood. Among those that fell: `t_max_predict_ms`,
+  documented 0 against -1, where both mean off; `--parallel`, which the server
+  sets before it reads its options; `--header` and `--data`, options of
+  `curl` in an example the rules took for llama.cpp's. They stay in the output
+  so you can see what the rules also return.
+
+When the code changed is in the other record: pull request 6127, "common :
+disable repeat penalties by default", merged on 19 March 2024.
+`questions.sh` prints it when your fetch reaches back that far.
+
+### The issues and pull requests
+
+**Fetch them** from GitHub's GraphQL API, which answers only with a token
+(any token that can read public repositories; it is sent to api.github.com
+and never printed or kept). The pages are kept as GitHub answered them.
+
+```sh
+GH_TOKEN=$(gh auth token) tutorial/llama/fetch.sh --since 2026-12-14   # what was opened since that day
+GH_TOKEN=$(gh auth token) tutorial/llama/fetch.sh                      # or the whole record, oldest first
+```
+
+The week from 14 December 2026 was 9 requests and 25 seconds: 156 issues,
+their 170 comments and 162 merged pull requests. The whole record is about
+430 requests by the shipped recipe's count, and more for the long threads; it
+was not fetched for this chapter. A stopped fetch goes on from its last whole
+page. `fetch.sh` ends by counting what its pages hold, from GitHub's own
+fields.
+
+**Install** (the same script; it builds whichever records have a source):
+
+```sh
+tutorial/llama/install.sh            # the record llama-cpp-discussions and its graph
+```
+
+One document per issue, comment and merged pull request, and four relations
+read from GitHub's own fields, not from anyone's prose: `fixes` (a pull
+request and the issues GitHub records it closing), `touches` (the files it
+changed), `authored` and `reported` (who opened each). The recipe is the
+shipped `github-repository` recipe reading the saved pages. The graph of that
+week held what `fetch.sh` had counted: 10 `fixes`, 1,109 `touches`, 162
+`authored` and 156 `reported`.
+
+**Ask.** `questions.sh` counts the documents with the door's `documents`
+tool, then asks the graph the five shapes of question the film's 1,000 were
+drawn in, of an issue, a file and a person you name (`--issue`, `--file`,
+`--person`), or of ones it takes from your record:
+
+```sh
+tutorial/llama/questions.sh
+```
+
+- which merged pull requests fixed an issue, and the same for an issue with
+  none (no rows, and the answer word is "not searched", not "searched, not
+  found": no reader read these documents, so the engine does not call the
+  absence judged);
+- which issues were fixed by pull requests that changed a file;
+- which files were changed by the pull requests that fixed an issue;
+- who opened the pull requests that fixed the issues one person reported.
+
+Each is one typed query, printed before its rows. The rows are records, with
+no quotation: a relation here is a field of GitHub's, and ceek's own note
+under each answer says it carries no citation token. The script asks for
+names matched exactly; left to the default, an issue number your record does
+not hold is read as a number one or two digits from it.
+
+### The 1,000 questions
+
+The film's count is ledger row 42, 30 November 2026. An auditor drew 1,000
+questions over the whole record of that day (72,134 documents), 200 of each
+of the five shapes, from a seed that was never shown. The key was GitHub's
+own record: its closing links, changed files and authors. A session given
+only the questions, the graph's grammar and a rule for reading them wrote one
+typed query for each; a runner asked them twice with the network refused; a
+grader sealed beforehand scored them 1,000 of 1,000, with no model request.
+Claude Opus 5.5, searching the same documents, was given 100 of them and got
+83.
+
+This chapter does not rebuild that count. What it gives you is the graph,
+from the same public source and the same fields, and the five shapes answered
+on it. What is not in this repository:
+
+- the 1,000 questions, their key, and the program that drew them;
+- the program that wrote the queries, the runner and the grader;
+- the 100 questions the model was given, and its answers.
+
+They are in the audit's own folder on the computer that ran it, named in row
+42 with their sha256. Because the seed was never shown, the same 1,000 cannot
+be drawn again; they can only be read back from those files. And the record
+has moved since: a fetch today holds issues and pull requests the 30 November
+record did not, and open issues, which that record left out.
+
+**What was checked, and how.** On 20 December 2026 every script of this
+chapter ran as written, the fetch on one week. No embedding model was running
+on that computer, so `install.sh` ran against a stand-in that gives every
+text the same vector. What was checked is therefore the fetches, the
+documents, both graphs and every answer above. Search by meaning over these
+two records was not; nor was the whole record of issues and pull requests,
+so `questions.sh` has not printed pull request 6127: its title and date
+above were read from GitHub directly.
 
 ## 5. The Stanford Encyclopedia of Philosophy
 
