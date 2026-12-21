@@ -1,15 +1,22 @@
 #!/bin/sh
 # Eutropia allows an hour before claiming a row and 15 minutes at land.
-# Compile the large parent workspace once before any lease starts.
+# Build the parent tests and both demo dependency sets before the lease.
 set -eu
-: "${EUTROPIA_TEMPLATE:?expected an Eutropia queue template}"
+warm_gate() {
+    cargo test --workspace --locked --no-run
+    # xtask's lean check and demo/findings.sh select different features.
+    cargo build --locked -p ceek-enrich
+    cargo build --locked -p ceek-enrich -p ceek-serve -p xtask
+}
 case "$1" in
     prepare)
-        cd "$EUTROPIA_TEMPLATE"
+        cd "${EUTROPIA_TEMPLATE:?expected an Eutropia queue template}"
         cargo xtask rewrite
-        exec cargo test --workspace --locked --no-run
+        warm_gate
         ;;
+    warm) warm_gate ;;
     setup)
+        : "${EUTROPIA_TEMPLATE:?expected an Eutropia queue template}"
         cd "${EUTROPIA_LANE_TREE:?expected an Eutropia worker tree}"
         # Only clone the build outputs. Keep checkout times so Cargo can
         # rebuild path dependencies, including paths baked into test binaries.
@@ -24,5 +31,5 @@ case "$1" in
         mv "$partial/debug" target/debug
         rmdir "$partial"
         ;;
-    *) echo "expected prepare or setup" >&2; exit 2 ;;
+    *) echo "expected prepare, setup or warm" >&2; exit 2 ;;
 esac
