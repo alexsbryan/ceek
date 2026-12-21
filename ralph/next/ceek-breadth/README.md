@@ -28,7 +28,7 @@ cargo xtask rewrite
 
 ## Activation requires operator approval
 
-Check the committed tip and destination. Publishing creates `origin/eutropia/ceek-breadth` once at the current commit. Any other host already serving this repository could claim rows immediately. The dry run probes the configured coding model and can incur provider usage. The roster uses `claude-opus-5-5` for implementation, review and resolution. Review is a separate session on the same model. The local Qwen reader is outside the worker loop.
+Check the committed tip and destination. Publishing creates `origin/eutropia/ceek-breadth` once at the current commit. Any other host already serving this repository could claim rows immediately. The dry run probes the configured coding model and can incur provider usage. Implementation uses `deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214`. Both `REVIEW-` rows and resolution use `claude-opus-5-5`. Each roster has a single model. The local Qwen reader is outside the worker loop.
 
 ```sh
 git log -1 --oneline

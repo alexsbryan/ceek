@@ -7,7 +7,7 @@ lane_prepare = ["cargo", "xtask", "rewrite", "--prepare"]
 lane_setup = ["sh", "scripts/ceek-lane"]
 
 [models]
-worker = "claude-opus-5-5"
+worker = "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214"
 review = "claude-opus-5-5"
 resolve = "claude-opus-5-5"
 

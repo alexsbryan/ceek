@@ -8,4 +8,6 @@ Build a small offline path through the existing six crates. The corpus adapter o
 
 The director may clarify a signature within a row's ownership, split an oversized row or order a repair before integration. Preserve old behavior and the rejection case. Record the decision and reproducer. If concurrent rows need the same file, serialize the change in its own row. Keep each production decision in one place.
 
-The operator decides new dependencies, compatibility breaks, authority to release data, paid work, real corpus access and merges. A worker cannot weaken an acceptance case, add a remote, expand its own permissions or count a missing input as success. A review is a fresh session on the configured roster. It is not an independent model evaluation.
+The operator decides new dependencies, compatibility breaks, authority to release data, paid work, real corpus access and merges. A worker cannot weaken an acceptance case, add a remote, expand its own permissions or count a missing input as success.
+
+On 2026-12-21 the operator authorized publication and two DeepInfra DeepSeek Flash 1214 workers. Each audit runs in a fresh Opus 5.5 session. Increase concurrency only after smooth landings and only while independent work is waiting.
