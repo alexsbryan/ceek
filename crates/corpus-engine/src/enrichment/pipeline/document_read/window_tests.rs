@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use super::super::tests::{input_chapter, policies, row, scripted};
 use super::super::{
     parse_response, validate_and_stamp, DocumentReadField, DocumentReadStatus, SubjectScope,
-    CHAPTER_SUBJECT_ATTRIBUTE, SAID_BY_ATTRIBUTE,
+    ABOUT_ATTRIBUTE, CHAPTER_SUBJECT_ATTRIBUTE, SAID_BY_ATTRIBUTE,
 };
 use super::{read, WINDOW_PHASE};
 
@@ -388,6 +388,53 @@ async fn an_unstated_particular_is_sent_on_the_line_that_names_it() {
         b.particulars.is_empty(),
         "p1 has a statement; p3 is named by no line"
     );
+}
+
+/// A particular no statement is about, named in two documents of one window,
+/// carries the window's reference on both of its statements as their chapter
+/// subject, as a claim's subject does, so RESOLVE links them by key and asks
+/// nothing. Failing input, named: wessex-hoard-read (2026-12-20), one window,
+/// whose rulers, mints and people no statement is about: each was asked of
+/// the model again in every document naming it, and two reads held two
+/// records named Aldfrith and three named Eoforwic.
+#[tokio::test]
+async fn an_unstated_particular_is_one_chapter_subject_across_its_documents() {
+    let policies = policies();
+    let chapter = window();
+    let answer = json!({
+        "particulars": [
+            {"ref": "p1", "type": "case", "name": "issue 42", "fields": {}},
+            {"ref": "p2", "type": "case", "name": "uv", "fields": {}}],
+        "claims": [{"kind": "membership", "about": "p2", "document": "d1",
+                    "quote": "Issue 42 in uv is open.", "fields": {}}]});
+    let (infer, _) = scripted(vec![answer]);
+    let raw = read(&chapter, &policies, &Default::default(), &infer)
+        .await
+        .unwrap();
+    let mut extraction = parse_response(&raw, &policies)
+        .unwrap()
+        .section_extraction
+        .unwrap();
+    validate_and_stamp(&chapter, &policies, &mut extraction).unwrap();
+    let of_the_particular: Vec<_> = extraction
+        .claims
+        .iter()
+        .filter(|c| c.attributes.contains_key(ABOUT_ATTRIBUTE))
+        .collect();
+    assert_eq!(
+        of_the_particular.len(),
+        2,
+        "issue 42 is named in both documents: {:?}",
+        extraction.claims
+    );
+    for claim in of_the_particular {
+        assert_eq!(
+            claim.attributes.get(CHAPTER_SUBJECT_ATTRIBUTE),
+            Some(&json!("sec_1/p1")),
+            "the reader wrote it once for the window: {:?}",
+            claim.attributes
+        );
+    }
 }
 
 /// The window names particulars of every type RESOLVE decides, a statement

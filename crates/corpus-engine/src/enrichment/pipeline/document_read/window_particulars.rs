@@ -363,7 +363,13 @@ fn sourced_identity(
         })
 }
 
-/// The first line of `own` holding `cue`, case and whitespace aside.
+/// The first line of `own` holding `cue` as whole words, case and whitespace
+/// aside: not inside a longer word or number. Failing input, named: the
+/// wessex-hoard sample (four reads, 2026-12-20), whose moneyer "Efe" was
+/// found in "Catalogue reference Wessex Down 1" and sent as a statement on
+/// each of the nine documents that say "reference", seven of which never
+/// name him; RESOLVE was asked about each and opened up to four records
+/// named Efe.
 fn line_naming(own: &str, cue: &str) -> Option<String> {
     let fold = |s: &str| {
         s.split_whitespace()
@@ -373,6 +379,71 @@ fn line_naming(own: &str, cue: &str) -> Option<String> {
     };
     let cue = fold(cue);
     own.lines()
-        .find(|l| fold(l).contains(&cue))
+        .find(|l| holds_words(&fold(l), &cue))
         .map(|l| l.trim().to_string())
+}
+
+/// Whether `line` holds `cue` with no letter or digit against either end of
+/// it. A cue that itself begins or ends with another character ("(York)")
+/// is bounded by that character.
+fn holds_words(line: &str, cue: &str) -> bool {
+    if cue.is_empty() {
+        return false;
+    }
+    let open = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
+    line.match_indices(cue).any(|(at, found)| {
+        let before = line[..at].chars().next_back();
+        let after = line[at + found.len()..].chars().next();
+        let starts = cue.chars().next().is_some_and(|c| !c.is_alphanumeric()) || open(before);
+        let ends = cue
+            .chars()
+            .next_back()
+            .is_some_and(|c| !c.is_alphanumeric())
+            || open(after);
+        starts && ends
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::line_naming;
+
+    /// The lines are the wessex-hoard sample's own
+    /// (`corpus-engine-recipes/wessex-hoard-doc/wessex-hoard.md`).
+    #[test]
+    fn a_name_inside_another_word_names_nothing() {
+        let entry_1 = "Reverse: a pellet-in-annulet within a beaded border. Weight 1.21 g,\n\
+                       diameter 12 mm, die axis 180 degrees. Catalogue reference Wessex Down 1. The issue is conventionally placed";
+        assert_eq!(
+            line_naming(entry_1, "Efe"),
+            None,
+            "Efe is not in `reference`"
+        );
+        let entry_3 = "A silver penny of Beonna, king of the East Angles, struck at the Gipeswic\n\
+                       mint by the moneyer Efe. Obverse: the runic legend BEONNA REX around a";
+        assert_eq!(
+            line_naming(entry_3, "Efe").as_deref(),
+            Some("mint by the moneyer Efe. Obverse: the runic legend BEONNA REX around a")
+        );
+        // A number is not found inside a longer one.
+        assert_eq!(
+            line_naming("Catalogue reference Wessex Down 12.", "Wessex Down 1"),
+            None
+        );
+    }
+
+    /// What a whole-word match must still find: a name at either end of a
+    /// line, against punctuation, in a possessive, and across the line's own
+    /// case and spacing.
+    #[test]
+    fn a_name_is_found_as_whole_words() {
+        let offa = "against whom the coinages of the smaller kingdoms, Beonna's among them, are";
+        assert!(line_naming(offa, "Beonna").is_some());
+        assert!(line_naming("Efe", "efe").is_some());
+        assert!(line_naming("(see Halstead 2014 and Ferreira 2021", "Ferreira 2021").is_some());
+        assert!(line_naming("the  royal   sceatta coinage of", "Royal sceatta").is_some());
+        assert!(line_naming("anything", "").is_none());
+        // A cue that ends in punctuation is bounded by it.
+        assert!(line_naming("the mint (York) struck", "(York)").is_some());
+    }
 }

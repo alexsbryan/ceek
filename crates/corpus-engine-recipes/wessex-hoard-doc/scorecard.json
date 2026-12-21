@@ -1,0 +1,299 @@
+{
+  "schema": "ceek-read-scorecard/1",
+  "sample": "wessex-hoard.md",
+  "about": "What a read of the wessex-hoard sample must answer, drawn from the sample's own words. Scored by crates/ceek-enrich/tests/read_scorecard.rs with no model: each query is a typed query asked of the read, and its rows are compared with the catalogue coins named here. A row that is none of the seven catalogue coins is not counted for or against. `either` names a catalogue coin the text leaves open. `fields` are values one cite of each expected row must carry. `text` is where the sample says it; the test checks every such quote is in the sample.",
+  "bar": "Every check passed. On a record installed from layers the drop count cannot be judged (layers carry no account of drops) and is named so; it is judged on the data root the layers were published from.",
+  "coins": [
+    {"id": "wd1", "reference": "Wessex Down 1", "entry": 0, "text": "Catalogue reference Wessex Down 1."},
+    {"id": "wd2", "reference": "Wessex Down 2", "entry": 1, "text": "Catalogue reference Wessex Down 2."},
+    {"id": "wd3", "reference": "Wessex Down 3", "entry": 2, "text": "Catalogue reference Wessex Down 3."},
+    {"id": "wd4", "reference": "Wessex Down 4", "entry": 3, "text": "Catalogue reference Wessex Down 4."},
+    {"id": "wd5", "reference": "Wessex Down 5", "entry": 4, "text": "Catalogue reference Wessex Down 5."},
+    {"id": "wd6", "reference": "Wessex Down 6", "entry": 5, "text": "Catalogue reference Wessex Down 6."},
+    {"id": "wd7", "reference": "Wessex Down 7", "entry": 6, "text": "Catalogue reference Wessex Down 7."}
+  ],
+  "records": [
+    {"type": "ruler", "name": "Aldfrith", "text": "Aldfrith, king of Northumbria"},
+    {"type": "ruler", "name": "Beonna", "text": "Beonna, king of the East Angles"},
+    {"type": "ruler", "name": "Offa", "text": "Offa, king of Mercia"},
+    {"type": "ruler", "name": "Coenwulf", "text": "Coenwulf, king of Mercia"},
+    {"type": "mint", "name": "Eoforwic", "text": "struck at the Eoforwic mint"},
+    {"type": "mint", "name": "Gipeswic", "text": "struck at the Gipeswic mint"},
+    {"type": "mint", "name": "Lundenwic", "text": "struck at the Lundenwic mint"},
+    {"type": "person", "name": "Efe", "text": "by the moneyer Efe"},
+    {"type": "person", "name": "Deigmund", "text": "the moneyer Deigmund"},
+    {"type": "person", "name": "Halstead", "text": "Halstead argues"},
+    {"type": "person", "name": "Ferreira", "text": "Ferreira dates"},
+    {"type": "person", "name": "Nkemdirim", "text": "Nkemdirim dates"},
+    {"type": "person", "name": "Vasquez", "text": "Vasquez dates"}
+  ],
+  "listed": ["coin", "person", "ruler", "mint"],
+  "claims": ["coin_fact", "attribution"],
+  "stated_in": {
+    "documents": [0, 1, 2, 3, 4, 5, 6, 14, 15, 16, 17, 18, 19],
+    "why": "The seven catalogue entries and the six scholars' articles each state a coin's fact or a dating argument. The seven essays on mints and rulers are counted and printed, not required: the declaration has claim kinds only for coins."
+  },
+  "queries": [
+    {
+      "asks": "which coins are gold",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"filters": [{"attribute": "metal", "op": "eq", "value": "gold"}]}}]},
+      "answer": "stated",
+      "coins": ["wd4", "wd5"],
+      "text": [
+        "A gold imitation dinar of Offa",
+        "A gold mancus of Coenwulf"
+      ]
+    },
+    {
+      "asks": "which coins are silver",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"filters": [{"attribute": "metal", "op": "eq", "value": "silver"}]}}]},
+      "answer": "stated",
+      "coins": ["wd1", "wd2", "wd3", "wd6"],
+      "text": [
+        "A silver sceatta of Aldfrith",
+        "A silver sceatta of the Series R group",
+        "A silver penny of Beonna",
+        "A silver sceatta of the Series X group"
+      ]
+    },
+    {
+      "asks": "which coins are billon",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"filters": [{"attribute": "metal", "op": "eq", "value": "billon"}]}}]},
+      "answer": "stated",
+      "coins": ["wd7"],
+      "text": [
+        "A billon sceatta of the Series E group"
+      ]
+    },
+    {
+      "asks": "which coins were struck for Aldfrith",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.ruler", "other_type": "ruler", "other_name": "Aldfrith"}]}}]},
+      "answer": "stated",
+      "coins": ["wd1"],
+      "text": [
+        "A silver sceatta of Aldfrith, king of Northumbria"
+      ]
+    },
+    {
+      "asks": "which coins were struck for Beonna",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.ruler", "other_type": "ruler", "other_name": "Beonna"}]}}]},
+      "answer": "stated",
+      "coins": ["wd3"],
+      "text": [
+        "A silver penny of Beonna, king of the East Angles"
+      ]
+    },
+    {
+      "asks": "which coins were struck for Offa",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.ruler", "other_type": "ruler", "other_name": "Offa"}]}}]},
+      "answer": "stated",
+      "coins": ["wd4"],
+      "text": [
+        "A gold imitation dinar of Offa, king of Mercia"
+      ]
+    },
+    {
+      "asks": "which coins were struck for Coenwulf",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.ruler", "other_type": "ruler", "other_name": "Coenwulf"}]}}]},
+      "answer": "stated",
+      "coins": ["wd5"],
+      "text": [
+        "A gold mancus of Coenwulf, king of Mercia"
+      ]
+    },
+    {
+      "asks": "which coins were struck at Eoforwic",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.mint", "other_type": "mint", "other_name": "Eoforwic"}]}}]},
+      "answer": "stated",
+      "coins": ["wd1"],
+      "text": [
+        "struck at the Eoforwic mint"
+      ]
+    },
+    {
+      "asks": "which coins were struck at Gipeswic",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.mint", "other_type": "mint", "other_name": "Gipeswic"}]}}]},
+      "answer": "stated",
+      "coins": ["wd2", "wd3"],
+      "text": [
+        "A silver sceatta of the Series R group, struck at the Gipeswic mint",
+        "A silver penny of Beonna, king of the East Angles, struck at the Gipeswic mint"
+      ]
+    },
+    {
+      "asks": "which coins were struck at Lundenwic",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.mint", "other_type": "mint", "other_name": "Lundenwic"}]}}]},
+      "answer": "stated",
+      "coins": ["wd4", "wd5"],
+      "text": [
+        "A gold imitation dinar of Offa, king of Mercia, struck at the Lundenwic mint",
+        "A gold mancus of Coenwulf, king of Mercia, struck at the Lundenwic mint"
+      ]
+    },
+    {
+      "asks": "which coins did the moneyer Efe strike",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.moneyer", "other_type": "person", "other_name": "Efe"}]}}]},
+      "answer": "stated",
+      "coins": ["wd3"],
+      "text": [
+        "struck at the Gipeswic mint by the moneyer Efe"
+      ]
+    },
+    {
+      "asks": "which coins did the moneyer Deigmund strike",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.moneyer", "other_type": "person", "other_name": "Deigmund"}]}}]},
+      "answer": "stated",
+      "coins": ["wd5"],
+      "text": [
+        "struck at the Lundenwic mint by the moneyer Deigmund"
+      ]
+    },
+    {
+      "asks": "which coins weigh more than 4 g",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"filters": [{"attribute": "weight", "op": "gt", "value": 4}]}}]},
+      "answer": "stated",
+      "coins": ["wd4", "wd5"],
+      "text": [
+        "Weight 4.28 g",
+        "Weight 4.33 g"
+      ]
+    },
+    {
+      "asks": "which coins weigh less than 0.9 g",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"filters": [{"attribute": "weight", "op": "lt", "value": 0.9}]}}]},
+      "answer": "stated",
+      "coins": ["wd7"],
+      "text": [
+        "Weight 0.88 g"
+      ]
+    },
+    {
+      "asks": "which gold coin was struck at Lundenwic for Coenwulf",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"filters": [{"attribute": "metal", "op": "eq", "value": "gold"}]}}, {"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.mint", "other_type": "mint", "other_name": "Lundenwic"}]}}, {"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"relations": [{"relation": "coin_fact.ruler", "other_type": "ruler", "other_name": "Coenwulf"}]}}]},
+      "answer": "stated",
+      "coins": ["wd5"],
+      "text": [
+        "A gold mancus of Coenwulf, king of Mercia, struck at the Lundenwic mint"
+      ]
+    },
+    {
+      "asks": "which coins does the text date before 710",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"filters": [{"attribute": "struck", "op": "lt", "value": 710}]}}]},
+      "answer": "stated",
+      "coins": ["wd1"],
+      "text": [
+        "The issue is conventionally placed in the reign of Aldfrith, that is between 685 and 704"
+      ]
+    },
+    {
+      "asks": "which coins does Halstead date",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"relations": [{"relation": "attribution.scholar", "other_type": "person", "other_name": "Halstead"}]}}]},
+      "answer": "stated",
+      "coins": ["wd1", "wd5"],
+      "text": [
+        "Halstead argues that the Series Y sceattas of Aldfrith, catalogue reference Wessex Down 1, belong to the first years of the reign",
+        "Both Halstead and Nkemdirim date the gold mancus of Coenwulf, catalogue reference Wessex Down 5, to between 805 and 810"
+      ]
+    },
+    {
+      "asks": "which coins does Ferreira date",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"relations": [{"relation": "attribution.scholar", "other_type": "person", "other_name": "Ferreira"}]}}]},
+      "answer": "stated",
+      "coins": ["wd1", "wd2"],
+      "text": [
+        "Ferreira dates the same Series Y sceattas of Aldfrith to the last decade of the reign",
+        "Ferreira places the Series R group between 715 and 740"
+      ]
+    },
+    {
+      "asks": "which coins does Nkemdirim date",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"relations": [{"relation": "attribution.scholar", "other_type": "person", "other_name": "Nkemdirim"}]}}]},
+      "answer": "stated",
+      "coins": ["wd3", "wd5"],
+      "text": [
+        "Nkemdirim dates the Beonna pennies of the moneyer Efe to the last years of the reign",
+        "Both Halstead and Nkemdirim date the gold mancus of Coenwulf"
+      ]
+    },
+    {
+      "asks": "which coins does Vasquez date, and on what grounds",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"relations": [{"relation": "attribution.scholar", "other_type": "person", "other_name": "Vasquez"}]}}]},
+      "answer": "stated",
+      "coins": ["wd2"],
+      "fields": {"grade": "stylistic", "proposed_date": "710"},
+      "text": [
+        "Vasquez dates the runic Series R dies to between 710 and 725 on stylistic grounds"
+      ]
+    },
+    {
+      "asks": "which coin does Halstead date before 700, and on what grounds",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"filters": [{"attribute": "proposed_date", "op": "lt", "value": 700}], "relations": [{"relation": "attribution.scholar", "other_type": "person", "other_name": "Halstead"}]}}]},
+      "answer": "stated",
+      "coins": ["wd1"],
+      "fields": {"grade": "die-link", "proposed_date": "685"},
+      "text": [
+        "between 685 and 690. The argument is a die-link"
+      ]
+    },
+    {
+      "asks": "which coin does Ferreira date after 710, and on what grounds",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"filters": [{"attribute": "proposed_date", "op": "gt", "value": 710}], "relations": [{"relation": "attribution.scholar", "other_type": "person", "other_name": "Ferreira"}]}}]},
+      "answer": "stated",
+      "coins": ["wd2"],
+      "fields": {"grade": "hoard-context", "proposed_date": "715"},
+      "text": [
+        "Ferreira places the Series R group between 715 and 740 on hoard context"
+      ]
+    },
+    {
+      "asks": "which coin does Ferreira date before 710, and on what grounds",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"filters": [{"attribute": "proposed_date", "op": "lt", "value": 710}], "relations": [{"relation": "attribution.scholar", "other_type": "person", "other_name": "Ferreira"}]}}]},
+      "answer": "stated",
+      "coins": ["wd1"],
+      "fields": {"grade": "hoard-context", "proposed_date": "695"},
+      "text": [
+        "between 695 and 704. The argument is hoard context"
+      ]
+    },
+    {
+      "asks": "which coin does Nkemdirim date before 800, and on what grounds",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"filters": [{"attribute": "proposed_date", "op": "lt", "value": 800}], "relations": [{"relation": "attribution.scholar", "other_type": "person", "other_name": "Nkemdirim"}]}}]},
+      "answer": "stated",
+      "coins": ["wd3"],
+      "fields": {"grade": "metrological", "proposed_date": "757"},
+      "text": [
+        "between 757 and 760. The argument is metrological"
+      ]
+    },
+    {
+      "asks": "which coins are dated after 800 by a scholar",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"filters": [{"attribute": "proposed_date", "op": "gt", "value": 800}]}}]},
+      "answer": "stated",
+      "coins": ["wd5"],
+      "text": [
+        "to between 805 and 810"
+      ]
+    },
+    {
+      "asks": "is any coin heavier than 5 g",
+      "query": {"target_type": "coin", "relations": [{"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"filters": [{"attribute": "weight", "op": "gt", "value": 5}]}}]},
+      "answer": "searched, not found",
+      "coins": [],
+      "why": "The seven weights the text gives run from 0.88 g to 4.33 g."
+    },
+    {
+      "asks": "does Vasquez date any coin before 700",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"filters": [{"attribute": "proposed_date", "op": "lt", "value": 700}], "relations": [{"relation": "attribution.scholar", "other_type": "person", "other_name": "Vasquez"}]}}]},
+      "answer": "searched, not found",
+      "coins": [],
+      "why": "Vasquez's one argument dates the runic Series R dies to between 710 and 725."
+    },
+    {
+      "asks": "does Vasquez date any gold coin",
+      "query": {"target_type": "coin", "relations": [{"relation": "attribution.subject", "other_type": "attribution", "where": {"relations": [{"relation": "attribution.scholar", "other_type": "person", "other_name": "Vasquez"}]}}, {"relation": "coin_fact.subject", "other_type": "coin_fact", "where": {"filters": [{"attribute": "metal", "op": "eq", "value": "gold"}]}}]},
+      "answer": "searched, not found",
+      "coins": [],
+      "why": "Vasquez's one argument is about the runic Series R dies, and the Series R sceatta is silver. Answerable because the recipe declares a coin's metal exclusive: a coin stated silver is not gold."
+    }
+  ]
+}

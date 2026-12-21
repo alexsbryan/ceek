@@ -36,7 +36,7 @@ impl DaemonInferenceClient {
         let think_budget = prompt.thinking_tokens.unwrap_or(0);
         let mode = self.structured_output_mode;
         let has_schema = prompt.response_schema.is_some();
-        let request = CompletionRequest {
+        let mut request = CompletionRequest {
             prompt: prompt.user.clone(),
             system_message: Some(prompt.system.clone()),
             model_id: Some(model.to_string()),
@@ -120,60 +120,80 @@ impl DaemonInferenceClient {
             max_tokens = ?max_tokens,
             "inference_client: dispatching /v1/chat/completions"
         );
-        let outcome = if watched(&request, mode) {
-            complete_watching_for_floods(&host, &request, &phase_label).await
-        } else {
-            host.complete(&request).await
-        };
-        heartbeat.abort();
-
-        let elapsed_ms = started.elapsed().as_millis();
-        let resp = match outcome {
-            Ok(r) => r,
-            Err(e) => {
-                tracing::warn!(
-                    phase = %phase_label,
-                    model = %model_label,
-                    elapsed_ms = elapsed_ms as u64,
-                    error = %e,
-                    "inference_client: /v1/chat/completions failed"
-                );
-                return Err(Error::Serialization(format!(
-                    "chat error from {}: {e}",
-                    self.chat_base
-                )));
+        // The first answer's cut, when the question was asked a second time
+        // with room ([`cut_at_its_cap`]): its completion tokens and its limit.
+        let mut cut_before: Option<(u64, usize)> = None;
+        let resp = loop {
+            let outcome = if watched(&request, mode) {
+                complete_watching_for_floods(&host, &request, &phase_label).await
+            } else {
+                host.complete(&request).await
+            };
+            let resp = match outcome {
+                Ok(r) => r,
+                Err(e) => {
+                    heartbeat.abort();
+                    tracing::warn!(
+                        phase = %phase_label,
+                        model = %model_label,
+                        elapsed_ms = started.elapsed().as_millis() as u64,
+                        error = %e,
+                        "inference_client: /v1/chat/completions failed"
+                    );
+                    return Err(Error::Serialization(format!(
+                        "chat error from {}: {e}",
+                        self.chat_base
+                    )));
+                }
+            };
+            self.count(&resp);
+            let Some(limit) = cut_at_its_cap(&request, &resp) else {
+                break resp;
+            };
+            let spent = resp.completion_tokens.unwrap_or(0) as u64;
+            match cut_before {
+                None => {
+                    let wider = limit + UNASKED_THINKING_ROOM;
+                    tracing::warn!(
+                        phase = %phase_label,
+                        completion_tokens = spent,
+                        limit,
+                        wider,
+                        answer_chars = resp.text.len(),
+                        "inference_client: the answer was cut at its token limit though no \
+                         thinking was asked for (a host that reasons anyway counts it inside \
+                         the limit); asked once more with room"
+                    );
+                    cut_before = Some((spent, limit));
+                    request.max_tokens = Some(wider);
+                }
+                Some((first, first_limit)) => {
+                    heartbeat.abort();
+                    return Err(Error::Serialization(format!(
+                        "chat response from {} was cut at its token limit twice and is no \
+                         answer: {first} completion tokens at a limit of {first_limit}, then \
+                         {spent} at {limit}, with no thinking asked for; the host reasons \
+                         inside the limit or the answer is longer than its composer allowed",
+                        self.chat_base
+                    )));
+                }
             }
         };
-        // A call the host answered is counted before its answer is judged: an
-        // answer with no content was still generated and paid for. Failing
-        // input, named: rung 8 attempt 6's rerun miniature (2026-12-01), one
-        // call that spent its 64,000 tokens reasoning and wrote nothing
-        // (6,957 prompt tokens) returned below before the count, so the
-        // engine counted 61 calls where the relay charged 62.
-        let total_tokens = resp.tokens_used as u64;
-        let prompt_tokens = resp.prompt_tokens as u64;
-        let completion_tokens = resp.completion_tokens.unwrap_or(0) as u64;
-        // Phase D2: bump the cumulative ledger. Relaxed ordering is
-        // sufficient — we never branch on these counts, just persist
-        // them periodically for status display.
-        self.usage.calls.fetch_add(1, Ordering::Relaxed);
-        self.usage
-            .prompt_tokens
-            .fetch_add(prompt_tokens, Ordering::Relaxed);
-        self.usage
-            .completion_tokens
-            .fetch_add(completion_tokens, Ordering::Relaxed);
-        self.usage
-            .total_tokens
-            .fetch_add(total_tokens, Ordering::Relaxed);
-        // A host that says what the call cost (a hosted relay) is counted; a
-        // host that says nothing adds no cost and no costed call.
-        if let Some(cost) = resp.cost_usd.filter(|c| c.is_finite() && *c >= 0.0) {
-            self.usage.calls_with_cost.fetch_add(1, Ordering::Relaxed);
-            self.usage
-                .cost_micro_usd
-                .fetch_add((cost * 1e6).round() as u64, Ordering::Relaxed);
+        heartbeat.abort();
+        if let Some((first, first_limit)) = cut_before {
+            tracing::warn!(
+                phase = %phase_label,
+                first_completion_tokens = first,
+                first_limit,
+                completion_tokens = resp.completion_tokens.unwrap_or(0) as u64,
+                finish_reason = ?resp.finish_reason,
+                "inference_client: the second ask, with room, did not stop at its limit; its reply is the one read"
+            );
         }
+
+        let elapsed_ms = started.elapsed().as_millis();
+        let total_tokens = resp.tokens_used as u64;
+        let completion_tokens = resp.completion_tokens.unwrap_or(0) as u64;
         // The JSON answer whichever spelling the host needed: a schema that
         // rode a function call comes back as its arguments (`oicp_client`).
         if resp.text.trim().is_empty() {
@@ -233,6 +253,77 @@ impl DaemonInferenceClient {
         }
         Ok(content)
     }
+
+    /// Count one call the host answered, before its answer is judged: an
+    /// answer with no content was still generated and paid for, and so was a
+    /// cut answer that is asked again. Failing input, named: rung 8 attempt
+    /// 6's rerun miniature (2026-12-01), one call that spent its 64,000
+    /// tokens reasoning and wrote nothing (6,957 prompt tokens) returned
+    /// before the count, so the engine counted 61 calls where the relay
+    /// charged 62.
+    fn count(&self, resp: &oicp_types::CompletionResponse) {
+        // Phase D2: bump the cumulative ledger. Relaxed ordering is
+        // sufficient — we never branch on these counts, just persist
+        // them periodically for status display.
+        self.usage.calls.fetch_add(1, Ordering::Relaxed);
+        self.usage
+            .prompt_tokens
+            .fetch_add(resp.prompt_tokens as u64, Ordering::Relaxed);
+        self.usage.completion_tokens.fetch_add(
+            resp.completion_tokens.unwrap_or(0) as u64,
+            Ordering::Relaxed,
+        );
+        self.usage
+            .total_tokens
+            .fetch_add(resp.tokens_used as u64, Ordering::Relaxed);
+        // A host that says what the call cost (a hosted relay) is counted; a
+        // host that says nothing adds no cost and no costed call.
+        if let Some(cost) = resp.cost_usd.filter(|c| c.is_finite() && *c >= 0.0) {
+            self.usage.calls_with_cost.fetch_add(1, Ordering::Relaxed);
+            self.usage
+                .cost_micro_usd
+                .fetch_add((cost * 1e6).round() as u64, Ordering::Relaxed);
+        }
+    }
+}
+
+/// Tokens added to a limit for the second ask of an answer cut at it
+/// ([`cut_at_its_cap`]). Measured once: reading the wessex-hoard sample
+/// through OpenRouter with the relay's thinking left on (2026-12-20), six of
+/// 28 card answers were cut at a limit of 288 and, asked again with room,
+/// came whole in 79 to 368 completion tokens, reasoning included. This is
+/// about five times the longest. A host is charged or timed by what it
+/// writes, not by the limit.
+const UNASKED_THINKING_ROOM: usize = 2_048;
+
+/// The token limit `resp` was cut at, when the cut is the limit's doing and
+/// not the answer's: the request sent a limit and asked for no thinking, the
+/// host stopped for length, and it had written the limit's worth of tokens
+/// (or did not say how many). A composer that plans no thinking sizes its
+/// limit for the answer alone, and a host that reasons anyway counts the
+/// reasoning inside it. Failing input, named: the wessex-hoard sample read by
+/// `qwen/qwen4-35b-a3b` through OpenRouter (four reads, 2026-12-20). RESOLVE's
+/// card questions carry a limit of 256 tokens and 16 a card; of the 23 to 29
+/// a read asked, some came back stopped for length with no content, and
+/// some with half a list (`{"groups": [[1, 6], [2, `, 368 completion tokens
+/// at a limit of 368), which was returned as the answer and kept as one in
+/// the answer store. Together they left 6 to 14 statements a read in no
+/// record, and their claims with no subject.
+///
+/// Not cut by this reading, and returned as before with a warning: a reply
+/// whose request asked for thinking (the window reader reads a cut answer's
+/// whole elements and marks the documents after the cut), one sent with no
+/// limit, and one the host stopped short of the limit (its own context ran
+/// out, which a wider limit does not mend).
+fn cut_at_its_cap(
+    request: &CompletionRequest,
+    resp: &oicp_types::CompletionResponse,
+) -> Option<usize> {
+    let limit = request.max_tokens?;
+    let stopped_for_length = matches!(resp.finish_reason, Some(oicp_types::FinishReason::Length));
+    let no_thinking_asked = request.think_budget.unwrap_or(0) == 0;
+    let at_the_limit = resp.completion_tokens.is_none_or(|n| n as usize >= limit);
+    (stopped_for_length && no_thinking_asked && at_the_limit).then_some(limit)
 }
 
 /// Whether an answer is read as it arrives, so that a whitespace flood
@@ -523,6 +614,168 @@ mod tests {
             ),
             (1, 5, 7, 12)
         );
+    }
+
+    /// A server that answers each connection in turn with the next of
+    /// `replies`, streamed: a reply is its content pieces, its finish reason
+    /// and the completion tokens its usage states. It hands back the JSON
+    /// body of every request it was sent.
+    async fn replying(
+        replies: Vec<(Vec<&'static str>, &'static str, u32)>,
+    ) -> (
+        String,
+        std::sync::Arc<std::sync::Mutex<Vec<serde_json::Value>>>,
+    ) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = asked.clone();
+        tokio::spawn(async move {
+            for (pieces, finish, completion_tokens) in replies {
+                let (mut sock, _) = listener.accept().await.unwrap();
+                // The whole request: its head, then as many bytes as the
+                // head's content-length says.
+                let mut got = Vec::new();
+                let mut buf = vec![0u8; 1 << 16];
+                let body = loop {
+                    let n = sock.read(&mut buf).await.unwrap();
+                    got.extend_from_slice(&buf[..n]);
+                    let text = String::from_utf8_lossy(&got).to_string();
+                    let Some((head, body)) = text.split_once("\r\n\r\n") else {
+                        continue;
+                    };
+                    let length: usize = head
+                        .lines()
+                        .find_map(|l| {
+                            l.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .map(|v| v.trim().parse().unwrap())
+                        })
+                        .unwrap();
+                    if body.len() >= length || n == 0 {
+                        break body.to_string();
+                    }
+                };
+                seen.lock()
+                    .unwrap()
+                    .push(serde_json::from_str(&body).unwrap());
+                let mut out = String::from(
+                    "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n",
+                );
+                for piece in pieces {
+                    let chunk = serde_json::json!({"choices": [{"delta": {"content": piece}}]});
+                    out.push_str(&format!("data: {chunk}\n\n"));
+                }
+                let end = serde_json::json!({
+                    "choices": [{"delta": {}, "finish_reason": finish}],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": completion_tokens,
+                              "total_tokens": 100 + completion_tokens}});
+                out.push_str(&format!("data: {end}\n\ndata: [DONE]\n\n"));
+                sock.write_all(out.as_bytes()).await.unwrap();
+                let _ = sock.shutdown().await;
+            }
+        });
+        (format!("http://{addr}"), asked)
+    }
+
+    /// RESOLVE's card question as its composer sends it: a schema, no
+    /// thinking planned, and a limit sized for the answer (256 tokens and 16
+    /// a card, here 7 cards).
+    fn cards_prompt() -> ChatPrompt {
+        schema_prompt()
+            .with_phase_id("resolve_cards")
+            .with_max_output_tokens(368)
+    }
+
+    /// The recorded cut (the wessex-hoard sample read through OpenRouter,
+    /// 2026-12-20, document 19's person cards: 368 completion tokens at a
+    /// limit of 368, `{"groups": [[1, 6], [2, ` written) is not the answer:
+    /// the question is asked once more with room, the second reply is the
+    /// answer, and both calls are counted.
+    #[tokio::test]
+    async fn an_answer_cut_at_its_limit_is_asked_once_more_with_room() {
+        let whole = r#"{"groups": [[1, 6], [2, 5], [3], [4], [7]]}"#;
+        let (base, asked) = replying(vec![
+            (
+                vec!["{\n  \"groups\": [\n    [1, 6],\n    [2, "],
+                "length",
+                368,
+            ),
+            (vec![whole], "stop", 420),
+        ])
+        .await;
+        let client = DaemonInferenceClient::new(base, "chat", "embed").unwrap();
+        let ledger = client.usage_ledger();
+        let text = client.complete(&cards_prompt()).await.unwrap();
+        assert_eq!(text, whole, "the cut reply is not the answer");
+        let asked = asked.lock().unwrap();
+        assert_eq!(asked.len(), 2);
+        assert_eq!(asked[0]["max_tokens"], 368);
+        assert_eq!(asked[1]["max_tokens"], 368 + super::UNASKED_THINKING_ROOM);
+        assert_eq!(asked[0]["messages"], asked[1]["messages"]);
+        let counted = ledger.snapshot();
+        assert_eq!((counted.calls, counted.completion_tokens), (2, 788));
+    }
+
+    /// The other recorded shape of that cut: the limit spent with nothing
+    /// written. It is asked again the same way.
+    #[tokio::test]
+    async fn a_limit_spent_with_nothing_written_is_asked_once_more_too() {
+        let whole = r#"{"groups": [[1, 2]]}"#;
+        let (base, asked) =
+            replying(vec![(vec![], "length", 288), (vec![whole], "stop", 300)]).await;
+        let client = DaemonInferenceClient::new(base, "chat", "embed").unwrap();
+        let text = client
+            .complete(&cards_prompt().with_max_output_tokens(288))
+            .await
+            .unwrap();
+        assert_eq!(text, whole);
+        assert_eq!(asked.lock().unwrap().len(), 2);
+    }
+
+    /// Cut again with room, it is an error that names both cuts, never an
+    /// answer, and it is not asked a third time.
+    #[tokio::test]
+    async fn an_answer_cut_twice_is_an_error_and_never_an_answer() {
+        let (base, asked) = replying(vec![
+            (vec!["{\"groups\": [[1, "], "length", 368),
+            (vec!["{\"groups\": [[1, 6], [2"], "length", 2416),
+            (vec![r#"{"groups": [[1]]}"#], "stop", 10),
+        ])
+        .await;
+        let client = DaemonInferenceClient::new(base, "chat", "embed").unwrap();
+        let failed = client
+            .complete(&cards_prompt())
+            .await
+            .expect_err("a cut answer is no answer");
+        let said = failed.to_string();
+        assert!(
+            said.contains("cut at its token limit twice")
+                && said.contains("368 completion tokens at a limit of 368")
+                && said.contains("2416 at 2416"),
+            "{said}"
+        );
+        assert_eq!(asked.lock().unwrap().len(), 2);
+    }
+
+    /// What is not that cut is returned as it was before, asked once: a
+    /// reply to a request that asked for thinking (the window reader reads a
+    /// cut answer's whole elements itself), and a reply the host stopped
+    /// short of the limit it was sent.
+    #[tokio::test]
+    async fn a_cut_the_limit_did_not_make_is_returned_as_before() {
+        let part = "{\"particulars\": [{\"ref\": \"p1\"}";
+        let (base, asked) = replying(vec![(vec![part], "length", 64_000)]).await;
+        let client = DaemonInferenceClient::new(base, "chat", "embed").unwrap();
+        let mut reader = schema_prompt().with_max_output_tokens(64_000);
+        reader.thinking_tokens = Some(22_000);
+        assert_eq!(client.complete(&reader).await.unwrap(), part);
+        assert_eq!(asked.lock().unwrap().len(), 1);
+
+        let (base, asked) = replying(vec![(vec![part], "length", 200)]).await;
+        let client = DaemonInferenceClient::new(base, "chat", "embed").unwrap();
+        assert_eq!(client.complete(&cards_prompt()).await.unwrap(), part);
+        assert_eq!(asked.lock().unwrap().len(), 1);
     }
 
     #[test]
