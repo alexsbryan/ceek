@@ -27,14 +27,18 @@ came along. They work, but they will look strange:
   matches; no entry carries one, so the shipped copy installs. To avoid the
   request, post the recipe as `recipe_toml`, or put an override in
   `<data root>/recipes/`.
-- **A record installed from layers.** `ceek install wessex-hoard-read`
-  installs the read's claims without the reader's answer for each window,
-  which published layers do not carry. A typed question the record states
-  is answered with its quotes and tokens; a question no claim answers comes
-  back `not searched`, where the store the reader built says `searched, not
-  found`, and an answer's `Searched:` line counts 0 documents (seen on that
-  record, 2026-12-20). The first question asked of such a record says so on
-  stderr, in a line that starts `from layers:`.
+- **A record installed from layers published before 2026-12-20.** Layers
+  now carry the reader's verdict on each document
+  ([Open layers](OPEN_LAYERS.md), section 9, "The reader's account"), and a
+  record installed from them answers `searched, not found` and counts the
+  documents searched as the store it was published from does;
+  `ceek install wessex-hoard-read` does. Layers published before that, or
+  from a record whose Phase 1 cache was gone, carry none: a question no
+  claim answers comes back `not searched` and an answer's `Searched:` line
+  counts 0 documents. The install says so, and so does the first question,
+  in a line on stderr that starts `from layers:`. Publishing them again from
+  the record that was read is the fix. The account names the reader model,
+  which published layers did not name before.
 - **What a published folder can still say about the publisher's machine.**
   `publish` writes a `local_file` source's folder as `{source}` in the
   layers, the published recipe and the card, and an install names the

@@ -613,6 +613,57 @@ with no source keeps `{source}`, a document outside the folder is refused by
 name, a text that says `{source}` is published and installed unchanged, and
 a package in the earlier form installs and is reported.
 
+**The reader's account** (2026-12-20). An answer says what was searched:
+which documents name the records it rests on and which of them a reader
+judged, so a question no claim answers is `searched, not found` and not
+`not searched`. That is derived from the reader's verdict on each document,
+which a build keeps in its Phase 1 cache (`enrichment/<corpus>/cache/questions.json`)
+and the layers did not carry. A record installed from layers counted 0
+documents searched, and answered `not searched` ("derived documents disagree
+with the stamped count") where the store it was published from said
+`searched, not found` (wessex-hoard-read, 2026-12-20).
+
+The cache is not published: it holds every claim the reader wrote, the
+claims that were refused with each refusal's reason, and the reader's
+questions, which is text the claims layer does not publish. `publish` writes
+the part the coverage derivation reads
+(`resolution_attest::ReadDocuments::from_sections`) and nothing else, as
+`ontology/account/read-account.json`, in the manifest under the layer
+`account` (`corpus-engine/src/read_account.rs`):
+
+```json
+{"layout": 1, "reader_model": "<the model the read was stamped with>",
+ "sections": [{"section_id": "sec_00001", "enrichment_depth": "extracted",
+               "documents": [{"document_id": "file://{source}/a.md#ordinal=0",
+                              "status": "read"}]}]}
+```
+
+`status` is one of `read`, `nothing_applicable`, `could_not_judge` and
+`not_read`; a section read whole has no `documents`. Every string in it is a
+section's id, a document's id (which the documents layer already
+publishes), one of those words, a depth, or the reader model's name, which
+the layers did not name before. The types refuse any other field, on write
+and on read (`read_account::tests::the_account_holds_ids_and_verdict_words_and_none_of_the_readers_text`).
+The document ids are written from the source's root like every other
+("Local documents").
+
+It is written when the record has a graph (`atlas/atoms.json`) and its Phase
+1 cache is there. A layer install restores it to `atlas/read-account.json`
+and says how many documents it covers; the coverage derivation reads it when
+the record has no Phase 1 cache and its graph is the one the restore wrote
+(no `trajectories.json`, which a build on the machine writes), so a record
+read again locally answers from its own cache. Layers without it install as
+before: the install says "not possible from these layers: the answer
+`searched, not found`", naming the file, and the first question says `from
+layers: ...` on stderr.
+
+`read_account_e2e` holds the publish and the restore (the published file
+has none of the reader's words and names its documents from the root),
+`atlas_resolve_tests::a_restored_graph_takes_its_sections_from_the_readers_account`
+the derivation's use of it, and `read_sample` the two answers on the shipped
+record (2026-12-20: the first watched failing with the restore switched off,
+the other two with the derivation made to ignore the account).
+
 **Installing from the layers:**
 
 1. Fetch `cec-manifest.json` first and check its sha256 against the
@@ -633,7 +684,7 @@ hash in the manifest; `shipped_read::shipped_bytes_that_do_not_match_are_refused
 The recipe's `hf_repo` is empty, and `--from <repo>` still overrides the
 source. One record ships this way, `wessex-hoard-read`: the hoard sample,
 read on 2026-12-20 by `qwen/qwen4-35b-a3b` and embedded by
-`Qwen3-Embedding-0.6B`, eight files and 322,071 bytes. An install writes
+`Qwen3-Embedding-0.6B`, nine files and 324,913 bytes. An install writes
 `wessex-hoard.md` beside the installed recipe, so its documents are named
 there (`file://<data root>/recipes/wessex-hoard-read/wessex-hoard.md#ordinal=3`),
 and `shipped_read::the_shipped_layers_name_no_path_of_the_machine_that_read_them`
@@ -655,18 +706,14 @@ which `research` reaches at `[embed]`'s `base_url` and the door by its
 (`[query]`). Every other install
 still refuses without its models, the Hub and `--from` installs included.
 
-One limit of what the layers carry shows on it (seen 2026-12-20), and the
-install names it. The layers hold the read's claims but not the
-reader's answer for each window, so the coverage record is not derived
-again: a typed question the record states is answered with its quotes and
-tokens, but a question no claim answers comes back `not searched` ("derived
-documents disagree with the stamped count"), where the store the reader
-built says `searched, not found`, and an answer's `Searched:` line counts 0
-documents. The first question asked of a record restored from layers says
-so on stderr (`from layers: ...`), where it printed the line of a
-store built with no reader before. The layers also do not name the
-reader (the ontology key's `model` is the embedding model), so the reader's
-name and the date are `READS`'s and the recipe header's.
+Its layers carry the reader's account ("The reader's account" above), so
+it answers what was searched as the store the reader built does: the gold
+question's `Searched:` line counts 20 documents, a reader judged 20, and a
+question about a record that no claim answers (the scholar Efe's
+attributions) comes back `searched, not found`, naming the reader and the 20
+documents (`read_sample`). The reader's name and the date are also in
+`READS` and the recipe header: the ontology key's `model` is the embedding
+model.
 
 The archive URL form stays `https://huggingface.co/datasets/{hf_repo}/resolve/{revision}/{path}`
 (`corpus-engine/src/engine/ingest_prebuilt.rs:90`, which uses the recipe's

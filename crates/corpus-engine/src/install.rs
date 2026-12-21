@@ -147,6 +147,10 @@ pub struct InstallReport {
     pub ontologies: usize,
     /// How the record's local documents are named here (`layer_paths`).
     pub document_paths: crate::layer_paths::DocumentPaths,
+    /// The reader's account of each document the layers carried
+    /// (`read_account`), as (documents, documents a reader judged); `None`
+    /// when they carried none.
+    pub read_account: Option<(usize, usize)>,
 }
 
 /// Fetch, verify and install `options.recipe`'s published layers.
@@ -333,6 +337,8 @@ pub async fn install_from_layers(options: InstallOptions) -> Result<InstallRepor
             .stamp_recipe_sha256(recipe_sha)?;
     }
     let ontologies = crate::index::ontology_names(&report.dest)?.len();
+    let read_account = crate::read_account::ReadAccount::restored(&report.dest.join("atlas"))?
+        .map(|a| (a.documents(), a.judged()));
     Ok(InstallReport {
         corpus_id,
         dest,
@@ -342,6 +348,7 @@ pub async fn install_from_layers(options: InstallOptions) -> Result<InstallRepor
         files: downloaded,
         ontologies,
         document_paths,
+        read_account,
     })
 }
 

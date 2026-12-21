@@ -161,6 +161,7 @@ pub const READS: &[Read] = &[Read {
             "wessex-hoard-read",
             "ontology/vocabulary/atlas-ontology.json"
         ),
+        layer!("wessex-hoard-read", "ontology/account/read-account.json"),
         layer!("wessex-hoard-read", "ontology/seeds/atoms-ann.parquet"),
         layer!("wessex-hoard-read", "ontology/seeds/atoms_ann.population"),
     ],

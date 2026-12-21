@@ -259,6 +259,7 @@ pub mod migrate;
 pub mod ontology;
 pub mod progress;
 pub mod publish;
+pub mod read_account;
 pub mod rebuild;
 pub mod recipe;
 pub mod recipe_documents;

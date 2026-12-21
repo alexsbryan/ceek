@@ -1,0 +1,92 @@
+{
+  "layout": 1,
+  "reader_model": "qwen/qwen4-35b-a3b",
+  "sections": [
+    {
+      "section_id": "sec_00001",
+      "enrichment_depth": "extracted",
+      "documents": [
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=0",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=1",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=2",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=3",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=4",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=5",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=6",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=7",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=8",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=9",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=10",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=11",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=12",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=13",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=14",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=15",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=16",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=17",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=18",
+          "status": "read"
+        },
+        {
+          "document_id": "file://{source}/wessex-hoard.md#ordinal=19",
+          "status": "read"
+        }
+      ]
+    }
+  ]
+}

@@ -37,7 +37,8 @@ fn text(out: &Output) -> String {
 }
 
 fn models_file(root: &Path, body: &str) {
-    let dir = root.join("config").join("ceek-enrich");
+    // Where the program reads it (`full_install::default_models_path`).
+    let dir = root.join("config").join("ceek");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("models.toml"), body).unwrap();
 }
@@ -111,10 +112,16 @@ fn with_no_models_file_the_guides_two_commands_give_the_gold_coins() {
         "{said}"
     );
     assert!(said.contains("models.toml"), "{said}");
+    // The layers carry the reader's verdict on each document, so the limit
+    // an install of them named before is not named.
     assert!(
-        said.contains("not possible from layers: the answer `searched, not found`"),
+        said.contains(
+            "its layers carry the reader's account of each document (20 document(s), a reader \
+             judged 20)"
+        ),
         "{said}"
     );
+    assert!(!said.contains("not possible from"), "{said}");
 
     assert!(
         said.contains("its documents are named where they are on this machine, under"),
@@ -140,14 +147,17 @@ fn with_no_models_file_the_guides_two_commands_give_the_gold_coins() {
         !shown.contains("{source}") && !shown.contains("ceek-sample"),
         "{shown}"
     );
-    // Above the answer, on stderr: where these claims came from. It printed
-    // "no reader (--no-reader): ... no read claims" over a reader's claims.
+    // Nothing above the answer says the record has no reader: it printed
+    // "no reader (--no-reader): ... no read claims" over a reader's claims,
+    // then, before the layers carried the reader's account, "from layers:
+    // ... no document counts as judged by a reader".
     let above = String::from_utf8_lossy(&ask.stderr);
-    assert!(
-        above.contains("from layers: this record's graph and claims were restored"),
-        "{above}"
-    );
     assert!(!above.contains("no read claims"), "{above}");
+    assert!(!above.contains("from layers:"), "{above}");
+    // What was searched, as the store the reader built says it: it counted
+    // 0 documents from the layers before.
+    assert_eq!(answer["coverage"]["documents_naming"], 20, "{answer}");
+    assert_eq!(answer["coverage"]["documents_judged"], 20, "{answer}");
     let rows = answer["rows"].as_array().expect("rows");
     let mut names: Vec<&str> = rows.iter().map(|r| r["name"].as_str().unwrap()).collect();
     names.sort_unstable();
@@ -188,6 +198,25 @@ fn with_no_models_file_the_guides_two_commands_give_the_gold_coins() {
     );
     let never = check(&format!("{}-never", token));
     assert!(never.contains("FAULT"), "{never}");
+
+    // A question about a record that no claim answers: the scholar Efe has
+    // no attribution. The store the reader built says the record was
+    // searched and does not state it, naming the reader and the 20
+    // documents it read; from the layers this came back `not searched`
+    // ("derived documents disagree with the stamped count") until they
+    // carried the reader's account.
+    let absent = r#"{"target_type":"attribution","relations":[{"relation":"attribution.scholar","other_type":"person","other_name":"Efe"}]}"#;
+    let ask = run(root, &["ask", ID, "--query", absent, "--json"]);
+    assert!(ask.status.success(), "ask failed:\n{}", text(&ask));
+    let answer: Value = serde_json::from_slice(&ask.stdout).expect("ask --json");
+    assert_eq!(answer["answer"], "searched, not found", "{answer}");
+    let why = answer["answer_why"].as_str().unwrap_or_default();
+    assert!(
+        why.contains(
+            "the document reader (qwen/qwen4-35b-a3b) read every one of the corpus's 20 document(s)"
+        ),
+        "{why}"
+    );
 
     // Installed, the guide offers the question alone.
     let guide = run(root, &["guide", "--json"]);

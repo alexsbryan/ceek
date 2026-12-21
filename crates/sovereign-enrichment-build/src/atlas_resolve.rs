@@ -388,7 +388,11 @@ pub fn searched_documents(corpus_id: &str, records: &[&str]) -> Result<Searched,
         .map(|r| r.to_string())
         .collect();
     let reader_model = (!everywhere.is_empty())
-        .then(|| cfg.phase_cache().stamped_model(PipelinePhase::Questions))
+        .then(|| {
+            cfg.phase_cache()
+                .stamped_model(PipelinePhase::Questions)
+                .or_else(|| restored_account(&cfg).ok().flatten()?.reader_model)
+        })
         .flatten();
     Ok(Searched {
         documents: super::searched_cache::of(&held, records),
@@ -407,6 +411,9 @@ pub fn reader_sections(cfg: &EnrichConfig) -> Result<Vec<SectionExtraction>, Str
             Ok(collect_section_extractions(&p.questions_by_chapter))
         }
         Ok(None) => {
+            if let Some(account) = restored_account(cfg)? {
+                return Ok(account.sections());
+            }
             let sections = manifest_sections(cfg)?;
             // To stderr, as `no_reader_sections` says why.
             eprintln!(
@@ -417,6 +424,34 @@ pub fn reader_sections(cfg: &EnrichConfig) -> Result<Vec<SectionExtraction>, Str
         }
         Err(e) => Err(format!("reading Phase 1 cache: {e}")),
     }
+}
+
+/// The reader's account a record restored from published layers holds
+/// (`corpus_engine::read_account`): each document's verdict with none of the
+/// reader's words, which stands in for the Phase 1 cache such a record has
+/// not. Only for a graph the restore wrote ([`restored_graph`]): one a build
+/// on this machine wrote since is not the read the account is of.
+fn restored_account(
+    cfg: &EnrichConfig,
+) -> Result<Option<corpus_engine::read_account::ReadAccount>, String> {
+    restored_account_at(&atlas_dir_for(&cfg.corpus_id))
+}
+
+fn restored_account_at(
+    atlas_dir: &Path,
+) -> Result<Option<corpus_engine::read_account::ReadAccount>, String> {
+    if !restored_graph(atlas_dir) {
+        return Ok(None);
+    }
+    corpus_engine::read_account::ReadAccount::restored(atlas_dir).map_err(|e| e.to_string())
+}
+
+/// Whether the graph in `atlas_dir` is one a restore from published layers
+/// wrote: a build on this machine writes `trajectories.json` with
+/// `atoms.json` (`write_atlas_full`), and a restore writes `atoms.json` and
+/// `edges.json` alone (`corpus_engine::ontology::restore_atlas`).
+fn restored_graph(atlas_dir: &Path) -> bool {
+    atlas_dir.join("atoms.json").is_file() && !atlas_dir.join("trajectories.json").is_file()
 }
 
 fn no_reader_line(sections: usize) -> String {
@@ -436,9 +471,7 @@ fn no_reader_line(sections: usize) -> String {
 /// directly above the read claims of wessex-hoard-read installed from its
 /// layers (2026-12-20).
 fn uncached_sections_line(atlas_dir: &Path, sections: usize) -> String {
-    let restored =
-        atlas_dir.join("atoms.json").is_file() && !atlas_dir.join("trajectories.json").is_file();
-    if restored {
+    if restored_graph(atlas_dir) {
         format!(
             "  from layers: this record's graph and claims were restored from its published \
              layers, which carry no reader's record of each section; {sections} section(s) \

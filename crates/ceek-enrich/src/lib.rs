@@ -838,6 +838,20 @@ async fn install(args: &[String]) -> i32 {
                             DocumentPaths::NotLocal => {}
                         }
                     }
+                    // What its answers can say of a question nothing in it
+                    // answers (`corpus_engine::read_account`). Seen on
+                    // wessex-hoard-read, 2026-12-20: such a question came
+                    // back `searched, not found` from the store the reader
+                    // built and `not searched` from its layers installed,
+                    // which held the claims and not the reader's verdict on
+                    // each document.
+                    if report.ontologies > 0 {
+                        println!(
+                            "  {}: {}",
+                            report.corpus_id,
+                            read_account_line(report.read_account)
+                        );
+                    }
                     // A declared ontology's typed queries build their coverage
                     // record from the corpus's enrichment config, which a
                     // build's `init` writes and a layer install had not: the
@@ -1077,6 +1091,25 @@ fn hf_token() -> Option<String> {
         .filter(|t| !t.is_empty())
 }
 
+/// What a layer install says of the reader's account its layers carried
+/// or did not, as (documents, documents a reader judged).
+fn read_account_line(account: Option<(usize, usize)>) -> String {
+    match account {
+        Some((documents, judged)) => format!(
+            "its layers carry the reader's account of each document ({documents} document(s), \
+             a reader judged {judged}), so a question nothing in it answers comes back \
+             `searched, not found` where the record it was published from says so"
+        ),
+        None => format!(
+            "not possible from these layers: the answer `searched, not found`. They carry no \
+             reader's account of each document ({}/{}), so a question no claim answers comes \
+             back `not searched`",
+            corpus_engine::read_account::ACCOUNT_DIR,
+            corpus_engine::read_account::ACCOUNT_FILE
+        ),
+    }
+}
+
 /// A published folder's `recipe.toml` and card, with the source's root
 /// written as the layers write it (`corpus_engine::layer_paths`). The two
 /// are outside the manifest, and the engine writes them as the publisher's
@@ -1186,17 +1219,6 @@ fn shipped_read_lines(
              base_url = \"<its server>\""
         ));
     }
-    // Seen on this sample, 2026-12-20: a question naming a record that no
-    // claim answers came back `searched, not found` from the store the
-    // reader built and `not searched` ("derived documents disagree with the
-    // stamped count") from its layers installed, which hold the claims but
-    // not the reader's answer for each window.
-    lines.push(
-        "not possible from layers: the answer `searched, not found`. The layers hold the read's \
-         claims, not the reader's account of each document, so a question no claim answers \
-         comes back `not searched`"
-            .to_string(),
-    );
     lines.push(format!(
         "it answers a typed query now, with no model: {}\n      {program} ask {} --query '{}'",
         read.question, read.id, read.typed_query
@@ -3436,6 +3458,30 @@ mod publish_paths_tests {
              `recipe.toml` here has its source path written from the source's root, `{source}`. \
              The recipe sha256 this card and the manifest give is of the recipe the record was \
              built from, with the path as it was on that machine.\n"
+        );
+    }
+}
+
+#[cfg(test)]
+mod read_account_line_tests {
+    use super::read_account_line;
+
+    #[test]
+    fn an_install_says_whether_its_layers_carry_the_readers_account() {
+        let carried = read_account_line(Some((20, 19)));
+        assert!(
+            carried.contains("(20 document(s), a reader judged 19)")
+                && carried.contains("`searched, not found`"),
+            "{carried}"
+        );
+        assert!(!carried.contains("not possible"), "{carried}");
+        // Layers published without it say so, and name the file.
+        let none = read_account_line(None);
+        assert!(
+            none.starts_with("not possible from these layers: the answer `searched, not found`")
+                && none.contains("ontology/account/read-account.json")
+                && none.contains("`not searched`"),
+            "{none}"
         );
     }
 }

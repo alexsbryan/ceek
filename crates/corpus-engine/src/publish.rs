@@ -653,6 +653,46 @@ async fn write_repo(
             });
         }
     }
+    // The reader's verdict on each document, with none of its words
+    // (`read_account`), from the build's Phase 1 cache when it is there: an
+    // installed record then says which documents a reader judged, and
+    // answers `searched, not found` where the record it came from does. A
+    // record built with no reader, or one whose cache is gone, publishes
+    // none, and an install of it says so. Neither does a read with no graph
+    // made of it yet: the account is of the read the records came from.
+    let has_graph = options
+        .corpus_root
+        .join("atlas")
+        .join("atoms.json")
+        .is_file();
+    let account = match &options.enrichment_dir {
+        Some(dir) if has_graph => crate::read_account::ReadAccount::of_cache(&dir.join("cache"))?,
+        _ => None,
+    };
+    if let Some(account) = account {
+        let rel = format!(
+            "{}/{}",
+            crate::read_account::ACCOUNT_DIR,
+            crate::read_account::ACCOUNT_FILE
+        );
+        let dst = staging.join(&rel);
+        if let Some(parent) = dst.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(&dst, account.to_json()?)?;
+        relocated += relocate(&dst)?;
+        let bytes = fs::metadata(&dst)?.len();
+        let sha256 = Sha256Hash::of_reader(File::open(&dst)?)?.to_hex();
+        published_bytes += bytes;
+        files.push(PublishedFile {
+            layer: crate::read_account::LAYER.into(),
+            ontology: None,
+            path: rel,
+            sha256,
+            bytes,
+            rows: account.documents() as u64,
+        });
+    }
     // The tables the current relations are pinned to, so a checker given the
     // package reopens a cited table relation's row as it reopens a claim's
     // span (VERIFY_SPEC.md, "table relations"; the operator's act of

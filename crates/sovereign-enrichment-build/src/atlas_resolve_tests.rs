@@ -269,3 +269,43 @@ fn a_graph_restored_from_layers_is_not_called_a_no_reader_build() {
         "{built}"
     );
 }
+
+/// A record restored from layers that carry the reader's account
+/// (`corpus_engine::read_account`) derives its coverage from it: each
+/// document's verdict, in sections that hold no claim. A graph a build here
+/// wrote since does not take it, and neither does a record with none.
+#[test]
+fn a_restored_graph_takes_its_sections_from_the_readers_account() {
+    use corpus_engine::enrichment::atlas::resolution_attest::ReadDocuments;
+    use corpus_engine::read_account::ACCOUNT_FILE;
+    let dir = tempfile::tempdir().unwrap();
+    let atlas = dir.path().join("atlas");
+    std::fs::create_dir_all(&atlas).unwrap();
+    std::fs::write(atlas.join("atoms.json"), "{}").unwrap();
+    // Restored with no account: none, as before.
+    assert!(restored_account_at(&atlas).unwrap().is_none());
+    std::fs::write(
+        atlas.join(ACCOUNT_FILE),
+        r#"{"layout": 1, "reader_model": "a-reader", "sections": [
+            {"section_id": "sec-1", "enrichment_depth": "extracted", "documents": [
+                {"document_id": "doc-a", "status": "read"},
+                {"document_id": "doc-b", "status": "could_not_judge"}]}]}"#,
+    )
+    .unwrap();
+    let account = restored_account_at(&atlas).unwrap().expect("the account");
+    assert_eq!(account.reader_model.as_deref(), Some("a-reader"));
+    let sections = account.sections();
+    assert_eq!(sections.len(), 1);
+    assert!(sections[0].claims.is_empty());
+    let read = ReadDocuments::from_sections(&sections);
+    assert_eq!(read.verdict("sec-1", "doc-a"), "read");
+    assert_eq!(read.verdict("sec-1", "doc-b"), "could not judge");
+    // An account this build cannot read is an error that names it, not a
+    // record with no reader.
+    std::fs::write(atlas.join(ACCOUNT_FILE), r#"{"layout": 2, "sections": []}"#).unwrap();
+    let refused = restored_account_at(&atlas).unwrap_err();
+    assert!(refused.contains("layout 2"), "{refused}");
+    // Built on this machine since: the account is of another read.
+    std::fs::write(atlas.join("trajectories.json"), "{}").unwrap();
+    assert!(restored_account_at(&atlas).unwrap().is_none());
+}

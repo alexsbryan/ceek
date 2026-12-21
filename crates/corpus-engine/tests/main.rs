@@ -101,6 +101,8 @@ mod provider_conformance;
 mod publish_layers;
 #[path = "main/query_sharing_cache_invalidation.rs"]
 mod query_sharing_cache_invalidation;
+#[path = "main/read_account_e2e.rs"]
+mod read_account_e2e;
 #[path = "main/recipe_back_compat.rs"]
 mod recipe_back_compat;
 #[path = "main/recipe_domain_gate.rs"]

@@ -16,7 +16,7 @@ use corpus_index::index::read_documents_layer;
 use corpus_index::types::EmbedFn;
 use kernel_types::{Custody, Sha256Hash};
 
-const ID: &str = "paths-fixture";
+pub(super) const ID: &str = "paths-fixture";
 
 fn recipe_text(source: &Path) -> String {
     format!(
@@ -29,7 +29,7 @@ fn recipe_text(source: &Path) -> String {
     )
 }
 
-fn notes(dir: &Path) -> PathBuf {
+pub(super) fn notes(dir: &Path) -> PathBuf {
     std::fs::create_dir_all(dir).unwrap();
     std::fs::write(
         dir.join("a.md"),
@@ -42,6 +42,14 @@ fn notes(dir: &Path) -> PathBuf {
 
 /// A record read from `<dir>/home-ana/notes`, published to `<dir>/published`.
 async fn published(dir: &Path) -> (PathBuf, PathBuf, corpus_engine::publish::PublishReport) {
+    let (source, recipe_path) = built(dir).await;
+    let (dest, report) = publish_from(dir, recipe_path, None, "published").await;
+    (source, dest, report)
+}
+
+/// A record read from `<dir>/home-ana/notes` into `<dir>/indexes`: its
+/// source folder and its recipe.
+pub(super) async fn built(dir: &Path) -> (PathBuf, PathBuf) {
     // The folder may already hold more than the two notes.
     let source = notes(&dir.join("home-ana").join("notes"));
     let recipe_path = dir.join("recipes").join(ID).join("recipe.toml");
@@ -55,19 +63,28 @@ async fn published(dir: &Path) -> (PathBuf, PathBuf, corpus_engine::publish::Pub
         )
         .await
         .expect("ingest");
-    let dest = dir.join("published");
+    (source, recipe_path)
+}
+
+pub(super) async fn publish_from(
+    dir: &Path,
+    recipe_path: PathBuf,
+    enrichment_dir: Option<PathBuf>,
+    into: &str,
+) -> (PathBuf, corpus_engine::publish::PublishReport) {
+    let dest = dir.join(into);
     let report = publish_corpus(PublishOptions {
         corpus_root: dir.join("indexes").join(ID),
         recipe_path,
         dest: dest.clone(),
         grant: Custody::PublicWeb,
         hf_repo: None,
-        enrichment_dir: None,
+        enrichment_dir,
         snapshot: false,
     })
     .await
     .expect("publish");
-    (source, dest, report)
+    (dest, report)
 }
 
 fn engine_at(dir: &Path) -> Arc<CorpusEngine> {
@@ -84,7 +101,7 @@ fn engine_at(dir: &Path) -> Arc<CorpusEngine> {
     )
 }
 
-async fn install(
+pub(super) async fn install(
     package: &Path,
     source: &Path,
     index_dir: PathBuf,
@@ -105,7 +122,7 @@ async fn install(
     .expect("install")
 }
 
-fn doc_ids(root: &Path) -> Vec<String> {
+pub(super) fn doc_ids(root: &Path) -> Vec<String> {
     let mut ids: Vec<String> = read_documents_layer(root)
         .unwrap()
         .into_iter()

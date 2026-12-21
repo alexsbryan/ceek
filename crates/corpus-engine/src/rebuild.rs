@@ -246,6 +246,18 @@ pub async fn rebuild_from_layers(options: RebuildOptions) -> Result<RebuildRepor
         std::fs::create_dir_all(&atlas)?;
         std::fs::copy(&vocabulary, atlas.join("ontology.json"))?;
     }
+    // The reader's account of each document, when the package carries it
+    // (`read_account`): read first, so one this build cannot read is refused
+    // here and not at the first question.
+    let account_dir = options.source_root.join(crate::read_account::ACCOUNT_DIR);
+    if crate::read_account::ReadAccount::restored(&account_dir)?.is_some() {
+        let atlas = options.dest.join("atlas");
+        std::fs::create_dir_all(&atlas)?;
+        std::fs::copy(
+            account_dir.join(crate::read_account::ACCOUNT_FILE),
+            atlas.join(crate::read_account::ACCOUNT_FILE),
+        )?;
+    }
     // The seed table, when the package carries it (`seeds_layer`), after
     // the atoms and the vocabulary it is fresh against.
     let atlas = options.dest.join("atlas");

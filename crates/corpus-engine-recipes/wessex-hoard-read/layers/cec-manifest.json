@@ -100,6 +100,14 @@
       "sha256": "12543c43ac63b2dc9026d8323a96b545bc8ca2ece3de4a89854264e611ad1be8",
       "bytes": 100,
       "rows": 0
+    },
+    {
+      "path": "ontology/account/read-account.json",
+      "layer": "account",
+      "ontology": null,
+      "sha256": "23e02b98028a6fb5ccf043bfda7ba9eb98a468a3c591d271aa2170a594463070",
+      "bytes": 2561,
+      "rows": 20
     }
   ],
   "document_paths": {
@@ -107,7 +115,8 @@
     "files": [
       "documents/part-00000.parquet",
       "chunks/part-00000.parquet",
-      "ontology/atlas/part-00000.parquet"
+      "ontology/atlas/part-00000.parquet",
+      "ontology/account/read-account.json"
     ]
   }
 }
