@@ -116,6 +116,11 @@ fn with_no_models_file_the_guides_two_commands_give_the_gold_coins() {
         "{said}"
     );
 
+    assert!(
+        said.contains("its documents are named where they are on this machine, under"),
+        "{said}"
+    );
+
     // Its second command, as printed: the typed question.
     let mut args: Vec<&str> = commands[1][1..].iter().map(String::as_str).collect();
     args.push("--json");
@@ -123,6 +128,18 @@ fn with_no_models_file_the_guides_two_commands_give_the_gold_coins() {
     assert!(ask.status.success(), "ask failed:\n{}", text(&ask));
     let answer: Value = serde_json::from_slice(&ask.stdout).expect("ask --json");
     assert_eq!(answer["answer"], "stated", "{answer}");
+    // Each row's document is the newcomer's own copy of the source, which
+    // the install wrote beside the recipe: not a path of the machine that
+    // read the record, and not a relative name.
+    let shown = String::from_utf8_lossy(&ask.stdout);
+    assert!(
+        shown.contains("/data/recipes/wessex-hoard-read/wessex-hoard.md#ordinal="),
+        "{shown}"
+    );
+    assert!(
+        !shown.contains("{source}") && !shown.contains("ceek-sample"),
+        "{shown}"
+    );
     // Above the answer, on stderr: where these claims came from. It printed
     // "no reader (--no-reader): ... no read claims" over a reader's claims.
     let above = String::from_utf8_lossy(&ask.stderr);

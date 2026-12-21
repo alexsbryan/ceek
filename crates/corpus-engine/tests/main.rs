@@ -61,6 +61,8 @@ mod inline_recipe_e2e;
 mod install_layers_e2e;
 #[path = "main/investigation_pipeline_e2e.rs"]
 mod investigation_pipeline_e2e;
+#[path = "main/layer_paths_e2e.rs"]
+mod layer_paths_e2e;
 #[path = "main/migrate_layers.rs"]
 mod migrate_layers;
 #[path = "main/on_demand_guard.rs"]

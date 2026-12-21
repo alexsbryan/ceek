@@ -145,6 +145,8 @@ pub struct InstallReport {
     pub text_bytes: u64,
     pub files: usize,
     pub ontologies: usize,
+    /// How the record's local documents are named here (`layer_paths`).
+    pub document_paths: crate::layer_paths::DocumentPaths,
 }
 
 /// Fetch, verify and install `options.recipe`'s published layers.
@@ -282,6 +284,16 @@ pub async fn install_from_layers(options: InstallOptions) -> Result<InstallRepor
             }
         }
     }
+    // Every byte is verified against the manifest by now. The documents'
+    // names are settled before the index is built from them, so the index,
+    // the records store and the layers it keeps all name them one way.
+    let document_paths = match crate::layer_paths::settle(&manifest, &staging, &options.recipe) {
+        Ok(paths) => paths,
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&staging);
+            return Err(e);
+        }
+    };
     let meta = RebuildMeta {
         corpus_id: corpus_id.clone(),
         corpus_name: options.recipe.corpus.name.clone(),
@@ -329,6 +341,7 @@ pub async fn install_from_layers(options: InstallOptions) -> Result<InstallRepor
         text_bytes: report.text_bytes,
         files: downloaded,
         ontologies,
+        document_paths,
     })
 }
 

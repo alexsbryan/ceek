@@ -219,6 +219,13 @@ corpus:
             "sha256": "...", "bytes": 0, "rows": 0}]}
 ```
 
+A record that names local documents has one more entry,
+`"document_paths": {"root": "{source}", "files": ["documents/part-00000.parquet", ...]}`:
+the name the source's folder is written as in the layers, and the files it
+is written in (§9, "Local documents"). `layout` stays 1: a reader that does
+not know the entry reads the same columns and shows the documents by their
+relative names.
+
 **The card.** `README.md` carries:
 
 - YAML `license:`: the recipe's `[corpus] license` mapped to a Hub id, else
@@ -531,6 +538,8 @@ chunks and embeddings) to a local repo; `<corpus> <hf-repo>` stages under
    atoms took ~3 h on a 4-slot llama-server against a 415 MB download (2026-12-19;
    `seeds_layer::a_fresh_seed_table_is_published_and_restored_fresh`). A package without it installs as
    before, and the install embeds the atoms itself;
+   writes every local document's name from the source's root, not as its path on this machine
+   ("Local documents" below);
 3. reports the published footprint (published layer bytes ÷ text bytes);
 4. with `--upload`, uploads with `hf upload --repo-type=dataset`. The upload
    is the Store's (`docs/TWO_SYSTEMS.md` §4.8), and `HF_TOKEN` is the Hub
@@ -545,6 +554,64 @@ index and rebuilds it from the layers, leaving the layers in place.
 The `parquet` crate (57.3.1) has no content-defined chunking for HF's Xet
 dedup, so a changed shard re-uploads whole. That is bounded by the 1 GiB
 shard.
+
+**Local documents** (2026-12-20). The markdown reader names a document
+`file://` and its absolute path, and the documents, chunks and ontology
+layers and every pin repeat that name. Published as it was, it gave away the
+publisher's folder names and pointed an installed record's citations at
+files that were not there. So, for a recipe whose `[acquire]` is
+`local_file` (`corpus-engine/src/layer_paths.rs`):
+
+- `publish` writes the source's folder (the path itself when it is a folder,
+  else the folder the file is in; as the recipe spells it and with its links
+  resolved) as `{source}` in every string cell of the layer files it copies
+  (documents, chunks, embeddings, the ontology families, disagreements, the
+  vocabulary, `revisions/`), before it hashes them. A document id reads
+  `file://{source}/notes/a.md#ordinal=3`. A file with nothing to replace is
+  copied byte for byte, as before. The manifest's `document_paths` names
+  `{source}` and lists the files it was written in. The index the publisher
+  built is not touched;
+- it refuses, naming the document, a `file://` document that is not under
+  that folder, and a document whose own text holds the folder's path (the
+  text is published as it is, so the path would be);
+- the name stands for the folder and nothing else. When a document's id,
+  title, url, metadata or text already says `{source}`, the folder is
+  published as `{source-2}` (then `{source-3}`, to 16), and the manifest
+  says which; a file that would hold both is refused;
+- `ceek-enrich publish` also writes the folder as that name in the published
+  `recipe.toml` and the card, which the engine writes as the recipe has
+  them, and says in the card that the recipe sha256 is of the recipe as it
+  was built from. The `tables/` are not rewritten (the relations pin their
+  bytes), and neither is the snapshot archive, which is the index as built:
+  `publish` warns that it carries the paths, and `--no-snapshot` leaves it
+  out;
+- an install, after every file has been checked against the manifest and
+  before the index is built, writes its own folder back in the listed files
+  when the source is on that machine: the recipe's `local_file` path is
+  absolute and exists, and every document is under it. The record then
+  names its documents as one built there would
+  (`file:///home/you/notes/a.md#ordinal=3`), and the install says under
+  which folder. Otherwise the names stay relative and the install says so,
+  naming `{source}`;
+- layers published before this (no `document_paths`, and `file:///` document
+  ids) install as they are; the install says they carry the publisher's
+  absolute paths and shows the first. Nothing in them is rewritten.
+
+A citation token names the digest of the records store it was issued from
+(`cite:<corpus>:atlas:<sha256 of atoms.json>:<claim>`), and the store holds
+each claim's document name. So a record installed where its source is has
+its own digest, as a record built there would, and a token copied from the
+publisher's machine does not open in it; the manifest's
+`atlas.atoms_sha256` is still the publisher's, and `ceek-enrich verify
+<the published folder>` holds the publisher's tokens as before. Claim and
+record ids do not depend on the path and are the same everywhere.
+
+`layer_paths_e2e` holds it: a published folder has no byte of the folder the
+source was read in (watched failing with the rewrite off, 2026-12-20), an
+install beside another copy of the source names the documents there, one
+with no source keeps `{source}`, a document outside the folder is refused by
+name, a text that says `{source}` is published and installed unchanged, and
+a package in the earlier form installs and is reported.
 
 **Installing from the layers:**
 
@@ -566,7 +633,15 @@ hash in the manifest; `shipped_read::shipped_bytes_that_do_not_match_are_refused
 The recipe's `hf_repo` is empty, and `--from <repo>` still overrides the
 source. One record ships this way, `wessex-hoard-read`: the hoard sample,
 read on 2026-12-20 by `qwen/qwen4-35b-a3b` and embedded by
-`Qwen3-Embedding-0.6B`, eight files and 322,556 bytes.
+`Qwen3-Embedding-0.6B`, eight files and 322,071 bytes. An install writes
+`wessex-hoard.md` beside the installed recipe, so its documents are named
+there (`file://<data root>/recipes/wessex-hoard-read/wessex-hoard.md#ordinal=3`),
+and `shipped_read::the_shipped_layers_name_no_path_of_the_machine_that_read_them`
+reads every string cell of the shipped layers for a path (`cargo xtask
+private` reads tracked files for one home folder's name, and cannot read a
+compressed column). `scripts/republish-shipped-read.sh <data root>` replaces
+the shipped layers and the pin with a publish of the read that data root
+holds.
 
 Such an install is the one install that needs no model named. With no embed
 model (`--embed-model`, or `[embed]` in the models file) there is nothing to
@@ -580,8 +655,8 @@ which `research` reaches at `[embed]`'s `base_url` and the door by its
 (`[query]`). Every other install
 still refuses without its models, the Hub and `--from` installs included.
 
-Two limits of what the layers carry show on it (seen 2026-12-20), and the
-install names the first. The layers hold the read's claims but not the
+One limit of what the layers carry shows on it (seen 2026-12-20), and the
+install names it. The layers hold the read's claims but not the
 reader's answer for each window, so the coverage record is not derived
 again: a typed question the record states is answered with its quotes and
 tokens, but a question no claim answers comes back `not searched` ("derived
@@ -589,10 +664,7 @@ documents disagree with the stamped count"), where the store the reader
 built says `searched, not found`, and an answer's `Searched:` line counts 0
 documents. The first question asked of a record restored from layers says
 so on stderr (`from layers: ...`), where it printed the line of a
-store built with no reader before. And the document ids are the paths the
-source had on the machine that read it, as `publish` writes them for any
-record the markdown reader read ([Rough edges](ROUGH_EDGES.md)); this one
-was read in `/private/tmp/ceek-sample/`. The layers also do not name the
+store built with no reader before. The layers also do not name the
 reader (the ontology key's `model` is the embedding model), so the reader's
 name and the date are `READS`'s and the recipe header's.
 

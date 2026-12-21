@@ -806,6 +806,29 @@ async fn install(args: &[String]) -> i32 {
                         report.files
                     );
                     println!("  index: {}", report.dest.display());
+                    // Where its documents are named from (`layer_paths`): on
+                    // this machine, relative, or as an earlier publish left
+                    // them. Said, never settled in silence.
+                    {
+                        use corpus_engine::layer_paths::DocumentPaths;
+                        let id = &report.corpus_id;
+                        match &report.document_paths {
+                            DocumentPaths::Here { root } => println!(
+                                "  {id}: its documents are named where they are on this \
+                                 machine, under {root}"
+                            ),
+                            DocumentPaths::Relative { name } => println!(
+                                "  {id}: its documents are named relative to the source it was \
+                                 read from, written `{name}`: that source is not on this machine"
+                            ),
+                            DocumentPaths::Absolute { first } => println!(
+                                "  {id}: these layers were published in the earlier form: its \
+                                 documents are named by the publisher's absolute paths (the \
+                                 first: {first}), kept as published"
+                            ),
+                            DocumentPaths::NotLocal => {}
+                        }
+                    }
                     // A declared ontology's typed queries build their coverage
                     // record from the corpus's enrichment config, which a
                     // build's `init` writes and a layer install had not: the
@@ -1046,6 +1069,47 @@ fn hf_token() -> Option<String> {
         .ok()
         .map(|t| t.trim().to_string())
         .filter(|t| !t.is_empty())
+}
+
+/// A published folder's `recipe.toml` and card, with the source's root
+/// written as the layers write it (`corpus_engine::layer_paths`). The two
+/// are outside the manifest, and the engine writes them as the publisher's
+/// recipe has them, its source path included (wessex-hoard-read's published
+/// recipe read `path = "/private/tmp/ceek-sample/..."`, 2026-12-20).
+fn publish_recipe_and_card_from_root(
+    dest: &std::path::Path,
+    roots: &[String],
+    root_name: &str,
+) -> Result<(), String> {
+    use corpus_engine::layer_paths::{Rewrite, rewrite_file};
+    let from_root = Rewrite {
+        from: roots,
+        to: root_name,
+        bounded: true,
+        refuse: None,
+    };
+    let card = dest.join("README.md");
+    if card.is_file() {
+        rewrite_file(&card, &from_root).map_err(|e| format!("README.md: {e}"))?;
+    }
+    let recipe = dest.join("recipe.toml");
+    if !recipe.is_file() {
+        return Ok(());
+    }
+    let changed = rewrite_file(&recipe, &from_root).map_err(|e| format!("recipe.toml: {e}"))?;
+    // The card and the manifest give the sha256 of the recipe the record was
+    // built from, which the file beside them no longer is.
+    if changed > 0 && card.is_file() {
+        let note = format!(
+            "\n`recipe.toml` here has its source path written from the source's root, \
+             `{root_name}`. The recipe sha256 this card and the manifest give is of the \
+             recipe the record was built from, with the path as it was on that machine.\n"
+        );
+        let mut text = std::fs::read_to_string(&card).map_err(|e| format!("README.md: {e}"))?;
+        text.push_str(&note);
+        std::fs::write(&card, text).map_err(|e| format!("README.md: {e}"))?;
+    }
+    Ok(())
 }
 
 /// The embed space a shipped record's own manifest names: the model and its
@@ -1808,6 +1872,11 @@ async fn publish(args: &[String]) -> i32 {
     let enrichment_dir = paths::data_root()
         .join("enrichment")
         .join(corpus.id().as_str());
+    // The source's folder, for the two files of the published folder the
+    // engine writes as they are (below).
+    let source_roots = corpus_engine::Recipe::from_file(&recipe_path)
+        .map(|r| corpus_engine::layer_paths::acquire_roots(&r, recipe_path.parent()))
+        .unwrap_or_default();
     let options = corpus_engine::publish::PublishOptions {
         corpus_root: root.clone(),
         recipe_path,
@@ -1873,6 +1942,25 @@ async fn publish(args: &[String]) -> i32 {
             }
             println!("  card: {}/README.md", report.dest.display());
             println!("  manifest: {}/cec-manifest.json", report.dest.display());
+            if let Some(name) = &report.source_root_name {
+                println!(
+                    "  documents: named from the source's root, written `{name}`, in {} \
+                     cell(s) and file(s); no layer carries their path on this machine",
+                    report.source_root_cells
+                );
+                if let Err(e) = publish_recipe_and_card_from_root(&report.dest, &source_roots, name)
+                {
+                    eprintln!("error: {e}");
+                    return 1;
+                }
+                if report.snapshot.is_some() {
+                    println!(
+                        "  warning: the snapshot archive is the index as it was built, and names \
+                         the documents by their paths on this machine; publish with \
+                         --no-snapshot to leave it out"
+                    );
+                }
+            }
             if let Some(snapshot) = &report.snapshot {
                 println!(
                     "  snapshot: {}/{} ({} bytes)",
@@ -3315,5 +3403,33 @@ mod refresh_tests {
             .map(|p| p.display().to_string())
             .collect();
         assert_eq!(got, ["_downloads/sf", "sf", "sf-partition-n1"]);
+    }
+}
+
+#[cfg(test)]
+mod publish_paths_tests {
+    use super::publish_recipe_and_card_from_root;
+
+    #[test]
+    fn a_published_recipe_and_card_do_not_name_the_source_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let recipe = "[acquire]\ntype = \"local_file\"\npath = \"/home/ana/notes/a.md\"\n";
+        let card = "# Notes\n\nSource: /home/ana/notes/a.md (see /home/ana/notes-old)\n";
+        std::fs::write(dir.path().join("recipe.toml"), recipe).unwrap();
+        std::fs::write(dir.path().join("README.md"), card).unwrap();
+        publish_recipe_and_card_from_root(dir.path(), &["/home/ana/notes".to_string()], "{source}")
+            .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("recipe.toml")).unwrap(),
+            "[acquire]\ntype = \"local_file\"\npath = \"{source}/a.md\"\n"
+        );
+        // Another folder that begins with the same letters is not the root.
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("README.md")).unwrap(),
+            "# Notes\n\nSource: {source}/a.md (see /home/ana/notes-old)\n\n\
+             `recipe.toml` here has its source path written from the source's root, `{source}`. \
+             The recipe sha256 this card and the manifest give is of the recipe the record was \
+             built from, with the path as it was on that machine.\n"
+        );
     }
 }

@@ -34,8 +34,8 @@
         {
           "path": "ontology/atlas/part-00000.parquet",
           "layer": "ontology",
-          "sha256": "2ca3517315c974cdd30e149ce40dca75d48757be8d1d82e9c618a55cd4ef7642",
-          "bytes": 27785,
+          "sha256": "02d7c1bcbf80d2e0e18afd72c6228304563907afe2d964b4539d38b40467361a",
+          "bytes": 27607,
           "rows": 197
         }
       ]
@@ -49,16 +49,16 @@
       "path": "documents/part-00000.parquet",
       "layer": "documents",
       "ontology": null,
-      "sha256": "eda4030e56f0466e8505f1fdb5107a4f5864c1305cd894e15190d1fa0f63c473",
-      "bytes": 12175,
+      "sha256": "566cb2a4eacb30fb51b1091402063cbdec33596e4eb84370322d7023c64e752f",
+      "bytes": 11845,
       "rows": 20
     },
     {
       "path": "chunks/part-00000.parquet",
       "layer": "chunks",
       "ontology": null,
-      "sha256": "bb152149ed21678d8e278a2e13de238654bf853fdc9ffd9b56b718b929c13e23",
-      "bytes": 10116,
+      "sha256": "01df7dc66efdecaf0b65f23a222c52b08d8bc6ae6ea8440483a31c1b398672fa",
+      "bytes": 9953,
       "rows": 20
     },
     {
@@ -73,8 +73,8 @@
       "path": "ontology/atlas/part-00000.parquet",
       "layer": "ontology",
       "ontology": "atlas",
-      "sha256": "2ca3517315c974cdd30e149ce40dca75d48757be8d1d82e9c618a55cd4ef7642",
-      "bytes": 27785,
+      "sha256": "02d7c1bcbf80d2e0e18afd72c6228304563907afe2d964b4539d38b40467361a",
+      "bytes": 27607,
       "rows": 197
     },
     {
@@ -101,5 +101,13 @@
       "bytes": 100,
       "rows": 0
     }
-  ]
+  ],
+  "document_paths": {
+    "root": "{source}",
+    "files": [
+      "documents/part-00000.parquet",
+      "chunks/part-00000.parquet",
+      "ontology/atlas/part-00000.parquet"
+    ]
+  }
 }

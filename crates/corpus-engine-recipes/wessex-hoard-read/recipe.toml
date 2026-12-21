@@ -9,17 +9,18 @@
 # were embedded by Qwen3-Embedding-0.6B (Q8_0 GGUF on llama.cpp's
 # llama-server, --pooling last). Read on 2026-12-20 by
 # `ceek-enrich install <this recipe, without its [prebuilt] block>`, a debug
-# build of commit 486e27c, then `ceek-enrich publish wessex-hoard-read --out
-# <dir> --no-snapshot`. 20 documents, 22 records (7 coin, 6 person, 5 ruler,
+# build of commit 486e27c, and published from that read by
+# scripts/republish-shipped-read.sh. 20 documents, 22 records (7 coin, 6 person, 5 ruler,
 # 4 mint), 84 claims, 8 drops: 8 claims left with no subject, where the
 # resolve step gave no answer for a person, a ruler or a mint. The ruler
 # Beonna has two records (four claims name one, three the other). The layers
 # name the embedding model (the manifest's embed space) but not the reader:
 # the reader's name and the date are this comment's and `READS`'s.
 #
-# It was read in a folder made for it, so its documents are named
-# file:///private/tmp/ceek-sample/wessex-hoard-read/wessex-hoard.md#ordinal=N:
-# the record's names for its documents, not files on your machine. The text
+# Its layers name its documents from the source's root
+# (file://{source}/wessex-hoard.md#ordinal=N), and an install names them
+# where its own copy of wessex-hoard.md is. To ship another read:
+# scripts/republish-shipped-read.sh <the data root that holds it>. The text
 # is this repository's own writing, so the record carries the repository's
 # licence and may be redistributed.
 [corpus]
@@ -148,5 +149,5 @@ clock = "none"
 # program that does not bundle them refuses by name.
 [prebuilt]
 hf_repo = ""
-manifest_sha256 = "a4e9cce5fa278daaa81dd42cdcc54d7d7f6719a814005cef0b4d9640cad9da13"
+manifest_sha256 = "449d78c274736939bb74b072cb06a262598aa11416ce7d4d71603c63e2b9b95d"
 chunk_text = "inline"

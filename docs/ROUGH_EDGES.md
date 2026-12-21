@@ -35,19 +35,20 @@ came along. They work, but they will look strange:
   found`, and an answer's `Searched:` line counts 0 documents (seen on that
   record, 2026-12-20). The first question asked of such a record says so on
   stderr, in a line that starts `from layers:`.
-- **Published layers carry the publisher's paths.** `publish` writes what
-  the record holds, and three things in it name the folder the source was
-  read in: every document id of a record read by the markdown reader
-  (`file://` and the file's absolute path, so every citation shows it), and
-  the source path in the published folder's `recipe.toml` and in its card.
-  Anyone who publishes a record read from their home folder publishes that
-  folder's name. `wessex-hoard-read` was read in a folder made for it,
-  `/private/tmp/ceek-sample/`, for that reason, and its citations show that
-  path (2026-12-20). Not fixed. The smallest change that would: the markdown
-  reader names a document by its path inside the source, with no URL, as the
-  `files` reader does (`corpus-engine/src/extractors/files.rs`), and
-  `publish` writes the source path as the recipe gave it, not resolved.
-  Records already read keep their ids until they are read again.
+- **What a published folder can still say about the publisher's machine.**
+  `publish` writes a `local_file` source's folder as `{source}` in the
+  layers, the published recipe and the card, and an install names the
+  documents where its own copy of the source is
+  ([Open layers](OPEN_LAYERS.md), section 9, "Local documents"; 2026-12-20).
+  Three things are outside that. The snapshot archive is the index as it
+  was built and carries the paths: `publish` warns, and `--no-snapshot`
+  leaves it out. A source that is not `local_file` but names documents
+  `file://` is published as it is. And a document whose own text holds the
+  folder's path is refused, not rewritten. Layers published before this
+  still install, and the install says they carry absolute paths. A record
+  installed where its source is issues tokens under its own records-store
+  digest, so a token copied from the publisher's machine does not open in
+  it.
 - **`sovereign-*` names.** Many crates keep the old prefix. The HTTP
   client's user agent names `sovereign.dev`.
 - **Placeholder binaries.** In a source build, `u-serve`, `u-cli`,

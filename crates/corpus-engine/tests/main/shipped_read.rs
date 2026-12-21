@@ -163,3 +163,42 @@ async fn shipped_bytes_that_do_not_match_are_refused_by_name() {
         "{message}"
     );
 }
+
+/// The layers that ship name no document by a path of the machine that read
+/// them (`layer_paths`): `cargo xtask private` reads tracked files for one
+/// home folder's name and cannot read a compressed column, so this reads
+/// every string cell.
+#[test]
+fn the_shipped_layers_name_no_path_of_the_machine_that_read_them() {
+    use corpus_engine::layer_paths::{rewrite_tree, Rewrite, MANIFEST_KEY, SOURCE_ROOT};
+    let (read, _, manifest) = shipped();
+    assert_eq!(manifest[MANIFEST_KEY]["root"], SOURCE_ROOT);
+    let dir = tempfile::tempdir().unwrap();
+    for (path, bytes) in read.layers {
+        let file = dir.path().join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, bytes).unwrap();
+    }
+    let documents = corpus_index::index::read_documents_layer(dir.path()).unwrap();
+    assert!(!documents.is_empty());
+    for row in &documents {
+        assert!(
+            row.doc_id.starts_with(&format!("file://{SOURCE_ROOT}/")),
+            "{} is not named from the source's root",
+            row.doc_id
+        );
+    }
+    for needle in ["file:///", "/Users/", "/home/", "/private/", "/tmp/"] {
+        let found = rewrite_tree(
+            dir.path(),
+            &Rewrite {
+                from: &[needle.to_string()],
+                to: "",
+                bounded: false,
+                refuse: None,
+            },
+        )
+        .unwrap();
+        assert_eq!(found, 0, "a shipped layer holds {needle:?}");
+    }
+}

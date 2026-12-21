@@ -157,6 +157,12 @@ pub struct PublishedSnapshot {
 /// What a successful publish wrote.
 #[derive(Debug, Clone)]
 pub struct PublishReport {
+    /// How many cells and files had the source's root written as
+    /// `source_root_name`; 0 when the record names no local path.
+    pub source_root_cells: u64,
+    /// The name the source's root was published as (`layer_paths`), when it
+    /// was written anywhere.
+    pub source_root_name: Option<String>,
     pub corpus_id: String,
     pub dest: PathBuf,
     pub files: Vec<PublishedFile>,
@@ -244,6 +250,9 @@ pub async fn publish_corpus(options: PublishOptions) -> Result<PublishReport> {
             }
         )));
     }
+    // A `local_file` source's folder, which the layers must not carry
+    // (`layer_paths`): empty for any other source.
+    let roots = crate::layer_paths::acquire_roots(&recipe, options.recipe_path.parent());
     let recipe_sha = recipe_sha256(&recipe_text);
     if let Some(stamp) = Corpus::recipe_sha256_in(&options.corpus_root) {
         if stamp != recipe_sha {
@@ -274,7 +283,10 @@ pub async fn publish_corpus(options: PublishOptions) -> Result<PublishReport> {
     let mut denied: BTreeMap<&'static str, (usize, String)> = BTreeMap::new();
     // The kept revisions are published too, so the grant covers them: a
     // departed document's rows may hold a class the current ones do not.
+    let mut root_name = crate::layer_paths::RootName::default();
     for_each_document_row(crate::index::revisions_dir(&options.corpus_root), |row| {
+        crate::layer_paths::check_document(&row.doc_id, &row.text, &roots)?;
+        root_name.see_document(&row);
         let custody = row
             .custody
             .as_deref()
@@ -289,6 +301,8 @@ pub async fn publish_corpus(options: PublishOptions) -> Result<PublishReport> {
         Ok(())
     })?;
     for_each_document_row(&options.corpus_root, |row| {
+        crate::layer_paths::check_document(&row.doc_id, &row.text, &roots)?;
+        root_name.see_document(&row);
         text_bytes += row.text.len() as u64;
         let custody = row
             .custody
@@ -362,6 +376,8 @@ pub async fn publish_corpus(options: PublishOptions) -> Result<PublishReport> {
         &layers,
         text_bytes,
         &staging,
+        &roots,
+        &root_name.choose()?,
     )
     .await;
     match result {
@@ -390,7 +406,33 @@ async fn write_repo(
     layers: &[(&'static str, Vec<PathBuf>)],
     text_bytes: u64,
     staging: &Path,
+    roots: &[String],
+    root_name: &str,
 ) -> Result<PublishReport> {
+    // Each copied layer file has the source's root written as `root_name`
+    // before it is hashed, and is listed if it changed. The tables are not
+    // rewritten: the relations pin them by their bytes.
+    let mut relocated_files: Vec<String> = Vec::new();
+    let mut relocate = |dst: &Path| -> Result<u64> {
+        if roots.is_empty() {
+            return Ok(0);
+        }
+        let cells = crate::layer_paths::rewrite_file(
+            dst,
+            &crate::layer_paths::Rewrite {
+                from: roots,
+                to: root_name,
+                bounded: true,
+                refuse: Some(root_name),
+            },
+        )?;
+        if cells > 0 {
+            let rel = dst.strip_prefix(staging).unwrap_or(dst);
+            relocated_files.push(rel.to_string_lossy().replace('\\', "/"));
+        }
+        Ok(cells)
+    };
+    let mut relocated = 0u64;
     let mut files = Vec::new();
     let mut published_bytes = 0u64;
     let mut ontology_bytes = 0u64;
@@ -405,6 +447,7 @@ async fn write_repo(
             let rel = format!("{layer}/{file_name}");
             let dst = staging.join(&rel);
             fs::copy(shard, &dst)?;
+            relocated += relocate(&dst)?;
             let bytes = fs::metadata(&dst)?.len();
             let sha256 = Sha256Hash::of_reader(File::open(&dst)?)?.to_hex();
             let rows = row_count(shard)?;
@@ -443,6 +486,7 @@ async fn write_repo(
             fs::create_dir_all(parent)?;
         }
         fs::copy(&path, &dst)?;
+        relocated += relocate(&dst)?;
         let bytes = fs::metadata(&dst)?.len();
         let sha256 = Sha256Hash::of_reader(File::open(&dst)?)?.to_hex();
         let rows = if rel.ends_with(".parquet") {
@@ -479,6 +523,7 @@ async fn write_repo(
                 fs::create_dir_all(parent)?;
             }
             fs::copy(&shard, &dst)?;
+            relocated += relocate(&dst)?;
             let bytes = fs::metadata(&dst)?.len();
             let sha256 = Sha256Hash::of_reader(File::open(&dst)?)?.to_hex();
             let rows = row_count(&shard)?;
@@ -541,6 +586,7 @@ async fn write_repo(
             fs::create_dir_all(parent)?;
         }
         fs::copy(&disagreements, &dst)?;
+        relocated += relocate(&dst)?;
         let bytes = fs::metadata(&dst)?.len();
         let sha256 = Sha256Hash::of_reader(File::open(&dst)?)?.to_hex();
         published_bytes += bytes;
@@ -566,6 +612,7 @@ async fn write_repo(
             fs::create_dir_all(parent)?;
         }
         fs::copy(&vocabulary, &dst)?;
+        relocated += relocate(&dst)?;
         let bytes = fs::metadata(&dst)?.len();
         let sha256 = Sha256Hash::of_reader(File::open(&dst)?)?.to_hex();
         published_bytes += bytes;
@@ -716,7 +763,7 @@ async fn write_repo(
     } else {
         serde_json::Value::Null
     };
-    let manifest = json!({
+    let mut manifest = json!({
         "layout": 1,
         "corpus_id": index.corpus_id(),
         "recipe_sha256": recipe_sha,
@@ -734,6 +781,12 @@ async fn write_repo(
             "rows": f.rows,
         })).collect::<Vec<_>>(),
     });
+    // Said only when something was written that way, so a package with no
+    // local document path has the manifest it always had.
+    if relocated > 0 {
+        manifest[crate::layer_paths::MANIFEST_KEY] =
+            json!({ "root": root_name, "files": relocated_files });
+    }
     let manifest_bytes = serde_json::to_vec_pretty(&manifest)
         .map_err(|e| Error::Serialization(format!("manifest: {e}")))?;
     fs::write(staging.join("cec-manifest.json"), &manifest_bytes)?;
@@ -751,6 +804,8 @@ async fn write_repo(
         license: license.to_string(),
         manifest_sha256,
         snapshot,
+        source_root_cells: relocated,
+        source_root_name: (relocated > 0).then(|| root_name.to_string()),
     })
 }
 

@@ -254,6 +254,7 @@ pub mod index;
 // reconciliation tree's `oplog` journals its acts through `crate::oplog`.
 pub use ::oplog;
 pub mod install;
+pub mod layer_paths;
 pub mod migrate;
 pub mod ontology;
 pub mod progress;
