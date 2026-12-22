@@ -239,11 +239,25 @@ impl Store {
         progress(Step::Published)?;
         Ok(snapshot)
     }
+    /// Pack a verified revision into a new directory. The copy is staged
+    /// privately and validated before it is promoted to `out`, so a failed
+    /// pack leaves no partial package.
     pub fn pack(&self, at: &CorpusRef, out: &Path) -> Result<()> {
         self.open(at)?;
-        fs::create_dir(out)?;
-        layers::copy(&self.version(at)?, out)?;
-        layers::load(out, at, None)?;
+        ensure!(
+            !out.try_exists()?,
+            "package destination {} already exists",
+            out.display()
+        );
+        let parent = match out.parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => parent,
+            _ => Path::new("."),
+        };
+        let stage = tempfile::tempdir_in(parent)?;
+        layers::copy(&self.version(at)?, stage.path())?;
+        layers::load(stage.path(), at, None)?;
+        fs::rename(stage.path(), out)?;
+        File::open(parent)?.sync_all()?;
         Ok(())
     }
     pub fn install(&self, package: &Path, expected: &CorpusRef) -> Result<Snapshot> {

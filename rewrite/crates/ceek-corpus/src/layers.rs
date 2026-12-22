@@ -1,6 +1,7 @@
 use crate::graph::{GraphLayer, load_state};
+use crate::portable::{EmbedSpace, EmbeddingLayer, Grant, RecordNumber};
 use crate::{Index, Recipe, Snapshot};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ceek_records::Finding;
 use corpus_protocol::{CorpusRef, Document, VERSION};
 use parquet::{
@@ -28,6 +29,7 @@ const FILES: [&str; 4] = [
     "reading.json",
 ];
 const GRAPH_FILE: &str = "graph.json";
+const EMBEDDINGS_FILE: &str = "embeddings.json";
 pub(crate) fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
@@ -57,9 +59,17 @@ struct Manifest {
     recipe: String,
     reading: String,
     index: String,
-    embed_space: Option<String>,
+    embed_space: Option<EmbedSpace>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     graph: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    license: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    grant: Option<Grant>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    numbering: Option<Vec<RecordNumber>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    embeddings: Option<String>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -128,12 +138,41 @@ fn read_docs(bytes: Vec<u8>) -> Result<Vec<Document>> {
 pub(crate) fn holds_graph(dir: &Path) -> Result<bool> {
     Ok(read::<Manifest>(&dir.join(FILES[0]))?.graph.is_some())
 }
+pub(crate) struct PortableSeal<'a> {
+    pub license: &'a str,
+    pub grant: Grant,
+    pub numbering: Vec<RecordNumber>,
+    pub embeddings: Option<&'a EmbeddingLayer>,
+}
+
 pub(crate) fn seal(
     dir: &Path,
     recipe: &Recipe,
     docs: &[Document],
     graph: &[Option<Reading>],
     layer: Option<&GraphLayer>,
+) -> Result<CorpusRef> {
+    seal_inner(dir, recipe, docs, graph, layer, None)
+}
+
+pub(crate) fn seal_portable(
+    dir: &Path,
+    recipe: &Recipe,
+    docs: &[Document],
+    graph: &[Option<Reading>],
+    layer: Option<&GraphLayer>,
+    portable: PortableSeal<'_>,
+) -> Result<CorpusRef> {
+    seal_inner(dir, recipe, docs, graph, layer, Some(portable))
+}
+
+fn seal_inner(
+    dir: &Path,
+    recipe: &Recipe,
+    docs: &[Document],
+    graph: &[Option<Reading>],
+    layer: Option<&GraphLayer>,
+    portable: Option<PortableSeal<'_>>,
 ) -> Result<CorpusRef> {
     let path = dir.join(FILES[1]);
     write_docs(&path, docs)?;
@@ -147,6 +186,26 @@ pub(crate) fn seal(
         }
         None => None,
     };
+    let (license, grant, numbering, embed_space, embeddings_digest) = match portable {
+        Some(portable) => {
+            let embeddings_digest = match portable.embeddings {
+                Some(layer) => {
+                    let path = dir.join(EMBEDDINGS_FILE);
+                    atomic(&path, layer)?;
+                    Some(hash(&fs::read(path)?))
+                }
+                None => None,
+            };
+            (
+                Some(portable.license.to_string()),
+                Some(portable.grant),
+                Some(portable.numbering),
+                portable.embeddings.map(|layer| layer.stamp.clone()),
+                embeddings_digest,
+            )
+        }
+        None => (None, None, None, None, None),
+    };
     let manifest = Manifest {
         version: VERSION,
         corpus: recipe.corpus.clone(),
@@ -154,8 +213,12 @@ pub(crate) fn seal(
         recipe: digest(recipe),
         reading: digest(&graph),
         index: digest(&Index::derive(graph)),
-        embed_space: None,
+        embed_space,
         graph: graph_digest,
+        license,
+        grant,
+        numbering,
+        embeddings: embeddings_digest,
     };
     atomic(&dir.join(FILES[0]), &manifest)?;
     Ok(CorpusRef {
@@ -165,13 +228,16 @@ pub(crate) fn seal(
     })
 }
 pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Result<Snapshot> {
-    let manifest: Manifest = read(&dir.join(FILES[0]))?;
+    let manifest_path = dir.join(FILES[0]);
+    let manifest_bytes =
+        fs::read(&manifest_path).with_context(|| format!("missing {}", manifest_path.display()))?;
+    let manifest: Manifest = serde_json::from_slice(&manifest_bytes)?;
     ensure!(
-        at.version == VERSION && manifest.version == VERSION && manifest.embed_space.is_none(),
-        "unsupported layout or embedding space"
+        at.version == VERSION && manifest.version == VERSION,
+        "unsupported layout version"
     );
     ensure!(
-        at.corpus == manifest.corpus && digest(&manifest) == at.revision,
+        at.corpus == manifest.corpus && hash(&manifest_bytes) == at.revision,
         "wrong snapshot"
     );
     let recipe: Recipe = read(&dir.join(FILES[2]))?;
@@ -198,6 +264,14 @@ pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Res
     );
     let docs = read_docs(bytes)?;
     crate::validate(&docs, &recipe)?;
+    crate::portable::validate_identity(
+        manifest.license.as_deref(),
+        manifest.grant,
+        manifest.numbering.as_deref(),
+        &docs,
+        manifest.embed_space.as_ref(),
+        manifest.embeddings.as_deref(),
+    )?;
     ensure!(graph.len() == docs.len(), "coverage mismatch");
     let reader_expected = recipe.model_reader.is_some() || !recipe.rules.is_empty();
     for (reading, doc) in graph.iter().zip(&docs) {
@@ -235,7 +309,7 @@ pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Res
         "invalid index, rebuild required"
     );
     let (identity, decisions, kinds) = load_state(at, &docs, &recipe, &graph, graph_layer.clone())?;
-    Ok(Snapshot {
+    let mut snapshot = Snapshot {
         at: at.clone(),
         docs,
         recipe,
@@ -245,7 +319,24 @@ pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Res
         decisions,
         kinds,
         graph_layer,
-    })
+        embeddings: None,
+    };
+    match (&manifest.embed_space, &manifest.embeddings) {
+        (Some(space), Some(expected)) => {
+            let path = dir.join(EMBEDDINGS_FILE);
+            let bytes = fs::read(&path).with_context(|| format!("missing {}", path.display()))?;
+            ensure!(hash(&bytes) == *expected, "embedding layer digest mismatch");
+            let layer: EmbeddingLayer = serde_json::from_slice(&bytes)?;
+            ensure!(
+                layer.stamp == *space,
+                "embedding space does not match the layer stamp"
+            );
+            crate::portable::restore_embeddings(&mut snapshot, layer, at)?;
+        }
+        (None, None) => {}
+        _ => bail!("embedding space and embeddings layer must be present together"),
+    }
+    Ok(snapshot)
 }
 pub(crate) fn copy(from: &Path, to: &Path) -> Result<()> {
     for name in FILES {
@@ -253,10 +344,12 @@ pub(crate) fn copy(from: &Path, to: &Path) -> Result<()> {
         fs::copy(from.join(name), &target)?;
         File::open(target)?.sync_all()?;
     }
-    if from.join(GRAPH_FILE).try_exists()? {
-        let target = to.join(GRAPH_FILE);
-        fs::copy(from.join(GRAPH_FILE), &target)?;
-        File::open(target)?.sync_all()?;
+    for name in [GRAPH_FILE, EMBEDDINGS_FILE] {
+        if from.join(name).try_exists()? {
+            let target = to.join(name);
+            fs::copy(from.join(name), &target)?;
+            File::open(target)?.sync_all()?;
+        }
     }
     File::open(to)?.sync_all()?;
     Ok(())

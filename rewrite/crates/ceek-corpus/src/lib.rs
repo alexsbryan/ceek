@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 pub mod graph;
 mod layers;
+pub mod portable;
 mod recipe;
 mod refresh;
 pub mod retrieval;
@@ -110,6 +111,8 @@ pub struct Snapshot {
     /// The verified per-document graph proposals, kept so `Store::subset`
     /// can carry them for the documents it copies.
     graph_layer: Option<graph::GraphLayer>,
+    /// Embeddings restored from a portable package, stamped with this pin.
+    embeddings: Option<retrieval::Embeddings>,
 }
 impl Snapshot {
     pub fn documents(&self) -> &[Document] {
