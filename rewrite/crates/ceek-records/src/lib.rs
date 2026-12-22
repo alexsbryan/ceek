@@ -8,7 +8,9 @@ use alloc::{borrow::ToOwned, format, string::String, vec::Vec};
 use corpus_protocol::{Answer, CorpusRef, Coverage, Document, Fact, Query, Refusal, Row, Status};
 use serde::{Deserialize, Serialize};
 
+pub mod groups;
 pub mod select;
+pub use groups::{Groups, groups};
 pub use select::{Selection, select};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]

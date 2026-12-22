@@ -31,6 +31,27 @@ pub fn select(
     contains: Option<&str>,
     limit: usize,
 ) -> Result<Selection, Refusal> {
+    validate(docs, fields, contains, limit)?;
+    let mut ids = Vec::new();
+    for doc in docs {
+        if !matches(doc, fields, contains) {
+            continue;
+        }
+        ids.push(doc.id.clone());
+    }
+    let total = ids.len();
+    ids.sort();
+    ids.truncate(limit);
+    Ok(Selection { total, ids })
+}
+
+/// Shared validation for selection and grouping.
+pub(crate) fn validate(
+    docs: &[Document],
+    fields: &BTreeMap<String, String>,
+    contains: Option<&str>,
+    limit: usize,
+) -> Result<(), Refusal> {
     let mut seen = BTreeSet::new();
     for doc in docs {
         if !seen.insert(doc.id.as_str()) {
@@ -41,9 +62,7 @@ pub fn select(
         }
     }
     for key in fields.keys() {
-        if !docs.iter().any(|doc| doc.metadata.contains_key(key)) {
-            return Err(Refusal::Unknown(key.clone()));
-        }
+        known_key(docs, key)?;
     }
     if contains == Some("") {
         return Err(Refusal::Invalid("text literal must not be empty".into()));
@@ -51,21 +70,26 @@ pub fn select(
     if limit == 0 {
         return Err(Refusal::Invalid("limit must be greater than zero".into()));
     }
-    let mut ids = Vec::new();
-    for doc in docs {
-        if !fields
-            .iter()
-            .all(|(key, value)| doc.metadata.get(key) == Some(value))
-        {
-            continue;
-        }
-        if contains.is_some_and(|literal| !doc.text.contains(literal)) {
-            continue;
-        }
-        ids.push(doc.id.clone());
+    Ok(())
+}
+
+/// A metadata key is known only when at least one document carries it.
+pub(crate) fn known_key(docs: &[Document], key: &str) -> Result<(), Refusal> {
+    if docs.iter().any(|doc| doc.metadata.contains_key(key)) {
+        Ok(())
+    } else {
+        Err(Refusal::Unknown(String::from(key)))
     }
-    let total = ids.len();
-    ids.sort();
-    ids.truncate(limit);
-    Ok(Selection { total, ids })
+}
+
+/// Shared exact metadata conjunction and optional case-sensitive literal match.
+pub(crate) fn matches(
+    doc: &Document,
+    fields: &BTreeMap<String, String>,
+    contains: Option<&str>,
+) -> bool {
+    fields
+        .iter()
+        .all(|(key, value)| doc.metadata.get(key) == Some(value))
+        && contains.is_none_or(|literal| doc.text.contains(literal))
 }
