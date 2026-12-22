@@ -2,6 +2,7 @@
 //! Tests cover handshake and negotiation, tool inventory, typed arguments,
 //! structured refusals, cancellation, pinned references and normalized result
 //! equality. No live chat model is involved.
+use ceek::acquisition::Cancellation;
 use ceek::api::{
     Capability, CitationInput, ExactSelector, Host, Operation, PROTOCOL_VERSION, Reply, Request,
 };
@@ -9,7 +10,7 @@ use ceek::sessions::{
     ChatMessage, ChatToolCall, LATEST_MCP_PROTOCOL_VERSION, MCP_PROTOCOL_VERSIONS, Session,
     StructuredError,
 };
-use corpus_protocol::{Citation, CorpusRef};
+use corpus_protocol::{Citation, CorpusRef, Query};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -697,6 +698,185 @@ fn typed_arguments_and_protocol_failures_are_structured() {
         .unwrap();
     assert_eq!(mixed_batch.as_array().unwrap().len(), 1);
     assert_eq!(mixed_batch[0]["result"], json!({}));
+}
+
+#[test]
+fn merged_endpoint_tools_are_dispatched_through_both_adapters() {
+    let (temp, cwd, recipe, source, root) = workspace();
+    let _ = temp;
+    let host = writer(&cwd);
+    let at = build(&host, &root, &recipe, &source);
+    let mut session = Session::new(host.clone());
+    let mut chat = Session::new(host.clone());
+
+    let requests: Vec<(&str, Value, Request)> = vec![
+        (
+            "survey",
+            json!({
+                "roots": [root],
+                "pins": [at],
+                "query": {"field": "record.cost"}
+            }),
+            Request::Survey {
+                roots: vec![root.clone()],
+                pins: vec![Some(at.clone())],
+                query: Query::field("record.cost"),
+            },
+        ),
+        (
+            "map",
+            json!({
+                "root": root,
+                "at": at,
+                "group_by": "author"
+            }),
+            Request::Map {
+                root: root.clone(),
+                at: Some(at.clone()),
+                since: None,
+                group_by: Some("author".into()),
+                time_by: None,
+            },
+        ),
+        (
+            "explore",
+            json!({
+                "root": root,
+                "at": at,
+                "by": "author",
+                "limit": 10
+            }),
+            Request::Explore {
+                root: root.clone(),
+                at: Some(at.clone()),
+                since: None,
+                fields: BTreeMap::new(),
+                contains: None,
+                by: Some("author".into()),
+                limit: 10,
+            },
+        ),
+        (
+            "claims",
+            json!({"root": root, "at": at}),
+            Request::Claims {
+                root: root.clone(),
+                at: Some(at.clone()),
+                since: None,
+            },
+        ),
+    ];
+
+    for (index, (name, arguments, request)) in requests.iter().enumerate() {
+        let direct =
+            serde_json::to_value(host.dispatch(PROTOCOL_VERSION, request.clone()).unwrap())
+                .unwrap();
+        let mcp = mcp_call(&mut session, index as u64 + 1, name, arguments.clone());
+        assert_eq!(mcp["isError"], false, "{name}: {mcp:#}");
+        assert_eq!(mcp["structuredContent"], direct, "{name}");
+        let chat_result = chat.chat_call(&ChatToolCall::new(
+            format!("merged-{index}"),
+            *name,
+            arguments.clone(),
+        ));
+        assert!(!chat_result.is_error, "{name}: {chat_result:?}");
+        assert_eq!(chat_result.structured, direct, "{name}");
+    }
+
+    // The path-bearing endpoints that need input files convert their typed
+    // arguments before dispatch and fail in the operation, not in validation.
+    let missing = cwd.join("missing.json");
+    let pin_list = json!([at]);
+    let missing_input_calls = [
+        ("questions", json!({"root": root, "input": missing})),
+        ("consult", json!({"root": root, "input": missing})),
+        ("citation-chain", json!({"root": root, "input": missing})),
+        ("challenge", json!({"root": root, "input": missing})),
+        (
+            "investigate",
+            json!({
+                "roots": [root],
+                "pins": pin_list,
+                "run": cwd.join("investigation-run"),
+                "input": missing
+            }),
+        ),
+        (
+            "resume-investigation",
+            json!({
+                "roots": [root],
+                "pins": pin_list,
+                "run": cwd.join("investigation-run"),
+                "input": missing
+            }),
+        ),
+        (
+            "render-investigation",
+            json!({
+                "roots": [root],
+                "pins": pin_list,
+                "run": cwd.join("investigation-run")
+            }),
+        ),
+    ];
+    for (index, (name, arguments)) in missing_input_calls.iter().enumerate() {
+        let outcome = session.call(name, arguments.clone()).unwrap();
+        assert!(outcome.is_error, "{name}: {outcome:?}");
+        assert_eq!(
+            outcome.error().unwrap().code,
+            "operation_failed",
+            "{name}: {outcome:?}"
+        );
+        let chat_result = chat.chat_call(&ChatToolCall::new(
+            format!("missing-{index}"),
+            *name,
+            arguments.clone(),
+        ));
+        assert!(chat_result.is_error, "{name}: {chat_result:?}");
+        assert_eq!(
+            chat_result.error().unwrap().code,
+            "operation_failed",
+            "{name}"
+        );
+    }
+
+    // Typed array arguments refuse wrong element types before dispatch.
+    let bad_roots = session
+        .call("survey", json!({"roots": "not-an-array"}))
+        .unwrap();
+    assert!(bad_roots.is_error);
+    let error = bad_roots.error().unwrap();
+    assert_eq!(error.code, "invalid_arguments");
+    assert_eq!(error.detail.as_ref().unwrap()["argument"], "roots");
+
+    let bad_pins = session
+        .call(
+            "survey",
+            json!({
+                "roots": [root],
+                "pins": ["not-a-pin"],
+                "query": {"field": "record.cost"}
+            }),
+        )
+        .unwrap();
+    assert!(bad_pins.is_error);
+    let error = bad_pins.error().unwrap();
+    assert_eq!(error.code, "invalid_arguments");
+    assert_eq!(error.detail.as_ref().unwrap()["argument"], "pins");
+
+    // An explicit cancellation handle refuses before dispatch with the same
+    // structured code through the session boundary.
+    let cancel = Cancellation::new();
+    cancel.cancel();
+    let refused = session
+        .call_with_cancellation(
+            "build",
+            json!({"root": root, "recipe": recipe, "source": source}),
+            Some(&cancel),
+        )
+        .unwrap();
+    assert!(refused.is_error);
+    assert_eq!(refused.error().unwrap().code, "cancelled");
 }
 
 #[test]

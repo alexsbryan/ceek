@@ -13,7 +13,10 @@
 //! Cancellation is cooperative and synchronous: a cancelled request id is
 //! recorded by `notifications/cancelled` (MCP) or [`Session::cancel`] (chat)
 //! and refused before dispatch, so a cancelled mutation does not touch disk.
+//! A call may also carry an explicit [`Cancellation`] handle, which the host
+//! checks before execution and between committed investigation steps.
 
+use crate::acquisition::Cancellation;
 use crate::api::{Capability, Host, HostError, Operation, PROTOCOL_VERSION, Request};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -299,12 +302,31 @@ impl Session {
     /// Run one named tool through the host dispatcher. `None` means no tool
     /// has that name; an operation refusal is `Some` with `is_error` set.
     pub fn call(&mut self, name: &str, arguments: Value) -> Option<ToolOutcome> {
+        self.call_with_cancellation(name, arguments, None)
+    }
+
+    /// Run one named tool with an explicit cancellation handle, so a long
+    /// investigation can be stopped between committed steps through the same
+    /// typed dispatcher. A cancelled call is a structured `cancelled` refusal.
+    pub fn call_with_cancellation(
+        &mut self,
+        name: &str,
+        arguments: Value,
+        cancellation: Option<&Cancellation>,
+    ) -> Option<ToolOutcome> {
         let spec = tool_specs().into_iter().find(|spec| spec.name == name)?;
         let request = match prepare_arguments(&spec, arguments) {
             Ok(request) => request,
             Err(error) => return Some(ToolOutcome::refusal(error)),
         };
-        match self.host.dispatch(PROTOCOL_VERSION, request) {
+        let result = match cancellation {
+            Some(cancellation) => {
+                self.host
+                    .dispatch_with_cancel(PROTOCOL_VERSION, request, cancellation)
+            }
+            None => self.host.dispatch(PROTOCOL_VERSION, request),
+        };
+        match result {
             Ok(reply) => match serde_json::to_value(&reply) {
                 Ok(value) => Some(ToolOutcome::success(value)),
                 Err(error) => Some(ToolOutcome::refusal(StructuredError::new(
@@ -638,6 +660,7 @@ fn structured_from_host(error: HostError) -> StructuredError {
             ),
             Some(json!({ "side": side, "expected": expected, "current": current })),
         ),
+        HostError::Cancelled => StructuredError::new("cancelled", "operation cancelled", None),
         HostError::Operation(error) => {
             let detail = error
                 .downcast_ref::<corpus_protocol::Refusal>()
@@ -678,10 +701,12 @@ fn invalid(
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum FieldKind {
     String,
+    StringList,
     Bool,
     UInt,
     StringMap,
     Object,
+    PinList,
     Citation,
     Grant,
 }
@@ -1196,18 +1221,228 @@ fn tool_specs() -> Vec<ToolSpec> {
                 required("journal", FieldKind::String, "Journal JSON path."),
             ],
         ),
+        spec(
+            "questions",
+            Operation::Questions,
+            "Plan bounded searches and name rejected targets from a typed question input.",
+            vec![
+                required("root", FieldKind::String, "Corpus root directory."),
+                optional("at", FieldKind::Object, "Optional pinned CorpusRef."),
+                required("input", FieldKind::String, "Question input JSON path."),
+            ],
+        ),
+        spec(
+            "survey",
+            Operation::Survey,
+            "Survey explicitly pinned corpora and retain per-corpus failures.",
+            vec![
+                required(
+                    "roots",
+                    FieldKind::StringList,
+                    "Corpus root directories, aligned with pins.",
+                ),
+                required(
+                    "pins",
+                    FieldKind::PinList,
+                    "CorpusRef pins aligned with roots, with null for an unpinned entry.",
+                ),
+                required("query", FieldKind::Object, "Typed query to run per corpus."),
+            ],
+        ),
+        spec(
+            "investigate",
+            Operation::Investigate,
+            "Start a local investigation with recorded model and judge inputs.",
+            vec![
+                required("roots", FieldKind::StringList, "Corpus root directories."),
+                required(
+                    "pins",
+                    FieldKind::PinList,
+                    "CorpusRef pins aligned with roots, with null for an unpinned entry.",
+                ),
+                required("run", FieldKind::String, "New run directory."),
+                required("input", FieldKind::String, "Investigation start JSON path."),
+                defaulted(
+                    "step",
+                    FieldKind::Bool,
+                    json!(false),
+                    "Pause after one committed step.",
+                ),
+            ],
+        ),
+        spec(
+            "resume-investigation",
+            Operation::ResumeInvestigation,
+            "Resume a saved local investigation from its checkpoint.",
+            vec![
+                required("roots", FieldKind::StringList, "Corpus root directories."),
+                required(
+                    "pins",
+                    FieldKind::PinList,
+                    "CorpusRef pins aligned with roots, with null for an unpinned entry.",
+                ),
+                required("run", FieldKind::String, "Run directory."),
+                required(
+                    "input",
+                    FieldKind::String,
+                    "Investigation resume JSON path.",
+                ),
+                defaulted(
+                    "step",
+                    FieldKind::Bool,
+                    json!(false),
+                    "Pause after one committed step.",
+                ),
+            ],
+        ),
+        spec(
+            "consult",
+            Operation::Consult,
+            "Consult grounded passages for a stretch of text and name coverage.",
+            vec![
+                required("root", FieldKind::String, "Corpus root directory."),
+                optional("at", FieldKind::Object, "Optional pinned CorpusRef."),
+                required("input", FieldKind::String, "Consult input JSON path."),
+            ],
+        ),
+        spec(
+            "citation-chain",
+            Operation::CitationChain,
+            "Walk a bounded citation chain from one exact pinned citation.",
+            vec![
+                required("root", FieldKind::String, "Corpus root directory."),
+                optional("at", FieldKind::Object, "Optional pinned CorpusRef."),
+                required(
+                    "input",
+                    FieldKind::String,
+                    "Citation chain input JSON path.",
+                ),
+            ],
+        ),
+        spec(
+            "challenge",
+            Operation::Challenge,
+            "Challenge a typed claim against witnesses and name supporting and contradicting evidence.",
+            vec![
+                required("root", FieldKind::String, "Corpus root directory."),
+                optional("at", FieldKind::Object, "Optional pinned CorpusRef."),
+                required("input", FieldKind::String, "Challenge input JSON path."),
+            ],
+        ),
+        spec(
+            "render-investigation",
+            Operation::RenderInvestigation,
+            "Render a finished investigation report after verification.",
+            vec![
+                required("roots", FieldKind::StringList, "Corpus root directories."),
+                required(
+                    "pins",
+                    FieldKind::PinList,
+                    "CorpusRef pins aligned with roots, with null for an unpinned entry.",
+                ),
+                required("run", FieldKind::String, "Run directory."),
+            ],
+        ),
+        spec(
+            "map",
+            Operation::Map,
+            "Project pinned documents and groups with stable ids and an optional revision delta.",
+            vec![
+                required("root", FieldKind::String, "Corpus root directory."),
+                optional("at", FieldKind::Object, "Optional pinned CorpusRef."),
+                optional(
+                    "since",
+                    FieldKind::Object,
+                    "Optional earlier CorpusRef for a revision delta.",
+                ),
+                optional(
+                    "group_by",
+                    FieldKind::String,
+                    "Optional metadata key used to group documents.",
+                ),
+                optional(
+                    "time_by",
+                    FieldKind::String,
+                    "Optional metadata key used to order documents by time.",
+                ),
+            ],
+        ),
+        spec(
+            "explore",
+            Operation::Explore,
+            "Explore matching pinned documents, fields and groups with stable ids and a revision delta.",
+            vec![
+                required("root", FieldKind::String, "Corpus root directory."),
+                optional("at", FieldKind::Object, "Optional pinned CorpusRef."),
+                optional(
+                    "since",
+                    FieldKind::Object,
+                    "Optional earlier CorpusRef for a revision delta.",
+                ),
+                defaulted(
+                    "fields",
+                    FieldKind::StringMap,
+                    json!({}),
+                    "Exact metadata matches as an object of strings.",
+                ),
+                optional(
+                    "contains",
+                    FieldKind::String,
+                    "Case-sensitive literal required in the document text.",
+                ),
+                optional(
+                    "by",
+                    FieldKind::String,
+                    "Optional metadata key used to group documents.",
+                ),
+                required("limit", FieldKind::UInt, "Maximum ordered groups returned."),
+            ],
+        ),
+        spec(
+            "claims",
+            Operation::Claims,
+            "Project pinned claims with stable ids and an optional revision delta.",
+            vec![
+                required("root", FieldKind::String, "Corpus root directory."),
+                optional("at", FieldKind::Object, "Optional pinned CorpusRef."),
+                optional(
+                    "since",
+                    FieldKind::Object,
+                    "Optional earlier CorpusRef for a revision delta.",
+                ),
+            ],
+        ),
     ]
 }
 
 fn schema_for_kind(kind: FieldKind) -> Value {
     match kind {
         FieldKind::String => json!({ "type": "string" }),
+        FieldKind::StringList => json!({ "type": "array", "items": { "type": "string" } }),
         FieldKind::Bool => json!({ "type": "boolean" }),
         FieldKind::UInt => json!({ "type": "integer", "minimum": 0 }),
         FieldKind::StringMap => {
             json!({ "type": "object", "additionalProperties": { "type": "string" } })
         }
         FieldKind::Object => json!({ "type": "object" }),
+        FieldKind::PinList => json!({
+            "type": "array",
+            "items": {
+                "anyOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "version": { "type": "integer", "minimum": 0 },
+                            "corpus": { "type": "string" },
+                            "revision": { "type": "string" }
+                        },
+                        "required": ["version", "corpus", "revision"],
+                        "additionalProperties": false
+                    },
+                    { "type": "null" }
+                ]
+            }
+        }),
         FieldKind::Grant => json!({ "type": "string", "enum": ["Public", "Personal"] }),
         FieldKind::Citation => json!({
             "type": ["object", "string"],
@@ -1337,6 +1572,14 @@ fn prepare_arguments(spec: &ToolSpec, arguments: Value) -> Result<Request, Struc
 fn validate_kind(kind: FieldKind, value: &Value) -> Result<(), &'static str> {
     match kind {
         FieldKind::String | FieldKind::Grant => value.is_string().then_some(()).ok_or("a string"),
+        FieldKind::StringList => {
+            let list = value.as_array().ok_or("an array of strings")?;
+            if list.iter().all(Value::is_string) {
+                Ok(())
+            } else {
+                Err("an array of strings")
+            }
+        }
         FieldKind::Bool => value.is_boolean().then_some(()).ok_or("a boolean"),
         FieldKind::UInt => value.as_u64().map(|_| ()).ok_or("a non-negative integer"),
         FieldKind::StringMap => {
@@ -1350,6 +1593,16 @@ fn validate_kind(kind: FieldKind, value: &Value) -> Result<(), &'static str> {
             }
         }
         FieldKind::Object => value.is_object().then_some(()).ok_or("an object"),
+        FieldKind::PinList => {
+            let list = value
+                .as_array()
+                .ok_or("an array of pinned CorpusRef objects or nulls")?;
+            if list.iter().all(|item| item.is_null() || item.is_object()) {
+                Ok(())
+            } else {
+                Err("an array of pinned CorpusRef objects or nulls")
+            }
+        }
         FieldKind::Citation => {
             if value.is_string() {
                 return Ok(());
