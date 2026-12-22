@@ -16,8 +16,10 @@
 //! and typed refusal, and corrections live in one atomic journal
 //! ([`journal::CorrectionJournal`]).
 
+pub mod consult;
 pub mod journal;
 
+use crate::acquisition::Cancellation;
 use crate::api::journal::{
     SnapshotRulings, document_coverage, history as correction_history, record_correction,
 };
@@ -41,6 +43,14 @@ use std::{
 };
 
 pub use ceek_corpus::portable::Grant as ExportGrant;
+pub use consult::{
+    ChainRelation, ChallengeInput, ChallengeReply, ChallengeStatus, ChallengeWitness,
+    CitationChainInput, CitationChainReply, CitationNode, ClaimItem, ClaimProjection,
+    Consideration, ConsultInput, ConsultReply, ExploreDocument, ExploreField, ExploreGroup,
+    ExploreProjection, InvestigationJudgeInput, InvestigationModelInput, InvestigationReply,
+    InvestigationResume, InvestigationStart, MapDocument, MapGroup, MapProjection, QuestionInput,
+    QuestionsReply, RevisionDelta, SurveyReply, TextRange, client_request_examples,
+};
 pub use journal::{
     AlignInput, AlignRecordInput, AlignReply, AlignSide, AlignedCandidate, CorrectionHistoryEntry,
     CorrectionHistoryReply, CorrectionInput, CorrectionJournal, CorrectionRecord, CorrectionReply,
@@ -82,6 +92,8 @@ impl Capability {
                     | Operation::KeepQuery
                     | Operation::UpdateJournal
                     | Operation::Correction
+                    | Operation::Investigate
+                    | Operation::ResumeInvestigation
             ),
         }
     }
@@ -139,9 +151,20 @@ pub enum Operation {
     Falsify,
     Correction,
     Corrections,
+    Questions,
+    Survey,
+    Investigate,
+    ResumeInvestigation,
+    Consult,
+    CitationChain,
+    Challenge,
+    RenderInvestigation,
+    Map,
+    Explore,
+    Claims,
 }
 
-const ALL_OPERATIONS: [Operation; 33] = [
+const ALL_OPERATIONS: [Operation; 44] = [
     Operation::Capabilities,
     Operation::Build,
     Operation::Refresh,
@@ -175,6 +198,17 @@ const ALL_OPERATIONS: [Operation; 33] = [
     Operation::Falsify,
     Operation::Correction,
     Operation::Corrections,
+    Operation::Questions,
+    Operation::Survey,
+    Operation::Investigate,
+    Operation::ResumeInvestigation,
+    Operation::Consult,
+    Operation::CitationChain,
+    Operation::Challenge,
+    Operation::RenderInvestigation,
+    Operation::Map,
+    Operation::Explore,
+    Operation::Claims,
 ];
 
 impl Operation {
@@ -213,6 +247,17 @@ impl Operation {
             Self::Falsify => "falsify",
             Self::Correction => "correction",
             Self::Corrections => "corrections",
+            Self::Questions => "questions",
+            Self::Survey => "survey",
+            Self::Investigate => "investigate",
+            Self::ResumeInvestigation => "resume-investigation",
+            Self::Consult => "consult",
+            Self::CitationChain => "citation-chain",
+            Self::Challenge => "challenge",
+            Self::RenderInvestigation => "render-investigation",
+            Self::Map => "map",
+            Self::Explore => "explore",
+            Self::Claims => "claims",
         }
     }
 }
@@ -460,6 +505,71 @@ pub enum Request {
         root: PathBuf,
         journal: PathBuf,
     },
+    Questions {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        input: PathBuf,
+    },
+    Survey {
+        roots: Vec<PathBuf>,
+        pins: Vec<Option<CorpusRef>>,
+        query: Query,
+    },
+    Investigate {
+        roots: Vec<PathBuf>,
+        pins: Vec<Option<CorpusRef>>,
+        run: PathBuf,
+        input: PathBuf,
+        step: bool,
+    },
+    ResumeInvestigation {
+        roots: Vec<PathBuf>,
+        pins: Vec<Option<CorpusRef>>,
+        run: PathBuf,
+        input: PathBuf,
+        step: bool,
+    },
+    Consult {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        input: PathBuf,
+    },
+    CitationChain {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        input: PathBuf,
+    },
+    Challenge {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        input: PathBuf,
+    },
+    RenderInvestigation {
+        roots: Vec<PathBuf>,
+        pins: Vec<Option<CorpusRef>>,
+        run: PathBuf,
+    },
+    Map {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        since: Option<CorpusRef>,
+        group_by: Option<String>,
+        time_by: Option<String>,
+    },
+    Explore {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        since: Option<CorpusRef>,
+        fields: BTreeMap<String, String>,
+        contains: Option<String>,
+        by: Option<String>,
+        limit: usize,
+    },
+    Claims {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        since: Option<CorpusRef>,
+    },
 }
 
 impl Request {
@@ -499,6 +609,17 @@ impl Request {
             Self::Falsify { .. } => Operation::Falsify,
             Self::Correction { .. } => Operation::Correction,
             Self::Corrections { .. } => Operation::Corrections,
+            Self::Questions { .. } => Operation::Questions,
+            Self::Survey { .. } => Operation::Survey,
+            Self::Investigate { .. } => Operation::Investigate,
+            Self::ResumeInvestigation { .. } => Operation::ResumeInvestigation,
+            Self::Consult { .. } => Operation::Consult,
+            Self::CitationChain { .. } => Operation::CitationChain,
+            Self::Challenge { .. } => Operation::Challenge,
+            Self::RenderInvestigation { .. } => Operation::RenderInvestigation,
+            Self::Map { .. } => Operation::Map,
+            Self::Explore { .. } => Operation::Explore,
+            Self::Claims { .. } => Operation::Claims,
         }
     }
 
@@ -654,6 +775,39 @@ impl Request {
                 add(&mut paths, root);
                 add(&mut paths, journal);
             }
+            Self::Questions { root, input, .. }
+            | Self::Consult { root, input, .. }
+            | Self::CitationChain { root, input, .. }
+            | Self::Challenge { root, input, .. } => {
+                add(&mut paths, root);
+                add(&mut paths, input);
+            }
+            Self::Survey { roots, .. } => {
+                for root in roots {
+                    add(&mut paths, root);
+                }
+            }
+            Self::Investigate {
+                roots, run, input, ..
+            }
+            | Self::ResumeInvestigation {
+                roots, run, input, ..
+            } => {
+                for root in roots {
+                    add(&mut paths, root);
+                }
+                add(&mut paths, run);
+                add(&mut paths, input);
+            }
+            Self::RenderInvestigation { roots, run, .. } => {
+                for root in roots {
+                    add(&mut paths, root);
+                }
+                add(&mut paths, run);
+            }
+            Self::Map { root, .. } | Self::Explore { root, .. } | Self::Claims { root, .. } => {
+                add(&mut paths, root)
+            }
         }
         paths
     }
@@ -695,6 +849,15 @@ pub enum Reply {
     Falsify(FalsifyReply),
     Correction(CorrectionReply),
     Corrections(CorrectionHistoryReply),
+    Questions(QuestionsReply),
+    Survey(SurveyReply),
+    Investigation(InvestigationReply),
+    Consult(ConsultReply),
+    CitationChain(CitationChainReply),
+    Challenge(ChallengeReply),
+    Map(MapProjection),
+    Explore(ExploreProjection),
+    Claims(ClaimProjection),
     Text(String),
 }
 
@@ -737,6 +900,7 @@ pub enum HostError {
         expected: Box<CorpusRef>,
         current: Box<CorpusRef>,
     },
+    Cancelled,
     Operation(anyhow::Error),
 }
 
@@ -772,6 +936,7 @@ impl fmt::Display for HostError {
                 "stale {side} pin {}@{}; current is {}@{}",
                 expected.corpus, expected.revision, current.corpus, current.revision
             ),
+            Self::Cancelled => write!(f, "operation cancelled"),
             Self::Operation(error) => write!(f, "{error:#}"),
         }
     }
@@ -844,9 +1009,39 @@ impl Host {
         self.dispatch(envelope.version, envelope.request.clone())
     }
 
+    /// Dispatch a versioned envelope with an explicit cancellation handle.
+    pub fn call_with_cancel(
+        &self,
+        envelope: &Envelope,
+        cancellation: &Cancellation,
+    ) -> HostResult<Reply> {
+        self.dispatch_with_cancel(envelope.version, envelope.request.clone(), cancellation)
+    }
+
     /// Validate version, capability, paths and exact selectors before any
     /// operation I/O, then execute the request.
     pub fn dispatch(&self, version: u32, request: Request) -> HostResult<Reply> {
+        self.dispatch_inner(version, request, None)
+    }
+
+    /// The same boundary checks as [`Host::dispatch`], plus a cancellation
+    /// handle checked before execution and between committed investigation
+    /// steps. Authority checks run first and are identical to `dispatch`.
+    pub fn dispatch_with_cancel(
+        &self,
+        version: u32,
+        request: Request,
+        cancellation: &Cancellation,
+    ) -> HostResult<Reply> {
+        self.dispatch_inner(version, request, Some(cancellation))
+    }
+
+    fn dispatch_inner(
+        &self,
+        version: u32,
+        request: Request,
+        cancellation: Option<&Cancellation>,
+    ) -> HostResult<Reply> {
         if version != PROTOCOL_VERSION {
             return Err(HostError::UnsupportedVersion {
                 requested: version,
@@ -870,7 +1065,10 @@ impl Host {
         {
             selector.require()?;
         }
-        self.execute(request)
+        if cancellation.is_some_and(Cancellation::is_cancelled) {
+            return Err(HostError::Cancelled);
+        }
+        self.execute(request, cancellation)
     }
 
     fn authorize(&self, path: &Path) -> HostResult<()> {
@@ -886,7 +1084,7 @@ impl Host {
         })
     }
 
-    fn execute(&self, request: Request) -> HostResult<Reply> {
+    fn execute(&self, request: Request, cancellation: Option<&Cancellation>) -> HostResult<Reply> {
         match request {
             Request::Capabilities => Ok(Reply::Capabilities(Capabilities {
                 version: PROTOCOL_VERSION,
@@ -1383,6 +1581,106 @@ impl Host {
                     &journal_path,
                 )?))
             }
+            Request::Questions { root, at, input } => {
+                let store = Store::new(root);
+                let snapshot = open_snapshot(&store, &at)?;
+                let input: QuestionInput = from_file(&input)?;
+                Ok(Reply::Questions(consult::questions(&snapshot, &input)?))
+            }
+            Request::Survey { roots, pins, query } => {
+                Ok(Reply::Survey(consult::survey(&roots, &pins, &query)?))
+            }
+            Request::Investigate {
+                roots,
+                pins,
+                run,
+                input,
+                step,
+            } => {
+                let input: InvestigationStart = from_file(&input)?;
+                Ok(Reply::Investigation(consult::investigate(
+                    &roots,
+                    &pins,
+                    &run,
+                    &input,
+                    step,
+                    cancellation,
+                )?))
+            }
+            Request::ResumeInvestigation {
+                roots,
+                pins,
+                run,
+                input,
+                step,
+            } => {
+                let input: InvestigationResume = from_file(&input)?;
+                Ok(Reply::Investigation(consult::resume_investigation(
+                    &roots,
+                    &pins,
+                    &run,
+                    &input,
+                    step,
+                    cancellation,
+                )?))
+            }
+            Request::Consult { root, at, input } => {
+                let store = Store::new(root);
+                let snapshot = open_snapshot(&store, &at)?;
+                let input: ConsultInput = from_file(&input)?;
+                Ok(Reply::Consult(consult::consult(&snapshot, &input)?))
+            }
+            Request::CitationChain { root, at, input } => {
+                let store = Store::new(root);
+                let input: CitationChainInput = from_file(&input)?;
+                let pin = at.unwrap_or_else(|| input.citation.at.clone());
+                let snapshot = store.open(&pin)?;
+                Ok(Reply::CitationChain(consult::citation_chain(
+                    &snapshot, &input,
+                )?))
+            }
+            Request::Challenge { root, at, input } => {
+                let store = Store::new(root);
+                let snapshot = open_snapshot(&store, &at)?;
+                let input: ChallengeInput = from_file(&input)?;
+                Ok(Reply::Challenge(consult::challenge(&snapshot, &input)?))
+            }
+            Request::RenderInvestigation { roots, pins, run } => Ok(Reply::Text(
+                consult::render_investigation(&roots, &pins, &run)?,
+            )),
+            Request::Map {
+                root,
+                at,
+                since,
+                group_by,
+                time_by,
+            } => Ok(Reply::Map(consult::map_projection(
+                &root,
+                &at,
+                &since,
+                group_by.as_deref(),
+                time_by.as_deref(),
+            )?)),
+            Request::Explore {
+                root,
+                at,
+                since,
+                fields,
+                contains,
+                by,
+                limit,
+            } => Ok(Reply::Explore(consult::explore_projection(
+                &root,
+                &at,
+                &since,
+                &fields,
+                contains.as_deref(),
+                by.as_deref(),
+                limit,
+            )?)),
+            Request::Claims { root, at, since } => Ok(Reply::Claims(consult::claim_projection(
+                &root, &at, &since,
+            )?)),
         }
     }
 }

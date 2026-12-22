@@ -614,7 +614,7 @@ fn lock_path(path: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
-fn lock_journal(path: &Path) -> Result<File> {
+fn lock_journal(path: &Path) -> Result<ceek_corpus::WriterLock> {
     fs::create_dir_all(parent(path))?;
     let path = lock_path(path);
     let lock = File::options()
@@ -623,9 +623,7 @@ fn lock_journal(path: &Path) -> Result<File> {
         .write(true)
         .open(&path)
         .with_context(|| format!("correction journal lock {}", path.display()))?;
-    lock.try_lock()
-        .context("correction journal already in use")?;
-    Ok(lock)
+    ceek_corpus::WriterLock::acquire(lock).context("correction journal already in use")
 }
 
 fn publish(path: &Path, journal: &CorrectionJournal) -> Result<()> {
