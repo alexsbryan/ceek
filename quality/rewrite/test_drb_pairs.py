@@ -1,13 +1,15 @@
+import copy
 import hashlib
 import json
 import subprocess
 import sys
 import tempfile
 import tomllib
+import traceback
 import unittest
 from pathlib import Path
 
-from drb_pairs import pair_runs
+from drb_pairs import pair_frozen_runs, pair_runs
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "quality/rewrite/drb_pairs.py"
@@ -484,6 +486,340 @@ class DrbPairsTests(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout, "")
         self.assertTrue(proc.stderr.strip())
+
+
+TRIAL_COSTS = {
+    "searches": 2,
+    "fetches": 1,
+    "rounds": 1,
+    "tokens": 200,
+    "wall_s": 10.0,
+    "spend": 0.25,
+}
+SENTINELS = [
+    "CANARY-REF-FROZEN",
+    "CANARY-RUBRIC-FROZEN",
+    "CANARY-COMPETITOR-FROZEN",
+    "CANARY-DRAFT-FROZEN",
+]
+
+
+def frozen_record(suite, task, arm, **overrides):
+    data = record(suite, task, arm)
+    data["run_id"] = f"{arm}-{suite}-{task}"
+    data["binary_sha256"] = digest(f"{arm}-{suite}-binary")
+    data["cost"] = dict(TRIAL_COSTS)
+    data.update(overrides)
+    return data
+
+
+def frozen_records(suite, arms=("candidate", "current")):
+    tasks = DRB1_TASKS if suite == "drb1" else DRB2_TASKS
+    return [frozen_record(suite, task, arm) for arm in arms for task in tasks]
+
+
+def frozen_expected(records):
+    expected = {}
+    for rec in records:
+        expected[(rec["arm"], rec["task"])] = {
+            "run_id": rec["run_id"],
+            "binary_sha256": rec["binary_sha256"],
+            "input_sha256": rec["input_sha256"],
+            "conditions": copy.deepcopy(rec["conditions"]),
+            "report_sha256": rec["report_sha256"],
+        }
+    return expected
+
+
+def hostile_ledger_text(kind):
+    rec = frozen_record("drb1", DRB1_TASKS[0], "candidate")
+    rec["reference"] = SENTINELS[0]
+    rec["rubric"] = SENTINELS[1]
+    rec["competitor"] = SENTINELS[2]
+    if kind == "malformed":
+        return json.dumps(rec) + "\n" + '{"suite": "drb1", "reference": "' + SENTINELS[3] + '"\n'
+    if kind == "duplicate":
+        line = json.dumps(rec)
+        return line.replace(
+            '"status": "final"',
+            '"status": "final", "status": "' + SENTINELS[3] + '"',
+            1,
+        ) + "\n"
+    if kind == "nested_duplicate":
+        line = json.dumps(rec)
+        return line.replace(
+            '"model": "synthetic-model"',
+            '"model": "' + SENTINELS[3] + '", "model": "synthetic-model"',
+            1,
+        ) + "\n"
+    if kind == "draft":
+        rec["status"] = "draft"
+        return json.dumps(rec) + "\n"
+    raise AssertionError(kind)
+
+
+class DrbFrozenPairTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+
+    def write_text(self, text, name="ledger.jsonl"):
+        path = self.tmp / name
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def write(self, records, name="ledger.jsonl"):
+        return self.write_text(jsonl(records), name)
+
+    def test_pair_frozen_runs_accepts_complete_bound_ledgers(self):
+        records = frozen_records("drb1")
+        report = pair_frozen_runs(
+            "drb1", self.write(records), None, expected=frozen_expected(records)
+        )
+        self.assertTrue(report["complete"])
+        self.assertEqual(report["comparisons"]["current"]["paired"], DRB1_TASKS)
+
+        records = frozen_records("drb2", ("candidate", "current", "perplexity"))
+        report = pair_frozen_runs(
+            "drb2", self.write(records, "drb2.jsonl"), None, expected=frozen_expected(records)
+        )
+        self.assertTrue(report["complete"])
+        self.assertEqual(list(report["comparisons"]), ["current", "perplexity"])
+        self.assertEqual(report["comparisons"]["perplexity"]["paired"], DRB2_TASKS)
+
+    def test_pair_frozen_runs_refuses_identity_and_both_arm_swaps(self):
+        records = frozen_records("drb1")
+        expected = frozen_expected(records)
+
+        swapped = copy.deepcopy(records)
+        first = next(
+            rec for rec in swapped if rec["arm"] == "candidate" and rec["task"] == DRB1_TASKS[0]
+        )
+        second = next(
+            rec for rec in swapped if rec["arm"] == "candidate" and rec["task"] == DRB1_TASKS[1]
+        )
+        first["run_id"], second["run_id"] = second["run_id"], first["run_id"]
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb1", self.write(swapped), None, expected=expected)
+
+        swapped = copy.deepcopy(records)
+        candidate = next(rec for rec in swapped if rec["arm"] == "candidate")
+        current = next(
+            rec for rec in swapped if rec["arm"] == "current" and rec["task"] == candidate["task"]
+        )
+        candidate["run_id"], current["run_id"] = current["run_id"], candidate["run_id"]
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb1", self.write(swapped), None, expected=expected)
+
+        swapped = copy.deepcopy(records)
+        for rec in swapped:
+            rec["arm"] = {"candidate": "current", "current": "candidate"}[rec["arm"]]
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb1", self.write(swapped), None, expected=expected)
+
+    def test_pair_frozen_runs_refuses_report_and_binary_swaps(self):
+        records = frozen_records("drb1")
+        expected = frozen_expected(records)
+
+        swapped = copy.deepcopy(records)
+        candidate = next(rec for rec in swapped if rec["arm"] == "candidate")
+        current = next(
+            rec for rec in swapped if rec["arm"] == "current" and rec["task"] == candidate["task"]
+        )
+        candidate["report_sha256"], current["report_sha256"] = (
+            current["report_sha256"],
+            candidate["report_sha256"],
+        )
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb1", self.write(swapped), None, expected=expected)
+
+        swapped = copy.deepcopy(records)
+        candidate = next(rec for rec in swapped if rec["arm"] == "candidate")
+        current = next(
+            rec for rec in swapped if rec["arm"] == "current" and rec["task"] == candidate["task"]
+        )
+        candidate["binary_sha256"], current["binary_sha256"] = (
+            current["binary_sha256"],
+            candidate["binary_sha256"],
+        )
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb1", self.write(swapped), None, expected=expected)
+
+        changed = copy.deepcopy(records)
+        changed[0]["binary_sha256"] = "d" * 64
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb1", self.write(changed), None, expected=expected)
+
+    def test_pair_frozen_runs_refuses_digest_changes_and_absent_or_extra_bindings(self):
+        records = frozen_records("drb2")
+        expected = frozen_expected(records)
+
+        changed = copy.deepcopy(records)
+        for rec in changed:
+            rec["input_sha256"] = "e" * 64
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb2", self.write(changed), None, expected=expected)
+
+        changed_expected = frozen_expected(records)
+        key = ("candidate", DRB2_TASKS[0])
+        changed_expected[key]["report_sha256"] = "f" * 64
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb2", self.write(records), None, expected=changed_expected)
+
+        changed_conditions = frozen_expected(records)
+        changed_conditions[key]["conditions"]["settings"] = {"model": "other"}
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb2", self.write(records), None, expected=changed_conditions)
+
+        absent = frozen_expected(records)
+        del absent[key]
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb2", self.write(records), None, expected=absent)
+
+        extra = frozen_expected(records)
+        extra[("perplexity", DRB2_TASKS[0])] = {
+            "run_id": "perplexity-drb2-4",
+            "binary_sha256": "1" * 64,
+            "input_sha256": DRB2_INPUT,
+            "conditions": base_conditions(),
+            "report_sha256": "2" * 64,
+        }
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb2", self.write(records), None, expected=extra)
+
+        missing_field = frozen_expected(records)
+        del missing_field[key]["binary_sha256"]
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb2", self.write(records), None, expected=missing_field)
+
+        bad_key = frozen_expected(records)
+        bad_key[("candidate", 9999)] = dict(bad_key[key])
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb2", self.write(records), None, expected=bad_key)
+
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb2", self.write(records), None, expected={"candidate": {}})
+
+    def test_pair_frozen_runs_refuses_perplexity_binding_swaps(self):
+        records = frozen_records("drb2", ("candidate", "current", "perplexity"))
+        expected = frozen_expected(records)
+        swapped = copy.deepcopy(records)
+        candidate = next(rec for rec in swapped if rec["arm"] == "candidate")
+        competitor = next(
+            rec for rec in swapped if rec["arm"] == "perplexity" and rec["task"] == candidate["task"]
+        )
+        competitor["binary_sha256"] = candidate["binary_sha256"]
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb2", self.write(swapped), None, expected=expected)
+
+    def test_duplicate_keys_and_unicode_separators_in_shared_parser(self):
+        records = frozen_records("drb1")
+        expected = frozen_expected(records)
+        for kind in ("duplicate", "nested_duplicate"):
+            path = self.write_text(hostile_ledger_text(kind), f"{kind}.jsonl")
+            with self.subTest(kind=kind):
+                with self.assertRaises(ValueError):
+                    pair_runs("drb1", path, None)
+                with self.assertRaises(ValueError):
+                    pair_frozen_runs("drb1", path, None, expected=expected)
+
+        separated = frozen_records("drb1")
+        separated[0]["note"] = "raw\u2028and\u2029and\u0085inside"
+        report = pair_runs("drb1", self.write(separated), None)
+        self.assertEqual(report["comparisons"]["current"]["paired"], DRB1_TASKS)
+
+        crlf = self.write_text(
+            "\r\n".join(json.dumps(rec, ensure_ascii=False) for rec in records) + "\r\n",
+            "crlf.jsonl",
+        )
+        self.assertTrue(pair_runs("drb1", crlf, None)["complete"])
+
+        lone_cr = self.write_text(
+            json.dumps(records[0], ensure_ascii=False)
+            + "\r"
+            + json.dumps(records[1], ensure_ascii=False)
+            + "\n",
+            "lone-cr.jsonl",
+        )
+        with self.assertRaises(ValueError):
+            pair_runs("drb1", lone_cr, None)
+
+    def test_cost_vocabulary_is_restricted(self):
+        records = frozen_records("drb1")
+        expected = frozen_expected(records)
+        hidden = copy.deepcopy(records)
+        for rec in hidden:
+            rec["cost"] = {"canary_rub_k1": 1}
+        with self.assertRaises(ValueError) as caught:
+            pair_frozen_runs("drb1", self.write(hidden), None, expected=expected)
+        self.assertNotIn("canary_rub_k1", str(caught.exception))
+        with self.assertRaises(ValueError):
+            pair_runs("drb1", self.write(hidden), None)
+
+        legacy = copy.deepcopy(records)
+        for rec in legacy:
+            rec["cost"] = {"usd": 0.25}
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb1", self.write(legacy), None, expected=expected)
+
+        allowed = copy.deepcopy(records)
+        for rec in allowed:
+            rec["cost"] = {"searches": 2, "fetches": 1, "rounds": 1, "tokens": 2, "wall_s": 1.0, "spend": 0.1}
+        report = pair_frozen_runs("drb1", self.write(allowed), None, expected=expected)
+        self.assertTrue(report["complete"])
+
+    def test_leaked_sentinel_diagnostics_are_refused_cleanly(self):
+        records = frozen_records("drb1")
+        expected = frozen_expected(records)
+        for kind in ("malformed", "duplicate", "nested_duplicate", "draft"):
+            path = self.write_text(hostile_ledger_text(kind), f"{kind}.jsonl")
+            with self.subTest(kind=kind):
+                with self.assertRaises(ValueError) as caught:
+                    pair_frozen_runs("drb1", path, None, expected=expected)
+                error = caught.exception
+                trace = "".join(
+                    traceback.TracebackException.from_exception(
+                        error, capture_locals=True
+                    ).format()
+                )
+                context = error.__context__
+                retained = " ".join(
+                    [
+                        str(error),
+                        repr(error),
+                        repr(getattr(error, "report", None)),
+                        repr(getattr(context, "doc", "")),
+                        repr(getattr(context, "object", b"")),
+                        trace,
+                    ]
+                )
+                for canary in SENTINELS:
+                    self.assertNotIn(canary, retained)
+
+        mismatch = copy.deepcopy(records)
+        mismatch[0]["conditions"]["judge"] = SENTINELS[0]
+        with self.assertRaises(ValueError) as caught:
+            pair_frozen_runs("drb1", self.write(mismatch), None, expected=expected)
+        for canary in SENTINELS:
+            self.assertNotIn(canary, str(caught.exception))
+            self.assertNotIn(canary, repr(caught.exception))
+
+    def test_cli_refuses_duplicate_keys_without_stdout_or_sentinel(self):
+        path = self.write_text(hostile_ledger_text("duplicate"), "duplicate.jsonl")
+        proc = subprocess.run(
+            [sys.executable, str(MODULE), "drb1", str(path)],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout, "")
+        self.assertTrue(proc.stderr.strip())
+        for canary in SENTINELS:
+            self.assertNotIn(canary, proc.stdout)
+            self.assertNotIn(canary, proc.stderr)
 
 
 if __name__ == "__main__":

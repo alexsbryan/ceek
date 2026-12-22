@@ -18,9 +18,11 @@ Pins
 Ledger JSONL
     ``ledger`` is either a path to a JSONL file outside product inputs or an
     iterable of record mappings.  Each nonblank line is one JSON object and
-    one record for a ``(suite, task, arm)`` triple.  Blank lines and duplicate
-    triples are refused.  Unknown extra fields are ignored and never copied
-    into a report or an error message.
+    one record for a ``(suite, task, arm)`` triple.  Lines split only on LF
+    with one optional trailing CR; raw Unicode line separators inside JSON
+    strings are ordinary characters.  Duplicate keys at any nesting level,
+    blank lines and duplicate triples are refused.  Unknown extra fields are
+    ignored and never copied into a report or an error message.
 
     Required fields on every record:
 
@@ -72,6 +74,9 @@ Ledger JSONL
         Nonempty object of lowercase identifier keys mapped to finite
         nonnegative numbers.  Each arm must use one consistent key set.
         Costs are totaled separately per arm and never merged across arms.
+        ``pair_runs`` accepts the legacy rehearsal key ``usd`` as well;
+        ``pair_frozen_runs`` accepts only the trial vocabulary ``searches``,
+        ``fetches``, ``rounds``, ``tokens``, ``wall_s`` and ``spend``.
     ``calibration`` (DRB-II only)
         Object with ``valid`` exactly ``true``, a nonempty ``judge`` equal to
         ``conditions.judge``, and ``sha256`` as 64 lowercase hexadecimal
@@ -99,6 +104,20 @@ Pairing and refusals
     are present, candidate against Perplexity is returned under a separate
     ``comparisons["perplexity"]`` entry; Perplexity can never fill the
     current slot.
+
+Frozen pairing
+    ``pair_frozen_runs(suite, ledger, manifest, *, expected)`` binds a ledger
+    to a supervisor-owned execution plan before pairing.  ``expected`` is a
+    mapping keyed by ``(arm, task)`` whose values fix ``run_id``,
+    ``binary_sha256``, ``input_sha256``, ``conditions`` and
+    ``report_sha256``.  For the separate DRB-II Perplexity arm,
+    ``binary_sha256`` carries the frozen source artifact digest.  Each final
+    ledger record must carry the matching ``binary_sha256`` and match every
+    frozen field for its exact arm and task, and every frozen identity must
+    have a final ledger record.  Absent or extra identities, swaps across tasks
+    or arms, changed digests and costs outside the trial vocabulary are
+    refused.  Each ledger record is parsed once, and the same pairing report
+    shape is returned.
 
 Report
     A complete call returns::
@@ -161,6 +180,17 @@ STATUSES = ("final", "draft", "skipped")
 OUTCOMES = ("ok", "unknown", "blocked")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _KEY = re.compile(r"[a-z][a-z0-9_]*")
+TRIAL_COST_KEYS = frozenset(("searches", "fetches", "rounds", "tokens", "wall_s", "spend"))
+_REHEARSAL_COST_KEYS = TRIAL_COST_KEYS | frozenset(("usd",))
+_FROZEN_FIELDS = ("run_id", "binary_sha256", "input_sha256", "conditions", "report_sha256")
+
+
+class _Failure(Exception):
+    """A safe validation refusal whose message never carries input values."""
+
+    def __init__(self, message):
+        super().__init__(message)
+        self.message = message
 
 
 class PairingError(ValueError):
@@ -197,31 +227,38 @@ def _is_judge(value) -> bool:
     return isinstance(value, Mapping) and bool(value)
 
 
+def _read_manifest(path) -> Mapping:
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+        return tomllib.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
+        raise _Failure("manifest is not valid TOML") from None
+
+
 def _pin(suite: str, manifest) -> Mapping:
     if suite not in SUITES:
-        raise ValueError(f"unknown suite {suite!r}")
+        raise _Failure("unknown suite")
     if manifest is None:
-        with open(ACCEPTANCE, "rb") as handle:
-            manifest = tomllib.load(handle)
+        manifest = _read_manifest(ACCEPTANCE)
     elif isinstance(manifest, (str, os.PathLike)):
-        with open(manifest, "rb") as handle:
-            manifest = tomllib.load(handle)
+        manifest = _read_manifest(manifest)
     if not isinstance(manifest, Mapping):
-        raise ValueError("manifest must be a mapping or a TOML path")
+        raise _Failure("manifest must be a mapping or a TOML path")
     cases = manifest.get("case")
     if not isinstance(cases, Mapping) or not isinstance(cases.get(suite), Mapping):
-        raise ValueError(f"manifest has no case.{suite} pin")
+        raise _Failure(f"manifest has no case.{suite} pin")
     return cases[suite]
 
 
 def _tasks(suite: str, pin: Mapping) -> list[int]:
     tasks = pin.get("tasks")
     if not isinstance(tasks, list) or not tasks:
-        raise ValueError(f"{suite} pin tasks must be a nonempty list")
+        raise _Failure(f"{suite} pin tasks must be a nonempty list")
     if any(not _is_int(task) for task in tasks):
-        raise ValueError(f"{suite} pin tasks must contain only integers")
+        raise _Failure(f"{suite} pin tasks must contain only integers")
     if len(set(tasks)) != len(tasks):
-        raise ValueError(f"{suite} pin tasks must not contain duplicates")
+        raise _Failure(f"{suite} pin tasks must not contain duplicates")
     return list(tasks)
 
 
@@ -229,30 +266,53 @@ def _pinned_input(suite: str, pin: Mapping) -> str | None:
     if suite == "drb1":
         digest = pin.get("query_sha256")
         if not _is_digest(digest):
-            raise ValueError("drb1 pin query_sha256 must be 64 lowercase hexadecimal digits")
+            raise _Failure("drb1 pin query_sha256 must be 64 lowercase hexadecimal digits")
         return digest
     for key in ("input_sha256", "tasks_sha256", "rubrics_sha256"):
         if key in pin:
             digest = pin[key]
             if not _is_digest(digest):
-                raise ValueError(f"drb2 pin {key} must be 64 lowercase hexadecimal digits")
+                raise _Failure(f"drb2 pin {key} must be 64 lowercase hexadecimal digits")
             return digest
     return None
 
 
 def _reject_constant(_value):
-    raise ValueError("non-finite number")
+    raise _Failure("non-finite number")
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise _Failure("has duplicate key")
+        result[key] = value
+    return result
 
 
 def _parse_line(line: str, number: int) -> dict:
+    message = None
+    record = None
     try:
-        record = json.loads(line, parse_constant=_reject_constant)
+        record = json.loads(
+            line,
+            object_pairs_hook=_unique_object,
+            parse_constant=_reject_constant,
+        )
+    except _Failure as error:
+        message = f"ledger line {number} {error.message}"
     except json.JSONDecodeError:
-        raise ValueError(f"ledger line {number} is not valid JSON") from None
+        message = f"ledger line {number} is not valid JSON"
     except ValueError:
-        raise ValueError(f"ledger line {number} contains a non-finite number") from None
+        message = f"ledger line {number} contains a non-finite number"
+    if message is not None:
+        line = None
+        record = None
+        raise _Failure(message)
     if not isinstance(record, dict):
-        raise ValueError(f"ledger line {number} must be an object")
+        line = None
+        record = None
+        raise _Failure(f"ledger line {number} must be an object")
     return record
 
 
@@ -262,78 +322,85 @@ def _load_records(ledger) -> list[tuple[int, Mapping]]:
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
-            raise ValueError("ledger is not valid UTF-8") from None
+            raise _Failure("ledger is not valid UTF-8") from None
+        lines = text.split("\n")
+        if lines and lines[-1] == "":
+            lines.pop()
         records = []
-        for number, line in enumerate(text.splitlines(), 1):
+        for number, line in enumerate(lines, 1):
+            if line.endswith("\r"):
+                line = line[:-1]
             if not line.strip():
-                raise ValueError(f"ledger line {number} is empty")
+                raise _Failure(f"ledger line {number} is empty")
             records.append((number, _parse_line(line, number)))
         return records
     if isinstance(ledger, Mapping):
-        raise ValueError("ledger must be a JSONL path or an iterable of records")
+        raise _Failure("ledger must be a JSONL path or an iterable of records")
     try:
         iterator = iter(ledger)
     except TypeError:
-        raise ValueError("ledger must be a JSONL path or an iterable of records") from None
+        raise _Failure("ledger must be a JSONL path or an iterable of records") from None
     records = []
     for number, record in enumerate(iterator, 1):
         if not isinstance(record, Mapping):
-            raise ValueError(f"ledger record {number} must be an object")
+            raise _Failure(f"ledger record {number} must be an object")
         records.append((number, record))
     return records
 
 
-def _conditions(value, number: int) -> dict:
+def _conditions(value, where: str) -> dict:
     if not isinstance(value, Mapping):
-        raise ValueError(f"ledger line {number} conditions must be an object")
+        raise _Failure(f"{where} conditions must be an object")
     budgets = value.get("budgets")
     if not isinstance(budgets, Mapping) or not budgets:
-        raise ValueError(f"ledger line {number} conditions.budgets must be a nonempty object")
+        raise _Failure(f"{where} conditions.budgets must be a nonempty object")
     for key, amount in budgets.items():
         if not isinstance(key, str) or not _KEY.fullmatch(key):
-            raise ValueError(f"ledger line {number} budget keys must be lowercase identifiers")
+            raise _Failure(f"{where} budget keys must be lowercase identifiers")
         if not _is_number(amount):
-            raise ValueError(
-                f"ledger line {number} conditions.budgets values must be nonnegative finite numbers"
+            raise _Failure(
+                f"{where} conditions.budgets values must be nonnegative finite numbers"
             )
     if not _is_judge(value.get("judge")):
-        raise ValueError(
-            f"ledger line {number} conditions.judge must be a nonempty string or object"
+        raise _Failure(
+            f"{where} conditions.judge must be a nonempty string or object"
         )
     if not isinstance(value.get("settings"), Mapping):
-        raise ValueError(f"ledger line {number} conditions.settings must be an object")
+        raise _Failure(f"{where} conditions.settings must be an object")
     return dict(value)
 
 
-def _cost(value, number: int) -> dict:
+def _cost(value, where: str, allowed_keys) -> dict:
     if not isinstance(value, Mapping) or not value:
-        raise ValueError(f"ledger line {number} cost must be a nonempty object")
+        raise _Failure(f"{where} cost must be a nonempty object")
     for key, amount in value.items():
         if not isinstance(key, str) or not _KEY.fullmatch(key):
-            raise ValueError(f"ledger line {number} cost keys must be lowercase identifiers")
+            raise _Failure(f"{where} cost keys must be lowercase identifiers")
+        if key not in allowed_keys:
+            raise _Failure(f"{where} cost contains a key outside the allowed vocabulary")
         if not _is_number(amount):
-            raise ValueError(
-                f"ledger line {number} cost values must be nonnegative finite numbers"
+            raise _Failure(
+                f"{where} cost values must be nonnegative finite numbers"
             )
     return dict(value)
 
 
 def _calibration(value, judge, number: int) -> dict:
     if value is None:
-        raise ValueError(f"ledger line {number} is missing calibration")
+        raise _Failure(f"ledger line {number} is missing calibration")
     if not isinstance(value, Mapping):
-        raise ValueError(f"ledger line {number} calibration must be an object")
+        raise _Failure(f"ledger line {number} calibration must be an object")
     if value.get("valid") is not True:
-        raise ValueError(f"ledger line {number} calibration is not valid")
+        raise _Failure(f"ledger line {number} calibration is not valid")
     calibration_judge = value.get("judge")
     if not _is_judge(calibration_judge):
-        raise ValueError(
+        raise _Failure(
             f"ledger line {number} calibration.judge must be a nonempty string or object"
         )
     if _canonical(calibration_judge) != _canonical(judge):
-        raise ValueError(f"ledger line {number} calibration judge does not match conditions judge")
+        raise _Failure(f"ledger line {number} calibration judge does not match conditions judge")
     if not _is_digest(value.get("sha256")):
-        raise ValueError(
+        raise _Failure(
             f"ledger line {number} calibration.sha256 must be 64 lowercase hexadecimal digits"
         )
     return dict(value)
@@ -345,27 +412,28 @@ def _validate_record(
     suite: str,
     pinned: set[int],
     pinned_input: str | None,
+    cost_keys,
 ) -> dict:
     if not isinstance(raw, Mapping):
-        raise ValueError(f"ledger line {number} must be an object")
+        raise _Failure(f"ledger line {number} must be an object")
     if raw.get("suite") != suite:
-        raise ValueError(f"ledger line {number} suite does not match requested suite")
+        raise _Failure(f"ledger line {number} suite does not match requested suite")
     task = raw.get("task")
     if not _is_int(task):
-        raise ValueError(f"ledger line {number} task must be an integer")
+        raise _Failure(f"ledger line {number} task must be an integer")
     if task not in pinned:
-        raise ValueError(f"ledger line {number} unpinned task id {task}")
+        raise _Failure(f"ledger line {number} unpinned task id {task}")
     arm = raw.get("arm")
     if not isinstance(arm, str) or arm not in ARMS[suite]:
-        raise ValueError(f"ledger line {number} arm must be one of {', '.join(ARMS[suite])}")
+        raise _Failure(f"ledger line {number} arm must be one of {', '.join(ARMS[suite])}")
     run_id = raw.get("run_id")
     if not _is_text(run_id):
-        raise ValueError(f"ledger line {number} run_id must be a nonempty string")
+        raise _Failure(f"ledger line {number} run_id must be a nonempty string")
     status = raw.get("status")
     if status not in STATUSES:
-        raise ValueError(f"ledger line {number} status must be final, draft or skipped")
+        raise _Failure(f"ledger line {number} status must be final, draft or skipped")
     if status == "draft":
-        raise ValueError(f"ledger line {number} task {task} arm {arm} is a stale draft")
+        raise _Failure(f"ledger line {number} task {task} arm {arm} is a stale draft")
     if status == "skipped":
         return {
             "line": number,
@@ -376,37 +444,37 @@ def _validate_record(
         }
 
     if raw.get("audited") is not True:
-        raise ValueError(f"ledger line {number} task {task} arm {arm} final run is not audited")
+        raise _Failure(f"ledger line {number} task {task} arm {arm} final run is not audited")
     report_digest = raw.get("report_sha256")
     if not _is_digest(report_digest):
-        raise ValueError(
+        raise _Failure(
             f"ledger line {number} task {task} arm {arm} report_sha256 must be "
             "64 lowercase hexadecimal digits"
         )
     outcome = raw.get("outcome")
     if outcome not in OUTCOMES:
-        raise ValueError(
+        raise _Failure(
             f"ledger line {number} task {task} arm {arm} outcome must be ok, unknown or blocked"
         )
     input_digest = raw.get("input_sha256")
     if not _is_digest(input_digest):
-        raise ValueError(
+        raise _Failure(
             f"ledger line {number} task {task} arm {arm} input_sha256 must be "
             "64 lowercase hexadecimal digits"
         )
     if pinned_input is not None and input_digest != pinned_input:
-        raise ValueError(f"ledger line {number} input digest does not match the {suite} pin")
-    conditions = _conditions(raw.get("conditions"), number)
-    cost = _cost(raw.get("cost"), number)
+        raise _Failure(f"ledger line {number} input digest does not match the {suite} pin")
+    conditions = _conditions(raw.get("conditions"), f"ledger line {number}")
+    cost = _cost(raw.get("cost"), f"ledger line {number}", cost_keys)
     if "budget_breach" in raw:
         if type(raw["budget_breach"]) is not bool:
-            raise ValueError(f"ledger line {number} budget_breach must be a boolean")
+            raise _Failure(f"ledger line {number} budget_breach must be a boolean")
         if raw["budget_breach"]:
-            raise ValueError(f"ledger line {number} task {task} arm {arm} records a budget breach")
+            raise _Failure(f"ledger line {number} task {task} arm {arm} records a budget breach")
     for key, amount in cost.items():
         limit = conditions["budgets"].get(key)
         if limit is not None and amount > limit:
-            raise ValueError(f"ledger line {number} task {task} arm {arm} cost exceeds budget")
+            raise _Failure(f"ledger line {number} task {task} arm {arm} cost exceeds budget")
     calibration = None
     if suite == "drb2":
         calibration = _calibration(raw.get("calibration"), conditions["judge"], number)
@@ -439,20 +507,20 @@ def _comparison(name: str, arms: tuple[str, str], tasks: list[int], seen: dict) 
             missing.append(task)
             continue
         if _canonical(first["conditions"]) != _canonical(second["conditions"]):
-            raise ValueError(
+            raise _Failure(
                 f"conditions differ for task {task} between {arm_a} and {arm_b}"
             )
         if first["calibration"] is not None or second["calibration"] is not None:
             if _canonical(first["calibration"]) != _canonical(second["calibration"]):
-                raise ValueError(
+                raise _Failure(
                     f"calibration differs for task {task} between {arm_a} and {arm_b}"
                 )
         if first["run_id"] == second["run_id"]:
-            raise ValueError(
+            raise _Failure(
                 f"run identity reused for task {task} between {arm_a} and {arm_b}"
             )
         if first["report_sha256"] == second["report_sha256"]:
-            raise ValueError(
+            raise _Failure(
                 f"report digest reused for task {task} between {arm_a} and {arm_b}"
             )
         paired.append(task)
@@ -500,31 +568,22 @@ def _comparison(name: str, arms: tuple[str, str], tasks: list[int], seen: dict) 
     }, missing
 
 
-def pair_runs(suite: str, ledger, manifest=None) -> dict:
-    """Validate a DRB ledger and return its paired task summary.
-
-    ``suite`` is ``"drb1"`` or ``"drb2"``.  ``ledger`` is a JSONL path or an
-    iterable of record mappings.  ``manifest`` is a parsed ``acceptance.toml``
-    mapping, a path to it, or ``None`` to read the production pin.
-
-    Raises ``OSError`` when a path is missing and ``ValueError`` for any
-    validation or pairing refusal.  An incomplete pair raises
-    ``PairingError`` with a partial ``report`` naming paired and missing IDs.
-    """
+def _validate_loaded(suite: str, loaded, manifest, cost_keys, *, pin=None):
     if suite not in SUITES:
-        raise ValueError(f"unknown suite {suite!r}")
-    pin = _pin(suite, manifest)
+        raise _Failure("unknown suite")
+    if pin is None:
+        pin = _pin(suite, manifest)
     tasks = _tasks(suite, pin)
     pinned = set(tasks)
     pinned_input = _pinned_input(suite, pin)
 
     entries = []
     seen: dict[tuple[int, str], dict] = {}
-    for number, raw in _load_records(ledger):
-        entry = _validate_record(number, raw, suite, pinned, pinned_input)
+    for number, raw in loaded:
+        entry = _validate_record(number, raw, suite, pinned, pinned_input, cost_keys)
         key = (entry["task"], entry["arm"])
         if key in seen:
-            raise ValueError(
+            raise _Failure(
                 f"duplicate record for task {entry['task']} arm {entry['arm']}"
             )
         seen[key] = entry
@@ -537,24 +596,27 @@ def pair_runs(suite: str, ledger, manifest=None) -> dict:
     for index, arm_a in enumerate(present_arms):
         for arm_b in present_arms[index + 1 :]:
             if run_ids_by_arm[arm_a] & run_ids_by_arm[arm_b]:
-                raise ValueError(f"run identity reused across arms {arm_a} and {arm_b}")
+                raise _Failure(f"run identity reused across arms {arm_a} and {arm_b}")
 
     final_entries = [entry for entry in entries if entry["status"] == "final"]
     if final_entries:
         first_input = final_entries[0]["input_sha256"]
         for entry in final_entries[1:]:
             if entry["input_sha256"] != first_input:
-                raise ValueError(
+                raise _Failure(
                     f"input digest differs for task {entry['task']} arm {entry['arm']}"
                 )
-    cost_keys: dict[str, set[str]] = {}
+    cost_keys_by_arm: dict[str, set[str]] = {}
     for entry in final_entries:
         keys = set(entry["cost"])
         arm = entry["arm"]
-        if arm in cost_keys and cost_keys[arm] != keys:
-            raise ValueError(f"cost fields differ within arm {arm}")
-        cost_keys[arm] = keys
+        if arm in cost_keys_by_arm and cost_keys_by_arm[arm] != keys:
+            raise _Failure(f"cost fields differ within arm {arm}")
+        cost_keys_by_arm[arm] = keys
+    return tasks, entries, seen
 
+
+def _build_report(suite: str, tasks: list[int], entries: list[dict], seen: dict) -> dict:
     comparisons = {}
     incomplete: list[tuple[str, list[int]]] = []
     current_report, current_missing = _comparison(
@@ -581,6 +643,192 @@ def pair_runs(suite: str, ledger, manifest=None) -> dict:
         detail = "; ".join(f"{name} missing {missing}" for name, missing in incomplete)
         raise PairingError(f"{suite} incomplete pairs: {detail}", report=report)
     return report
+
+
+def _pair_runs_impl(suite: str, ledger, manifest=None) -> dict:
+    loaded = _load_records(ledger)
+    tasks, entries, seen = _validate_loaded(suite, loaded, manifest, _REHEARSAL_COST_KEYS)
+    return _build_report(suite, tasks, entries, seen)
+
+
+def _expected_bindings(suite: str, expected, pinned: set[int]) -> dict:
+    if not isinstance(expected, Mapping):
+        raise _Failure("expected must be a mapping")
+    bindings = {}
+    for key, value in expected.items():
+        if not isinstance(key, tuple) or len(key) != 2:
+            raise _Failure("expected keys must be (arm, task) pairs")
+        arm, task = key
+        if not isinstance(arm, str) or arm not in ARMS[suite]:
+            raise _Failure("expected arm is not allowed for this suite")
+        if not _is_int(task) or task not in pinned:
+            raise _Failure("expected task is not pinned for this suite")
+        if key in bindings:
+            raise _Failure("duplicate expected identity")
+        if not isinstance(value, Mapping):
+            raise _Failure("expected value must be an object")
+        for field in _FROZEN_FIELDS:
+            if field not in value:
+                raise _Failure(f"expected value is missing {field}")
+        run_id = value["run_id"]
+        if not _is_text(run_id):
+            raise _Failure("expected run_id must be a nonempty string")
+        binary = value["binary_sha256"]
+        if not _is_digest(binary):
+            raise _Failure("expected binary_sha256 must be 64 lowercase hexadecimal digits")
+        input_digest = value["input_sha256"]
+        if not _is_digest(input_digest):
+            raise _Failure("expected input_sha256 must be 64 lowercase hexadecimal digits")
+        report_digest = value["report_sha256"]
+        if not _is_digest(report_digest):
+            raise _Failure("expected report_sha256 must be 64 lowercase hexadecimal digits")
+        conditions = _conditions(value["conditions"], "expected entry")
+        bindings[key] = {
+            "run_id": run_id,
+            "binary_sha256": binary,
+            "input_sha256": input_digest,
+            "conditions": conditions,
+            "report_sha256": report_digest,
+        }
+    return bindings
+
+
+def _pair_frozen_runs_impl(suite: str, ledger, manifest, expected) -> dict:
+    if suite not in SUITES:
+        raise _Failure("unknown suite")
+    loaded = _load_records(ledger)
+    pin = _pin(suite, manifest)
+    tasks = _tasks(suite, pin)
+    pinned = set(tasks)
+    bindings = _expected_bindings(suite, expected, pinned)
+    validated_tasks, entries, seen = _validate_loaded(
+        suite, loaded, manifest, TRIAL_COST_KEYS, pin=pin
+    )
+
+    matched = set()
+    for (number, raw), entry in zip(loaded, entries):
+        if entry["status"] != "final":
+            continue
+        key = (entry["arm"], entry["task"])
+        if key not in bindings:
+            raise _Failure(
+                f"ledger line {number} task {entry['task']} arm {entry['arm']} "
+                "has no frozen binding"
+            )
+        binding = bindings[key]
+        arm = entry["arm"]
+        task = entry["task"]
+        binary = raw.get("binary_sha256")
+        if not _is_digest(binary):
+            raise _Failure(
+                f"ledger line {number} task {task} arm {arm} binary_sha256 must be "
+                "64 lowercase hexadecimal digits"
+            )
+        if binary != binding["binary_sha256"]:
+            raise _Failure(
+                f"ledger line {number} task {task} arm {arm} binary digest "
+                "does not match frozen binding"
+            )
+        if entry["run_id"] != binding["run_id"]:
+            raise _Failure(
+                f"ledger line {number} task {task} arm {arm} run identity "
+                "does not match frozen binding"
+            )
+        if entry["input_sha256"] != binding["input_sha256"]:
+            raise _Failure(
+                f"ledger line {number} task {task} arm {arm} input digest "
+                "does not match frozen binding"
+            )
+        if _canonical(entry["conditions"]) != _canonical(binding["conditions"]):
+            raise _Failure(
+                f"ledger line {number} task {task} arm {arm} conditions "
+                "do not match frozen binding"
+            )
+        if entry["report_sha256"] != binding["report_sha256"]:
+            raise _Failure(
+                f"ledger line {number} task {task} arm {arm} report digest "
+                "does not match frozen binding"
+            )
+        matched.add(key)
+
+    for key in bindings:
+        if key in matched:
+            continue
+        if key in seen:
+            continue
+        arm, task = key
+        raise _Failure(
+            f"frozen binding for task {task} arm {arm} has no final ledger record"
+        )
+    return _build_report(suite, validated_tasks, entries, seen)
+
+
+def pair_runs(suite: str, ledger, manifest=None) -> dict:
+    """Validate a DRB ledger and return its paired task summary.
+
+    ``suite`` is ``"drb1"`` or ``"drb2"``.  ``ledger`` is a JSONL path or an
+    iterable of record mappings.  ``manifest`` is a parsed ``acceptance.toml``
+    mapping, a path to it, or ``None`` to read the production pin.
+
+    JSONL splits only on LF with one optional trailing CR, and duplicate keys
+    at any nesting level are refused.  Raises ``OSError`` when a path is
+    missing and ``ValueError`` for any validation or pairing refusal.  An
+    incomplete pair raises ``PairingError`` with a partial ``report`` naming
+    paired and missing IDs.  Only a safe refusal description is retained.
+    """
+    message = None
+    report = None
+    incomplete = False
+    try:
+        return _pair_runs_impl(suite, ledger, manifest)
+    except PairingError as error:
+        message = str(error)
+        report = error.report
+        incomplete = True
+    except _Failure as error:
+        message = error.message
+    suite = None
+    ledger = None
+    manifest = None
+    if message is not None:
+        if incomplete:
+            raise PairingError(message, report=report)
+        raise ValueError(message)
+
+
+def pair_frozen_runs(suite: str, ledger, manifest=None, *, expected) -> dict:
+    """Bind a ledger to a supervisor-owned frozen execution plan, then pair.
+
+    ``expected`` is a mapping keyed by ``(arm, task)`` whose values fix
+    ``run_id``, ``binary_sha256``, ``input_sha256``, ``conditions`` and
+    ``report_sha256``.  For the separate DRB-II Perplexity arm,
+    ``binary_sha256`` carries the frozen source artifact digest.  Every final
+    ledger record must match its exact arm and task binding, every frozen
+    identity must have a final ledger record, and trial costs may use only
+    ``searches``, ``fetches``, ``rounds``, ``tokens``, ``wall_s`` and
+    ``spend``.  Each ledger record is read once; duplicate JSON keys and
+    ambiguous line splitting are refused by the shared parser.  Returns the
+    same report shape as ``pair_runs`` and retains only safe diagnostics.
+    """
+    message = None
+    report = None
+    incomplete = False
+    try:
+        return _pair_frozen_runs_impl(suite, ledger, manifest, expected)
+    except PairingError as error:
+        message = str(error)
+        report = error.report
+        incomplete = True
+    except _Failure as error:
+        message = error.message
+    suite = None
+    ledger = None
+    manifest = None
+    expected = None
+    if message is not None:
+        if incomplete:
+            raise PairingError(message, report=report)
+        raise ValueError(message)
 
 
 def main(argv=None) -> int:
