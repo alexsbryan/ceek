@@ -64,18 +64,20 @@ Two fresh builds using the local `t-r10.gguf` variant at temperature zero produc
 
 The live test reopens all 21 findings. A separate paraphrased account with changed figures returned £154,200 and £163,700 for contract and cost. These checks cover the named fixtures and values. They do not establish general accuracy or validate every generated subject label.
 
-## Prepared JSONL records, selection and verification
+## One offline session: prepared records to verified output
 
 A recipe with `split_headings: false` can also build one explicit `.jsonl` file. Each record carries `id`, `content` and `url`; other string, bool and exact-integer fields become metadata. Build uses the same command as Markdown sources. `--metadata` is refused with a `.jsonl` source so record fields are never silently overwritten.
 
-From this directory, with `$bin` built as above:
+From this directory, this session runs offline against synthetic records and empty roots. It builds the CLI, selects candidates, pages every group, verifies and installs a package, and verifies and renders local research output.
 
 ```sh
+cargo build --locked -p ceek
+bin="$PWD/target/debug/ceek"
 work=$(mktemp -d)
 cat > "$work/recipe.json" <<'JSON'
 {
-  "corpus": "synthetic",
-  "scope": "Synthetic prepared records",
+  "corpus": "synthetic-demo",
+  "scope": "Synthetic prepared records for the offline demo",
   "custody": "Personal",
   "split_headings": false,
   "ontology": { "fields": { "record.cost": "One" } },
@@ -84,39 +86,59 @@ cat > "$work/recipe.json" <<'JSON'
   ]
 }
 JSON
-cat > "$work/records.jsonl" <<'JSONL'
-{"id":"b","content":"note beta cost £20","url":"https://example.test/b","author":"Ada","kind":"letter"}
-{"id":"a","content":"note alpha cost £10","url":"https://example.test/a","author":"Ada","kind":"letter"}
-{"id":"c","content":"note gamma cost £30","url":"https://example.test/c","author":"Grace","kind":"memo"}
-JSONL
+: > "$work/records.jsonl"
+for i in $(seq 0 92); do
+  printf '{"id":"doc-%02d","content":"synthetic candidate record %d cost £%d","url":"https://example.test/doc-%02d","author":"Ada","bucket":"bucket-%02d"}\n' \
+    "$i" "$i" "$((100 + i))" "$i" "$((i % 12))" >> "$work/records.jsonl"
+done
+printf '%s\n' '{"id":"other","content":"synthetic candidate record outside cost £999","url":"https://example.test/other","author":"Grace","bucket":"bucket-00","only":"x"}' >> "$work/records.jsonl"
 "$bin" --root "$work/r" build "$work/recipe.json" "$work/records.jsonl" > "$work/reference.json"
-"$bin" --root "$work/r" select --field author=Ada --contains note --limit 1
 ```
 
-`select` prints the pinned `at` revision, the full `total` counted before limiting, and the ordered `ids`. A limited result is a candidate list, not proof of absence. Keys are checked against the full pinned document set, so a key absent from a filtered subset is a true zero rather than an unknown key.
+`select` prints the pinned `at` revision, the full `total` counted before limiting, and the ordered `ids`. Here ten IDs are shown from 93 matches. A limited result is a candidate list, not proof of absence. Keys are checked against the full pinned document set, so a key carried only outside the match is a true zero rather than an unknown key.
+
+```sh
+"$bin" --root "$work/r" select --field author=Ada --contains candidate --limit 10
+"$bin" --root "$work/r" select --field author=Ada --field only=x --limit 5
+"$bin" --root "$work/r" select --field only=x --limit 5
+```
+
+`groups` reuses the same validation and matching. It prints the pin `at`, the all-match `matched` and `missing` counts, `total_groups`, and the requested page of `counts` ordered by key. Missing keys differ from present empty values. `--offset` defaults to zero and neither paging option changes the totals. These two pages cover all 12 groups; their counts sum to 93. The final query groups by `only`, which is known from the full pin but carried by no matching record, so all 93 matches are missing and `total_groups` is zero.
+
+```sh
+"$bin" --root "$work/r" groups --field author=Ada --contains candidate --by bucket --offset 0 --limit 10
+"$bin" --root "$work/r" groups --field author=Ada --contains candidate --by bucket --offset 10 --limit 10
+"$bin" --root "$work/r" groups --field author=Ada --by only --limit 10
+```
+
+Pack, verify read-only and install into an empty root. `verify-package` checks a package against an explicit reference; `--root` is optional for this command and is never created. Repeating the selections and group pages in the installed root returns the same `at` revision, IDs, totals and counts.
 
 ```sh
 "$bin" --root "$work/r" pack "$work/package" > "$work/packed.json"
 "$bin" verify-package "$work/package" "$work/packed.json"
+"$bin" --root "$work/clean" install "$work/package" "$work/packed.json"
+"$bin" --root "$work/clean" select --field author=Ada --contains candidate --limit 10
+"$bin" --root "$work/clean" groups --field author=Ada --contains candidate --by bucket --offset 0 --limit 10
 ```
 
-`verify-package` checks a package read-only against an explicit reference. `--root` is optional for this command and is never created.
+Run local research in the installed root, verify it against the separate plan, and render deterministic Markdown. `verify-run` opens the report's pinned revision, never the current one, and replays every committed round; an unfinished or paused checkpoint is refused rather than accepted as a final report. `render-verified` requires a finished, replay-verified run, reopens every witness at that same pinned revision, and prints the question, revision, budgets, gaps, claims with verdicts and reasons, and numbered citations with quotes, origins and custody. Both commands refuse a tampered quote, a forged verdict or a changed plan.
 
 ```sh
 cat > "$work/plan.json" <<'JSON'
 {
-  "question": "What do the records cost?",
+  "question": "What do the synthetic records cost?",
   "targets": [{ "field": "record.cost" }],
   "searches": 12,
-  "fetches": 12,
-  "rounds": 2
+  "fetches": 40,
+  "rounds": 3
 }
 JSON
-"$bin" --root "$work/r" research "$work/plan.json" "$work/run" > "$work/report.json"
-"$bin" --root "$work/r" verify-run "$work/run/report.json" "$work/plan.json"
+"$bin" --root "$work/clean" research "$work/plan.json" "$work/run" > "$work/report.json"
+"$bin" --root "$work/clean" verify-run "$work/run/report.json" "$work/plan.json"
+"$bin" --root "$work/clean" render-verified "$work/run/report.json" "$work/plan.json" > "$work/report.md"
 ```
 
-`verify-run` opens the report's pinned revision and replays every committed round against the separately supplied plan. `resume` and `reuse` call `Run::verify` against the pinned snapshot before writing, so an internally inconsistent checkpoint is refused even with a valid checksum, leaving the run and any reuse destination untouched.
+`resume` and `reuse` call `Run::verify` against the pinned snapshot before writing, so an internally inconsistent checkpoint is refused even with a valid checksum, leaving the run and any reuse destination untouched.
 
 ## Run the four cases with the pattern reader
 
