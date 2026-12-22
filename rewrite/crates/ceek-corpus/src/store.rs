@@ -1,8 +1,9 @@
 use crate::{
     Recipe, Snapshot,
+    graph::GraphLayer,
     layers::{self, Reading, atomic, digest, read},
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ceek_records::Reader;
 use corpus_protocol::{CorpusRef, Document, VERSION};
 use std::{
@@ -27,7 +28,7 @@ impl Store {
     pub fn new(path: impl Into<PathBuf>) -> Self {
         Self { root: path.into() }
     }
-    fn lock(&self) -> Result<File> {
+    pub(crate) fn lock(&self) -> Result<File> {
         fs::create_dir_all(&self.root)?;
         let file = File::options()
             .write(true)
@@ -97,6 +98,10 @@ impl Store {
     }
 
     /// Copy complete readings of pinned originals without rerunning a reader.
+    /// A source with graph readings also passes on the graph proposals of the
+    /// copied documents. Opening the copy re-validates them against its own
+    /// pin. If a kept ruling depends on a dropped document, the subset is
+    /// refused.
     pub fn subset(
         &self,
         source: &Snapshot,
@@ -107,20 +112,66 @@ impl Store {
         recipe.corpus = corpus;
         recipe.parent = Some(source.at.clone());
         recipe.deferred.clear();
-        self.ingest(&recipe, docs, source, true, |_| Ok(()))
+        let layer = source.graph_layer.as_ref().map(|l| GraphLayer {
+            version: l.version,
+            reader: l.reader.clone(),
+            ontology: l.ontology.clone(),
+            kinds: l.kinds.clone(),
+            documents: l
+                .documents
+                .iter()
+                .filter(|e| docs.iter().any(|d| d.id == e.document))
+                .cloned()
+                .collect(),
+        });
+        self.ingest_with(&recipe, docs, source, true, layer, |_| Ok(()))
     }
 
     pub(crate) fn ingest(
         &self,
         recipe: &Recipe,
+        docs: Vec<Document>,
+        reader: &impl Reader,
+        reuse_checkpoints: bool,
+        progress: impl FnMut(Step) -> Result<()>,
+    ) -> Result<Snapshot> {
+        self.ingest_with(recipe, docs, reader, reuse_checkpoints, None, progress)
+    }
+
+    /// A write that seals no graph layer must not replace a head that has
+    /// one. Otherwise CURRENT would move to a revision with an empty identity
+    /// and no error (REVIEW-audit-reading B1). The caller holds the lock.
+    fn refuse_graph_loss(&self, corpus: &str) -> Result<()> {
+        let current = self.root.join("CURRENT");
+        if !current.try_exists()? {
+            return Ok(());
+        }
+        let head: CorpusRef = read(&current)?;
+        if head.corpus == corpus && layers::holds_graph(&self.version(&head)?)? {
+            bail!(
+                "{} holds graph readings at {}; rebuild with a graph reader",
+                self.root.display(),
+                head.revision
+            );
+        }
+        Ok(())
+    }
+
+    fn ingest_with(
+        &self,
+        recipe: &Recipe,
         mut docs: Vec<Document>,
         reader: &impl Reader,
         reuse_checkpoints: bool,
+        layer: Option<GraphLayer>,
         mut progress: impl FnMut(Step) -> Result<()>,
     ) -> Result<Snapshot> {
         docs.sort_by(|a, b| a.id.cmp(&b.id));
         crate::validate(&docs, recipe)?;
         let _lock = self.lock()?;
+        if layer.is_none() {
+            self.refuse_graph_loss(&recipe.corpus)?;
+        }
         let cache = self.root.join("checkpoints");
         fs::create_dir_all(&cache)?;
         let mut graph = Vec::new();
@@ -155,11 +206,11 @@ impl Store {
             progress(Step::Document(i + 1))?;
         }
         let stage = tempfile::tempdir_in(&self.root)?;
-        let at = layers::seal(stage.path(), recipe, &docs, &graph)?;
+        let at = layers::seal(stage.path(), recipe, &docs, &graph, layer.as_ref())?;
         self.promote(stage, &at, progress)
     }
 
-    fn promote(
+    pub(crate) fn promote(
         &self,
         stage: TempDir,
         at: &CorpusRef,

@@ -123,24 +123,12 @@ fn read_docs(bytes: Vec<u8>) -> Result<Vec<Document>> {
         })
         .collect()
 }
+/// Whether the sealed revision in `dir` carries a graph layer. Only the
+/// manifest is read; `load` still verifies the layer before any use.
+pub(crate) fn holds_graph(dir: &Path) -> Result<bool> {
+    Ok(read::<Manifest>(&dir.join(FILES[0]))?.graph.is_some())
+}
 pub(crate) fn seal(
-    dir: &Path,
-    recipe: &Recipe,
-    docs: &[Document],
-    graph: &[Option<Reading>],
-) -> Result<CorpusRef> {
-    seal_with(dir, recipe, docs, graph, None)
-}
-pub(crate) fn seal_graph(
-    dir: &Path,
-    recipe: &Recipe,
-    docs: &[Document],
-    graph: &[Option<Reading>],
-    layer: &GraphLayer,
-) -> Result<CorpusRef> {
-    seal_with(dir, recipe, docs, graph, Some(layer))
-}
-fn seal_with(
     dir: &Path,
     recipe: &Recipe,
     docs: &[Document],
@@ -246,7 +234,7 @@ pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Res
         digest(&index) == manifest.index,
         "invalid index, rebuild required"
     );
-    let (identity, decisions, kinds) = load_state(at, &docs, &recipe, &graph, graph_layer)?;
+    let (identity, decisions, kinds) = load_state(at, &docs, &recipe, &graph, graph_layer.clone())?;
     Ok(Snapshot {
         at: at.clone(),
         docs,
@@ -256,6 +244,7 @@ pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Res
         identity,
         decisions,
         kinds,
+        graph_layer,
     })
 }
 pub(crate) fn copy(from: &Path, to: &Path) -> Result<()> {

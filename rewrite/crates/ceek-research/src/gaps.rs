@@ -95,7 +95,9 @@ pub(crate) fn broadened_gap_text(target: &Query, own: &Answer, followup: &Follow
 }
 
 /// A query's field with any subject or value constraint it carries.
-fn scope(query: &Query) -> String {
+/// A target's field with its subject and value constraints, so two targets on
+/// one field stay distinct in every gap that names them.
+pub(crate) fn scope(query: &Query) -> String {
     let mut out = query.field.clone();
     if let Some(subject) = &query.subject {
         out.push_str(&format!(" subject {subject:?}"));

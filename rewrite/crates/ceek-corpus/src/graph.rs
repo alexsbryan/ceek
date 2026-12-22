@@ -7,17 +7,14 @@
 //! ruling or an edited decision can never bypass the identity rules. Older v1
 //! packages carry no graph layer and reopen with an empty identity set.
 use crate::{Recipe, Snapshot, Store, layers};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use ceek_records::{
     AliasDecision, Decisions, EntityDecision, EvidenceLocator, Finding, HolderDecision, Identity,
     Kinds, RelationDecision, SpeakerDecision, TypedEdge,
 };
 use corpus_protocol::{CorpusRef, Document, Refusal, VERSION};
 use serde::{Deserialize, Serialize};
-use std::{
-    collections::BTreeSet,
-    fs::{self, File},
-};
+use std::{collections::BTreeSet, fs};
 
 pub const GRAPH_VERSION: u32 = 1;
 
@@ -469,13 +466,7 @@ impl Store {
         docs.sort_by(|a, b| a.id.cmp(&b.id));
         crate::validate(&docs, &bound)?;
         let root = self.root_path();
-        fs::create_dir_all(root)?;
-        let lock = File::options()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(root.join("writer.lock"))?;
-        lock.try_lock().context("corpus writer is busy")?;
+        let _lock = self.lock()?;
 
         let cache = root.join("checkpoints");
         fs::create_dir_all(&cache)?;
@@ -568,26 +559,9 @@ impl Store {
             documents,
         };
         let stage = tempfile::tempdir_in(root)?;
-        let at = layers::seal_graph(stage.path(), &bound, &docs, &readings, &layer)?;
-        let dest = self.version(&at)?;
-        let current = root.join("CURRENT");
-        if current.try_exists()? {
-            ensure!(
-                layers::read::<CorpusRef>(&current)?.corpus == at.corpus,
-                "wrong corpus root"
-            );
-        }
-        layers::load(stage.path(), &at, None)?;
-        if !dest.try_exists()? {
-            fs::rename(stage.path(), &dest)?;
-            File::open(root)?.sync_all()?;
-        }
-        let snapshot = layers::load(&dest, &at, None)?;
-        layers::atomic(
-            &root.join(format!("{}.index.json", at.revision)),
-            snapshot.index(),
-        )?;
-        layers::atomic(&current, &at)?;
-        Ok(snapshot)
+        let at = layers::seal(stage.path(), &bound, &docs, &readings, Some(&layer))?;
+        // One promotion path for every write: the same checks, order and
+        // progress steps as `Store::ingest`.
+        self.promote(stage, &at, |_| Ok(()))
     }
 }

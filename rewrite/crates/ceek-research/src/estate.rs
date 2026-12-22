@@ -9,7 +9,7 @@
 //! parent's question and pins, debit one shared budget, and run locally before
 //! an [`Acquisition`] hook is consulted, so reuse stays offline when evidence
 //! already suffices.
-use crate::gaps::Budget;
+use crate::gaps::{Budget, scope};
 use crate::{Admission, Claim, Plan, ResearchPort, Verdict};
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -271,7 +271,7 @@ impl<'a> Estate<'a> {
         let mut gaps = Vec::new();
         for (index, target) in child.plan.targets.iter().enumerate() {
             if index >= child.plan.searches {
-                gaps.push(format!("{}: search budget exhausted", target.field));
+                gaps.push(format!("{}: search budget exhausted", scope(target)));
                 continue;
             }
             let survey = self.survey_corpora(&names, target);
@@ -297,7 +297,7 @@ impl<'a> Estate<'a> {
             if !failures.is_empty() {
                 gaps.push(format!(
                     "{}: local source failed: {}",
-                    target.field,
+                    scope(target),
                     failures.join("; ")
                 ));
             } else if rows_found == 0 || disputed || missing > 0 {
@@ -308,7 +308,7 @@ impl<'a> Estate<'a> {
                 } else {
                     Status::Stated
                 };
-                gaps.push(format!("{}: {status:?}, {missing} unread", target.field));
+                gaps.push(format!("{}: {status:?}, {missing} unread", scope(target)));
             }
             surveys.push(survey);
         }

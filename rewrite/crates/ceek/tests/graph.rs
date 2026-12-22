@@ -1,6 +1,8 @@
 //! Model readings and relations are admitted with exact sources, reader and
 //! ontology version, then reopen without a model. Deferred records stay out of
 //! coverage, stale decisions refuse, and disagreements retain both sides.
+//! A graph root refuses a write that would drop its rulings, and a subset
+//! keeps the rulings of the documents it copies or is refused.
 use ceek_corpus::graph::{
     GraphOutput, GraphReader, ProposedAlias, ProposedDecisions, ProposedEntity, ProposedHolder,
     ProposedRelation, ProposedSpeaker,
@@ -682,4 +684,125 @@ fn tampered_graph_identity_coverage_and_readings_are_refused_on_reinstall() {
     let forged = forge(&package, at, &graph);
     let err = Store::verify_package(&package, &forged).err().unwrap();
     assert!(format!("{err:#}").contains("ontology"), "{err:#}");
+}
+
+/// The same scripted reading through the plain reader port, as an ordinary
+/// build or refresh of a graph root would use it.
+struct Plain<'a>(&'a Scripted);
+
+impl ceek_records::Reader for Plain<'_> {
+    fn read(&self, doc: &Document) -> Result<Vec<Finding>, Refusal> {
+        GraphReader::read(self.0, doc).map(|output| output.findings)
+    }
+}
+
+#[test]
+fn graph_rulings_survive_subset_and_refuse_graph_less_writes() {
+    let temp = tempdir().unwrap();
+    let recipe = recipe();
+    let docs = docs(&recipe, temp.path());
+    let store = Store::new(temp.path().join("store"));
+    let reader = Scripted {
+        calls: Cell::new(0),
+    };
+    let g = store
+        .build_with_graph_reader(&recipe, docs.clone(), &reader, "scripted/1".into(), kinds())
+        .unwrap();
+    assert_eq!(g.identity().edges.len(), 3);
+
+    // An ordinary build or forced refresh would seal no graph layer. Both are
+    // refused before any reading, and CURRENT keeps the graph revision.
+    let calls = reader.calls.get();
+    for refused in [
+        store.build_with_reader(&recipe, docs.clone(), &Plain(&reader), "scripted/1".into()),
+        store.refresh_with_reader(&recipe, docs.clone(), &Plain(&reader), "scripted/1".into()),
+    ] {
+        let err = refused.err().expect("graph-less write refused").to_string();
+        assert!(err.contains("holds graph readings at"), "{err}");
+        assert!(err.contains(&g.reference().revision), "{err}");
+    }
+    assert_eq!(reader.calls.get(), calls, "refused before reading");
+    assert_eq!(store.head().unwrap(), *g.reference());
+    assert_eq!(store.current().unwrap().identity().edges.len(), 3);
+
+    // A full subset carries every ruling, re-validated at its own pin.
+    let all = Store::new(temp.path().join("all"))
+        .subset(&g, "all".into(), docs.clone())
+        .unwrap();
+    assert_eq!(all.kinds(), g.kinds());
+    assert_eq!(all.identity().at, *all.reference());
+    assert_eq!(all.identity().edges.len(), 3);
+    assert_eq!(all.identity().holders_of("claim-offa"), ["person:ada"]);
+    assert_eq!(all.identity().speakers_of("disagree-1"), ["person:ada"]);
+    assert_eq!(
+        all.identity().disagreements.len(),
+        g.identity().disagreements.len()
+    );
+    let rejects = all.identity().edges_from("rejects", "person:bo");
+    assert_eq!(
+        all.reopen_evidence(&rejects[0].evidence).unwrap(),
+        "Bo rejects the reading."
+    );
+
+    // A subset keeps only the rulings of the documents it copies.
+    let first: Vec<Document> = docs
+        .iter()
+        .filter(|d| d.id == "notes.md#0001")
+        .cloned()
+        .collect();
+    let part = Store::new(temp.path().join("part"))
+        .subset(&g, "part".into(), first)
+        .unwrap();
+    assert_eq!(part.identity().holders_of("claim-offa"), ["person:ada"]);
+    assert!(part.identity().edges.is_empty());
+    assert_eq!(part.kinds(), g.kinds());
+
+    // Rulings whose subjects are declared in a dropped document cannot be
+    // resolved, so the subset is refused and nothing is published.
+    let third: Vec<Document> = docs
+        .iter()
+        .filter(|d| d.id == "notes.md#0003")
+        .cloned()
+        .collect();
+    let orphan = Store::new(temp.path().join("orphan"));
+    assert!(orphan.subset(&g, "orphan".into(), third).is_err());
+    assert!(orphan.head().is_err(), "no revision was published");
+}
+
+#[test]
+fn a_ruling_on_an_unread_document_is_refused() {
+    let temp = tempdir().unwrap();
+    let mut recipe = recipe();
+    recipe.deferred.insert("deferred.md#0001".into());
+    let docs = docs(&recipe, temp.path());
+    let held = docs
+        .iter()
+        .find(|d| d.id == "deferred.md#0001")
+        .unwrap()
+        .clone();
+    let reader = Scripted {
+        calls: Cell::new(0),
+    };
+    let snapshot = Store::new(temp.path().join("store"))
+        .build_with_graph_reader(&recipe, docs, &reader, "scripted/1".into(), kinds())
+        .unwrap();
+    let proposals = ProposedDecisions {
+        entities: vec![entity("e-ada", "person:ada", "person", "Ada")],
+        holders: vec![ProposedHolder {
+            id: "h-deferred".into(),
+            subject: "person:ada".into(),
+            claim: "claim-deferred".into(),
+            evidence: quote(&held, "A gold coin not yet read."),
+            supersedes: None,
+        }],
+        ..Default::default()
+    };
+    let err = snapshot
+        .admit_decisions(&proposals.bind(snapshot.reference()), &kinds())
+        .unwrap_err();
+    assert!(
+        err.to_string()
+            .contains("decision h-deferred cites unread document deferred.md#0001"),
+        "{err}"
+    );
 }

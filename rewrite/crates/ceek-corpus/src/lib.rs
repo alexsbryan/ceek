@@ -107,6 +107,9 @@ pub struct Snapshot {
     identity: Identity,
     decisions: Decisions,
     kinds: Kinds,
+    /// The verified per-document graph proposals, kept so `Store::subset`
+    /// can carry them for the documents it copies.
+    graph_layer: Option<graph::GraphLayer>,
 }
 impl Snapshot {
     pub fn documents(&self) -> &[Document] {
@@ -114,9 +117,6 @@ impl Snapshot {
     }
     pub fn recipe(&self) -> &Recipe {
         &self.recipe
-    }
-    pub(crate) fn index(&self) -> &Index {
-        &self.index
     }
     fn position(&self, id: &str) -> Result<usize, Refusal> {
         self.docs

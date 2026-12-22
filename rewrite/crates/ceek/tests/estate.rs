@@ -551,3 +551,59 @@ fn follow_up_with_zero_network_requests_when_reuse_suffices() {
         }
     );
 }
+
+#[test]
+fn follow_up_gaps_name_each_target_constraint() {
+    let temp = tempdir().unwrap();
+    let path = fixture("falkirk");
+    let recipe = Recipe::load(&path.join("recipe.json")).unwrap();
+    let docs = recipe.sources(&path.join("source")).unwrap();
+    let snapshot = Store::new(temp.path().join("store"))
+        .build(&recipe, docs)
+        .unwrap();
+    let port = Port(&snapshot);
+    let estate = Estate::new(vec![&port]).unwrap();
+    let mut parent = Parent::new(
+        &estate,
+        "Which constrained facts are missing?",
+        Budget {
+            searches: 3,
+            fetches: 3,
+            rounds: 1,
+        },
+    )
+    .unwrap();
+    let plan = Plan {
+        question: "Which constrained facts are missing?".into(),
+        targets: vec![
+            Query {
+                subject: Some("Wrong subject".into()),
+                ..Query::field("tram.cost")
+            },
+            Query {
+                value: Some("£999".into()),
+                ..Query::field("tram.cost")
+            },
+            Query::field("tram.contract"),
+        ],
+        searches: 2,
+        fetches: 3,
+        rounds: 1,
+    };
+    let mut acquisition = CountingAcquisition {
+        calls: 0,
+        gaps: Vec::new(),
+    };
+    let outcome = estate
+        .follow_up(&mut parent, plan, &mut acquisition)
+        .unwrap();
+    // Two targets on one field stay distinct, in the outcome and in what
+    // acquisition receives.
+    let expected = [
+        "tram.cost subject \"Wrong subject\": SearchedNotFound, 0 unread",
+        "tram.cost value \"£999\": SearchedNotFound, 0 unread",
+        "tram.contract: search budget exhausted",
+    ];
+    assert_eq!(outcome.gaps, expected);
+    assert_eq!(acquisition.gaps, expected);
+}
