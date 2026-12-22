@@ -3,3 +3,4 @@
 "Offline core" = ["jsonl", "select", "replay", "package", "REVIEW-audit-breadth-1"]
 "Demo and research interfaces" = ["wire", "groups", "report", "drb-inputs", "REVIEW-audit-breadth-2"]
 "Demo and DRB rehearsals" = ["REVIEW-spikes", "demo-cli", "drb-pairs", "REVIEW-audit-parity-1"]
+"Evidence prerequisites" = ["REVIEW-inputs", "REVIEW-boundaries"]
