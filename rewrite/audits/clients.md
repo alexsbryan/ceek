@@ -7,6 +7,16 @@ It checks them against `case.clients` in `quality/rewrite/acceptance.toml`
 and the clients line of `quality/rewrite/DONE.md`. Paths are relative to
 `rewrite/crates/` unless they start at the repository root.
 
+**Re-verification at `8d872f16fb70312a3e3f6b54117edeff68274de5`
+(director repair of B1 and B2, B3 routed to `app`): not closed. B1 is
+closed. B2 is closed for the audited path. B3 is routed. A new blocker,
+B2a, is a variant of B2 that the repair leaves open: a writer allowed only
+`allowed/` builds `allowed/new/../link/../escaped-root` and creates
+`outside/escaped-root`. It goes back to the director with a failing caller
+and a one-arm correction. See "Re-verification" below.**
+
+The original verdict at `2255133` follows unchanged.
+
 **Verdict: failed. Three findings block, B1–B3, and go to the director
 before `app` wires the clients.** The four adapters agree where they
 overlap. One `ask` request gives byte-equal JSON through the CLI, MCP, chat
@@ -317,6 +327,115 @@ The ro-install mutant passed `endpoints` 5/5. It was caught by the http and
 sessions row tests. `authority_checks_are_identical_for_all_endpoints`
 checks the new operations only.
 
+## Re-verification at `8d872f1`
+
+The director's repair is commit `8d872f16fb70312a3e3f6b54117edeff68274de5`
+("Director: repair clients audit B1 and B2, route B3 to app"). It changes
+`ceek/src/api.rs` `normalized` (+21−24), `ceek/src/api/consult.rs` (+16−5)
+and `ceek/tests/endpoints.rs` (+134−1, two new tests). It also amends the
+`app` line of `ralph/next/ceek-breadth/STATE.md`. The re-verification ran on
+2026-12-22.
+
+| Command (from) | Result |
+| --- | --- |
+| `git rev-parse HEAD`; `git status --short` (lane) | `8d872f16…`; clean |
+| `python3 -I /tmp/clients-audit/scripts/setup_copy.py <lane root> /tmp/clients-reverify/fresh`, then the reproducer copied in | fresh disposable copy. The reproducer's SHA-256 is still `cfd51879…76512`. `diff -r --exclude=target --exclude='zz_clients*' <lane>/rewrite /tmp/clients-reverify/fresh/rewrite` printed nothing |
+| `cargo test --manifest-path /tmp/clients-reverify/fresh/rewrite/Cargo.toml --locked --offline -p ceek --test zz_clients --test zz_clients_reverify --no-fail-fast -- --nocapture --test-threads=1` | zz_clients **5 passed, 2 failed**: the two that failed are `d_` and `e_`, the B1 and B2 probes, which assert the defect is present. zz_clients_reverify **1 passed, 1 failed** (`h_`, B2a). Output below |
+| `cargo test --locked --offline -p ceek --test endpoints --test http --test sessions --test pages` (`rewrite/`) | **passed**: endpoints 7 (was 5; +2 repair tests), http 7, pages 4, sessions 9 |
+| `node --test rewrite/ui/test.mjs` (root) | **never ran directly**: the session's permissions refused `node` again. The suite runs inside `pages.rs`, which passed |
+| `cargo xtask rewrite` (root) | **passed**: final line `passed`, 48 `test result: ok` lines, 0 `FAILED` |
+| the B2a correction below applied in the copy only, then `--test zz_clients_reverify --test endpoints --test http --test sessions --test pages --test dispatch --test actions` | **all passed**: reverify 2, endpoints 7, http 7, sessions 9, pages 4, dispatch 5, actions 9. The copy's `api.rs` was then restored from the lane, and the run above was repeated on it |
+
+### B1: closed
+
+```text
+EXPLORE matched 13 shown 10 groups 10
+EXPLORE delta added ["document:doc-00", "group:bucket:bucket-doc-00"] removed [] changed 14
+```
+
+`removed` is empty, and `doc-10` is no longer reported. `d_` fails at its
+assertion that `removed` contains `document:doc-10`. That assertion checked
+for the defect, so the failure is the expected result. The 14 changed IDs are
+real. The reproducer's `records()` sets each cost from the record's
+position, so inserting `doc-00` changes every older record's content. It
+also changes the `author` and `bucket` field counts. `total_groups` is added
+(`consult.rs:1573-1575`), and the new row test
+`explore_delta_over_a_limited_page_keeps_held_documents` checks 12, then 13.
+The delta is now computed over every match (`consult.rs:1703-1716`, limit
+`usize::MAX`).
+
+### B2: closed for the audited path
+
+```text
+ESCAPE /tmp/.tmplz5gqx/allowed/link/../secret-root -> Err("path /tmp/.tmplz5gqx/allowed/link/../secret-root is outside allowed roots")
+```
+
+`e_` panics with `escape refused: Err(PathDenied …)`, which is the expected
+result. The new row test `parent_after_a_symlink_cannot_leave_an_allowed_root`
+covers four escapes and three positive controls.
+
+### B2a (new, blocking, routed to the director; `ceek/src/api.rs` is next owned by `app`): a missing component, then `..`, then a symlink, lets a writer create outside the allowed root
+
+The repaired `normalized` (`api.rs:1875-1903`) stops canonicalizing at the
+first missing component. It then resolves the rest lexically, and a `..`
+still pops. `authorize` (`api.rs:1074-1085`) checks the normalized path, but
+`execute` receives the original path. `Store::build` runs
+`fs::create_dir_all` on that path (`ceek-corpus/src/store.rs:51`). That
+creates the missing component, so the later `..` and the symlink then
+resolve for real. Probe `h_`: `allowed/link -> outside/deep`, `allowed/new`
+does not exist, and the writer allows only `allowed/`:
+
+```text
+RESIDUAL writer build /tmp/.tmpyyiWue/allowed/new/../link/../escaped-root -> Ok(CorpusRef)
+RESIDUAL outside/escaped-root exists=true allowed/escaped-root exists=false allowed/new exists=true
+```
+
+The control works: the direct path `outside/escaped-root` is `PathDenied`.
+A reader with the same shape is not affected. The kernel cannot walk the
+missing `new/..`, so probe `i_` gets
+`Ok(Progress at=None state=Absent)`, an absence rather than the outside pin.
+Once the writer has created `allowed/new`, the repaired check resolves the
+same path to `outside/…` and denies it. The gap is writer-only: any writer
+operation that creates its target under the requested path. `build` was run.
+`pack`, `install` and the report directories go through the same authorize,
+then create, step. That part is reasoned from the code, not run. The old
+lexical check had the same gap, so B2a predates the repair. The repair
+narrowed B2 but did not close it.
+
+**Smallest correction** (`api.rs` `normalized`, one match arm, checked in
+the disposable copy only):
+
+```rust
+            Component::ParentDir if !exists => {
+                return Err(HostError::PathDenied {
+                    path: path.to_path_buf(),
+                });
+            }
+```
+
+With the arm in place, `h_` gives `Err(PathDenied …)` and nothing is
+created. `i_` gives `PathDenied`. Every existing row test still passes (table
+above). The failing caller for the row test is `h_` below: a writer `Build`
+at `allowed/new/../link/../escaped-root` must be `PathDenied`, and
+`outside/escaped-root` must not exist. It fits beside
+`parent_after_a_symlink_cannot_leave_an_allowed_root` in
+`ceek/tests/endpoints.rs`.
+
+### B3: routed
+
+`ralph/next/ceek-breadth/STATE.md`'s `app` line now owns
+`rewrite/ui/index.html` and `rewrite/ui/port.js`. It names a read-only
+describe operation (corpus, scope, current pin, held revisions, missing
+media named absent). It names an exact document read by `(at, document,
+record_hash)` that refuses a mismatched hash with no digest-only fallback,
+through every adapter. Its check now covers a stale revision flagged from
+describe's current pin and a live map document opening its exact receipt.
+That covers all three parts of B3's correction. B3 stays open until `app`
+lands. It no longer blocks this audit.
+
+Findings 4–13 are unchanged at `8d872f1`. `c_`, `f_` and `g_` print the
+same observations as before.
+
 ## Boundaries and what was not proved
 
 - No socket was used for the four-adapter comparison: HTTP went through
@@ -338,7 +457,9 @@ checks the new operations only.
 
 This row adds only `rewrite/audits/clients.md`. No source or test line in
 the tree changed. The reproducer and the mutants lived in
-`/tmp/clients-audit/fresh` and are reproduced below.
+`/tmp/clients-audit/fresh` and are reproduced below. The re-verification
+used `/tmp/clients-reverify/fresh`. Its probe is also reproduced below, and
+it too changed no tracked source or test line.
 
 ## The reproducer: `crates/ceek/tests/zz_clients.rs` (copy only)
 
@@ -792,3 +913,158 @@ kept a `.orig` backup, and `restore` put it back.
 The copy script is
 `shutil.copytree(<root>/rewrite, <dest>/rewrite, symlinks=True)` into a
 destination that must not exist yet.
+
+## The re-verification probe: `crates/ceek/tests/zz_clients_reverify.rs` (copy only)
+
+SHA-256 `61392aa314bd273a3c24be218c6687e3f48365a03c0d4e4b0439053ed9e69b76`.
+
+```rust
+//! REVIEW-audit-clients re-verification probe at 8d872f1. Disposable copy
+//! only; never committed. B2's repair canonicalizes each existing prefix and
+//! resolves the rest lexically once a component is missing. These probes ask
+//! whether a missing component followed by `..` and then a symlink still
+//! authorizes a path the operating system resolves outside the allowed root.
+use ceek::api::{Capability, Host, HostError, PROTOCOL_VERSION, Reply, Request};
+use serde_json::{Value, json};
+use std::{fs, path::Path};
+
+fn write_json(path: &Path, value: &Value) {
+    fs::write(path, serde_json::to_vec(value).unwrap()).unwrap();
+}
+
+fn inputs(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
+    let recipe = dir.join("recipe.json");
+    write_json(
+        &recipe,
+        &json!({
+            "corpus": "reverify",
+            "scope": "Synthetic re-verification corpus",
+            "custody": "Personal",
+            "split_headings": false,
+            "ontology": { "fields": { "record.cost": "One" } },
+            "rules": [
+                { "field": "record.cost", "pattern": "cost (?<value>£[0-9]+)", "subject": "record" }
+            ]
+        }),
+    );
+    let source = dir.join("records.jsonl");
+    fs::write(
+        &source,
+        json!({"id":"doc-a","content":"synthetic record cost £10","url":"https://example.test/a"})
+            .to_string()
+            + "\n",
+    )
+    .unwrap();
+    (recipe, source)
+}
+
+/// A writer allowed only `allowed/` builds at
+/// `allowed/new/../link/../escaped-root`, where `new` does not exist and
+/// `allowed/link -> outside/deep`.
+#[cfg(unix)]
+#[test]
+fn h_missing_component_then_parent_then_symlink_writer_build() {
+    let temp = tempfile::tempdir().unwrap();
+    let base = temp.path().canonicalize().unwrap();
+    let allowed = base.join("allowed");
+    let outside = base.join("outside");
+    fs::create_dir_all(&allowed).unwrap();
+    fs::create_dir_all(outside.join("deep")).unwrap();
+    std::os::unix::fs::symlink(outside.join("deep"), allowed.join("link")).unwrap();
+    let (recipe, source) = inputs(&allowed);
+    let writer = Host::new(Capability::Writer).allowing(&allowed);
+
+    // Control: the direct outside path is denied.
+    let direct = writer.dispatch(
+        PROTOCOL_VERSION,
+        Request::Build {
+            root: outside.join("escaped-root"),
+            recipe: recipe.clone(),
+            source: source.clone(),
+            metadata: None,
+            refresh: false,
+            reader_model: None,
+            local_reader_port: None,
+        },
+    );
+    assert!(matches!(direct, Err(HostError::PathDenied { .. })), "{direct:?}");
+
+    let sneaky = allowed.join("new/../link/../escaped-root");
+    let reply = writer.dispatch(
+        PROTOCOL_VERSION,
+        Request::Build {
+            root: sneaky.clone(),
+            recipe,
+            source,
+            metadata: None,
+            refresh: false,
+            reader_model: None,
+            local_reader_port: None,
+        },
+    );
+    let outcome = match &reply {
+        Ok(Reply::CorpusRef(_)) => "Ok(CorpusRef)".to_string(),
+        Ok(other) => format!("Ok({other:?})"),
+        Err(e) => format!("Err({e:?})"),
+    };
+    let escaped = outside.join("escaped-root").exists();
+    let inside = allowed.join("escaped-root").exists();
+    println!("RESIDUAL writer build {} -> {outcome}", sneaky.display());
+    println!("RESIDUAL outside/escaped-root exists={escaped} allowed/escaped-root exists={inside} allowed/new exists={}", allowed.join("new").exists());
+    assert!(!escaped, "a writer created a root outside the allowed directory");
+}
+
+/// The same shape for a reader: `new` is missing, so the kernel cannot walk
+/// `new/..` and the open fails whatever authorization says.
+#[cfg(unix)]
+#[test]
+fn i_missing_component_then_parent_then_symlink_reader() {
+    let temp = tempfile::tempdir().unwrap();
+    let base = temp.path().canonicalize().unwrap();
+    let allowed = base.join("allowed");
+    let outside = base.join("outside");
+    fs::create_dir_all(&allowed).unwrap();
+    fs::create_dir_all(outside.join("deep")).unwrap();
+    let (recipe, source) = inputs(&base);
+    let builder = Host::new(Capability::Writer).allowing(&base);
+    let secret = outside.join("secret-root");
+    builder
+        .dispatch(
+            PROTOCOL_VERSION,
+            Request::Build {
+                root: secret,
+                recipe,
+                source,
+                metadata: None,
+                refresh: false,
+                reader_model: None,
+                local_reader_port: None,
+            },
+        )
+        .unwrap();
+    std::os::unix::fs::symlink(outside.join("deep"), allowed.join("link")).unwrap();
+    let reader = Host::new(Capability::ReadOnly).allowing(&allowed);
+    let sneaky = allowed.join("new/../link/../secret-root");
+    let reply = reader.dispatch(PROTOCOL_VERSION, Request::Progress { root: sneaky.clone() });
+    println!(
+        "RESIDUAL reader progress {} -> {}",
+        sneaky.display(),
+        match &reply {
+            Ok(Reply::Progress(p)) => format!("Ok(Progress at={:?} state={:?})", p.at.as_ref().map(|a| &a.corpus), p.state),
+            Ok(_) => "Ok(other)".to_string(),
+            Err(HostError::PathDenied { .. }) => "PathDenied".to_string(),
+            Err(e) => format!("Err({e})"),
+        }
+    );
+    // Authorization passes (the lexical tail is allowed/secret-root), but the
+    // kernel cannot walk a missing `new`, so nothing outside is reached.
+    // With the proposed correction the same path is PathDenied instead.
+    match reply {
+        Ok(Reply::Progress(progress)) => {
+            assert!(progress.at.is_none(), "a reader opened a corpus outside the allowed root")
+        }
+        Err(HostError::PathDenied { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+}
+```
