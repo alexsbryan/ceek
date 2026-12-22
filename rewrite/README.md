@@ -1,6 +1,6 @@
 # ceek rewrite experiment
 
-This is a separate Rust 1.95 workspace with its own lockfile. Give each corpus a new root, a directory of UTF-8 Markdown files and a JSON recipe. Only a fresh model reading needs a local inference server.
+This is a separate Rust 1.95 workspace with its own lockfile. Give each corpus a new root, a directory of UTF-8 Markdown files or one prepared `.jsonl` file, and a JSON recipe. Only a fresh model reading needs a local inference server.
 
 For parallel work, see the [Eutropia queue](../ralph/next/ceek-breadth/README.md). From the repository root, run `cargo xtask rewrite` for the offline checks. The full `cargo xtask gate` includes them.
 
@@ -63,6 +63,60 @@ Two fresh builds using the local `t-r10.gguf` variant at temperature zero produc
 | Wessex, 20 sections | 7 specimen materials and 7 author mentions, each in the expected section | Reinstalled the package, reopened Offa and Coenwulf gold citations, and found no Efe author attribution across all 20 sections. |
 
 The live test reopens all 21 findings. A separate paraphrased account with changed figures returned £154,200 and £163,700 for contract and cost. These checks cover the named fixtures and values. They do not establish general accuracy or validate every generated subject label.
+
+## Prepared JSONL records, selection and verification
+
+A recipe with `split_headings: false` can also build one explicit `.jsonl` file. Each record carries `id`, `content` and `url`; other string, bool and exact-integer fields become metadata. Build uses the same command as Markdown sources. `--metadata` is refused with a `.jsonl` source so record fields are never silently overwritten.
+
+From this directory, with `$bin` built as above:
+
+```sh
+work=$(mktemp -d)
+cat > "$work/recipe.json" <<'JSON'
+{
+  "corpus": "synthetic",
+  "scope": "Synthetic prepared records",
+  "custody": "Personal",
+  "split_headings": false,
+  "ontology": { "fields": { "record.cost": "One" } },
+  "rules": [
+    { "field": "record.cost", "pattern": "cost (?<value>£[0-9]+)", "subject": "record" }
+  ]
+}
+JSON
+cat > "$work/records.jsonl" <<'JSONL'
+{"id":"b","content":"note beta cost £20","url":"https://example.test/b","author":"Ada","kind":"letter"}
+{"id":"a","content":"note alpha cost £10","url":"https://example.test/a","author":"Ada","kind":"letter"}
+{"id":"c","content":"note gamma cost £30","url":"https://example.test/c","author":"Grace","kind":"memo"}
+JSONL
+"$bin" --root "$work/r" build "$work/recipe.json" "$work/records.jsonl" > "$work/reference.json"
+"$bin" --root "$work/r" select --field author=Ada --contains note --limit 1
+```
+
+`select` prints the pinned `at` revision, the full `total` counted before limiting, and the ordered `ids`. A limited result is a candidate list, not proof of absence. Keys are checked against the full pinned document set, so a key absent from a filtered subset is a true zero rather than an unknown key.
+
+```sh
+"$bin" --root "$work/r" pack "$work/package" > "$work/packed.json"
+"$bin" verify-package "$work/package" "$work/packed.json"
+```
+
+`verify-package` checks a package read-only against an explicit reference. `--root` is optional for this command and is never created.
+
+```sh
+cat > "$work/plan.json" <<'JSON'
+{
+  "question": "What do the records cost?",
+  "targets": [{ "field": "record.cost" }],
+  "searches": 12,
+  "fetches": 12,
+  "rounds": 2
+}
+JSON
+"$bin" --root "$work/r" research "$work/plan.json" "$work/run" > "$work/report.json"
+"$bin" --root "$work/r" verify-run "$work/run/report.json" "$work/plan.json"
+```
+
+`verify-run` opens the report's pinned revision and replays every committed round against the separately supplied plan. `resume` and `reuse` call `Run::verify` against the pinned snapshot before writing, so an internally inconsistent checkpoint is refused even with a valid checksum, leaving the run and any reuse destination untouched.
 
 ## Run the four cases with the pattern reader
 
