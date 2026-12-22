@@ -8,7 +8,7 @@ The queue runs four independent implementation rows per audit. The second rehear
 
 ## Landing order on the two hosts
 
-The local host configurations run [landing.py](../../../quality/rewrite/landing.py) around the normal harness. Both machines can work and run their first checks in parallel. Once the harness exits successfully with `done`, a later row lets earlier leased rows finish first. This reduces repeated gates against a branch tip that has already moved. It keeps the original session slot while waiting.
+The local host configurations run [landing.py](../../../quality/rewrite/landing.py) around the normal harness. Both machines can work and run their first checks in parallel. When the harness exits with 0 or 143 and a recorded `done`, a later row lets earlier leased rows finish first. Fedora sometimes exits 143 after recording a successful gate. Eutropia still lands that result. The wrapper preserves the exit code and keeps the original session slot while waiting.
 
 For this queue only, install a reviewed copy at `<git-common-dir>/ceek-breadth/landing.py`. Prefix the original harness argv with the absolute Python executable, `-I`, that copy and the absolute Eutropia executable for this host. Preserve the model and prompt placeholders. Remove that prefix to restore ordinary scheduling. Do not run a worker-editable copy as the host wrapper.
 
