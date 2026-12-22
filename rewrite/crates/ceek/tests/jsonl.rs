@@ -33,7 +33,7 @@ fn jsonl_builds_records_and_reopens_original_bytes_after_reinstall() {
     write(
         &source,
         concat!(
-            r#"{"id":"b","content":"Second note beta","url":"https://example.test/b","kind":"speech","count":2,"flag":true}"#,
+            r#"{"id":"b","content":"Second note beta","url":"https://example.test/b","kind":"speech","count":2,"flag":true,"big":18446744073709551615,"low":-5}"#,
             "\n",
             r#"{"id":"a","content":"First note alpha","url":"https://example.test/a","kind":"trade","count":1,"flag":false,"title":"Alpha"}"#,
             "\n"
@@ -69,6 +69,11 @@ fn jsonl_builds_records_and_reopens_original_bytes_after_reinstall() {
         docs[1].metadata.get("flag").map(String::as_str),
         Some("true")
     );
+    assert_eq!(
+        docs[1].metadata.get("big").map(String::as_str),
+        Some("18446744073709551615")
+    );
+    assert_eq!(docs[1].metadata.get("low").map(String::as_str), Some("-5"));
 
     let store = Store::new(temp.path().join("built"));
     let snapshot = store.build(&recipe, docs).unwrap();
@@ -95,6 +100,23 @@ fn jsonl_builds_records_and_reopens_original_bytes_after_reinstall() {
     assert_eq!(installed.reference(), snapshot.reference());
     assert_eq!(installed.original(&row.cite).unwrap().text, original.text);
     assert_eq!(installed.reopen(&row.cite).unwrap(), passage);
+    for (id, text, quote) in [
+        ("a", "First note alpha", "note alpha"),
+        ("b", "Second note beta", "note beta"),
+    ] {
+        let cite = &answer
+            .rows
+            .iter()
+            .find(|r| r.cite.document == id)
+            .expect("citation")
+            .cite;
+        assert_eq!(installed.original(cite).unwrap().text, text);
+        assert_eq!(
+            installed.original(cite).unwrap(),
+            snapshot.original(cite).unwrap()
+        );
+        assert_eq!(installed.reopen(cite).unwrap().quote, quote);
+    }
 
     let before = store.head().unwrap();
     write(
@@ -150,6 +172,30 @@ fn jsonl_refuses_duplicates_nested_bad_records_and_heading_split() {
             "empty id",
         ),
         (&format!("{valid}\n\n{valid}\n"), "line 2"),
+        (
+            r#"{"id":"a","content":"First note alpha","url":"https://example.test/a","id":"b"}"#,
+            "duplicate key id",
+        ),
+        (
+            r#"{"id":"a","content":"First note alpha","url":"https://example.test/a","kind":"one","kind":"two"}"#,
+            "duplicate key kind",
+        ),
+        (
+            r#"{"id":"a","content":"First note alpha","url":"https://example.test/a","n":1e2}"#,
+            "number field n is not an exact integer",
+        ),
+        (
+            r#"{"id":"a","content":"First note alpha","url":"https://example.test/a","n":18446744073709551616}"#,
+            "number field n is not an exact integer",
+        ),
+        (
+            r#"{"id":"a","content":"First note alpha","url":"https://example.test/a","n":-0}"#,
+            "number field n is not an exact integer",
+        ),
+        (
+            r#"{"id":" ","content":"First note alpha","url":"https://example.test/a"}"#,
+            "empty id",
+        ),
     ];
     for (body, needle) in cases {
         write(&source, body);
