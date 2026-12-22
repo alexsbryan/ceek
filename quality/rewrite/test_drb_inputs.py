@@ -7,11 +7,55 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from drb_inputs import load_tasks
+from drb_inputs import load_frozen_tasks, load_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "quality/rewrite/drb_inputs.py"
 ACCEPTANCE = ROOT / "quality/rewrite/acceptance.toml"
+
+
+def _leaks_in(error, sentinels):
+    """Find sentinels in an error and anything it retains."""
+    leaks = []
+
+    def scan(label, value):
+        try:
+            text = value if isinstance(value, str) else repr(value)
+        except Exception:
+            text = ""
+        for sentinel in sentinels:
+            if sentinel in text:
+                leaks.append((label, sentinel))
+
+    def scan_traceback(label, tb):
+        while tb is not None:
+            frame = tb.tb_frame
+            if frame.f_code.co_filename == str(MODULE):
+                for name, value in frame.f_locals.items():
+                    scan(f"{label} local {name}", value)
+            tb = tb.tb_next
+
+    scan("str", str(error))
+    scan("repr", repr(error))
+    scan("args", error.args)
+    scan("dict", getattr(error, "__dict__", {}))
+    seen = set()
+    current = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        for label, attr in (("context", "__context__"), ("cause", "__cause__")):
+            linked = getattr(current, attr, None)
+            if linked is not None:
+                scan(label, str(linked))
+                scan(label, repr(linked))
+                scan(label, linked.args)
+                for extra in ("doc", "object"):
+                    if hasattr(linked, extra):
+                        scan(f"{label}.{extra}", getattr(linked, extra))
+                scan_traceback(label, getattr(linked, "__traceback__", None))
+        scan_traceback("traceback", getattr(current, "__traceback__", None))
+        current = current.__context__ or current.__cause__
+    return leaks
 
 
 def drb1_manifest(rows, digest=None):
@@ -39,6 +83,11 @@ class DrbInputsTests(unittest.TestCase):
         path = self.tmp / name
         path.write_text(text, encoding="utf-8")
         return path
+
+    def assert_clean_refusal(self, error, sentinels):
+        self.assertIsNone(error.__context__)
+        self.assertIsNone(error.__cause__)
+        self.assertEqual(_leaks_in(error, sentinels), [])
 
     def test_drb1_returns_only_id_and_prompt_in_pinned_order(self):
         rows = [
@@ -240,6 +289,237 @@ class DrbInputsTests(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout, "")
         self.assertTrue(proc.stderr.strip())
+
+    def test_load_frozen_tasks_binds_exact_bytes_and_returns_only_ids_and_prompts(self):
+        sentinels = [
+            "CANARY-TOPIC-17",
+            "CANARY-TOPIC-4",
+            "CANARY-REF-1",
+            "CANARY-RUB-2",
+        ]
+        rows1 = [
+            {"id": 4, "topic": "CANARY-TOPIC-4", "language": "fr", "prompt": "second"},
+            {"id": 17, "topic": "CANARY-TOPIC-17", "language": "en", "prompt": "first"},
+        ]
+        payload1 = jsonl(rows1)
+        digest1 = hashlib.sha256(payload1.encode("utf-8")).hexdigest()
+        manifest1 = {"case": {"drb1": {"tasks": [17, 4], "query_sha256": digest1}}}
+        path1 = self.write("query.jsonl", payload1)
+        result1 = load_frozen_tasks("drb1", path1, manifest1, input_sha256=digest1)
+        self.assertEqual(result1, [(17, "first"), (4, "second")])
+        self.assertTrue(all(len(row) == 2 for row in result1))
+        for value in sentinels:
+            self.assertNotIn(value, repr(result1))
+
+        records2 = [
+            {
+                "idx": 7,
+                "rubric": "CANARY-RUB-2",
+                "reference": "CANARY-REF-1",
+                "content": {"task": "seven", "rubric": "CANARY-RUB-2"},
+            },
+            {"idx": 3, "content": {"task": "three"}},
+        ]
+        payload2 = jsonl(records2)
+        digest2 = hashlib.sha256(payload2.encode("utf-8")).hexdigest()
+        manifest2 = drb2_manifest([3, 7])
+        path2 = self.write("tasks_and_rubrics.jsonl", payload2)
+        result2 = load_frozen_tasks("drb2", path2, manifest2, input_sha256=digest2)
+        self.assertEqual(result2, [(3, "three"), (7, "seven")])
+        self.assertTrue(all(len(row) == 2 for row in result2))
+        for value in sentinels:
+            self.assertNotIn(value, repr(result2))
+
+    def test_load_frozen_tasks_refuses_edited_drb2_task_or_unselected_rubric(self):
+        sentinels = ["CANARY-REF-1", "CANARY-RUB-UNSELECTED", "CANARY-TASK-EDITED"]
+        records = [
+            {
+                "idx": 4,
+                "reference": "CANARY-REF-1",
+                "content": {"task": "original task"},
+            },
+            {
+                "idx": 200,
+                "rubric": "CANARY-RUB-UNSELECTED",
+                "content": {"task": "unselected"},
+            },
+        ]
+        original = jsonl(records)
+        digest = hashlib.sha256(original.encode("utf-8")).hexdigest()
+        manifest = drb2_manifest([4])
+        path = self.write("tasks_and_rubrics.jsonl", original)
+        self.assertEqual(
+            load_frozen_tasks("drb2", path, manifest, input_sha256=digest),
+            [(4, "original task")],
+        )
+
+        path.write_text(original.replace("original task", "CANARY-TASK-EDITED"), encoding="utf-8")
+        with self.assertRaises(ValueError) as caught:
+            load_frozen_tasks("drb2", path, manifest, input_sha256=digest)
+        self.assertIn("sha256 mismatch", str(caught.exception))
+        self.assert_clean_refusal(caught.exception, sentinels)
+
+        path.write_text(
+            original.replace("CANARY-RUB-UNSELECTED", "CANARY-RUB-EDITED"),
+            encoding="utf-8",
+        )
+        with self.assertRaises(ValueError) as caught:
+            load_frozen_tasks("drb2", path, manifest, input_sha256=digest)
+        self.assertIn("sha256 mismatch", str(caught.exception))
+        self.assert_clean_refusal(caught.exception, sentinels + ["CANARY-RUB-EDITED"])
+
+    def test_load_frozen_tasks_requires_pins_and_matching_digests(self):
+        rows = [{"id": 1, "topic": "T", "language": "en", "prompt": "p"}]
+        manifest, payload = drb1_manifest(rows)
+        path = self.write("query.jsonl", payload)
+        good = manifest["case"]["drb1"]["query_sha256"]
+
+        with self.assertRaises(TypeError):
+            load_frozen_tasks("drb1", path, manifest)
+        for bad_input in (None, "", "abc", "A" * 64):
+            with self.subTest(bad_input=bad_input):
+                with self.assertRaises(ValueError):
+                    load_frozen_tasks("drb1", path, manifest, input_sha256=bad_input)
+
+        wrong_drb1 = {
+            "case": {"drb1": {"tasks": [1], "query_sha256": "0" * 64}}
+        }
+        with self.assertRaises(ValueError) as caught:
+            load_frozen_tasks("drb1", path, wrong_drb1, input_sha256=good)
+        self.assertIn("sha256 mismatch", str(caught.exception))
+
+        with self.assertRaises(ValueError) as caught:
+            load_frozen_tasks("drb1", path, manifest, input_sha256="0" * 64)
+        self.assertIn("sha256 mismatch", str(caught.exception))
+
+        missing_query = {"case": {"drb1": {"tasks": [1]}}}
+        with self.assertRaises(ValueError):
+            load_frozen_tasks("drb1", path, missing_query, input_sha256=good)
+
+        for bad_manifest in (
+            {},
+            {"case": {}},
+            {"case": {"drb2": {}}},
+            {"case": {"drb2": {"tasks": []}}},
+        ):
+            with self.subTest(bad_manifest=bad_manifest):
+                with self.assertRaises(ValueError):
+                    load_frozen_tasks("drb2", path, bad_manifest, input_sha256=good)
+
+    def test_duplicate_keys_are_rejected_at_any_nesting_level(self):
+        sentinels = ["CANARY-DUP-TOP", "CANARY-DUP-NESTED", "CANARY-DUP-DEEP"]
+        base = {"id": 1, "topic": "T", "language": "en", "prompt": "safe"}
+        payload = json.dumps(base)[:-1] + ', "prompt": "CANARY-DUP-TOP"}\n'
+        digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+        manifest = {"case": {"drb1": {"tasks": [1], "query_sha256": digest}}}
+        path = self.write("dup-drb1.jsonl", payload)
+        for call in (
+            lambda: load_tasks("drb1", path, manifest),
+            lambda: load_frozen_tasks("drb1", path, manifest, input_sha256=digest),
+        ):
+            with self.assertRaises(ValueError) as caught:
+                call()
+            self.assert_clean_refusal(caught.exception, sentinels)
+
+        manifest2 = drb2_manifest([1])
+        cases = [
+            '{"idx":1,"idx":2,"content":{"task":"safe"}}\n',
+            '{"idx":1,"content":{"task":"safe","task":"CANARY-DUP-NESTED"}}\n',
+            '{"idx":1,"content":{"task":"safe","meta":{"k":1,"k":"CANARY-DUP-DEEP"}}}\n',
+            '{"idx":2,"content":{"task":"unselected","task":"CANARY-DUP-NESTED"}}\n',
+        ]
+        for index, payload in enumerate(cases):
+            with self.subTest(index=index):
+                digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+                path = self.write(f"dup-drb2-{index}.jsonl", payload)
+                for call in (
+                    lambda path=path: load_tasks("drb2", path, manifest2),
+                    lambda path=path, digest=digest: load_frozen_tasks(
+                        "drb2", path, manifest2, input_sha256=digest
+                    ),
+                ):
+                    with self.assertRaises(ValueError) as caught:
+                        call()
+                    self.assert_clean_refusal(caught.exception, sentinels)
+
+    def test_crlf_and_raw_unicode_separators_inside_strings(self):
+        separators = "a\u2028b\u2029c\u0085d"
+        row = {"id": 1, "topic": "T", "language": "en", "prompt": separators}
+        payload = json.dumps(row, ensure_ascii=False) + "\r\n"
+        digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+        manifest = {"case": {"drb1": {"tasks": [1], "query_sha256": digest}}}
+        path = self.write("crlf-drb1.jsonl", payload)
+        expected = [(1, separators)]
+        self.assertEqual(load_tasks("drb1", path, manifest), expected)
+        self.assertEqual(
+            load_frozen_tasks("drb1", path, manifest, input_sha256=digest), expected
+        )
+
+        records = [
+            {
+                "idx": 4,
+                "rubric": "unselected\u2028rubric\u2029text\u0085here",
+                "content": {"task": separators},
+            },
+            {"idx": 2, "content": {"task": "plain\u2028task"}},
+        ]
+        payload2 = "\r\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\r\n"
+        digest2 = hashlib.sha256(payload2.encode("utf-8")).hexdigest()
+        manifest2 = drb2_manifest([2, 4])
+        path2 = self.write("crlf-drb2.jsonl", payload2)
+        expected2 = [(2, "plain\u2028task"), (4, separators)]
+        self.assertEqual(load_tasks("drb2", path2, manifest2), expected2)
+        self.assertEqual(
+            load_frozen_tasks("drb2", path2, manifest2, input_sha256=digest2),
+            expected2,
+        )
+
+    def test_errors_do_not_retain_raw_contents_or_context(self):
+        sentinels = [
+            "CANARY-REF-ERR1",
+            "CANARY-RUB-ERR2",
+            "CANARY-JUDGE-ERR3",
+            "CANARY-COMP-ERR4",
+        ]
+        rows = [{"id": 1, "topic": "T", "language": "en", "prompt": "p"}]
+        bad_line = jsonl(rows) + '{"id": 2, "prompt": "CANARY-RUB-ERR2"\n'
+        digest = hashlib.sha256(bad_line.encode("utf-8")).hexdigest()
+        manifest = {"case": {"drb1": {"tasks": [1], "query_sha256": digest}}}
+        path = self.write("malformed.jsonl", bad_line)
+        with self.assertRaises(ValueError) as caught:
+            load_frozen_tasks("drb1", path, manifest, input_sha256=digest)
+        self.assert_clean_refusal(caught.exception, sentinels)
+
+        bad_bytes = jsonl(rows).encode("utf-8") + b'{"id": 2, "prompt": "CANARY-REF-ERR1 \xff"}\n'
+        digest = hashlib.sha256(bad_bytes).hexdigest()
+        manifest = {"case": {"drb1": {"tasks": [1], "query_sha256": digest}}}
+        path = self.tmp / "invalid-utf8.jsonl"
+        path.write_bytes(bad_bytes)
+        with self.assertRaises(ValueError) as caught:
+            load_frozen_tasks("drb1", path, manifest, input_sha256=digest)
+        self.assertIn("not valid UTF-8", str(caught.exception))
+        self.assert_clean_refusal(caught.exception, sentinels)
+
+        bad_records = [
+            {
+                "idx": 1,
+                "reference": "CANARY-REF-ERR1",
+                "content": {"task": "", "rubric": "CANARY-RUB-ERR2"},
+                "judge": "CANARY-JUDGE-ERR3",
+                "competitor": "CANARY-COMP-ERR4",
+            }
+        ]
+        payload2 = jsonl(bad_records)
+        digest2 = hashlib.sha256(payload2.encode("utf-8")).hexdigest()
+        path2 = self.write("drb2-bad.jsonl", payload2)
+        manifest2 = drb2_manifest([1])
+        for call in (
+            lambda: load_tasks("drb2", path2, manifest2),
+            lambda: load_frozen_tasks("drb2", path2, manifest2, input_sha256=digest2),
+        ):
+            with self.assertRaises(ValueError) as caught:
+                call()
+            self.assert_clean_refusal(caught.exception, sentinels)
 
 
 if __name__ == "__main__":
