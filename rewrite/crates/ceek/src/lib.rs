@@ -176,17 +176,65 @@ pub fn select(
     })
 }
 
+/// Grouped metadata counts from the current pinned snapshot over its full
+/// document set. The pin, all-match totals and the ordered group page are
+/// returned together.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Grouping {
+    pub at: CorpusRef,
+    pub matched: usize,
+    pub missing: usize,
+    pub total_groups: usize,
+    pub counts: Vec<(String, usize)>,
+}
+
+/// Count metadata groups across every match in the current pinned snapshot.
+/// Missing keys differ from present empty values, and paging never changes the
+/// totals. Keys are validated against the full pinned document set.
+pub fn groups(
+    store: &Store,
+    fields: &BTreeMap<String, String>,
+    contains: Option<&str>,
+    by: &str,
+    offset: usize,
+    limit: usize,
+) -> Result<Grouping> {
+    let snapshot = store.current()?;
+    let grouped = ceek_records::groups(snapshot.documents(), fields, contains, by, offset, limit)?;
+    Ok(Grouping {
+        at: snapshot.reference().clone(),
+        matched: grouped.matched,
+        missing: grouped.missing,
+        total_groups: grouped.total_groups,
+        counts: grouped.counts,
+    })
+}
+
 /// Verify a package read-only against an explicit reference without a root.
 pub fn verify_package(package: &Path, expected: &CorpusRef) -> Result<CorpusRef> {
     Store::verify_package(package, expected)?;
     Ok(expected.clone())
 }
 
+/// Open the revision pinned by the report, never the current revision.
+fn pinned(store: &Store, run: &Run) -> Result<Snapshot> {
+    store.open(&run.charter.at)
+}
+
 /// Verify a saved report against a separate plan at the report's pinned revision.
+/// An unfinished run is refused; it is a checkpoint, not a final report.
 pub fn verify_run(store: &Store, run: &Run, plan: &Plan) -> Result<Run> {
-    let snapshot = store.open(&run.charter.at)?;
+    ensure!(run.finished, "run is not finished");
+    let snapshot = pinned(store, run)?;
     run.verify(&Local(&snapshot), plan)?;
     Ok(run.clone())
+}
+
+/// Render a finished, replay-verified report at the report's pinned revision.
+pub fn render_verified(store: &Store, run: &Run, plan: &Plan) -> Result<String> {
+    let snapshot = pinned(store, run)?;
+    Ok(run.render_verified(&Local(&snapshot), plan)?)
 }
 
 #[derive(Serialize, Deserialize)]
