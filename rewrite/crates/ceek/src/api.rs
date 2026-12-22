@@ -1871,7 +1871,10 @@ fn report_and_plan(report: &Path, plan: &Path) -> anyhow::Result<(Run, Plan)> {
 /// and each existing prefix is canonicalized, so a symlink is followed before
 /// a later `..` applies: `allowed/link/..` is the parent of the link's target,
 /// not `allowed` (rewrite/audits/clients.md B2). Past the first missing
-/// component no symlink can exist yet, so the rest is resolved lexically.
+/// component no symlink can exist yet, so the rest is resolved lexically,
+/// except that a `..` there is refused: a writer creates the missing
+/// component, and the operating system then resolves the later `..` and
+/// any symlink for real (rewrite/audits/clients.md B2a).
 fn normalized(path: &Path) -> HostResult<PathBuf> {
     let joined = if path.is_absolute() {
         path.to_path_buf()
@@ -1885,6 +1888,11 @@ fn normalized(path: &Path) -> HostResult<PathBuf> {
     for component in joined.components() {
         match component {
             Component::CurDir => {}
+            Component::ParentDir if !exists => {
+                return Err(HostError::PathDenied {
+                    path: path.to_path_buf(),
+                });
+            }
             Component::ParentDir => {
                 resolved.pop();
             }

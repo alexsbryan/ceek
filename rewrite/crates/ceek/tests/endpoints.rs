@@ -1350,6 +1350,65 @@ fn parent_after_a_symlink_cannot_leave_an_allowed_root() {
     }
 }
 
+/// rewrite/audits/clients.md B2a: a writer creates its target, so a missing
+/// component checked lexically becomes real before the later `..` and symlink
+/// resolve. `allowed/new/../link/../escaped-root` (new missing, link ->
+/// outside/deep) would create `outside/escaped-root`, so it must be refused
+/// before anything is created.
+#[cfg(unix)]
+#[test]
+fn parent_after_a_missing_component_cannot_leave_an_allowed_root() {
+    let temp = tempfile::tempdir().unwrap();
+    let base = temp.path().canonicalize().unwrap();
+    let allowed = base.join("allowed");
+    let outside = base.join("outside");
+    fs::create_dir_all(&allowed).unwrap();
+    fs::create_dir_all(outside.join("deep")).unwrap();
+    std::os::unix::fs::symlink(outside.join("deep"), allowed.join("link")).unwrap();
+    let recipe = allowed.join("recipe.json");
+    write_recipe(&recipe, "missing", &[], &default_fields());
+    let source = allowed.join("records.jsonl");
+    write_records(
+        &source,
+        &[json!({"id":"doc-a","content":"Record A cost £10","url":"https://example.test/a"})],
+    );
+    let host = writer(&allowed);
+    let build = |root: PathBuf| {
+        host.dispatch(
+            PROTOCOL_VERSION,
+            Request::Build {
+                root,
+                recipe: recipe.clone(),
+                source: source.clone(),
+                metadata: None,
+                refresh: false,
+                reader_model: None,
+                local_reader_port: None,
+            },
+        )
+    };
+
+    for escape in [
+        outside.join("escaped-root"),
+        allowed.join("new/../link/../escaped-root"),
+        allowed.join("new/./../link/../escaped-root"),
+    ] {
+        let denied = build(escape.clone()).unwrap_err();
+        assert!(
+            matches!(denied, HostError::PathDenied { .. }),
+            "{escape:?}: {denied:?}"
+        );
+    }
+    assert!(!outside.join("escaped-root").exists());
+    assert!(!allowed.join("new").exists());
+    // Positive control: missing components with no `..` are still created
+    // inside the allowed root.
+    let fresh = allowed.join("fresh/root");
+    let reply = build(fresh.clone()).unwrap_or_else(|e| panic!("{fresh:?}: {e:?}"));
+    assert!(matches!(reply, Reply::CorpusRef(_)), "{reply:?}");
+    assert!(fresh.exists(), "{fresh:?}");
+}
+
 /// rewrite/audits/clients.md B1: a document that only moves off a limited
 /// explore page is still held, so the revision delta must not list it as
 /// removed, and the projection must say how many groups the page cut off.
