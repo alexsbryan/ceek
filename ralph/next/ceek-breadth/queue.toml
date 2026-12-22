@@ -3,6 +3,7 @@ prompt = "ralph/next/ceek-breadth/PROMPT.md"
 charter = "ralph/next/ceek-breadth/CHARTER.md"
 session_timeout = 5400
 audit_every = 4
+needs = ["macos", "fedora"]
 lane_prepare = ["cargo", "xtask", "rewrite", "--prepare"]
 lane_setup = ["sh", "scripts/ceek-lane"]
 
