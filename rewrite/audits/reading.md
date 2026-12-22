@@ -1,34 +1,79 @@
 # Audit: reading and investigation (REVIEW-audit-reading)
 
-Audited at lane commit `e99836e189a3da3ba78af663c0695b8e55f57d83` on
-2026-12-22. The audit covers the four contracts that precede this row in
-`ralph/next/ceek-breadth/STATE.md`: graph, align, estate and dispatch.
+First audited at lane commit `e99836e189a3da3ba78af663c0695b8e55f57d83`
+(audit commit `6f60f0f`). Re-verified on 2026-12-22 at
+`653aa66ae658f4c5dba812afad917aba9db7b7b2`, the director's repair of B1 and
+findings 3, 6 (graph half) and 7. The audit covers the four contracts that
+precede this row in `ralph/next/ceek-breadth/STATE.md`: graph, align,
+estate and dispatch.
 Paths are relative to `rewrite/crates/` unless they start at the repository
 root.
 
-**Verdict: open. One blocking defect (B1) goes to the director. Findings
-2–7 do not block. Each is routed to a named row.** All four row tests,
-`cargo xtask rewrite`, the four-core Wasm check and the integrated
-reproducer passed. 11 planted mutants were each caught. Two of them were
-caught only by the reproducer, not by any row test (finding 6). Linked
-readings reinstall into an empty root with no reader. Every relation and
-holder quote reopens to the original file text, and the conflicting
-single-valued proposal remains a visible disagreement. A two-corpus question
-does not credit a verbatim copy, and its cost mismatch traces to the original
-bytes on both sides through the read-only host's exact `read`.
+**Verdict: closed. No blocking defect is open. B1 and findings 3, 6 (graph
+half) and 7 were repaired in `653aa66` and re-verified (see
+[Re-verification](#re-verification-at-653aa66)). Findings 2, 4, 5
+and the selector half of 6 do not block and stay routed to `sentences`,
+`acquisition` and `actions`. Finding 8 is a doc-only nit.** At `653aa66`
+all four row tests (graph 6, align 9, estate 7, dispatch 5), `cargo xtask
+rewrite`, the four-core Wasm check and the integrated reproducer, now with
+B1 and finding 3 inverted, passed. 14 planted mutants (the original 11 and
+three on the repair) were each caught. Mutant 4 is now caught by a row test.
+Mutant 11 is still caught only by the reproducer. Linked readings reinstall
+into an empty root with no reader. Every relation and holder quote reopens to
+the original file text, and the conflicting single-valued proposal remains a
+visible disagreement. A two-corpus question does not credit a verbatim copy,
+and its cost mismatch traces to the original bytes on both sides through the
+read-only host's exact `read`. Rulings now survive `subset` and host `Reuse`.
+An ordinary build or refresh over a graph head is refused and leaves CURRENT
+in place.
 
-B1: the graph layer exists only on revisions made by
-`build_with_graph_reader`. Every other write path makes a revision without
-the layer and raises no error. That covers an ordinary build of the same
+B1, as found at `e99836e`: the graph layer existed only on revisions made by
+`build_with_graph_reader`. Every other write path made a revision without
+the layer and raised no error. That covered an ordinary build of the same
 root, a forced refresh, and `reuse`/`subset`, whether called from the
-library or through the writer host. The new revision reports an empty
-identity, and CURRENT moves to it. The rulings are not lost, because the old
-revision still holds them, but nothing in the new revision says they were
-dropped.
+library or through the writer host. The new revision reported an empty
+identity, and CURRENT moved to it.
 
-This audit changed no product code. The reproducer and mutants ran in a
-disposable copy of `rewrite/` under `/tmp`. Everything ran offline, with no
+This audit changed no product code. The reproducer and mutants ran in
+disposable copies of `rewrite/` under `/tmp`. Everything ran offline, with no
 inference server, network or private corpus.
+
+## Re-verification at `653aa66`
+
+| Command (from) | Result |
+| --- | --- |
+| `cargo test --locked --offline -p ceek --test graph --test align --test estate --test dispatch` (`rewrite/`) | passed: align 9, dispatch 5, estate 7, graph 6 (27) |
+| `cargo xtask rewrite` (root) | printed `passed` |
+| `cargo check --offline --locked --target wasm32-unknown-unknown -p corpus-protocol -p ceek-records -p ceek-evidence -p ceek-research` (`rewrite/`) | finished. `grep -n "std::\|extern crate std"` over `align.rs`, `estate.rs` and `gaps.rs` exits 1. |
+| The original reproducer (SHA-256 `303a753a…dde9bd`, as `tests/zz_orig.rs`) in a fresh copy at `653aa66` | 3 passed, 1 failed: `probe_findings` panicked at `zz_orig.rs:747:5` (`saved.identity().edges.is_empty()`), the first B1 pin |
+| The inverted reproducer (`zz_reading.rs`, SHA-256 `380db08c…c7d22e`, reproduced at the end of this file) in the copy, `-- --nocapture` | 4 passed (output below) |
+| `cargo fmt --check -- crates/ceek/tests/zz_reading.rs`; `cargo clippy --offline --locked -p ceek --test zz_reading -- -D warnings` (copy) | both clean |
+| `python3 -I /tmp/reading-audit-tools/mutate2.py /tmp/reading-audit2/rewrite` | 14 of 14 caught (table under "Negative controls") |
+| `diff -r --exclude=target --exclude=zz_reading.rs <lane>/rewrite /tmp/reading-audit2/rewrite` | no output, before the runs and after every mutant was restored |
+
+The fresh copy was made with `shutil.copytree` from the lane's `rewrite/`
+at `653aa66`, `target` included. The director's inverted file
+(`/tmp/b1-tools/zz_reading.inverted.rs`, SHA-256 `ed2a6a32…1135a06`) was
+run first: 4 passed. The version reproduced here differs from it only in
+comments that described the old behaviour, and in lines 907–909, where one
+`assert!` was not `rustfmt`-clean. It was rewritten with a `named` closure,
+so every line number stays the same. Both versions were run with the same
+results.
+
+Inverted reproducer output (`probe_findings`):
+
+```
+F1 host reuse: 2 documents, 3 edges before, 3 after
+B1 build_with_reader: <tmp>/w holds graph readings at f92c6c95…; rebuild with a graph reader
+B1 refresh_with_reader: <tmp>/w holds graph readings at f92c6c95…; rebuild with a graph reader
+F3 gaps: ["tram.cost subject \"Wrong subject\": SearchedNotFound, 0 unread", "tram.contract value \"£999\": SearchedNotFound, 0 unread"]
+F4 gaps: ["tram.contract: search budget exhausted"]
+near-copy witnesses: ["falkirk", "falkirk-copy"]
+```
+
+The other three tests printed the same lines as at `e99836e`: `decision
+r-hal cites unread document wessex-hoard.md#0020`, `graph digest mismatch`,
+and the two `traced … @ 5abbbbd988f4` / `@ ea214308eff7` lines.
 
 ## Ledger
 
@@ -47,7 +92,7 @@ queue file only. No manifest or lockfile moved, and no existing test file
 changed. Each commit body names a failing command, a passing command, the
 skipped proof and the delta.
 
-## Commands run
+## Commands run at `e99836e` (first audit)
 
 | Command (from) | Result |
 | --- | --- |
@@ -62,8 +107,11 @@ skipped proof and the delta.
 To set up the copy, `shutil.copytree` copied `rewrite/` without `target`,
 then copied `rewrite/target`, into `/tmp/reading-audit/rewrite`. The test
 file `crates/ceek/tests/zz_reading.rs` (940 lines, SHA-256
-`303a753a…dde9bd`) was added there. It is reproduced in full at the end of
-this file. The mutant script's find and replace table is reproduced as well.
+`303a753a…dde9bd`) was added there. That version pinned the defects as
+found and is in this file at `6f60f0f`. The end of this file now holds the
+inverted version run at `653aa66`. Lines 1–746 of the two are identical
+except two comments (711–712 and 733–734). The mutant script's find and
+replace table is reproduced as well.
 
 ## The integrated reproducer
 
@@ -113,25 +161,69 @@ It holds a verbatim copy of `act-and-construction.md` and a synthetic
 `mutate.py` applies each mutant in turn, runs `cargo test --offline
 --locked -p ceek --no-fail-fast --test graph --test align --test estate
 --test dispatch --test zz_reading` in the copy, records the failing tests,
-then restores the file. Each find string matched exactly once.
+then restores the file. `mutate2.py` is the same script with mutants 12–14
+appended, which plant the reverse of each part of the `653aa66` repair.
+Each find string matched exactly once at both commits. The table gives the
+panic line of every failing test. Row-test lines are at `653aa66`. At
+`e99836e` the graph lines were 447, 655 and 666, because `653aa66`
+added two lines to the head of `ceek/tests/graph.rs`. The reproducer lines
+are for the inverted version at the end of this file. They match the first
+version for mutants 1–11. Mutants 12–14 did not exist then.
 
 | # | Mutant | Planted change | Caught by row tests | Caught by the reproducer |
 | --- | --- | --- | --- | --- |
-| 1 | graph-quote | `graph.rs` `validate_evidence`: never compare the quote with the pinned span | `graph.rs:447` | — |
-| 2 | graph-record | `graph.rs` `load_state`: skip the stale-record check | `graph.rs:655` | — |
-| 3 | graph-coverage | `graph.rs` `load_state`: skip the coverage count | `graph.rs:666` | — |
-| 4 | graph-unread | `graph.rs` `admit_decisions`: accept evidence from an unread document | **none** | `zz_reading.rs:443` |
+| 1 | graph-quote | `graph.rs` `validate_evidence`: never compare the quote with the pinned span | `graph.rs:449` | — |
+| 2 | graph-record | `graph.rs` `load_state`: skip the stale-record check | `graph.rs:657` | — |
+| 3 | graph-coverage | `graph.rs` `load_state`: skip the coverage count | `graph.rs:668` | — |
+| 4 | graph-unread | `graph.rs` `admit_decisions`: accept evidence from an unread document | `graph.rs:802` (`a_ruling_on_an_unread_document_is_refused`, new in `653aa66`; **none** at `e99836e`) | `zz_reading.rs:443` |
 | 5 | align-conflict | `align.rs`: ignore value differences | `align.rs:153, 253, 386, 665` | `zz_reading.rs:596` |
 | 6 | align-anchor | `align.rs` `TextAnchor::validate`: skip the quote comparison | `align.rs:520` | — |
 | 7 | estate-text-dedup | `estate.rs` `audit`: deduplicate by origin only | `estate.rs:234` | `zz_reading.rs:556` |
 | 8 | estate-pin | `estate.rs` `source`: skip the pin check | `estate.rs:333` | — |
 | 9 | estate-local-first | `estate.rs` `follow_up`: always request acquisition | `estate.rs:480` | `zz_reading.rs:707` |
 | 10 | dispatch-capability | `api.rs`: read-only allows every operation | `dispatch.rs:176, 278` | `zz_reading.rs:294` |
-| 11 | dispatch-selector | `api.rs` `ExactSelector::require`: a missing `quote_hash` defaults to empty | **none** | `zz_reading.rs:669` |
+| 11 | dispatch-selector | `api.rs` `ExactSelector::require`: a missing `quote_hash` defaults to empty | **none** (finding 6, routed to `actions`) | `zz_reading.rs:669` |
+| 12 | b1-no-refusal | `store.rs` `ingest_with`: drop the `refuse_graph_loss` call | `graph.rs:720` | `zz_reading.rs:819` |
+| 13 | b1-subset-drops-layer | `store.rs` `subset`: pass no graph layer | `graph.rs:732` | `zz_reading.rs:748` |
+| 14 | f3-estate-label | `estate.rs` `follow_up`: label the status gap with `target.field` again | `estate.rs:607` | `zz_reading.rs:908` |
 
 ## Findings
 
-### B1 (blocking, to the director): a graph root silently loses its rulings on the next ordinary write
+### B1 (blocking, to the director; closed by `653aa66`): a graph root silently loses its rulings on the next ordinary write
+
+**Closed.** Re-verified at `653aa66`:
+
+- `Store::ingest_with` calls `refuse_graph_loss` after taking the lock and
+  before any reading, whenever it seals no layer (`store.rs:144-158, 173`).
+  Over a graph head of the same corpus, `build_with_reader` and
+  `refresh_with_reader` are refused with `<root> holds graph readings at
+  f92c6c95…; rebuild with a graph reader`. They make no reader call, and
+  CURRENT stays at the graph revision with its 5 edges
+  (`zz_reading.rs:810-834`).
+- `Store::subset` passes on the source's `DocumentGraph` entries for the
+  copied documents (`store.rs:105-128`). The library subset keeps every edge,
+  holder, disagreement and declared kind, and writes `graph.json`
+  (`zz_reading.rs:733-758`). Through the writer host, `Research` then
+  `Reuse` gives `F1 host reuse: 2 documents, 3 edges before, 3 after`
+  (`zz_reading.rs:759-808`).
+- A v1 root still builds and refreshes, and an unchanged refresh keeps its
+  revision (`zz_reading.rs:835-846`).
+- A subset whose kept ruling names an entity declared only in a dropped
+  document is refused, and no revision is published. A probe that printed
+  the error of the last subset in
+  `graph_rulings_survive_subset_and_refuse_graph_less_writes`, run in the copy
+  and then removed, gave `relation decision r-mention-bo names unknown
+  subject person:ada`. The orphan root held only `checkpoints` and
+  `writer.lock`.
+- Row test: `graph.rs`
+  `graph_rulings_survive_subset_and_refuse_graph_less_writes` (`:700`).
+  Mutants 12 and 13 fail it at `graph.rs:720` and `:732`, and they
+  fail the reproducer at `zz_reading.rs:819` and `:748`.
+- The original reproducer fails at `zz_orig.rs:747` on `653aa66`, so it
+  pinned the defect, and the defect is gone.
+
+As found at `e99836e` (line numbers in this description are in the
+reproducer as committed in `6f60f0f`):
 
 `layers::seal` writes `graph.json` only when it is given a `GraphLayer`
 (`ceek-corpus/src/layers.rs:126-161`). The only caller that passes one is
@@ -193,7 +285,8 @@ previous audit, is the shorter route.
 `Identity::edges_from` (`ceek-records/src/identity.rs:784-789`),
 `holders_of` and `speakers_of` return a `Vec`. An undeclared kind
 (`"undeclared-kind"`), a declared kind with no edge, and a snapshot with no
-graph layer all return `[]` (`zz_reading.rs:825-838`). The information
+graph layer all return `[]` (`zz_reading.rs:848-861` in the reproducer at
+the end of this file). The information
 needed to tell these apart exists: `Snapshot::kinds()` holds the declared
 kinds, and the documents with readings give the coverage. Nothing makes a
 caller check either. `case.reader` says "unknown kind … missing reader,
@@ -205,7 +298,17 @@ holder". Smallest missing test, in `ceek/tests/sentences.rs`: a holder check
 against a v1 snapshot returns unverifiable, not a swapped-holder failure or
 a pass.
 
-### 3 (non-blocking, to the director with B1): estate gaps drop the target's subject and value
+### 3 (non-blocking, to the director with B1; closed by `653aa66`): estate gaps drop the target's subject and value
+
+**Closed.** `Estate::follow_up` now labels all three gap forms with
+`gaps::scope(target)` (`ceek-research/src/estate.rs:274, 300, 311`). The
+reproducer prints `F3 gaps: ["tram.cost subject \"Wrong subject\":
+SearchedNotFound, 0 unread", "tram.contract value \"£999\":
+SearchedNotFound, 0 unread"]`, and acquisition receives those strings
+(`zz_reading.rs:863-910`). Row test: `estate.rs`
+`follow_up_gaps_name_each_target_constraint` (`:556`). Mutant 14 fails it at
+`estate.rs:607` and fails the reproducer at `zz_reading.rs:908`. As found at
+`e99836e` (line numbers in the `6f60f0f` reproducer):
 
 `Estate::follow_up` writes every gap as `"{field}: …"`
 (`ceek-research/src/estate.rs:274, 298-302, 311`). Targets `tram.cost`
@@ -225,7 +328,9 @@ When a child plan has fewer searches than targets, the rest are recorded as
 `"… search budget exhausted"` and passed to acquisition without any local
 survey. With `searches: 0` and a target that the local corpora answer,
 `surveys` is empty and acquisition is called once (`F4 gaps:
-["tram.contract: search budget exhausted"]`, `zz_reading.rs:891-911`).
+["tram.contract: search budget exhausted"]`, `zz_reading.rs:912-932`).
+Re-run at `653aa66` with the same output. The label is unchanged because
+the target has no subject or value.
 `EstateOutcome` also does not report how many local searches were spent.
 The `ChildPlan` that acquisition receives carries the full allotment. The
 `acquisition` row "enforces debits before each request". It must not treat
@@ -250,20 +355,37 @@ aligned candidate reopens through `read` with no side table.
 
 ### 6 (non-blocking, to the director with B1 and to `actions`): two guards have no row test
 
-- Mutant 4. `admit_decisions` refuses evidence from an unread or deferred
+The graph half is **closed** by `653aa66`. The selector half stays routed to
+`actions`.
+
+- Mutant 4 (closed). `graph.rs` `a_ruling_on_an_unread_document_is_refused`
+  (`:773`) now fails at `graph.rs:802` when the unread check is removed. As
+  found: `admit_decisions` refuses evidence from an unread or deferred
   document (`graph.rs:304-309`). No test in `graph.rs` checks this.
   `deferred_records_checkpoints_and_stale_decisions_stay_bounded` covers
   only field coverage. The reproducer's
   `a_deferred_document_cannot_carry_a_ruling` is the missing test. It could
   move into `ceek/tests/graph.rs` with the B1 repair.
-- Mutant 11. `dispatch.rs` checks only `MissingSelector("at")` and
+- Mutant 11 (open, to `actions`). At `653aa66` it is still caught only by
+  `zz_reading.rs:669`. `dispatch.rs` checks only `MissingSelector("at")` and
   `("document")` (`dispatch.rs:353, 376`). A `require` that defaults a
   missing `quote_hash` to `""` passes every row test. Today the citation is
   still refused later in `Snapshot::reopen`, but by a different error and
   after a snapshot is opened. `actions` ("no partial selector fallback")
   should cover all six fields.
 
-### 7 (non-blocking, to the director with B1): the graph build duplicates promotion
+### 7 (non-blocking, to the director with B1; closed by `653aa66`): the graph build duplicates promotion
+
+**Closed.** `build_with_graph_reader` now takes the lock through
+`Store::lock` (`graph.rs:469`), seals through the single `layers::seal(..,
+Option<&GraphLayer>)`, and publishes through `Store::promote`
+(`graph.rs:565`). The private copy of rename, index write and CURRENT
+replacement is gone. The promotion fault tests in `interrupt` and `refresh`
+now exercise the same function a graph build uses. The graph build itself
+still passes a no-op progress hook, so no test interrupts a graph build
+partway. That is a boundary, not a defect: the code that could fail
+differently no longer exists. All four row tests and `cargo xtask rewrite`
+pass. As found at `e99836e`:
 
 `build_with_graph_reader` (`graph.rs:459-592`) re-implements the writer
 lock, checkpoint handling, sealing, rename, index write and `CURRENT`
@@ -275,8 +397,33 @@ production decision in one place". B1's fix touches the same code, so
 routing the graph build through `ingest`/`promote` with an optional layer
 would close both.
 
+### 8 (nit, to the director or the next owner of `gaps.rs`): `scope` has two first sentences
+
+`653aa66` added a doc sentence to `gaps::scope` without removing the old one
+(`ceek-research/src/gaps.rs:97-99`). It now reads "A query's field with any
+subject or value constraint it carries. A target's field with its subject
+and value constraints, so two targets on one field stay distinct …". The
+item is `pub(crate)`, so no API documentation is wrong. Drop line 97 the
+next time `gaps.rs` is edited. Found by reading the diff. Nothing tests doc
+text.
+
 ## Boundaries
 
+- **Graph roots and ordinary writers since `653aa66`.** A root whose
+  CURRENT has a graph layer can now only be rewritten by
+  `build_with_graph_reader`. The host has no graph operation (see below), so
+  a writer host's build or refresh of such a root is refused by name. That
+  is the intended trade: a named refusal instead of a silent loss. A host
+  `Reuse` of a graph run is refused when a kept ruling depends on a dropped
+  document. The error names the unresolved subject
+  (`… names unknown subject person:ada`) but not the dropped document.
+  `investigate` should say which document to keep. Not exercised through the
+  host here.
+- **`Store::install` of a v1 package over a graph root still publishes.**
+  The `653aa66` body states that this is deliberate because the caller
+  names the exact revision. This audit did not exercise it. `portable`,
+  which owns install and binds package identity to readings, should decide
+  whether that stays.
 - **The host has no graph, estate or alignment operations.** The
   two-corpus question and the alignment ran through the library. The host
   served the exact reads, typed answers, package verification and install.
@@ -287,7 +434,7 @@ would close both.
   by its text hash. One appended newline makes the copy a second
   independent witness, and `tram.contract` becomes `Passed`
   (`near-copy witnesses: ["falkirk", "falkirk-copy"]`,
-  `zz_reading.rs:913-940`). This is the heuristic `rewrite/README.md`
+  `zz_reading.rs:934-961`). This is the heuristic `rewrite/README.md`
   already states ("cannot establish independent authorship"). It is pinned
   here because the estate makes it reachable across corpora.
 - **`LeftOnly` and `RightOnly` are relative to keyed records.** A right
@@ -300,27 +447,32 @@ would close both.
   a trailing comma. `£214,000,` in a first draft of the press text became a
   separate fact. The fixture text is unaffected. The synthetic text was
   reworded.
-- **One unexplained failure, not reproduced.** After the audit commit, the
-  first `cargo xtask rewrite --prepare` (root) printed `1 target failed:
-  -p ceek --test refresh`. Its panic output was not captured. The test then
-  passed on its own (`cargo test --locked --offline -p ceek --test
-  refresh`, 4 passed), and a second `--prepare` passed. The same test also
-  passed in the earlier `cargo xtask rewrite`. The `refresh` row's owner or
-  the director should watch for a repeat at landing.
+- **One unexplained failure, not reproduced.** After the first audit
+  commit, the first `cargo xtask rewrite --prepare` (root) printed
+  `1 target failed: -p ceek --test refresh`. Its panic output was not
+  captured. The test then passed on its own (`cargo test --locked
+  --offline -p ceek --test refresh`, 4 passed), and a second `--prepare`
+  passed. The same test also passed in the earlier `cargo xtask rewrite`. The `refresh` row's owner or
+  the director should watch for a repeat at landing. The director ran
+  `cargo xtask rewrite` twice on `653aa66` with no repeat, and the
+  re-verification run here passed as well.
 - **Not run.** The gated live recipe example in `ceek/src/model.rs` and
-  `local_model` both need a named inference server.
+  `local_model` both need a named inference server. `cargo xtask gate` is
+  left to the runner at landing.
 - **Case verdicts.** This audit checks row contracts and how they compose.
   It writes no receipt under `quality/rewrite/proofs/` and closes no
   acceptance case.
 
 ## Scope and delta
 
-This commit adds only `rewrite/audits/reading.md`: source +0, tests +0. The
-reproducer and mutant script live outside the tree and are reproduced below
-so that the next reader can rerun them.
+The first audit commit (`6f60f0f`) and this re-verification each change
+only `rewrite/audits/reading.md`: source +0, tests +0. The reproducer and
+mutant scripts live outside the tree and are reproduced below so that the
+next reader can rerun them. `mutate2.py` is `mutate.py` with rows 12–14 of
+the table appended to `MUTANTS`.
 
 <details>
-<summary>Mutant script <code>/tmp/reading-audit-tools/mutate.py</code> (ids and replacements)</summary>
+<summary>Mutant scripts <code>/tmp/reading-audit-tools/mutate.py</code> and <code>mutate2.py</code> (ids and replacements)</summary>
 
 | id | file | find | replace |
 | --- | --- | --- | --- |
@@ -335,11 +487,14 @@ so that the next reader can rerun them.
 | estate-local-first | `crates/ceek-research/src/estate.rs` | `        let acquisition_requested = !gaps.is_empty();` | `        let acquisition_requested = true;` |
 | dispatch-capability | `crates/ceek/src/api.rs` | `            Self::ReadOnly => !matches!(` | `            Self::ReadOnly => true \|\| !matches!(` |
 | dispatch-selector | `crates/ceek/src/api.rs` | `            .ok_or(HostError::MissingSelector("quote_hash"))?;` | `            .unwrap_or_default();` |
+| b1-no-refusal (`mutate2.py`) | `crates/ceek-corpus/src/store.rs` | `        if layer.is_none() {` + newline + `            self.refuse_graph_loss(&recipe.corpus)?;` + newline + `        }` + newline | (empty) |
+| b1-subset-drops-layer (`mutate2.py`) | `crates/ceek-corpus/src/store.rs` | `        self.ingest_with(&recipe, docs, source, true, layer, \|_\| Ok(()))` | `        let _ = layer;` + newline + `        self.ingest_with(&recipe, docs, source, true, None, \|_\| Ok(()))` |
+| f3-estate-label (`mutate2.py`) | `crates/ceek-research/src/estate.rs` | `                gaps.push(format!("{}: {status:?}, {missing} unread", scope(target)));` | `                gaps.push(format!("{}: {status:?}, {missing} unread", target.field));` |
 
 </details>
 
 <details>
-<summary>Reproducer <code>crates/ceek/tests/zz_reading.rs</code> (place in a disposable copy of <code>rewrite/</code>)</summary>
+<summary>Reproducer <code>crates/ceek/tests/zz_reading.rs</code>, inverted for B1 and finding 3, SHA-256 <code>380db08c…c7d22e</code>, 961 lines (place in a disposable copy of <code>rewrite/</code>)</summary>
 
 ```rust
 //! REVIEW-audit-reading integrated reproducer. Disposable copy only.
@@ -1052,8 +1207,8 @@ fn two_corpus_question_and_mismatch_trace_to_original_text() {
     assert_eq!(acq.0.get(), 0);
 }
 
-/// Observations recorded as findings in rewrite/audits/reading.md. Each
-/// assertion pins the CURRENT behaviour the audit reports.
+/// Findings in rewrite/audits/reading.md. B1 and 3 pin the repaired
+/// behaviour (653aa66); 2 and 4 pin the open behaviour the audit routes.
 #[test]
 fn probe_findings() {
     let work = tempfile::tempdir().unwrap();
@@ -1074,8 +1229,8 @@ fn probe_findings() {
         .unwrap();
     assert_eq!(g.identity().edges.len(), 5);
 
-    // Finding 1a: reuse copies readings but not the graph layer. The saved
-    // corpus reports an empty identity with no declared kinds and no error.
+    // B1a: a subset of a graph source copies the readings and the graph
+    // layer of the copied documents, re-validated at the subset's own pin.
     let saved = Store::new(w.join("saved"))
         .subset(&g, "saved".into(), docs.clone())
         .unwrap();
@@ -1088,11 +1243,16 @@ fn probe_findings() {
         2,
         "readings were copied"
     );
-    assert!(saved.identity().edges.is_empty());
-    assert!(saved.identity().holders.is_empty());
-    assert!(saved.kinds().relations.is_empty());
+    // B1 inverted: every ruling whose evidence lies in a copied document is kept.
+    assert_eq!(saved.identity().edges.len(), g.identity().edges.len());
+    assert_eq!(saved.identity().holders.len(), g.identity().holders.len());
+    assert_eq!(saved.kinds(), g.kinds());
+    assert_eq!(
+        saved.identity().disagreements.len(),
+        g.identity().disagreements.len()
+    );
     assert!(
-        !w.join(format!("saved/{}/graph.json", saved.reference().revision))
+        w.join(format!("saved/{}/graph.json", saved.reference().revision))
             .exists()
     );
     // The same through the writer host: research, then reuse.
@@ -1143,28 +1303,46 @@ fn probe_findings() {
         reused.identity().edges.len()
     );
     assert_eq!(before, 3);
-    assert!(reused.identity().edges.is_empty() && reused.kinds().relations.is_empty());
+    assert_eq!(reused.identity().edges.len(), before);
+    assert_eq!(reused.kinds(), g.kinds());
 
-    // Finding 1b: a later build of the same root with the same reader stamp
-    // through the ordinary reader path reuses the reading checkpoints, calls
-    // no reader, and moves CURRENT to a revision with no graph layer.
+    // B1b: a later build or forced refresh of the same root through the
+    // ordinary reader path would seal no graph layer. Before 653aa66 it moved
+    // CURRENT to a revision with an empty identity. Now it is refused, makes
+    // no reader call and leaves CURRENT where it was.
+    //
     let calls = reader.calls.get();
-    let next = store
+    let err = store
         .build_with_reader(&recipe, docs.clone(), &reader, "scripted-wessex/1".into())
-        .unwrap();
-    assert_eq!(reader.calls.get(), calls, "reading checkpoints reused");
-    assert_ne!(next.reference(), g.reference());
-    assert_eq!(store.head().unwrap(), *next.reference());
+        .err()
+        .expect("graph-less build refused")
+        .to_string();
+    println!("B1 build_with_reader: {err}");
+    assert!(err.contains("holds graph readings"), "{err}");
+    assert_eq!(reader.calls.get(), calls);
+    assert_eq!(store.head().unwrap(), *g.reference());
     let current = store.current().unwrap();
-    assert!(current.identity().edges.is_empty());
-    assert!(current.identity().disagreements.is_empty());
-    // The previous revision still holds its rulings.
-    assert_eq!(store.open(g.reference()).unwrap().identity().edges.len(), 5);
-    // The same holds for a forced refresh.
-    let refreshed = store
-        .refresh_with_reader(&recipe, docs, &reader, "scripted-wessex/1".into())
+    assert_eq!(current.identity().edges.len(), 5);
+    let err = store
+        .refresh_with_reader(&recipe, docs.clone(), &reader, "scripted-wessex/1".into())
+        .err()
+        .expect("graph-less refresh refused")
+        .to_string();
+    println!("B1 refresh_with_reader: {err}");
+    assert!(err.contains("holds graph readings"), "{err}");
+    assert_eq!(store.head().unwrap(), *g.reference());
+    // The refusal applies only over a graph head: a v1 root still builds
+    // and refreshes, and an unchanged refresh keeps its revision. Its empty
+    // identity is the v1 snapshot finding 2 uses below.
+    let v1 = Store::new(w.join("v1"));
+    let first = v1
+        .build_with_reader(&recipe, docs.clone(), &reader, "plain/1".into())
         .unwrap();
-    assert!(refreshed.identity().edges.is_empty());
+    let second = v1
+        .refresh_with_reader(&recipe, docs.clone(), &reader, "plain/1".into())
+        .unwrap();
+    assert_eq!(first.reference(), second.reference());
+    let current = v1.current().unwrap();
 
     // Finding 2: relation lookups return a bare list. An undeclared kind and a
     // corpus with no graph reading both answer "no edges", like a real miss.
@@ -1181,7 +1359,7 @@ fn probe_findings() {
             .is_empty()
     );
 
-    // Finding 3: the estate's gap names the field but not the target's
+    // Finding 3 (closed by 653aa66): each estate gap names its target's
     // subject or value, and that text is what acquisition receives.
     let (a_store, b_store, _) = falkirk(w);
     let a = a_store.current().unwrap();
@@ -1225,11 +1403,9 @@ fn probe_findings() {
         .unwrap();
     println!("F3 gaps: {:?}", out.gaps);
     assert_eq!(out.gaps.len(), 2);
-    assert!(
-        !out.gaps
-            .iter()
-            .any(|g| g.contains("Wrong subject") || g.contains("£999"))
-    );
+    let named = |c: &str| out.gaps.iter().any(|g| g.contains(c));
+    assert!(named("subject \"Wrong subject\""));
+    assert!(named("value \"£999\""));
     assert_eq!(acq.1[0], out.gaps);
 
     // Finding 4: a plan whose search budget is smaller than its targets sends
