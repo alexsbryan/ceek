@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 
 mod estate;
 mod gaps;
+mod questions;
 mod replay;
 mod report;
 
@@ -27,6 +28,11 @@ pub use estate::{
 };
 pub use gaps::{
     Budget, CommittedSearch, FollowUp, NextAction, PlannedSearch, StopReason, next_action,
+};
+pub use questions::{
+    AuditedClaim, Cardinality, DraftClaim, EvidenceRow, JudgeDecision, Ontology,
+    ProposedSubquestion, QuestionAudit, QuestionPlan, QuestionProposal, RejectedDraft,
+    RejectedTarget, SearchIntent, SubquestionPlan, audit_drafts, plan_question,
 };
 
 pub trait ResearchPort: Read {
