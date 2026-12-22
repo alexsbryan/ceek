@@ -27,7 +27,10 @@
 //!   the host registered (one document, its pages located), `email` (a
 //!   document a message), and since 2026-12-21 Word, PowerPoint and Excel
 //!   files (`office`), CSV files (`tables`) and saved web pages (`web_page`).
-//!   Each reads a path that is a file whatever its extension.
+//!   Each reads a path that is a file whatever its extension. Since
+//!   2026-12-22 a sound or video file goes to the `media` reader the host
+//!   registered, which hears its speech (the engine calls no model itself);
+//!   without one, each is counted as not read, saying so.
 //! - Every document is named by its file's path relative to the folder
 //!   (`sub/letter.txt`), and carries no url, so that path is its id in the
 //!   index (the install names a document by its url, else its source id).
@@ -51,6 +54,10 @@ use crate::error::{Error, Result};
 
 /// The custom-extractor kind a host registers its PDF reader under.
 pub const PDF_KIND: &str = "pdf";
+
+/// The custom-extractor kind a host registers its reader of sound and video
+/// files under: it gives the file's speech as text.
+pub const MEDIA_KIND: &str = "media";
 
 /// A kind of file `files` reads, known by the file's extension.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -78,11 +85,14 @@ pub enum Kind {
     /// Source code, configuration and other plain text: the file whole. By
     /// its extension, or by what it holds when its name says nothing.
     Source,
+    /// Sound and video (`.mp3`, `.mp4`, `.webm`, ...): one document, the
+    /// speech the host's `media` reader heard in it.
+    Media,
 }
 
 impl Kind {
     /// Every kind, in the order a report lists them.
-    pub const ALL: [Kind; 10] = [
+    pub const ALL: [Kind; 11] = [
         Kind::Markdown,
         Kind::Text,
         Kind::Pdf,
@@ -93,6 +103,7 @@ impl Kind {
         Kind::WebPage,
         Kind::Mail,
         Kind::Source,
+        Kind::Media,
     ];
 
     /// The extensions of this kind, lower case, without the dot.
@@ -118,6 +129,15 @@ impl Kind {
                 "nix", "php", "pl", "proto", "ps1", "py", "r", "rb", "rs", "scala", "sh", "sql",
                 "swift", "tf", "ts", "tsx", "vue", "zig", "zsh",
             ],
+            // `.ts` is TypeScript above, so an MPEG transport stream is not
+            // known by its extension.
+            Kind::Media => &[
+                // Sound.
+                "mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "wma", "aif", "aiff",
+                "amr", "caf", // Video.
+                "mp4", "m4v", "mkv", "webm", "mov", "avi", "wmv", "flv", "mpg", "mpeg", "3gp",
+                "ogv",
+            ],
         }
     }
 
@@ -134,6 +154,7 @@ impl Kind {
             Kind::WebPage => "web page",
             Kind::Mail => "mail",
             Kind::Source => "code and settings",
+            Kind::Media => "sound and video",
         }
     }
 
@@ -396,6 +417,8 @@ pub struct FilesExtractor {
     /// The host's `pdf` reader, when it registered one. Without it a `.pdf`
     /// file is counted as not read, saying so.
     pub pdf: Option<CustomExtractorFn>,
+    /// The host's `media` reader, likewise for a sound or video file.
+    pub media: Option<CustomExtractorFn>,
 }
 
 /// One file's documents, as its reader hands them on.
@@ -463,6 +486,19 @@ impl FilesExtractor {
                 one(path, title, text, read_as(encoding))
             }
             Kind::Mail => EmailExtractor::new(EmailExtractorConfig::default()).extract(path)?,
+            Kind::Media => match &self.media {
+                Some(extractor) => {
+                    let text = extractor(path)?;
+                    if text.trim().is_empty() {
+                        return Ok(Some(Box::new(std::iter::empty())));
+                    }
+                    whole(text)
+                }
+                None => {
+                    skips.add("sound and video file(s): this host registered no `media` reader");
+                    return Ok(None);
+                }
+            },
         }))
     }
 }
@@ -581,6 +617,7 @@ impl Extractor for FilesExtractor {
             reading: None,
             extractor: FilesExtractor {
                 pdf: self.pdf.clone(),
+                media: self.media.clone(),
             },
             skips: skips.clone(),
         }))
@@ -690,6 +727,7 @@ impl Reading {
             Kind::Markdown | Kind::Text | Kind::Source => "empty file(s)",
             Kind::Word | Kind::Slides | Kind::Sheet => "Office file(s) with no text in them",
             Kind::Table | Kind::WebPage | Kind::Mail => "file(s) with no text in them",
+            Kind::Media => "sound and video file(s) in which no speech was heard",
         }
     }
 }
@@ -750,7 +788,8 @@ pub fn will_not_open(path: &Path, kind: Kind) -> Option<String> {
         | Kind::Table
         | Kind::WebPage
         | Kind::Mail
-        | Kind::Source => return None,
+        | Kind::Source
+        | Kind::Media => return None,
     };
     office::holds(path, main).err().map(|e| match e {
         Error::Extraction(why) => why,

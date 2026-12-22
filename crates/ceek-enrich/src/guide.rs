@@ -243,6 +243,12 @@ async fn probe_all(view: &ModelsView) -> Vec<Probe> {
             Some(query),
         ),
         (
+            "transcribe",
+            "hears the speech in sound and video files",
+            &view.transcribe,
+            None,
+        ),
+        (
             "research",
             "works an open question through deep research",
             &research,

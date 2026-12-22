@@ -67,6 +67,7 @@ vector = true
 | `.html`, `.htm`, `.xhtml` | the page's text without its menus and scripts, tables a row a line |
 | `.eml`, `.mbox` | a document per message, and one per message quoted inside it; attachments are listed, not read |
 | source code, settings and plain text (`.py`, `.go`, `.rst`, `.yaml`, `.json` and others), and any other file that holds plain text (`Makefile`, `LICENSE`, `notes.old`) | the text whole |
+| sound and video (`.mp3`, `.m4a`, `.wav`, `.flac`, `.ogg`, `.opus`, `.mp4`, `.mkv`, `.webm`, `.mov`, `.avi` and others) | what is said in it, heard by the speech-to-text model under `[transcribe]` (below), a paragraph a stretch of speech, each starting with its time (`[12:34]`), and speakers numbered when the model tells them apart. First comes what the file says of itself: its title, artist and date tags, or for a recording `add` fetched, the page's title, channel, date, address, description and chapters |
 
 Not read: `.doc`, `.xls` and `.ppt` (the formats before 2007), `.odt`, `.rtf`,
 pictures, hidden files (`.env`), private keys, and any other file that is not
@@ -96,6 +97,43 @@ What `add` leaves out, and says it has:
   sentence says is the model's reading, and "not found" means by the searches
   it lists. For answers from a graph, which counts what it searched, declare
   what to read for: [Typed records](ENRICH.md).
+
+### Sound and video
+
+A sound or video file is heard at install, not by `add`. ffmpeg takes the
+sound out of it and the model under `[transcribe]` in the models file hears
+it ten minutes at a time (a word spoken across a cut can be lost); any server
+that answers OpenAI's `POST /v1/audio/transcriptions` will do, such as
+NVIDIA's nemo-speech (Parakeet, which also tells speakers apart) or
+whisper.cpp's server behind a wrapper:
+
+```toml
+[transcribe]
+model = "parakeet-tdt-0.6b-v3.oss-align.q8_0"
+base_url = "http://127.0.0.1:8102"
+```
+
+What a file was heard to say is kept under the data root (`heard/`, by the
+file's sha256 and the model's name), so reading the folder again does not
+hear it twice. A file whose bytes are unchanged is not heard again when
+`[transcribe]` names another model: `ceek refresh <record>` reads every file
+afresh. With no `[transcribe]`, no ffmpeg, or a server that does not answer,
+the install lists the file as failed with the reason, and reads the rest.
+
+`ceek add <web address>` takes a video or a recording on the web in place of
+a folder (a YouTube page, a podcast episode, a playlist: whatever
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) can fetch, which must be
+installed). It fetches the sound, not the pictures, into a folder of its own
+under the data root (`fetched/<id>`, the id from the page's title unless
+`--id` gives one), keeps yt-dlp's account of each page in that folder's
+hidden `.about` folder, and writes the recipe for the folder. A page with a
+video that is also in a playlist fetches the video alone.
+
+```sh
+ceek add https://www.youtube.com/watch?v=<id>
+ceek install <the id it prints>
+ceek ask <the id> "Summarize this video."
+```
 
 `add` refuses, and writes nothing, when the folder is not there or holds
 nothing it can read, and when a recipe of that id exists: it names the one

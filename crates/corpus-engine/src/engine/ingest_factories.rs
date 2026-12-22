@@ -519,6 +519,7 @@ impl CorpusEngine {
             // read, saying so, and the folder's other files are still read.
             ExtractorConfig::Files {} => Box::new(extractors::files::FilesExtractor {
                 pdf: self.custom_extractor(extractors::files::PDF_KIND),
+                media: self.custom_extractor(extractors::files::MEDIA_KIND),
             }),
             ExtractorConfig::AlignmentWorkspace {} => {
                 Box::new(extractors::alignment_workspace::AlignmentWorkspaceExtractor)

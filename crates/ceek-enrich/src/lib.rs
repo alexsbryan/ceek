@@ -43,6 +43,7 @@ mod lifetime;
 mod map;
 mod mcp;
 mod meaning;
+mod media;
 mod miniature;
 mod ontology_query;
 mod pdf;
@@ -86,10 +87,11 @@ const USAGE: &str = "usage: ceek-enrich <verb> [args]
 
   guide [--json] [--models <file>]            where this machine stands on the way to a first
                                               answer, and the next command (also: no verb)
-  add <folder> [--id <id>]                    write the recipe for a folder of your own files
+  add <folder | web address> [--id <id>]      write the recipe for a folder of your own files
                                               (notes, PDF, Word, PowerPoint, Excel, CSV, web
-                                              pages, mail, code; in it and the folders inside
-                                              it): says what it found and
+                                              pages, mail, code, sound and video; in it and the
+                                              folders inside it), or for a video or recording
+                                              on the web, fetched first: says what it found and
                                               what it will not read and why, every choice it
                                               wrote, and the install command. Refuses, writing
                                               nothing, a folder with nothing to read or an id
@@ -452,6 +454,7 @@ fn checking_engine() -> CorpusEngine {
     });
     let engine = CorpusEngine::new(paths::recipes_dir(), paths::indexes_dir(), embed);
     pdf::register(&engine);
+    media::register(&engine);
     engine
 }
 
@@ -1062,6 +1065,7 @@ fn embedding_engine(
         .with_embedding_model(embed_model)
         .with_batch_embed_fn(batch_embed);
     pdf::register(&engine);
+    media::register(&engine);
     Ok(engine)
 }
 

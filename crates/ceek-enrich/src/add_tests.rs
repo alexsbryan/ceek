@@ -389,3 +389,43 @@ fn a_file_that_cannot_be_opened_is_listed_with_the_reason() {
         added.scan.unread
     );
 }
+
+#[test]
+fn a_web_address_is_fetched_and_its_record_named_from_its_title() {
+    assert!(is_web_address("https://example.org/watch?v=1"));
+    assert!(is_web_address("HTTP://example.org/a.mp3"));
+    assert!(!is_web_address("notes"));
+    let one = [serde_json::json!({ "title": "Digging a Well: Part 1 (2024)" })];
+    assert_eq!(
+        fetched_id(&one, None).as_deref(),
+        Some("digging-a-well-part-1-2024")
+    );
+    assert_eq!(fetched_id(&one, Some("well")).as_deref(), Some("well"));
+    let many = [
+        serde_json::json!({ "title": "One", "playlist_title": "Village talks" }),
+        serde_json::json!({ "title": "Two", "playlist_title": "Village talks" }),
+    ];
+    assert_eq!(fetched_id(&many, None).as_deref(), Some("village-talks"));
+    let long = [serde_json::json!({ "title": "word ".repeat(30) })];
+    let id = fetched_id(&long, None).unwrap();
+    assert!(id.len() <= LONGEST_FETCHED_ID && !id.ends_with('-'), "{id}");
+    assert_eq!(
+        fetched_id(&[serde_json::json!({ "title": "!!" })], None),
+        None
+    );
+}
+
+#[test]
+fn sound_and_video_are_read_and_said_to_be_heard_at_install() {
+    let dir = tempfile::tempdir().unwrap();
+    let recipes = tempfile::tempdir().unwrap();
+    write(dir.path(), "talk.mp3", b"sound");
+    write(dir.path(), "visit.mp4", b"pictures");
+    let added = add(dir.path(), Some("talks"), recipes.path(), &[], PROGRAM).unwrap();
+    let shown = render(&added, PROGRAM);
+    assert!(shown.contains("sound and video (.mp3, .mp4)"), "{shown}");
+    assert!(
+        shown.contains("heard at install by the speech-to-text model under [transcribe]"),
+        "{shown}"
+    );
+}

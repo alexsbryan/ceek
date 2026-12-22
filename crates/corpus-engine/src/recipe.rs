@@ -2075,7 +2075,12 @@ pub enum ExtractorConfig {
     /// one document, a `.pptx` one with its slides located as pages, an
     /// `.xlsx` or `.xlsm` a part per sheet, a `.csv` or `.tsv` a line per
     /// row, a `.html`, `.htm` or `.xhtml` page its text, and an `.eml` or
-    /// `.mbox` file a document per message, as `email` reads it. Each
+    /// `.mbox` file a document per message, as `email` reads it. A sound or
+    /// video file (`.mp3`, `.m4a`, `.wav`, `.mp4`, `.webm` and others; since
+    /// 2026-12-22) is one document, the speech the `media` reader the host
+    /// registered heard in it; ceek-enrich registers one that asks the model
+    /// under `[transcribe]`, and without a reader each is counted as not
+    /// read. Each
     /// document is named by its file's path relative to the folder
     /// (`sub/letter.txt`; a mailbox's message `mail.mbox#<id>`) and
     /// carries no url, so two files of one name in different folders are

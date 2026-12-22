@@ -115,6 +115,7 @@ fn each_file_is_a_document_named_by_its_path_in_the_folder() {
     let skips = SkipTally::default();
     let docs: Vec<ExtractedDoc> = FilesExtractor {
         pdf: Some(pdf_reader()),
+        media: None,
     }
     .extract_counted(dir.path(), &skips)
     .unwrap()
@@ -175,11 +176,14 @@ fn a_host_with_no_pdf_reader_reads_the_rest_and_counts_the_pdfs() {
     write(dir.path(), "a.txt", "Alpha.\n");
     write(dir.path(), "b.pdf", "Beta.\x0c");
     let skips = SkipTally::default();
-    let docs: Vec<ExtractedDoc> = FilesExtractor { pdf: None }
-        .extract_counted(dir.path(), &skips)
-        .unwrap()
-        .collect::<Result<Vec<_>>>()
-        .unwrap();
+    let docs: Vec<ExtractedDoc> = FilesExtractor {
+        pdf: None,
+        media: None,
+    }
+    .extract_counted(dir.path(), &skips)
+    .unwrap()
+    .collect::<Result<Vec<_>>>()
+    .unwrap();
     assert_eq!(docs.len(), 1);
     assert_eq!(docs[0].source_id, "a.txt");
     assert_eq!(
@@ -198,10 +202,13 @@ fn a_file_that_does_not_read_fails_by_name_and_the_rest_are_read() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("a.txt"), [0xff, 0xfe, 0x00, 0x41]).unwrap();
     write(dir.path(), "b.txt", "Beta.\n");
-    let docs: Vec<Result<ExtractedDoc>> = FilesExtractor { pdf: None }
-        .extract(dir.path())
-        .unwrap()
-        .collect();
+    let docs: Vec<Result<ExtractedDoc>> = FilesExtractor {
+        pdf: None,
+        media: None,
+    }
+    .extract(dir.path())
+    .unwrap()
+    .collect();
     assert_eq!(docs.len(), 2);
     let failed = docs[0].as_ref().unwrap_err().to_string();
     assert!(failed.contains("a.txt"), "the file is named: {failed}");
@@ -217,7 +224,10 @@ fn a_source_that_is_one_file_is_read_by_its_kind_or_refused_by_name() {
     let dir = tempfile::tempdir().unwrap();
     write(dir.path(), "one.md", "# One\n\nA single file.\n");
     write(dir.path(), "raw", "no extension");
-    let files = FilesExtractor { pdf: None };
+    let files = FilesExtractor {
+        pdf: None,
+        media: None,
+    };
     let docs: Vec<ExtractedDoc> = files
         .extract(&dir.path().join("one.md"))
         .unwrap()
@@ -336,11 +346,14 @@ fn office_files_tables_pages_mail_and_code_are_each_read_and_named() {
          Content-Disposition: attachment; filename=\"plan.pdf\"\n\nbytes\n--B--\n",
     );
     let skips = SkipTally::default();
-    let docs: Vec<ExtractedDoc> = FilesExtractor { pdf: None }
-        .extract_counted(root, &skips)
-        .unwrap()
-        .collect::<Result<Vec<_>>>()
-        .unwrap();
+    let docs: Vec<ExtractedDoc> = FilesExtractor {
+        pdf: None,
+        media: None,
+    }
+    .extract_counted(root, &skips)
+    .unwrap()
+    .collect::<Result<Vec<_>>>()
+    .unwrap();
     let names: Vec<&str> = docs.iter().map(|d| d.source_id.as_str()).collect();
     assert_eq!(
         names,
@@ -398,11 +411,14 @@ fn a_quoted_message_is_named_under_its_file_and_its_carrier_still_names_it() {
          Agreed.\n\n-----Original Message-----\nFrom: Jo <j@x>\nSent: Monday, May 6, 2024 9:00 AM\n\
          To: Ines <i@x>\nSubject: Well\n\nCan we dig in June?\n",
     );
-    let docs: Vec<ExtractedDoc> = FilesExtractor { pdf: None }
-        .extract(dir.path())
-        .unwrap()
-        .collect::<Result<Vec<_>>>()
-        .unwrap();
+    let docs: Vec<ExtractedDoc> = FilesExtractor {
+        pdf: None,
+        media: None,
+    }
+    .extract(dir.path())
+    .unwrap()
+    .collect::<Result<Vec<_>>>()
+    .unwrap();
     assert_eq!(docs.len(), 2, "{docs:#?}");
     assert_eq!(docs[0].source_id, "re.eml");
     assert!(docs[1].source_id.starts_with("re.eml#"));
@@ -411,6 +427,72 @@ fn a_quoted_message_is_named_under_its_file_and_its_carrier_still_names_it() {
     assert_eq!(
         about(0)["segments"][0]["message"],
         docs[1].source_id.as_str()
+    );
+}
+
+/// A sound or video file goes to the host's `media` reader, whose text is its
+/// one document; with none registered, it is counted as not read, saying so;
+/// and one in which nothing was heard is counted as such.
+#[test]
+fn a_sound_or_video_file_is_read_by_the_hosts_media_reader() {
+    let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), "talk.mp3", "sound");
+    write(dir.path(), "sub/visit.WEBM", "pictures and sound");
+    write(dir.path(), "quiet.wav", "");
+    write(dir.path(), "notes.txt", "Bring the map.\n");
+    let heard: CustomExtractorFn = Arc::new(|p: &Path| {
+        let bytes = std::fs::read(p).map_err(|e| Error::Extraction(e.to_string()))?;
+        Ok(if bytes.is_empty() {
+            String::new()
+        } else {
+            format!("[0:00] Heard {} bytes.", bytes.len())
+        })
+    });
+    let skips = SkipTally::default();
+    let docs: Vec<ExtractedDoc> = FilesExtractor {
+        pdf: None,
+        media: Some(heard),
+    }
+    .extract_counted(dir.path(), &skips)
+    .unwrap()
+    .collect::<Result<Vec<_>>>()
+    .unwrap();
+    let read: Vec<(&str, &str)> = docs
+        .iter()
+        .map(|d| (d.source_id.as_str(), d.content.as_str()))
+        .collect();
+    assert_eq!(
+        read,
+        [
+            ("notes.txt", "Bring the map."),
+            ("sub/visit.WEBM", "[0:00] Heard 18 bytes."),
+            ("talk.mp3", "[0:00] Heard 5 bytes."),
+        ]
+    );
+    assert_eq!(
+        tally(&skips),
+        BTreeMap::from([(
+            "sound and video file(s) in which no speech was heard".to_string(),
+            1
+        )])
+    );
+
+    let skips = SkipTally::default();
+    let docs: Vec<ExtractedDoc> = FilesExtractor {
+        pdf: None,
+        media: None,
+    }
+    .extract_counted(dir.path(), &skips)
+    .unwrap()
+    .collect::<Result<Vec<_>>>()
+    .unwrap();
+    assert_eq!(docs.len(), 1);
+    assert_eq!(
+        tally(&skips),
+        BTreeMap::from([(
+            "sound and video file(s): this host registered no `media` reader".to_string(),
+            3
+        )])
     );
 }
 

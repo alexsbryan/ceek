@@ -103,9 +103,12 @@ we run ourselves: 102 seconds to install, 2 to answer, one US cent. Any
 other hosted service is untried until you try it.
 
 **Your own files**: `ceek add <folder>` looks at a folder of your files
-(notes, PDF, Word, PowerPoint, Excel, web pages, mail, code), says what it
-found and what it will not read, writes the
-[recipe](docs/RECIPES.md) for it and prints the install command. The record
+(notes, PDF, Word, PowerPoint, Excel, web pages, mail, code, and sound and
+video, heard by a speech-to-text model you name), says what it found and what
+it will not read, writes the [recipe](docs/RECIPES.md) for it and prints the
+install command. `ceek add <web address>` does the same for a video or a
+recording on the web, such as a YouTube page, fetched with yt-dlp
+([Sound and video](docs/RECIPES.md#sound-and-video)). The record
 can then be searched, read and asked: `ceek ask` answers from the passages it
 finds, each quote checked against its file. Answers from a graph need
 [typed records](docs/ENRICH.md), which you declare.

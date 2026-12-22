@@ -46,13 +46,16 @@ pub(crate) const MODELS_ENV: &str = "CEEK_MODELS";
 /// web search service a web run uses: `provider` (duckduckgo, brave, tavily,
 /// searxng), its `api_key` or `api_key_env` (the variable holding it), and a
 /// searxng instance's `base_url`. Install reads only `[embed]` and
-/// `[reader]`.
+/// `[reader]`, and `[transcribe]`, the speech-to-text model that hears a
+/// sound or video file (`media.rs`).
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ModelsFile {
     embed: Option<Endpoint>,
     reader: Option<Endpoint>,
     query: Option<Endpoint>,
+    /// The speech-to-text model that hears sound and video files (`media.rs`).
+    transcribe: Option<Endpoint>,
     research: Option<ResearchEndpoint>,
     search: Option<SearchService>,
 }
@@ -289,7 +292,8 @@ fn load_models_file(at: Option<&(PathBuf, bool)>) -> Result<ModelsFile, String> 
         Ok(text) => toml::from_str(&text).map_err(|e| {
             format!(
                 "the models file {} does not read: {e}\n\
-                 it holds [embed], [reader], [query] and [research], each with `model` and `base_url`",
+                 it holds [embed], [reader], [query], [transcribe] and [research], each with `model` \
+                 and `base_url`",
                 path.display()
             )
         }),
@@ -311,6 +315,9 @@ pub(crate) struct ModelsView {
     pub embed: (Option<String>, Option<String>),
     pub reader: (Option<String>, Option<String>),
     pub query: (Option<String>, Option<String>),
+    /// `[transcribe]`'s model and URL: the speech-to-text model that hears
+    /// sound and video files at install (`media.rs`).
+    pub transcribe: (Option<String>, Option<String>),
     /// `[research]`'s model and URL, and the URL its searches embed with:
     /// its own `embed_base_url`, else `[embed]`'s `base_url`.
     pub research: (Option<String>, Option<String>, Option<String>),
@@ -380,6 +387,7 @@ fn models_view_as(flag: Option<&str>, strict: bool) -> Result<ModelsView, String
         embed,
         reader: pair(file.reader),
         query: pair(file.query),
+        transcribe: pair(file.transcribe),
         research,
         research_source,
         search,
@@ -407,6 +415,7 @@ pub(crate) fn resolve_models(given: &Given, reads: bool) -> Result<Models, Strin
             })
         })
     };
+    crate::media::hear_with(hearer(file.transcribe.as_ref(), &where_file));
     let mut missing = Vec::new();
     let embed_model = pick(&given.embed_model, file.embed.as_ref(), "model");
     if embed_model.is_none() {
@@ -443,6 +452,56 @@ pub(crate) fn resolve_models(given: &Given, reads: bool) -> Result<Models, Strin
         embed_model: embed_model.unwrap_or_default(),
         embed_base_url,
         reader,
+    })
+}
+
+/// The speech model under `[transcribe]`, or why there is none. A sound or
+/// video file is listed as failed with that reason; the rest of a folder is
+/// read. A server off this machine is sent sound only with `consent`, as the
+/// other sections' servers are sent text.
+fn hearer(ep: Option<&Endpoint>, where_file: &str) -> Result<crate::media::Hearer, String> {
+    use sovereign_enrichment_build::inference_client::{hosted, parse_consent_class};
+    let how = format!(
+        "set `model` and `base_url` under [transcribe] in {where_file}: a server that answers \
+         /v1/audio/transcriptions, such as nemo-speech or whisper.cpp's"
+    );
+    let Some(ep) = ep else {
+        return Err(format!(
+            "no speech-to-text model is set, so its speech was not heard: {how}"
+        ));
+    };
+    let (Some(model), Some(base_url)) = (ep.model.clone(), ep.base_url.clone()) else {
+        return Err(format!(
+            "[transcribe] names no model or no URL, so its speech was not heard: {how}"
+        ));
+    };
+    if !hosted::on_this_machine(&base_url) {
+        match ep.consent.as_deref().map(parse_consent_class) {
+            Some(Ok(_)) => {}
+            Some(Err(e)) => return Err(format!("[transcribe] consent: {e}")),
+            None => {
+                return Err(format!(
+                    "[transcribe] names {base_url}, a server off this machine, with no `consent`, \
+                     so no sound was sent to it"
+                ));
+            }
+        }
+    }
+    let key = match &ep.api_key_env {
+        None => None,
+        Some(var) => match std::env::var(var) {
+            Ok(k) if !k.trim().is_empty() => Some(k.trim().to_string()),
+            _ => {
+                return Err(format!(
+                    "[transcribe] api_key_env names {var}, which is not set"
+                ));
+            }
+        },
+    };
+    Ok(crate::media::Hearer {
+        model,
+        base_url,
+        key,
     })
 }
 

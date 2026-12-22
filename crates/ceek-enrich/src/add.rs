@@ -18,6 +18,13 @@
 //!
 //! It refuses, writing nothing, when the folder is not there, is a file,
 //! holds nothing it can read, or when a recipe of that id exists.
+//!
+//! Given a web address in place of a folder (since 2026-12-22, "take a
+//! youtube video ... any video, any audio"), `add` has yt-dlp fetch the
+//! sound of the video or recording there, or of each in a playlist, into a
+//! folder of its own under the data root (`fetched/<id>`), with yt-dlp's
+//! account of each page in its hidden `.about` folder, and writes the recipe
+//! for that folder. The `media` reader hears it at install (`media.rs`).
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -25,7 +32,7 @@ use std::path::{Path, PathBuf};
 use corpus_engine::extractors::files::{self, Kind};
 use sovereign_enrichment_catalog::paths;
 
-const USAGE: &str = "usage: ceek-enrich add <folder> [--id <id>]";
+const USAGE: &str = "usage: ceek-enrich add <folder | web address> [--id <id>]";
 
 /// Where typed records are described, for a reader of the release, who has
 /// no `docs/` folder beside the program.
@@ -67,7 +74,7 @@ struct Added {
     recipe_path: PathBuf,
 }
 
-/// `ceek-enrich add <folder> [--id <id>]`.
+/// `ceek-enrich add <folder | web address> [--id <id>]`.
 pub fn run(args: &[String]) -> i32 {
     // The usage line and the commands printed are spelt as this program
     // was started (`ceek add` in the release), as the help is.
@@ -104,13 +111,22 @@ pub fn run(args: &[String]) -> i32 {
         return 2;
     };
     let shipped = corpus_engine::recipe_source::default_source().recipe_ids();
-    match add(
-        Path::new(folder),
-        id,
-        &paths::recipes_dir(),
-        &shipped,
-        &program,
-    ) {
+    let fetched_into;
+    let folder = if is_web_address(folder) {
+        match fetch(folder, id, &paths::recipes_dir(), &program) {
+            Ok(at) => {
+                fetched_into = at;
+                fetched_into.as_path()
+            }
+            Err(refusal) => {
+                eprintln!("error: {refusal}");
+                return 1;
+            }
+        }
+    } else {
+        Path::new(folder)
+    };
+    match add(folder, id, &paths::recipes_dir(), &shipped, &program) {
         Ok(added) => {
             print!("{}", render(&added, &program));
             0
@@ -285,7 +301,8 @@ fn opened(path: &Path, kind: Kind) -> Result<u64, String> {
         | Kind::Sheet
         | Kind::Table
         | Kind::WebPage
-        | Kind::Mail => {
+        | Kind::Mail
+        | Kind::Media => {
             let len = std::fs::File::open(path)
                 .and_then(|f| f.metadata())
                 .map_err(unopened)?
@@ -308,12 +325,7 @@ fn id_from_name(folder: &Path, program: &str) -> Result<String, String> {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let id = name
-        .to_lowercase()
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join("-");
+    let id = id_of(&name);
     if id.is_empty() {
         return Err(format!(
             "no id can be made from the folder's name `{name}` (an id is made of a-z, 0-9 and \
@@ -322,6 +334,16 @@ fn id_from_name(folder: &Path, program: &str) -> Result<String, String> {
         ));
     }
     Ok(id)
+}
+
+/// A name's letters and digits in lower case, every run of anything else
+/// one hyphen.
+fn id_of(name: &str) -> String {
+    name.to_lowercase()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
 }
 
 /// An id given with `--id`, refused unless it is a name every place an id
@@ -444,6 +466,15 @@ fn render(added: &Added, program: &str) -> String {
         out.push('\n');
     }
 
+    if scan.readable.iter().any(|r| r.kind == Kind::Media) {
+        out.push_str(
+            "A sound or video file is heard at install by the speech-to-text model under \
+             [transcribe] in the models file, ten minutes at a time; with none set, each is \
+             listed as not read.",
+        );
+        out.push('\n');
+    }
+
     out.push_str(&format!("\nWrote the recipe: {}", recipe_path.display()));
     out.push('\n');
     out.push_str("It is an ordinary file: open it and change anything. Every choice in it:");
@@ -550,10 +581,11 @@ fn render(added: &Added, program: &str) -> String {
 /// has dozens the ones found here.
 fn shown_extensions(kind: Kind, found: &[&Readable]) -> Vec<String> {
     let known: Vec<String> = kind.extensions().iter().map(|e| format!(".{e}")).collect();
-    if kind != Kind::Source {
+    if !matches!(kind, Kind::Source | Kind::Media) {
         return known;
     }
-    // Read by its extension or by being plain text: what is there is said.
+    // Read by its extension or by being plain text, or of a kind of many
+    // extensions: what is there is said.
     let mut there: Vec<String> = Vec::new();
     for r in found {
         let ext = match Path::new(&r.name).extension() {
@@ -619,6 +651,144 @@ fn quoted(path: &Path) -> String {
     } else {
         format!("'{}'", s.replace('\'', "'\\''"))
     }
+}
+
+/// Whether `arg` is a web address rather than a folder.
+fn is_web_address(arg: &str) -> bool {
+    let lower = arg.to_ascii_lowercase();
+    (lower.starts_with("https://") || lower.starts_with("http://")) && !Path::new(arg).exists()
+}
+
+/// The longest id made from a page's title, cut at a hyphen.
+const LONGEST_FETCHED_ID: usize = 60;
+
+/// Have yt-dlp fetch the sound at `url` into a folder of its own under the
+/// data root, and give the folder. Nothing is left behind when it refuses.
+fn fetch(
+    url: &str,
+    id: Option<&str>,
+    recipes_dir: &Path,
+    program: &str,
+) -> Result<PathBuf, String> {
+    let root = paths::data_root().join("fetched");
+    std::fs::create_dir_all(&root).map_err(|e| format!("creating {}: {e}", root.display()))?;
+    // Fetched into a hidden folder beside the others, so a folder named for
+    // the record is only ever whole.
+    let incoming = tempfile::Builder::new()
+        .prefix(".incoming-")
+        .tempdir_in(&root)
+        .map_err(|e| format!("a folder in {} to fetch into: {e}", root.display()))?;
+    println!("Fetching the sound at {url} with yt-dlp ...");
+    let status = std::process::Command::new("yt-dlp")
+        .args([
+            "--no-playlist",
+            "--no-progress",
+            "-f",
+            "bestaudio/best",
+            "--write-info-json",
+            "--no-write-playlist-metafiles",
+            "-o",
+            "%(title).150B [%(id)s].%(ext)s",
+            "-o",
+            "infojson:.about/%(title).150B [%(id)s]",
+            "-P",
+        ])
+        .arg(incoming.path())
+        .arg("--")
+        .arg(url)
+        .status();
+    match status {
+        Ok(s) if s.success() => {}
+        Ok(s) => {
+            return Err(format!(
+                "yt-dlp could not fetch {url} ({s}); nothing was written. What it said is above."
+            ));
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Err(format!(
+                "yt-dlp is not installed, and `add` uses it to fetch the sound of a video or \
+                 recording from a web address (https://github.com/yt-dlp/yt-dlp); nothing was \
+                 written. Install it, or save the file into a folder and `{program} add` the \
+                 folder."
+            ));
+        }
+        Err(e) => {
+            return Err(format!(
+                "yt-dlp could not be started ({e}); nothing was written"
+            ));
+        }
+    }
+    let infos = accounts(&incoming.path().join(".about"));
+    let name = fetched_id(&infos, id).ok_or_else(|| {
+        format!(
+            "yt-dlp fetched nothing with a title from {url}, so no id can be made from it; \
+             nothing was written. Give one:\n  {program} add {url} --id <id>"
+        )
+    })?;
+    let name = match id {
+        Some(_) => checked_id(&name)?,
+        None => name,
+    };
+    let target = root.join(&name);
+    if target.exists() {
+        return Err(format!(
+            "{} is there already, fetched before; nothing was fetched into it. To read it \
+             again: `{program} update {name}`. To add this address as a record of its own: \
+             `{program} add {url} --id <another-id>`",
+            target.display()
+        ));
+    }
+    if corpus_engine::recipe_install::recipe_path_in(recipes_dir, &name).exists() {
+        return Err(format!(
+            "a recipe with the id `{name}` is there already; nothing was written. Pick another \
+             id:\n  {program} add {url} --id <another-id>"
+        ));
+    }
+    let kept = incoming.keep();
+    std::fs::rename(&kept, &target)
+        .map_err(|e| format!("moving {} to {}: {e}", kept.display(), target.display()))?;
+    println!(
+        "Fetched {} into {}.\n",
+        count(infos.len(), "recording"),
+        target.display()
+    );
+    Ok(target)
+}
+
+/// yt-dlp's account of each page fetched, by its file's name.
+fn accounts(about: &Path) -> Vec<serde_json::Value> {
+    let Ok(entries) = std::fs::read_dir(about) else {
+        return Vec::new();
+    };
+    let mut names: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    names.sort();
+    names
+        .into_iter()
+        .filter(|p| p.to_string_lossy().ends_with(".info.json"))
+        .filter_map(|p| serde_json::from_slice(&std::fs::read(p).ok()?).ok())
+        .collect()
+}
+
+/// The id of what was fetched: the one given, else from the playlist's
+/// title, else from the first page's.
+fn fetched_id(infos: &[serde_json::Value], id: Option<&str>) -> Option<String> {
+    if let Some(id) = id {
+        return Some(id.to_string());
+    }
+    let title = |k: &str| infos.iter().find_map(|v| v[k].as_str().map(str::to_string));
+    let title = if infos.len() > 1 {
+        title("playlist_title").or_else(|| title("title"))
+    } else {
+        title("title")
+    }?;
+    let mut id = id_of(&title);
+    if id.len() > LONGEST_FETCHED_ID {
+        let cut = id[..LONGEST_FETCHED_ID]
+            .rfind('-')
+            .unwrap_or(LONGEST_FETCHED_ID);
+        id.truncate(cut);
+    }
+    (!id.is_empty()).then_some(id)
 }
 
 #[cfg(test)]
