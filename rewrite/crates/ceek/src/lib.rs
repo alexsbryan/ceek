@@ -122,6 +122,8 @@ pub fn resume(store: &Store, dir: &Path, plan: Option<&Plan>) -> Result<Run> {
         "resume plan mismatch"
     );
     let snapshot = store.open(&run.charter.at)?;
+    let expected = plan.unwrap_or(&run.charter.plan);
+    run.verify(&Local(&snapshot), expected)?;
     drive(&snapshot, dir, run, |_| false)
 }
 
@@ -131,6 +133,7 @@ pub fn reuse(store: &Store, dir: &Path, dest: &Store) -> Result<Snapshot> {
     let run = load(dir)?;
     ensure!(run.finished, "run has not closed");
     let s = store.open(&run.charter.at)?;
+    run.verify(&Local(&s), &run.charter.plan)?;
     let mut docs = BTreeMap::new();
     for a in run.rounds.iter().flat_map(|r| &r.fetches) {
         let d = s.original(&a.row.cite)?;
@@ -146,6 +149,44 @@ pub fn reuse(store: &Store, dir: &Path, dest: &Store) -> Result<Snapshot> {
         format!("saved-{}", hash(&run)?),
         docs.into_values().collect(),
     )
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Selection {
+    pub at: CorpusRef,
+    pub total: usize,
+    pub ids: Vec<String>,
+}
+
+/// Select candidates from the current pinned snapshot over its full document
+/// set. The pin, the full match count and the limited ordered IDs are returned.
+pub fn select(
+    store: &Store,
+    fields: &BTreeMap<String, String>,
+    contains: Option<&str>,
+    limit: usize,
+) -> Result<Selection> {
+    let snapshot = store.current()?;
+    let chosen = ceek_records::select(snapshot.documents(), fields, contains, limit)?;
+    Ok(Selection {
+        at: snapshot.reference().clone(),
+        total: chosen.total,
+        ids: chosen.ids,
+    })
+}
+
+/// Verify a package read-only against an explicit reference without a root.
+pub fn verify_package(package: &Path, expected: &CorpusRef) -> Result<CorpusRef> {
+    Store::verify_package(package, expected)?;
+    Ok(expected.clone())
+}
+
+/// Verify a saved report against a separate plan at the report's pinned revision.
+pub fn verify_run(store: &Store, run: &Run, plan: &Plan) -> Result<Run> {
+    let snapshot = store.open(&run.charter.at)?;
+    run.verify(&Local(&snapshot), plan)?;
+    Ok(run.clone())
 }
 
 #[derive(Serialize, Deserialize)]
