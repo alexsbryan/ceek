@@ -1,22 +1,26 @@
 # Audit: evidence and state (REVIEW-audit-state)
 
 Audited at lane commit `c3c9e068df7ec9b692900414e8192296bc434125` on
-2026-12-22. It covers the four contracts that precede this row in
-`ralph/next/ceek-breadth/STATE.md`: identity, history, gaps and retrieval.
-Paths are relative to `rewrite/crates/` unless they start at the repository
-root.
+2026-12-22. The B1 repair was re-verified the same day at lane commit
+`5c12b4e526790a10ac48555b49a7f9d690146d5a`. The audit covers the four
+contracts that precede this row in `ralph/next/ceek-breadth/STATE.md`:
+identity, history, gaps and retrieval. Paths are relative to
+`rewrite/crates/` unless they start at the repository root.
 
-**Verdict: not closed. One blocking defect (B1) is routed to the director
-for repair.** All four row tests, `cargo xtask rewrite`, the four-core Wasm
-check and the integrated reproducer passed. Six planted mutants were each
-caught. Across one word edit, the reproducer keeps an archived receipt,
-disambiguates a speaker, finds a semantic hit and resumes an interrupted gap
-search. Cached receipts, journal findings, checkpoints, embeddings and the
-derived word index gain no authority: each is re-verified against its pin
-or refused. B1 is in the gaps contract. When a broadened follow-up finds
-something, the run silently drops the gap for the narrower target it was
-asked, and the rendered report shows "none recorded". Findings 2–4 do not
-block. They go to the rows that will first consume the values involved.
+**Verdict: closed. The one blocking defect (B1) was repaired in `5c12b4e`
+and re-verified (see [B1 re-verification](#b1-re-verification-at-5c12b4e)).
+Findings 2–4 do not block and stay routed to `graph` and `dispatch`.** All
+four row tests, `cargo xtask rewrite`, the four-core Wasm check and the
+integrated reproducer passed. Six planted mutants were each caught. Across
+one word edit, the reproducer keeps an archived receipt, disambiguates a
+speaker, finds a semantic hit and resumes an interrupted gap search. Cached
+receipts, journal findings, checkpoints, embeddings and the derived word
+index gain no authority: each is re-verified against its pin or refused.
+B1 was in the gaps contract. When a broadened follow-up found something, the
+run silently dropped the gap for the narrower target it was asked, and the
+rendered report showed "none recorded". It now keeps a gap naming the
+target's constraint and the broader follow-up. Findings 2–4 go to the rows
+that will first consume the values involved.
 
 This audit changed no product code. The reproducer and mutants ran in a
 disposable copy of `rewrite/` under `/tmp`. Everything ran offline, with no
@@ -57,8 +61,13 @@ Setting up the copy: `shutil.copytree` copied `rewrite/` (without `target`),
 then `rewrite/target`, into `/tmp/state-audit/rewrite`. The test file
 `crates/ceek/tests/zz_state.rs` (403 lines, SHA-256 `60514ce7…82ddc`) was
 added there and is reproduced in full at the end of this file. `$plan` is
-`first.json` with the first target replaced by
-`{ "field": "tram.cost", "subject": "Wrong subject" }`.
+the reproducer's `plan()` written as JSON: question "What did construction
+cost?", targets `{ "field": "tram.cost", "subject": "Wrong subject" }`,
+`tram.contract`, `tram.passengers`, `tram.incline`, `tram.conversion`, and
+budgets 12 / 12 / 3. (An earlier draft said it was `first.json` with its
+first target replaced. That was wrong: `first.json` lists `tram.contract`
+first, so the replacement would leave a second, unconstrained `tram.cost`
+target. `cmp` shows the plan used both times is the one described here.)
 
 ## The integrated reproducer
 
@@ -113,7 +122,17 @@ revision.
 
 ## Findings
 
-### B1 (blocking): a broadened follow-up hit erases the narrower target's gap (finding 1)
+### B1 (blocking, repaired in `5c12b4e`): a broadened follow-up hit erased the narrower target's gap (finding 1)
+
+**Status: repaired and re-verified.** The director ruled that B1 is a
+defect, not intended behaviour. Commit `5c12b4e` made `Run::advance` keep a
+gap for a target whose own survey search returned no rows when a broader
+follow-up for it did return rows
+(`gaps::broadened_gap_text`, `ceek-research/src/lib.rs:226-231`). It
+replaced the old assertion at `ceek/tests/gaps.rs:161` with one that
+requires that gap, and added a £999 value case. The checks follow
+[below](#b1-re-verification-at-5c12b4e). The text from here to that
+section describes the defect as found at `c3c9e06`.
 
 `Run::advance` (`ceek-research/src/lib.rs:208-224`) picks the gap text for
 target *i* from the latest follow-up with that order. Once a broadened query
@@ -143,7 +162,7 @@ reports no gap for a target it never found.
 
 Failing caller: invert `zz_state.rs:336` to
 `assert!(run.gaps.iter().any(|g| g.contains("tram.cost") && g.contains("Wrong subject")))`.
-It fails today.
+It failed at `c3c9e06`.
 
 Smallest correction (ceek-research `lib.rs`, the gaps row's file): when a
 target's own survey answer has no rows, keep a gap naming the target and its
@@ -154,6 +173,72 @@ existing assertion (`gaps.rs:161`), which is a behaviour change under
 AGENTS rule 3. It needs the director's decision. Rendering plan targets and
 follow-ups in `report.rs` would add visibility, but it is not required for
 the repair.
+
+#### B1 re-verification at `5c12b4e`
+
+All of this ran offline on 2026-12-22. The disposable copy was built new
+for this check: `shutil.copytree` copied the lane's `rewrite/` at `5c12b4e`
+(without `target`) into `/tmp/state-reverify/rewrite`. The reproducer was
+extracted from this file (`sed -n '241,643p' rewrite/audits/state.md` before
+this edit; the listing is now lines 328-730) into
+`crates/ceek/tests/zz_state.rs`. It is 403 lines, and its SHA-256
+`60514ce7…82ddc` matches the listing below.
+
+| Step | Command (from) | Result |
+| --- | --- | --- |
+| 1. Old reproducer on the repair | `cargo test --offline --locked -p ceek --test zz_state` (copy) | `probe_findings` FAILED at `zz_state.rs:336:5`, `assertion failed: !run.gaps.iter().any(\|g\| g.contains("tram.cost"))`. `integrated_state_across_one_revision` ok. The old "gap is gone" assertion no longer holds. |
+| 2. Invert `zz_state.rs:329-357` | Edit shown in the diff below. The run must keep a gap containing `tram.cost` and `Wrong subject`. The rendered `## Gaps` section, with escapes removed, must contain both and not `none recorded`. The value run must keep a gap containing `tram.cost` and `£999`. The result is 415 lines, SHA-256 `1bc69e86…026d4e`. | — |
+| 3. Inverted reproducer | `cargo test --offline --locked -p ceek --test zz_state -- --nocapture` (copy) | passed, 2 tests. Printed `F1 gaps section:` / `- tram\.cost subject \"Wrong subject\"\: SearchedNotFound\, 0 unread\; broadened tram\.cost returned 1 row\(s\)` and `F1 value gaps: ["tram.cost value \"£999\": SearchedNotFound, 0 unread; broadened tram.cost returned 1 row(s)"]`. |
+| 4. Lint the inverted file | `cargo clippy --offline --locked -p ceek --test zz_state -- -D warnings`; `cargo fmt --check -- crates/ceek/tests/zz_state.rs` (copy) | both clean |
+| 5. Negative control | In the copy, `sed` changed `} else if answer.rows.is_empty()` to `} else if false && answer.rows.is_empty()` at `ceek-research/src/lib.rs:226`, then step 3 ran again | `probe_findings` FAILED at `zz_state.rs:336:5` (`assertion failed: run.gaps.iter().any(\|g\| …`). Then restored. |
+| 6. Copy matches the lane | `diff -r --exclude=target --exclude=zz_state.rs <lane>/rewrite /tmp/state-reverify/rewrite` | no output |
+| 7. CLI repro | From the copy, with `W=/tmp/state-reverify/cli` and `$plan` = `$W/plan.json` (`cmp` with the first run's plan: identical): `cargo run --offline --locked -q -p ceek -- --root $W/a build fixtures/falkirk/recipe.json fixtures/falkirk/source`, then `research $plan $W/run`, `verify-run $W/run/report.json $plan`, `render-verified $W/run/report.json $plan` | build revision `5abbbbd9…`, exit 0. research exit 0. Its `gaps` is `["tram.cost subject \"Wrong subject\": SearchedNotFound, 0 unread; broadened tram.cost returned 1 row(s)"]`. Round 2's follow-up `tram.cost` returned `£223,400`, and every claim is `CouldNotJudge`. verify-run exit 0. render-verified exit 0. Its `## Gaps` reads `- tram\.cost subject \"Wrong subject\"\: SearchedNotFound\, 0 unread\; broadened tram\.cost returned 1 row\(s\)`. `grep -c "Wrong subject"` printed 1 and `grep -c "none recorded"` printed 0. |
+| 8. Four row tests | `cargo test --locked --offline --test identity --test history --test gaps --test retrieval` (lane `rewrite/`) | passed: gaps 6, history 4, identity 9, retrieval 7 (26) |
+| 9. Wasm | `cargo check --offline --locked --target wasm32-unknown-unknown -p corpus-protocol -p ceek-records -p ceek-evidence -p ceek-research` (lane `rewrite/`) | passed. `grep -n "std::\|extern crate std"` over `identity.rs` and `gaps.rs` exits 1 (no match). |
+| 10. Offline checks | `cargo xtask rewrite` (lane root) | `passed` |
+
+Diff applied to the listing below for step 2:
+
+```diff
+@@ -326,18 +326,25 @@
+-    // Finding 1: the constrained target (subject "Wrong subject") was never
+-    // matched, but once the broadened follow-up hits, the run records no gap
+-    // for it and the rendered report lists none.
++    // Finding 1 (repaired in 5c12b4e): the constrained target (subject
++    // "Wrong subject") was never matched; after the broadened follow-up hits,
++    // the run keeps a gap naming it and the rendered report lists that gap.
+@@
+-    assert!(!run.gaps.iter().any(|g| g.contains("tram.cost")));
++    assert!(
++        run.gaps
++            .iter()
++            .any(|g| g.contains("tram.cost") && g.contains("Wrong subject"))
++    );
+     let report = ceek::render_verified(&store, &run, &plan()).unwrap();
+-    assert!(!report.contains("Wrong subject"));
+@@
+     println!("F1 gaps section:{gaps}");
++    // The renderer backslash-escapes ASCII punctuation.
++    let plain = gaps.replace('\\', "");
++    assert!(plain.contains("tram.cost") && plain.contains("Wrong subject"));
++    assert!(!plain.contains("none recorded"));
+@@
+     assert!(run.claims.iter().any(|c| c.row.fact.value == "£223,400"));
+-    assert!(!run.gaps.iter().any(|g| g.contains("tram.cost")));
++    assert!(
++        run.gaps
++            .iter()
++            .any(|g| g.contains("tram.cost") && g.contains("£999"))
++    );
++    println!("F1 value gaps: {:?}", run.gaps);
+```
+
+The listing at the end of this file is kept as the original (`60514ce7…`)
+so that the line references in the mutant table and findings 2–4 stay
+exact. Apply this diff to get the reproducer that now passes. Claims and
+verdicts did not change: claim subjects are all `Port Falkirk`, and none is
+`Passed`. The only observable change is the kept gap. That means B1's
+coverage damage is gone, and its "no false `Passed`" property still holds.
 
 ### 2 (non-blocking, route to `graph`): quote locators are never checked against the pinned text
 
@@ -214,9 +299,11 @@ journal reports the recomputed state or refuses.
 
 ## Scope and delta
 
-This commit adds only `rewrite/audits/state.md`. Source +0, tests +0. The
-reproducer and mutant script live outside the tree and are reproduced below
-so the next reader can rerun them.
+The audit commit (`5f88761`) added only `rewrite/audits/state.md`: source
++0, tests +0. The repair (`5c12b4e`) is the director's commit. The
+re-verification commit edits only this file: source +0, tests +0. The
+reproducer and mutant script live outside the tree. They are reproduced
+below so the next reader can rerun them.
 
 <details>
 <summary>Mutant script <code>/tmp/state-audit/mutate.py</code> (ids and replacements)</summary>
