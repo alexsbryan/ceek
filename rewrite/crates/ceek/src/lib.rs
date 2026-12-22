@@ -1,10 +1,14 @@
 //! Host composition. Only this package can see both the run and the corpus.
 #![forbid(unsafe_code)]
+pub mod history;
 use anyhow::{Context, Result, ensure};
 use ceek_corpus::{Snapshot, Store};
 use ceek_research::{Plan, ResearchPort, Run};
 use corpus_protocol::{
     Answer, Citation, CorpusRef, Fact, Passage, Query, Read, Refusal, SemanticSupport,
+};
+pub use history::{
+    Finding, Journal, KeptQuery, State, Update, compare_archived, keep_query, update, update_with,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -237,16 +241,18 @@ pub fn render_verified(store: &Store, run: &Run, plan: &Plan) -> Result<String> 
     Ok(run.render_verified(&Local(&snapshot), plan)?)
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Receipt {
     pub query: Query,
     pub answer: Answer,
 }
-#[derive(Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Change {
     pub flagged: bool,
+    pub source_changed: bool,
     pub answer_changed: bool,
+    pub state: State,
     pub now: Answer,
 }
 pub fn keep(s: &Snapshot, q: &Query) -> Result<Receipt> {
@@ -255,29 +261,62 @@ pub fn keep(s: &Snapshot, q: &Query) -> Result<Receipt> {
         answer: s.query(q)?,
     })
 }
-pub fn compare(store: &Store, receipt: &Receipt) -> Result<Change> {
-    let old = &receipt.answer;
-    let before = store.open(&old.at)?;
+
+/// Reopen a receipt's own pinned revision and check that its answer still
+/// matches that snapshot, including every cited row. Old answers are verified
+/// before any comparison or journal update uses them.
+pub(crate) fn verify_receipt(store: &Store, receipt: &Receipt) -> Result<Snapshot> {
+    let before = store.open(&receipt.answer.at)?;
     ensure!(
-        before.query(&receipt.query)? == *old,
+        before.query(&receipt.query)? == receipt.answer,
         "receipt does not match its snapshot"
     );
-    let current = store.current()?;
+    for row in &receipt.answer.rows {
+        ensure!(
+            row.cite.at == receipt.answer.at,
+            "receipt row pin does not match its snapshot"
+        );
+        before.reopen(&row.cite)?;
+    }
+    Ok(before)
+}
+
+/// Compare a verified receipt with an already opened current snapshot. Source
+/// and answer changes are recorded separately, and the state distinguishes a
+/// current finding from an unaffected archived one and a needs-review one.
+pub(crate) fn compare_with(store: &Store, current: &Snapshot, receipt: &Receipt) -> Result<Change> {
+    let old = &receipt.answer;
+    let before = verify_receipt(store, receipt)?;
     let now = current.query(&receipt.query)?;
     let facts = |a: &Answer| a.rows.iter().map(|r| r.fact.clone()).collect::<Vec<_>>();
     let answer_changed = old.status != now.status || facts(old) != facts(&now);
-    let changed_source = old.rows.iter().any(|r| {
+    let source_changed = old.rows.iter().any(|r| {
         let mut pin = r.cite.clone();
         pin.at = now.at.clone();
         current.reopen(&pin).is_err()
     });
-    let flagged = changed_source
+    let moved = old.at != now.at;
+    let flagged = source_changed
         || answer_changed
         || hash(before.recipe())? != hash(current.recipe())?
-        || (old.rows.is_empty() && old.at != now.at);
+        || (old.rows.is_empty() && moved);
+    let state = if flagged {
+        State::NeedsReview
+    } else if moved {
+        State::Archived
+    } else {
+        State::Current
+    };
     Ok(Change {
         flagged,
+        source_changed,
         answer_changed,
+        state,
         now,
     })
+}
+
+pub fn compare(store: &Store, receipt: &Receipt) -> Result<Change> {
+    let current = store.current()?;
+    compare_with(store, &current, receipt)
 }
