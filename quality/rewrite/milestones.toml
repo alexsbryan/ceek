@@ -10,6 +10,7 @@
 "Evidence access" = ["portable", "sentences", "acquisition", "questions", "REVIEW-audit-access"]
 "Research and evaluation" = ["actions", "investigate", "drbone", "drbtwo", "REVIEW-audit-research"]
 "Clients and maps" = ["endpoints", "http", "sessions", "pages", "REVIEW-audit-clients"]
+"DRB integrity" = ["drb-input-guard", "drb-ledger-guard", "drb1-guard", "drb2-guard", "REVIEW-audit-integrity"]
 "Application and trial runners" = ["app", "flight", "trials", "releasecheck", "REVIEW-audit-runners", "REVIEW-smoke-macos", "REVIEW-smoke-fedora"]
 "Record workflows" = ["quic", "llama", "congress", "cityhall", "REVIEW-audit-records"]
 "Reading and client workflows" = ["sep", "mail", "clients", "research", "REVIEW-audit-workflows"]

@@ -15,6 +15,10 @@ class RouteTests(unittest.TestCase):
     def test_catches_broken_dependencies_before_dispatch(self):
         for old, new in [
             ("depends [REVIEW-pin] — needs [macos]", "depends [] — needs [macos]"),
+            (
+                "depends [REVIEW-audit-integrity, REVIEW-control, REVIEW-holdout]",
+                "depends [REVIEW-audit-clients, REVIEW-control, REVIEW-holdout]",
+            ),
             ("needs [fedora]", "needs [macos]"),
             ("depends [REVIEW-pin, HUMAN-web]", "depends [REVIEW-pin]"),
             ("quality/rewrite/proofs/drb2.toml", "quality/rewrite/proofs/drb1.toml"),
