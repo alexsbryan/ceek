@@ -5,19 +5,50 @@
 //! allowed roots. Version, capability, operation and path authorization are
 //! checked before any file or corpus I/O; an exact selector is required before
 //! a pinned read. The CLI is a thin mapping onto the same requests.
+//!
+//! Portable publication goes through [`Request::Publish`] (delegating to
+//! `Store::export`) with a named license and a grant that releases every
+//! document; portable
+//! installs validate the same identity in the layer loader. The local v1
+//! [`Request::Pack`] and [`Request::Install`] keep their explicit local
+//! semantics, while `publish`/`install` never silently substitute a missing
+//! license, grant, record or pin. Evidence actions return their pin, coverage
+//! and typed refusal, and corrections live in one atomic journal
+//! ([`journal::CorrectionJournal`]).
 
+pub mod journal;
+
+use crate::api::journal::{
+    SnapshotRulings, document_coverage, history as correction_history, record_correction,
+};
 use crate::history::{self, Journal, State};
 use crate::model::LocalReader;
 use crate::{Change, Grouping, Receipt, Selection};
-use anyhow::Context;
-use ceek_corpus::{Recipe, Store};
+use anyhow::{Context, ensure};
+use ceek_corpus::portable::ExportOptions;
+use ceek_corpus::retrieval::{Embeddings, SearchRequest};
+use ceek_corpus::{Recipe, Snapshot, Store};
+use ceek_evidence::sentences;
+use ceek_records::{Provenance, Record, Retained, align, links};
 use ceek_research::{Plan, Run};
-use corpus_protocol::{Citation, CorpusRef, Passage, Query, Read, Row, Verification};
+use corpus_protocol::{Citation, CorpusRef, Document, Passage, Query, Read, Row, Verification};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     fmt, fs,
     path::{Component, Path, PathBuf},
+};
+
+pub use ceek_corpus::portable::Grant as ExportGrant;
+pub use journal::{
+    AlignInput, AlignRecordInput, AlignReply, AlignSide, AlignedCandidate, CorrectionHistoryEntry,
+    CorrectionHistoryReply, CorrectionInput, CorrectionJournal, CorrectionRecord, CorrectionReply,
+    CorrectionState, Corroboration, DocumentCoverage, DuplicateWitness, EvidenceStatement,
+    Falsification, FalsifyReply, ProgressReply, ProgressState, ProveReply, RecipeTestReply,
+    RecordedCorrection, RulingCheck, RulingQuery, RulingVerdict, RulingsReply, StatementConflict,
+    StatementReopening, StatementResult, Unverifiable, UnverifiablePortion, VerifyReply,
+    WitnessResult,
 };
 
 /// The host command protocol version. A request with any other version is
@@ -43,12 +74,14 @@ impl Capability {
                     | Operation::Refresh
                     | Operation::Rebuild
                     | Operation::Pack
+                    | Operation::Publish
                     | Operation::Install
                     | Operation::Research
                     | Operation::Resume
                     | Operation::Reuse
                     | Operation::KeepQuery
                     | Operation::UpdateJournal
+                    | Operation::Correction
             ),
         }
     }
@@ -94,9 +127,21 @@ pub enum Operation {
     KeepQuery,
     UpdateJournal,
     InspectArchive,
+    RecipeTest,
+    Progress,
+    Search,
+    Rulings,
+    Join,
+    Align,
+    Publish,
+    Verify,
+    Prove,
+    Falsify,
+    Correction,
+    Corrections,
 }
 
-const ALL_OPERATIONS: [Operation; 21] = [
+const ALL_OPERATIONS: [Operation; 33] = [
     Operation::Capabilities,
     Operation::Build,
     Operation::Refresh,
@@ -118,6 +163,18 @@ const ALL_OPERATIONS: [Operation; 21] = [
     Operation::KeepQuery,
     Operation::UpdateJournal,
     Operation::InspectArchive,
+    Operation::RecipeTest,
+    Operation::Progress,
+    Operation::Search,
+    Operation::Rulings,
+    Operation::Join,
+    Operation::Align,
+    Operation::Publish,
+    Operation::Verify,
+    Operation::Prove,
+    Operation::Falsify,
+    Operation::Correction,
+    Operation::Corrections,
 ];
 
 impl Operation {
@@ -144,6 +201,18 @@ impl Operation {
             Self::KeepQuery => "keep-query",
             Self::UpdateJournal => "update-journal",
             Self::InspectArchive => "inspect-archive",
+            Self::RecipeTest => "recipe-test",
+            Self::Progress => "progress",
+            Self::Search => "search",
+            Self::Rulings => "rulings",
+            Self::Join => "join",
+            Self::Align => "align",
+            Self::Publish => "publish",
+            Self::Verify => "verify",
+            Self::Prove => "prove",
+            Self::Falsify => "falsify",
+            Self::Correction => "correction",
+            Self::Corrections => "corrections",
         }
     }
 }
@@ -326,6 +395,71 @@ pub enum Request {
         root: PathBuf,
         journal: PathBuf,
     },
+    RecipeTest {
+        recipe: PathBuf,
+        source: PathBuf,
+    },
+    Progress {
+        root: PathBuf,
+    },
+    Search {
+        root: PathBuf,
+        input: PathBuf,
+    },
+    Rulings {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+    },
+    Join {
+        left_root: PathBuf,
+        right_root: PathBuf,
+        left_at: Option<CorpusRef>,
+        right_at: Option<CorpusRef>,
+        left_field: String,
+        right_field: String,
+        offset: usize,
+        limit: usize,
+    },
+    Align {
+        left_root: PathBuf,
+        right_root: PathBuf,
+        left_at: Option<CorpusRef>,
+        right_at: Option<CorpusRef>,
+        input: PathBuf,
+    },
+    Publish {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        directory: PathBuf,
+        license: String,
+        grant: ExportGrant,
+        embeddings: Option<PathBuf>,
+    },
+    Verify {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        input: PathBuf,
+    },
+    Prove {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        input: PathBuf,
+    },
+    Falsify {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        input: PathBuf,
+    },
+    Correction {
+        root: PathBuf,
+        journal: PathBuf,
+        at: Option<CorpusRef>,
+        input: PathBuf,
+    },
+    Corrections {
+        root: PathBuf,
+        journal: PathBuf,
+    },
 }
 
 impl Request {
@@ -353,6 +487,18 @@ impl Request {
             Self::KeepQuery { .. } => Operation::KeepQuery,
             Self::UpdateJournal { .. } => Operation::UpdateJournal,
             Self::InspectArchive { .. } => Operation::InspectArchive,
+            Self::RecipeTest { .. } => Operation::RecipeTest,
+            Self::Progress { .. } => Operation::Progress,
+            Self::Search { .. } => Operation::Search,
+            Self::Rulings { .. } => Operation::Rulings,
+            Self::Join { .. } => Operation::Join,
+            Self::Align { .. } => Operation::Align,
+            Self::Publish { .. } => Operation::Publish,
+            Self::Verify { .. } => Operation::Verify,
+            Self::Prove { .. } => Operation::Prove,
+            Self::Falsify { .. } => Operation::Falsify,
+            Self::Correction { .. } => Operation::Correction,
+            Self::Corrections { .. } => Operation::Corrections,
         }
     }
 
@@ -449,6 +595,65 @@ impl Request {
                 add(&mut paths, root);
                 add(&mut paths, journal);
             }
+            Self::RecipeTest { recipe, source } => {
+                add(&mut paths, recipe);
+                add(&mut paths, source);
+            }
+            Self::Progress { root } | Self::Rulings { root, .. } => add(&mut paths, root),
+            Self::Search { root, input } => {
+                add(&mut paths, root);
+                add(&mut paths, input);
+            }
+            Self::Join {
+                left_root,
+                right_root,
+                ..
+            } => {
+                add(&mut paths, left_root);
+                add(&mut paths, right_root);
+            }
+            Self::Align {
+                left_root,
+                right_root,
+                input,
+                ..
+            } => {
+                add(&mut paths, left_root);
+                add(&mut paths, right_root);
+                add(&mut paths, input);
+            }
+            Self::Publish {
+                root,
+                directory,
+                embeddings,
+                ..
+            } => {
+                add(&mut paths, root);
+                add(&mut paths, directory);
+                if let Some(embeddings) = embeddings {
+                    add(&mut paths, embeddings);
+                }
+            }
+            Self::Verify { root, input, .. }
+            | Self::Prove { root, input, .. }
+            | Self::Falsify { root, input, .. } => {
+                add(&mut paths, root);
+                add(&mut paths, input);
+            }
+            Self::Correction {
+                root,
+                journal,
+                input,
+                ..
+            } => {
+                add(&mut paths, root);
+                add(&mut paths, journal);
+                add(&mut paths, input);
+            }
+            Self::Corrections { root, journal } => {
+                add(&mut paths, root);
+                add(&mut paths, journal);
+            }
         }
         paths
     }
@@ -464,7 +669,7 @@ pub struct Envelope {
 
 /// A typed host reply. Serialized without a wrapper so the CLI output stays
 /// backward compatible with each operation's existing JSON shape.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum Reply {
     Capabilities(Capabilities),
@@ -479,6 +684,17 @@ pub enum Reply {
     Journal(Journal),
     Update(UpdateReply),
     Archive(Archive),
+    RecipeTest(RecipeTestReply),
+    Progress(ProgressReply),
+    Search(ceek_corpus::retrieval::SearchResult),
+    Rulings(RulingsReply),
+    Join(ceek_records::Links),
+    Align(AlignReply),
+    Verify(VerifyReply),
+    Prove(ProveReply),
+    Falsify(FalsifyReply),
+    Correction(CorrectionReply),
+    Corrections(CorrectionHistoryReply),
     Text(String),
 }
 
@@ -516,6 +732,11 @@ pub enum HostError {
         path: PathBuf,
     },
     MissingSelector(&'static str),
+    StalePin {
+        side: &'static str,
+        expected: Box<CorpusRef>,
+        current: Box<CorpusRef>,
+    },
     Operation(anyhow::Error),
 }
 
@@ -542,6 +763,15 @@ impl fmt::Display for HostError {
                 write!(f, "path {} is outside allowed roots", path.display())
             }
             Self::MissingSelector(field) => write!(f, "missing exact selector: {field}"),
+            Self::StalePin {
+                side,
+                expected,
+                current,
+            } => write!(
+                f,
+                "stale {side} pin {}@{}; current is {}@{}",
+                expected.corpus, expected.revision, current.corpus, current.revision
+            ),
             Self::Operation(error) => write!(f, "{error:#}"),
         }
     }
@@ -915,8 +1145,418 @@ impl Host {
                     journal,
                 }))
             }
+            Request::RecipeTest { recipe, source } => {
+                Ok(Reply::RecipeTest(recipe_test(&recipe, &source)?))
+            }
+            Request::Progress { root } => {
+                let store = Store::new(&root);
+                if !root
+                    .join("CURRENT")
+                    .try_exists()
+                    .with_context(|| format!("CURRENT under {}", root.display()))?
+                {
+                    return Ok(Reply::Progress(ProgressReply {
+                        at: None,
+                        state: ProgressState::Absent,
+                        processed: 0,
+                        total: 0,
+                        coverage: None,
+                    }));
+                }
+                let snapshot = store.current()?;
+                let total = snapshot.documents().len();
+                Ok(Reply::Progress(ProgressReply {
+                    at: Some(snapshot.reference().clone()),
+                    state: ProgressState::Complete,
+                    processed: total,
+                    total,
+                    coverage: Some(document_coverage(&snapshot)),
+                }))
+            }
+            Request::Search { root, input } => {
+                let store = Store::new(root);
+                let snapshot = store.current()?;
+                let request: SearchRequest = from_file(&input)?;
+                Ok(Reply::Search(snapshot.search_restored(&request)?))
+            }
+            Request::Rulings { root, at } => {
+                let store = Store::new(&root);
+                let snapshot = open_snapshot(&store, &at)?;
+                let graph = graph_recorded(&root, snapshot.reference())?;
+                let coverage = document_coverage(&snapshot);
+                Ok(Reply::Rulings(RulingsReply {
+                    at: snapshot.reference().clone(),
+                    graph_recorded: graph,
+                    identity: snapshot.identity().clone(),
+                    decisions: snapshot.decisions().clone(),
+                    kinds: snapshot.kinds().clone(),
+                    coverage,
+                }))
+            }
+            Request::Join {
+                left_root,
+                right_root,
+                left_at,
+                right_at,
+                left_field,
+                right_field,
+                offset,
+                limit,
+            } => {
+                let left_store = Store::new(left_root);
+                let right_store = Store::new(right_root);
+                let left = open_pinned_current(&left_store, &left_at, "left")?;
+                let right = open_pinned_current(&right_store, &right_at, "right")?;
+                Ok(Reply::Join(links(
+                    left.reference(),
+                    left.documents(),
+                    right.reference(),
+                    right.documents(),
+                    &left_field,
+                    &right_field,
+                    offset,
+                    limit,
+                )?))
+            }
+            Request::Align {
+                left_root,
+                right_root,
+                left_at,
+                right_at,
+                input,
+            } => {
+                let input: AlignInput = from_file(&input)?;
+                let left_store = Store::new(left_root);
+                let right_store = Store::new(right_root);
+                let left = open_pinned_current(&left_store, &left_at, "left")?;
+                let right = open_pinned_current(&right_store, &right_at, "right")?;
+                let left_records = build_align_records(&left, &input.left)?;
+                let right_records = build_align_records(&right, &input.right)?;
+                let alignment = align(&left_records, &right_records, &input.spec)?;
+                let mut candidates = Vec::with_capacity(alignment.candidates.len());
+                for candidate in alignment.candidates {
+                    let left_side = candidate
+                        .left
+                        .as_ref()
+                        .map(|retained| aligned_side(&left, retained))
+                        .transpose()?;
+                    let right_side = candidate
+                        .right
+                        .as_ref()
+                        .map(|retained| aligned_side(&right, retained))
+                        .transpose()?;
+                    candidates.push(AlignedCandidate {
+                        classification: candidate.classification,
+                        left: left_side,
+                        right: right_side,
+                        differences: candidate.differences,
+                        reason: candidate.reason,
+                    });
+                }
+                Ok(Reply::Align(AlignReply {
+                    left_at: left.reference().clone(),
+                    right_at: right.reference().clone(),
+                    candidates,
+                }))
+            }
+            Request::Publish {
+                root,
+                at,
+                directory,
+                license,
+                grant,
+                embeddings,
+            } => {
+                let store = Store::new(root);
+                let at = match at {
+                    Some(at) => {
+                        store.open(&at)?;
+                        at
+                    }
+                    None => store.head()?,
+                };
+                let embeddings = match embeddings {
+                    Some(path) => Some(from_file::<Embeddings>(&path)?),
+                    None => None,
+                };
+                let exported = store.export(
+                    &at,
+                    &ExportOptions {
+                        license,
+                        grant,
+                        embeddings,
+                    },
+                    &directory,
+                )?;
+                Ok(Reply::CorpusRef(exported))
+            }
+            Request::Verify { root, at, input } => {
+                let store = Store::new(&root);
+                let snapshot = open_snapshot(&store, &at)?;
+                let graph = graph_recorded(&root, snapshot.reference())?;
+                let inputs: Vec<EvidenceStatement> = from_file(&input)?;
+                let statements: Vec<sentences::Statement> =
+                    inputs.iter().map(sentences::Statement::from).collect();
+                let rulings = SnapshotRulings::new(&snapshot, graph);
+                let assessment = sentences::assess(&snapshot, &rulings, &statements);
+                Ok(Reply::Verify(VerifyReply {
+                    at: assessment.at.clone(),
+                    graph_recorded: graph,
+                    statements: assessment
+                        .statements
+                        .iter()
+                        .map(StatementResult::from)
+                        .collect(),
+                    missing_coverage: assessment.missing_coverage.clone(),
+                    coverage: document_coverage(&snapshot),
+                }))
+            }
+            Request::Prove { root, at, input } => {
+                let query: RulingQuery = from_file(&input)?;
+                let store = Store::new(&root);
+                let snapshot = open_snapshot(&store, &at)?;
+                let graph = graph_recorded(&root, snapshot.reference())?;
+                let rulings = SnapshotRulings::new(&snapshot, graph);
+                let check = match &query {
+                    RulingQuery::Holder { claim, claimed } => {
+                        sentences::check_holder(&rulings, claim, claimed)
+                    }
+                    RulingQuery::Speaker { statement, claimed } => {
+                        sentences::check_speaker(&rulings, statement, claimed)
+                    }
+                    RulingQuery::Relation {
+                        kind,
+                        from,
+                        claimed_to,
+                    } => sentences::check_relation(&rulings, kind, from, claimed_to)?,
+                };
+                let check = RulingCheck::from(&check);
+                Ok(Reply::Prove(ProveReply {
+                    at: snapshot.reference().clone(),
+                    graph_recorded: graph,
+                    verdict: check.verdict,
+                    documents_read: check.documents_read,
+                    missing_documents: check.missing_documents,
+                    coverage: document_coverage(&snapshot),
+                }))
+            }
+            Request::Falsify { root, at, input } => {
+                let store = Store::new(&root);
+                let snapshot = open_snapshot(&store, &at)?;
+                let graph = graph_recorded(&root, snapshot.reference())?;
+                let inputs: Vec<EvidenceStatement> = from_file(&input)?;
+                let statements: Vec<sentences::Statement> =
+                    inputs.iter().map(sentences::Statement::from).collect();
+                let rulings = SnapshotRulings::new(&snapshot, graph);
+                let assessment = sentences::assess(&snapshot, &rulings, &statements);
+                let records = sentences::falsifications(&assessment);
+                Ok(Reply::Falsify(FalsifyReply {
+                    at: assessment.at.clone(),
+                    graph_recorded: graph,
+                    falsifications: records.iter().map(Falsification::from).collect(),
+                    missing_coverage: assessment.missing_coverage.clone(),
+                    coverage: document_coverage(&snapshot),
+                }))
+            }
+            Request::Correction {
+                root,
+                journal: journal_path,
+                at,
+                input,
+            } => {
+                let store = Store::new(root);
+                let snapshot = open_snapshot(&store, &at)?;
+                let input: CorrectionInput = from_file(&input)?;
+                Ok(Reply::Correction(record_correction(
+                    &journal_path,
+                    &snapshot,
+                    input,
+                )?))
+            }
+            Request::Corrections {
+                root,
+                journal: journal_path,
+            } => {
+                let store = Store::new(root);
+                Ok(Reply::Corrections(correction_history(
+                    &store,
+                    &journal_path,
+                )?))
+            }
         }
     }
+}
+
+fn recipe_test(recipe_path: &Path, source: &Path) -> anyhow::Result<RecipeTestReply> {
+    let recipe = Recipe::load(recipe_path)?;
+    let docs = recipe.sources(source)?;
+    recipe.ontology.validate().map_err(anyhow::Error::new)?;
+    ensure!(
+        !recipe.corpus.trim().is_empty() && !recipe.scope.trim().is_empty(),
+        "missing corpus or scope"
+    );
+    let at = if recipe.descriptions.is_empty() {
+        let temp = tempfile::tempdir()?;
+        let snapshot = Store::new(temp.path()).build(&recipe, docs.clone())?;
+        Some(snapshot.reference().clone())
+    } else {
+        ensure!(recipe.rules.is_empty(), "a model reader cannot use rules");
+        ensure!(
+            recipe.descriptions.keys().eq(recipe.ontology.fields.keys())
+                && recipe.descriptions.values().all(|s| !s.trim().is_empty()),
+            "describe every declared field"
+        );
+        let names: std::collections::BTreeSet<&str> =
+            docs.iter().map(|doc| doc.id.as_str()).collect();
+        for name in &recipe.deferred {
+            ensure!(
+                names.contains(name.as_str()),
+                "missing deferred source {name}"
+            );
+        }
+        for doc in &docs {
+            ensure!(
+                !doc.id.is_empty() && !doc.origin.is_empty() && !doc.text.is_empty(),
+                "missing document identity, origin or text"
+            );
+            ensure!(
+                doc.custody == recipe.custody,
+                "custody mismatch for {}",
+                doc.id
+            );
+        }
+        None
+    };
+    let mut examined = Vec::new();
+    let mut missing = Vec::new();
+    for doc in &docs {
+        if recipe.deferred.contains(&doc.id) {
+            missing.push(doc.id.clone());
+        } else {
+            examined.push(doc.id.clone());
+        }
+    }
+    Ok(RecipeTestReply {
+        corpus: recipe.corpus.clone(),
+        scope: recipe.scope.clone(),
+        at,
+        documents: docs.len(),
+        coverage: DocumentCoverage {
+            scope: recipe.scope.clone(),
+            examined,
+            missing,
+        },
+    })
+}
+
+fn open_snapshot(store: &Store, at: &Option<CorpusRef>) -> anyhow::Result<Snapshot> {
+    match at {
+        Some(at) => store.open(at),
+        None => store.current(),
+    }
+}
+
+fn open_pinned_current(
+    store: &Store,
+    expected: &Option<CorpusRef>,
+    side: &'static str,
+) -> HostResult<Snapshot> {
+    let head = store.head()?;
+    if let Some(expected) = expected
+        && expected != &head
+    {
+        return Err(HostError::StalePin {
+            side,
+            expected: Box::new(expected.clone()),
+            current: Box::new(head),
+        });
+    }
+    Ok(store.open(&head)?)
+}
+
+fn graph_recorded(root: &Path, at: &CorpusRef) -> anyhow::Result<bool> {
+    let path = root.join(&at.revision).join("manifest.json");
+    let value: serde_json::Value = serde_json::from_slice(
+        &fs::read(&path).with_context(|| format!("manifest {}", path.display()))?,
+    )?;
+    Ok(value.get("graph").is_some_and(|graph| !graph.is_null()))
+}
+
+fn document_citation(
+    snapshot: &Snapshot,
+    doc: &Document,
+    anchor: &ceek_records::TextAnchor,
+) -> anyhow::Result<Citation> {
+    let record_hash = format!("{:x}", Sha256::digest(serde_json::to_vec(doc)?));
+    let quote_hash = format!("{:x}", Sha256::digest(anchor.quote.as_bytes()));
+    let citation = Citation {
+        at: snapshot.reference().clone(),
+        document: doc.id.clone(),
+        record_hash,
+        start: anchor.start,
+        end: anchor.end,
+        quote_hash,
+    };
+    snapshot.reopen(&citation).map_err(|error| {
+        anyhow::anyhow!("alignment anchor for {} does not reopen: {error}", doc.id)
+    })?;
+    Ok(citation)
+}
+
+fn build_align_records(
+    snapshot: &Snapshot,
+    inputs: &[AlignRecordInput],
+) -> anyhow::Result<Vec<Record>> {
+    let mut records = Vec::with_capacity(inputs.len());
+    for input in inputs {
+        let doc = snapshot
+            .documents()
+            .iter()
+            .find(|doc| doc.id == input.document)
+            .ok_or_else(|| {
+                anyhow::anyhow!(
+                    "document {} not held at {}@{}",
+                    input.document,
+                    snapshot.reference().corpus,
+                    snapshot.reference().revision
+                )
+            })?;
+        if let Some(anchor) = &input.anchor {
+            document_citation(snapshot, doc, anchor)?;
+        }
+        records.push(Record {
+            provenance: Provenance {
+                at: snapshot.reference().clone(),
+                document: doc.id.clone(),
+                origin: doc.origin.clone(),
+                custody: doc.custody.clone(),
+            },
+            fields: input.fields.clone(),
+            text: doc.text.clone(),
+            anchor: input.anchor.clone(),
+        });
+    }
+    Ok(records)
+}
+
+fn aligned_side(snapshot: &Snapshot, retained: &Retained) -> anyhow::Result<AlignSide> {
+    let doc = snapshot
+        .documents()
+        .iter()
+        .find(|doc| doc.id == retained.provenance.document)
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "document {} not held at {}@{}",
+                retained.provenance.document,
+                snapshot.reference().corpus,
+                snapshot.reference().revision
+            )
+        })?;
+    let citation = match &retained.anchor {
+        Some(anchor) => Some(document_citation(snapshot, doc, anchor)?),
+        None => None,
+    };
+    Ok(AlignSide::from_retained(retained, citation))
 }
 
 fn from_file<T: DeserializeOwned>(path: &Path) -> anyhow::Result<T> {
