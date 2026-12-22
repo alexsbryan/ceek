@@ -4,12 +4,14 @@
 //! "some-corpus".query(&Query::field("coin.material"));
 //! ```
 #![forbid(unsafe_code)]
+pub mod graph;
 mod layers;
 mod recipe;
 mod refresh;
 pub mod retrieval;
 mod store;
 use anyhow::{Result, ensure};
+use ceek_records::{Decisions, Identity, Kinds};
 use corpus_protocol::{
     Answer, Citation, CorpusRef, Coverage, Document, Passage, Query, Read, Refusal, Row,
 };
@@ -62,7 +64,7 @@ fn validate(docs: &[Document], recipe: &Recipe) -> Result<()> {
     Ok(())
 }
 
-fn span(doc: &Document, start: usize, end: usize) -> Option<&str> {
+pub(crate) fn span(doc: &Document, start: usize, end: usize) -> Option<&str> {
     if end <= start {
         return None;
     }
@@ -77,7 +79,7 @@ fn span(doc: &Document, start: usize, end: usize) -> Option<&str> {
 }
 
 #[derive(Serialize, Deserialize, Default)]
-struct Index(BTreeMap<String, Vec<(usize, usize)>>);
+pub(crate) struct Index(BTreeMap<String, Vec<(usize, usize)>>);
 impl Index {
     fn derive(graph: &[Option<Reading>]) -> Self {
         let mut index = Self::default();
@@ -102,6 +104,9 @@ pub struct Snapshot {
     docs: Vec<Document>,
     graph: Vec<Option<Reading>>,
     index: Index,
+    identity: Identity,
+    decisions: Decisions,
+    kinds: Kinds,
 }
 impl Snapshot {
     pub fn documents(&self) -> &[Document] {
@@ -109,6 +114,9 @@ impl Snapshot {
     }
     pub fn recipe(&self) -> &Recipe {
         &self.recipe
+    }
+    pub(crate) fn index(&self) -> &Index {
+        &self.index
     }
     fn position(&self, id: &str) -> Result<usize, Refusal> {
         self.docs
