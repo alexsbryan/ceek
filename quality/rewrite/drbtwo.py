@@ -105,6 +105,41 @@ Pairing and scoring
     Reports and errors never echo rubric, reference, judge or extra input
     values.
 
+Frozen scoring
+    ``score_frozen_drb2(ledger, instruments, manifest=None)`` is the strict
+    entry point for a flight.  It keeps the instrument shapes and metric math
+    of ``score_drb2``, with these additional requirements:
+
+    - Every TotalScore row must carry its original ``id``, ``arm``,
+      ``run_id`` and ``report_sha256`` from the grading call.  Each row is
+      matched against the validated final ledger record for its (arm, task)
+      before any summary or verdict is calculated.  A swapped, unbound or
+      stale row is refused with ``ValueError`` instead of borrowing the
+      ledger digest.
+    - The actual calibration instrument file is required, not optional, and
+      must carry an explicit SHA-256 pin through ``instruments["digests"]
+      ["calibration"]`` or a descriptor.  Its JSON object must have
+      ``valid`` exactly ``true``, the same ``judge`` and the same
+      ``sha256`` as every final ledger record.  A self-asserted ``valid``
+      boolean on the ledger is never enough.  The instrument file's pinned
+      digest is checked against its exact bytes.
+    - When a separate Perplexity comparison is present, its recorded
+      historical interval must reproduce the deterministic paired bootstrap
+      over the pinned draws using the scorer's ``BOOTSTRAP_N``,
+      ``BOOTSTRAP_SEED_STRING`` and ``INTERVAL_LEVEL``.  If the recorded
+      interval carries a ``level``, it must equal ``INTERVAL_LEVEL``.
+      Bounds are compared with half a unit of the last recorded decimal
+      place as tolerance (for example 0.05 for a bound recorded as 9.9 or
+      0.005 for 9.95; an integer bound is recorded to the unit).  A tiny
+      binary floating-point floor is included when a bound is recorded at
+      full float precision, so the tolerance expresses publication rounding
+      and is not an absolute tolerance.  An impossible or differently
+      defined historical interval is refused with ``InstrumentError``.
+
+    The old ``score_drb2`` rehearsal API is unchanged and remains unbound;
+    it still accepts score rows keyed only by task ID and an optional
+    calibration instrument.
+
 CLI
     ``python3 quality/rewrite/drbtwo.py <ledger.jsonl> --tasks-and-rubrics
     <file> --scorer <file> --digest NAME=SHA256 ... --scores ARM=PATH ...
@@ -128,6 +163,7 @@ import re
 import sys
 import tomllib
 from collections.abc import Mapping
+from decimal import Decimal
 from pathlib import Path
 
 from drb_inputs import load_tasks
@@ -136,6 +172,7 @@ from drb_pairs import pair_runs
 ACCEPTANCE = Path(__file__).resolve().with_name("acceptance.toml")
 SUITE = "drb2"
 ARMS = ("candidate", "current")
+ALL_ARMS = ("candidate", "current", "perplexity")
 COMPARISONS = ("current", "perplexity")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _REQUIRED_SCORER_CONSTANTS = (
@@ -148,6 +185,10 @@ _REQUIRED_SCORER_CONSTANTS = (
 
 class InstrumentError(ValueError):
     """A named refusal for a missing, unreadable or mismatched instrument."""
+
+
+class _DuplicateKey(ValueError):
+    """A JSON object repeated a key at some nesting level."""
 
 
 def _is_int(value) -> bool:
@@ -254,9 +295,17 @@ def _resolve_instrument(
 
 def _module_constants(name: str, data: bytes, wanted: tuple[str, ...]) -> dict:
     try:
-        tree = ast.parse(data.decode("utf-8"))
-    except (UnicodeDecodeError, SyntaxError):
-        raise InstrumentError(f"instrument {name} is not valid Python") from None
+        source = data.decode("utf-8")
+    except UnicodeDecodeError:
+        source = None
+    if source is None:
+        raise InstrumentError(f"instrument {name} is not valid Python")
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        tree = None
+    if tree is None:
+        raise InstrumentError(f"instrument {name} is not valid Python")
     found = {}
     for node in tree.body:
         target = None
@@ -267,11 +316,17 @@ def _module_constants(name: str, data: bytes, wanted: tuple[str, ...]) -> dict:
             target, value = node.target, node.value
         if isinstance(target, ast.Name) and target.id in wanted:
             try:
-                found[target.id] = ast.literal_eval(value)
+                literal = ast.literal_eval(value)
             except (ValueError, TypeError):
+                literal = None
+                failed = True
+            else:
+                failed = False
+            if failed:
                 raise InstrumentError(
                     f"instrument {name} constant {target.id} is not a literal"
-                ) from None
+                )
+            found[target.id] = literal
     for key in wanted:
         if key not in found:
             raise InstrumentError(f"instrument {name} missing constant {key}")
@@ -280,9 +335,20 @@ def _module_constants(name: str, data: bytes, wanted: tuple[str, ...]) -> dict:
 
 def _load_json_object(name: str, data: bytes) -> dict:
     try:
-        value = json.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise InstrumentError(f"instrument {name} is not valid JSON") from None
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        text = None
+    if text is None:
+        raise InstrumentError(f"instrument {name} is not valid JSON")
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError:
+        value = None
+        error = f"instrument {name} is not valid JSON"
+    else:
+        error = None
+    if error is not None:
+        raise InstrumentError(error)
     if not isinstance(value, dict):
         raise InstrumentError(f"instrument {name} must be a JSON object")
     return value
@@ -290,6 +356,15 @@ def _load_json_object(name: str, data: bytes) -> dict:
 
 def _reject_constant(_value):
     raise ValueError("non-finite number")
+
+
+def _reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise _DuplicateKey("duplicate key")
+        result[key] = value
+    return result
 
 
 def _parse_jsonl(text: str, label: str) -> list[Mapping]:
@@ -303,11 +378,24 @@ def _parse_jsonl(text: str, label: str) -> list[Mapping]:
         if not line.strip():
             raise ValueError(f"{label} line {number} is empty")
         try:
-            record = json.loads(line, parse_constant=_reject_constant)
+            record = json.loads(
+                line,
+                parse_constant=_reject_constant,
+                object_pairs_hook=_reject_duplicate_keys,
+            )
         except json.JSONDecodeError:
-            raise ValueError(f"{label} line {number} is not valid JSON") from None
+            record = None
+            error = f"{label} line {number} is not valid JSON"
+        except _DuplicateKey:
+            record = None
+            error = f"{label} line {number} contains a duplicate key"
         except ValueError:
-            raise ValueError(f"{label} line {number} contains a non-finite number") from None
+            record = None
+            error = f"{label} line {number} contains a non-finite number"
+        else:
+            error = None
+        if error is not None:
+            raise ValueError(error)
         if not isinstance(record, dict):
             raise ValueError(f"{label} line {number} must be an object")
         rows.append(record)
@@ -343,13 +431,31 @@ def _load_score_source(source, label: str) -> tuple[list[Mapping], dict]:
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
-            raise ValueError(f"{label} is not valid UTF-8") from None
+            text = None
+        if text is None:
+            raise ValueError(f"{label} is not valid UTF-8")
+        duplicate = False
+        nonfinite = False
+        invalid_json = False
+        value = None
         try:
-            value = json.loads(text, parse_constant=_reject_constant)
+            value = json.loads(
+                text,
+                parse_constant=_reject_constant,
+                object_pairs_hook=_reject_duplicate_keys,
+            )
         except json.JSONDecodeError:
-            rows = _parse_jsonl(text, label)
+            invalid_json = True
+        except _DuplicateKey:
+            duplicate = True
         except ValueError:
-            raise ValueError(f"{label} contains a non-finite number") from None
+            nonfinite = True
+        if duplicate:
+            raise ValueError(f"{label} contains a duplicate key")
+        if nonfinite:
+            raise ValueError(f"{label} contains a non-finite number")
+        if invalid_json:
+            rows = _parse_jsonl(text, label)
         else:
             rows = _rows_from_value(value, label)
         return rows, provenance
@@ -396,20 +502,95 @@ def _load_records(ledger) -> list[Mapping]:
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
-            raise ValueError("ledger is not valid UTF-8") from None
+            text = None
+        if text is None:
+            raise ValueError("ledger is not valid UTF-8")
         return _parse_jsonl(text, "ledger")
     if isinstance(ledger, Mapping):
         raise ValueError("ledger must be a JSONL path or an iterable of records")
     try:
         iterator = iter(ledger)
     except TypeError:
-        raise ValueError("ledger must be a JSONL path or an iterable of records") from None
+        iterator = None
+    if iterator is None:
+        raise ValueError("ledger must be a JSONL path or an iterable of records")
     records = []
     for number, record in enumerate(iterator, 1):
         if not isinstance(record, Mapping):
             raise ValueError(f"ledger record {number} must be an object")
         records.append(dict(record))
     return records
+
+
+def _binding_index(records: list[Mapping], tasks: list[int]) -> dict:
+    """Index validated final ledger records by (arm, task) for score binding."""
+    pinned = set(tasks)
+    index = {}
+    for record in records:
+        if not isinstance(record, Mapping) or record.get("status") != "final":
+            continue
+        task = record.get("task")
+        arm = record.get("arm")
+        if task in pinned and arm in ALL_ARMS:
+            index[(arm, task)] = {
+                "run_id": record.get("run_id"),
+                "report_sha256": record.get("report_sha256"),
+            }
+    return index
+
+
+def _row_binding(row: Mapping, label: str, task: int, expected_arm: str, index: Mapping) -> dict:
+    arm = row.get("arm")
+    if arm != expected_arm:
+        raise ValueError(f"{label} task {task} arm does not match the expected arm")
+    run_id = row.get("run_id")
+    if not _is_text(run_id):
+        raise ValueError(f"{label} task {task} run_id must be a nonempty string")
+    report = row.get("report_sha256")
+    if not _is_digest(report):
+        raise ValueError(
+            f"{label} task {task} report_sha256 must be 64 lowercase hexadecimal digits"
+        )
+    bound = index.get((expected_arm, task))
+    if bound is None:
+        raise ValueError(f"{label} task {task} has no validated ledger record")
+    if bound["run_id"] != run_id:
+        raise ValueError(f"{label} task {task} run_id does not match the validated ledger")
+    if bound["report_sha256"] != report:
+        raise ValueError(
+            f"{label} task {task} report_sha256 does not match the validated ledger"
+        )
+    return {"arm": arm, "run_id": run_id, "report_sha256": report}
+
+
+def _frozen_score_rows(
+    source, tasks: list[int], label: str, arm: str, index: Mapping
+) -> tuple[dict[int, float], dict, dict]:
+    rows, provenance = _load_score_source(source, label)
+    pinned = set(tasks)
+    totals: dict[int, float] = {}
+    bindings: dict[int, dict] = {}
+    for number, row in enumerate(rows, 1):
+        if not isinstance(row, Mapping):
+            raise ValueError(f"{label} row {number} must be an object")
+        task = row.get("id")
+        if not _is_int(task):
+            raise ValueError(f"{label} row {number} id must be an integer")
+        if task in totals:
+            raise ValueError(f"{label} duplicate task id {task}")
+        if task not in pinned:
+            raise ValueError(f"{label} unpinned task id {task}")
+        score = row.get("total_score")
+        if not _is_number(score) or score < 0:
+            raise ValueError(
+                f"{label} task {task} total_score must be a finite nonnegative number"
+            )
+        bindings[task] = _row_binding(row, label, task, arm, index)
+        totals[task] = float(score)
+    missing = [task for task in tasks if task not in totals]
+    if missing:
+        raise ValueError(f"{label} missing pinned ids: {missing}")
+    return totals, provenance, bindings
 
 
 def _check_uniformity(records: list[Mapping]) -> tuple[dict, dict]:
@@ -460,6 +641,60 @@ def _validate_interval(name: str, value) -> dict:
     return clean
 
 
+def _recorded_tolerance(value) -> float:
+    """Half a unit in the last recorded decimal place, plus a binary floor.
+
+    ``Decimal(str(value))`` keeps the precision a JSON number was recorded
+    with (for example 9.9 has a 0.1 quantum and 9.95 has a 0.01 quantum).
+    An integer is recorded to the unit.  The binary floor only covers float
+    representation noise when a bound carries full float precision.
+    """
+    recorded = Decimal(str(value))
+    decimal_half = Decimal(1).scaleb(recorded.as_tuple().exponent) / 2
+    try:
+        binary_floor = Decimal(str(math.ulp(float(value)) * 4))
+    except (OverflowError, ValueError):
+        binary_floor = Decimal(0)
+    return float(max(decimal_half, binary_floor))
+
+
+def _matches_recorded_precision(recorded, recomputed) -> bool:
+    return abs(float(recorded) - float(recomputed)) <= _recorded_tolerance(recorded)
+
+
+def _check_reproduced_interval(
+    name: str,
+    historical: Mapping,
+    raw_interval: Mapping,
+    paired_interval: Mapping,
+    level: float,
+) -> None:
+    if "level" in historical and float(historical["level"]) != float(level):
+        raise InstrumentError(
+            f"historical interval for {name} level does not match the scorer instrument"
+        )
+    if "n_resamples" in raw_interval and raw_interval["n_resamples"] != paired_interval["n_resamples"]:
+        raise InstrumentError(
+            f"historical interval for {name} n_resamples does not match the scorer instrument"
+        )
+    if "seed" in raw_interval and raw_interval["seed"] != paired_interval["seed"]:
+        raise InstrumentError(
+            f"historical interval for {name} seed does not match the scorer instrument"
+        )
+    if "seed_string" in raw_interval and raw_interval["seed_string"] != paired_interval["seed_string"]:
+        raise InstrumentError(
+            f"historical interval for {name} seed string does not match the scorer instrument"
+        )
+    if not _matches_recorded_precision(
+        raw_interval["lower"], paired_interval["lower"]
+    ) or not _matches_recorded_precision(
+        raw_interval["upper"], paired_interval["upper"]
+    ):
+        raise InstrumentError(
+            f"historical interval for {name} does not match recomputed paired interval"
+        )
+
+
 def _bootstrap_seed(seed_string: str) -> int:
     return int(hashlib.sha256(seed_string.encode()).hexdigest()[:8], 16)
 
@@ -498,6 +733,7 @@ def _arm_summary(
     totals: Mapping[int, float],
     pairing_comparison: Mapping,
     outcomes: Mapping[int, str],
+    bindings: Mapping[int, Mapping] | None = None,
 ) -> dict:
     arm_pairing = pairing_comparison["arms"][arm]
     reports = pairing_comparison["reports"][arm]
@@ -505,15 +741,26 @@ def _arm_summary(
     blocked = set(blocked_ids)
     rows = []
     for task in tasks:
-        rows.append(
-            {
+        if bindings is None:
+            row = {
                 "id": task,
                 "total_score": totals[task],
                 "outcome": outcomes[task],
                 "blocked": task in blocked,
                 "report_sha256": reports.get(str(task)),
             }
-        )
+        else:
+            bound = bindings[task]
+            row = {
+                "id": task,
+                "total_score": totals[task],
+                "outcome": outcomes[task],
+                "blocked": task in blocked,
+                "arm": bound["arm"],
+                "run_id": bound["run_id"],
+                "report_sha256": bound["report_sha256"],
+            }
+        rows.append(row)
     mean = sum(totals[task] for task in tasks) / len(tasks)
     return {
         "paired": list(tasks),
@@ -537,6 +784,8 @@ def _comparison_report(
     interval,
     *,
     require_interval: bool,
+    bindings_by_arm: Mapping[str, Mapping[int, Mapping]] | None = None,
+    reproduce_interval: bool = False,
 ) -> dict:
     candidate = "candidate"
     outcomes = {}
@@ -548,8 +797,16 @@ def _comparison_report(
             task: ("blocked" if task in blocked else "unknown" if task in unknown else "ok")
             for task in tasks
         }
+    bindings_by_arm = bindings_by_arm or {}
     arms = {
-        arm: _arm_summary(arm, tasks, score_by_arm[arm], pairing_comparison, outcomes[arm])
+        arm: _arm_summary(
+            arm,
+            tasks,
+            score_by_arm[arm],
+            pairing_comparison,
+            outcomes[arm],
+            bindings_by_arm.get(arm),
+        )
         for arm in (candidate, opponent)
     }
     differences = [
@@ -596,6 +853,14 @@ def _comparison_report(
     historical_interval = None
     if interval is not None:
         historical_interval = _validate_interval(name, interval)
+        if reproduce_interval:
+            _check_reproduced_interval(
+                name,
+                historical_interval,
+                interval,
+                paired_interval,
+                constants["INTERVAL_LEVEL"],
+            )
     elif require_interval:
         raise InstrumentError(f"missing historical interval: {name}")
     return {
@@ -617,6 +882,34 @@ def _comparison_report(
     }
 
 
+def _check_calibration_value(value: Mapping, calibration: Mapping) -> None:
+    if value.get("valid") is not True:
+        raise InstrumentError("instrument calibration is not valid")
+    if value.get("sha256") != calibration.get("sha256"):
+        raise InstrumentError("instrument calibration does not match ledger calibration")
+    if _canonical(value.get("judge")) != _canonical(calibration.get("judge")):
+        raise InstrumentError("instrument calibration judge does not match ledger calibration")
+
+
+def _check_calibration_records(value: Mapping, records: list[Mapping]) -> None:
+    for record in records:
+        if record.get("status") != "final":
+            continue
+        record_calibration = record.get("calibration")
+        if not isinstance(record_calibration, Mapping):
+            raise ValueError("missing calibration")
+        if record_calibration.get("valid") is not True:
+            raise ValueError("calibration is not valid")
+        if record_calibration.get("sha256") != value.get("sha256"):
+            raise InstrumentError(
+                "calibration record does not match the calibration instrument"
+            )
+        if _canonical(record_calibration.get("judge")) != _canonical(value.get("judge")):
+            raise InstrumentError(
+                "calibration judge does not match the calibration instrument"
+            )
+
+
 def _check_calibration_instrument(
     instruments: Mapping,
     digests: Mapping | None,
@@ -626,21 +919,11 @@ def _check_calibration_instrument(
         "calibration", instruments["calibration"], digests, require_digest=True
     )
     value = _load_json_object("calibration", data)
-    if value.get("valid") is not True:
-        raise InstrumentError("instrument calibration is not valid")
-    if value.get("sha256") != calibration.get("sha256"):
-        raise InstrumentError("instrument calibration does not match ledger calibration")
-    if _canonical(value.get("judge")) != _canonical(calibration.get("judge")):
-        raise InstrumentError("instrument calibration judge does not match ledger calibration")
+    _check_calibration_value(value, calibration)
     return path, data, actual
 
 
-def score_drb2(ledger, instruments, manifest=None) -> dict:
-    """Score a complete final paired DRB-II flight with recorded instruments.
-
-    See the module docstring for the instrument mapping, pairing refusals,
-    separate control and Perplexity comparisons and report shape.
-    """
+def _score_drb2(ledger, instruments, manifest=None, *, frozen: bool = False) -> dict:
     if not isinstance(instruments, Mapping):
         raise InstrumentError("missing instruments mapping")
     if manifest is None:
@@ -652,7 +935,10 @@ def score_drb2(ledger, instruments, manifest=None) -> dict:
     tasks, pin_rubrics_digest = _pinned(manifest)
     digests = instruments.get("digests")
 
-    required = ("tasks_and_rubrics", "scorer")
+    required = ("tasks_and_rubrics", "scorer", "calibration") if frozen else (
+        "tasks_and_rubrics",
+        "scorer",
+    )
     resolved = {}
     for name in required:
         if name not in instruments or instruments.get(name) is None:
@@ -702,11 +988,18 @@ def score_drb2(ledger, instruments, manifest=None) -> dict:
         raise ValueError(f"ledger missing: {error.filename}") from None
     _conditions, calibration = _check_uniformity(records)
 
-    if "calibration" in instruments and instruments["calibration"] is not None:
+    if frozen:
+        calibration_value = _load_json_object(
+            "calibration", resolved["calibration"][1]
+        )
+        _check_calibration_value(calibration_value, calibration)
+        _check_calibration_records(calibration_value, records)
+    elif "calibration" in instruments and instruments["calibration"] is not None:
         resolved["calibration"] = _check_calibration_instrument(
             instruments, digests, calibration
         )
 
+    bindings = _binding_index(records, tasks) if frozen else None
     score_map = instruments.get("scores")
     if not isinstance(score_map, Mapping) or not score_map:
         raise InstrumentError("missing score input: scores")
@@ -723,10 +1016,20 @@ def score_drb2(ledger, instruments, manifest=None) -> dict:
 
     score_by_arm = {}
     score_provenance = {}
+    bindings_by_arm = {}
     for arm in needed_arms:
-        score_by_arm[arm], score_provenance[arm] = _score_rows(
-            score_map[arm], tasks, f"scores.{arm}"
-        )
+        if frozen:
+            (
+                score_by_arm[arm],
+                score_provenance[arm],
+                bindings_by_arm[arm],
+            ) = _frozen_score_rows(
+                score_map[arm], tasks, f"scores.{arm}", arm, bindings
+            )
+        else:
+            score_by_arm[arm], score_provenance[arm] = _score_rows(
+                score_map[arm], tasks, f"scores.{arm}"
+            )
 
     interval_map = instruments.get("intervals")
     if interval_map is None:
@@ -737,6 +1040,7 @@ def score_drb2(ledger, instruments, manifest=None) -> dict:
     if unknown_intervals:
         raise InstrumentError("intervals contains an unknown comparison name")
 
+    comparison_bindings = bindings_by_arm if frozen else None
     comparisons = {}
     current_report = _comparison_report(
         "current",
@@ -747,6 +1051,8 @@ def score_drb2(ledger, instruments, manifest=None) -> dict:
         constants,
         interval_map.get("current"),
         require_interval=False,
+        bindings_by_arm=comparison_bindings,
+        reproduce_interval=False,
     )
     comparisons["current"] = current_report
     if "perplexity" in comparisons_present:
@@ -759,6 +1065,8 @@ def score_drb2(ledger, instruments, manifest=None) -> dict:
             constants,
             interval_map.get("perplexity"),
             require_interval=True,
+            bindings_by_arm=comparison_bindings,
+            reproduce_interval=frozen,
         )
 
     instrument_provenance = {}
@@ -803,6 +1111,31 @@ def score_drb2(ledger, instruments, manifest=None) -> dict:
         "competitor_reported": perplexity_report is not None,
         "competitor": perplexity_report,
     }
+
+
+def score_drb2(ledger, instruments, manifest=None) -> dict:
+    """Score a complete final paired DRB-II flight with recorded instruments.
+
+    This is the rehearsal API: score rows are keyed by task ID and the
+    calibration instrument is optional. See the module docstring for the
+    instrument mapping, pairing refusals, separate control and Perplexity
+    comparisons and report shape.
+    """
+    return _score_drb2(ledger, instruments, manifest, frozen=False)
+
+
+def score_frozen_drb2(ledger, instruments, manifest=None) -> dict:
+    """Score a frozen final paired DRB-II flight with bound score rows.
+
+    Every TotalScore row must carry its original ``arm``, ``run_id`` and
+    ``report_sha256`` and match the validated final ledger record for that
+    (arm, task). The calibration instrument file is required with an explicit
+    SHA-256 pin and must match every ledger record; the recorded Perplexity
+    historical interval must reproduce the deterministic paired bootstrap
+    within recorded decimal precision. The metric math and report shape match
+    ``score_drb2``.
+    """
+    return _score_drb2(ledger, instruments, manifest, frozen=True)
 
 
 def _arm_paths(values: list[str], name: str) -> dict:

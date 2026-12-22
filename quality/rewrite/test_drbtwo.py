@@ -1,3 +1,4 @@
+import copy
 import hashlib
 import json
 import subprocess
@@ -7,7 +8,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from drbtwo import InstrumentError, paired_bootstrap, score_drb2
+from drbtwo import InstrumentError, paired_bootstrap, score_drb2, score_frozen_drb2
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "quality/rewrite/drbtwo.py"
@@ -82,6 +83,32 @@ def score_source(value):
 
 def uniform(value):
     return {task: value for task in DRB2_TASKS}
+
+
+def bound_score_rows(records, arm, values):
+    rows = []
+    for record in records:
+        if record["arm"] != arm:
+            continue
+        task = record["task"]
+        rows.append(
+            {
+                "id": task,
+                "arm": arm,
+                "run_id": record["run_id"],
+                "report_sha256": record["report_sha256"],
+                "total_score": values[task],
+            }
+        )
+    return rows
+
+
+def recomputed_interval(
+    candidate, opponent, seed_string="synthetic-drb2-seed", n=200, level=0.95
+):
+    differences = [candidate[task] - opponent[task] for task in DRB2_TASKS]
+    seed = int(hashlib.sha256(seed_string.encode()).hexdigest()[:8], 16)
+    return paired_bootstrap(differences, n, seed, level)
 
 
 class DrbTwoTests(unittest.TestCase):
@@ -183,6 +210,55 @@ class DrbTwoTests(unittest.TestCase):
         if intervals is not None:
             instruments["intervals"] = intervals
         return ledger, instruments, manifest or MANIFEST, rubrics, scorer
+
+    def build_frozen(
+        self,
+        candidate=None,
+        current=None,
+        perplexity=None,
+        *,
+        outcomes=None,
+        intervals=None,
+        scorer_kwargs=None,
+        mutate_records=None,
+        manifest=None,
+    ):
+        arms = ("candidate", "current")
+        if perplexity is not None:
+            arms = ("candidate", "current", "perplexity")
+        records = ledger_records(arms=arms, outcomes=outcomes)
+        if mutate_records is not None:
+            mutate_records(records)
+        ledger = self.write("frozen-ledger.jsonl", jsonl(records))
+        rubrics, scorer, rubric_digest, scorer_digest = self.write_instruments(
+            **(scorer_kwargs or {})
+        )
+        calibration_path = self.write("calibration.json", json.dumps(CALIBRATION))
+        candidate = uniform(53.5) if candidate is None else candidate
+        current = uniform(43.5) if current is None else current
+        instruments = {
+            "tasks_and_rubrics": rubrics,
+            "scorer": scorer,
+            "calibration": calibration_path,
+            "digests": {
+                "tasks_and_rubrics": rubric_digest,
+                "scorer": scorer_digest,
+                "calibration": hashlib.sha256(
+                    calibration_path.read_bytes()
+                ).hexdigest(),
+            },
+            "scores": {
+                "candidate": bound_score_rows(records, "candidate", candidate),
+                "current": bound_score_rows(records, "current", current),
+            },
+        }
+        if perplexity is not None:
+            instruments["scores"]["perplexity"] = bound_score_rows(
+                records, "perplexity", perplexity
+            )
+        if intervals is not None:
+            instruments["intervals"] = intervals
+        return ledger, instruments, manifest or MANIFEST, records
 
     def test_eight_synthetic_draws_report_totals_means_intervals_and_blocked_rates(self):
         candidate = {task: 50.0 + index for index, task in enumerate(DRB2_TASKS)}
@@ -719,6 +795,360 @@ class DrbTwoTests(unittest.TestCase):
             score_drb2(incomplete, instruments, manifest)
         self.assertFalse(caught.exception.report["complete"])
         self.assertEqual(caught.exception.report["comparisons"]["current"]["missing"], [DRB2_TASKS[5]])
+
+    def test_frozen_valid_control_binds_rows_requires_calibration_and_keeps_rehearsal_api(self):
+        candidate = {task: 50.0 + index for index, task in enumerate(DRB2_TASKS)}
+        current = uniform(45.0)
+        perplexity = uniform(40.0)
+        lo, hi = recomputed_interval(candidate, perplexity)
+        interval = {
+            "lower": lo,
+            "upper": hi,
+            "level": 0.95,
+            "method": "original paired interval",
+        }
+        ledger, instruments, manifest, records = self.build_frozen(
+            candidate=candidate,
+            current=current,
+            perplexity=perplexity,
+            intervals={"perplexity": interval},
+        )
+        report = score_frozen_drb2(ledger, instruments, manifest)
+        self.assertTrue(report["complete"])
+        self.assertTrue(report["qualifies"])
+        self.assertEqual(report["verdict"], "met")
+        self.assertTrue(report["competitor_reported"])
+        self.assertEqual(
+            report["comparisons"]["perplexity"]["historical_interval"], interval
+        )
+        ledger_by = {(record["arm"], record["task"]): record for record in records}
+        for arm, comparison_name in (
+            ("candidate", "current"),
+            ("current", "current"),
+            ("perplexity", "perplexity"),
+        ):
+            comparison = report["comparisons"][comparison_name]
+            for row in comparison["arms"][arm]["tasks"]:
+                bound = ledger_by[(arm, row["id"])]
+                self.assertEqual(row["report_sha256"], bound["report_sha256"])
+                self.assertEqual(row["run_id"], bound["run_id"])
+                self.assertEqual(row["arm"], arm)
+        self.assertEqual(
+            report["provenance"]["instruments"]["calibration"]["sha256"],
+            hashlib.sha256(Path(instruments["calibration"]).read_bytes()).hexdigest(),
+        )
+
+        # The old rehearsal API still accepts unbound rows and no calibration
+        # instrument, with the same metric math.
+        rehearsal = {
+            "tasks_and_rubrics": instruments["tasks_and_rubrics"],
+            "scorer": instruments["scorer"],
+            "digests": {
+                "tasks_and_rubrics": instruments["digests"]["tasks_and_rubrics"],
+                "scorer": instruments["digests"]["scorer"],
+            },
+            "scores": {
+                "candidate": score_source(candidate),
+                "current": score_source(current),
+                "perplexity": score_source(perplexity),
+            },
+            "intervals": {"perplexity": interval},
+        }
+        old_report = score_drb2(ledger, rehearsal, manifest)
+        self.assertEqual(
+            old_report["comparison"]["metrics"], report["comparison"]["metrics"]
+        )
+
+    def test_frozen_requires_real_pinned_calibration_for_every_record(self):
+        ledger, instruments, manifest, _ = self.build_frozen()
+        self.assertTrue(score_frozen_drb2(ledger, instruments, manifest)["complete"])
+
+        missing = copy.deepcopy(instruments)
+        missing.pop("calibration")
+        with self.assertRaises(InstrumentError) as caught:
+            score_frozen_drb2(ledger, missing, manifest)
+        self.assertIn("calibration", str(caught.exception))
+
+        no_digest = copy.deepcopy(instruments)
+        no_digest["digests"].pop("calibration")
+        with self.assertRaises(InstrumentError) as caught:
+            score_frozen_drb2(ledger, no_digest, manifest)
+        self.assertIn("calibration", str(caught.exception))
+        self.assertIn("sha256", str(caught.exception))
+
+        # The ledger asserts valid true, but the actual calibration file is false.
+        invalid = copy.deepcopy(instruments)
+        invalid_path = self.write(
+            "invalid-calibration.json", json.dumps({**CALIBRATION, "valid": False})
+        )
+        invalid["calibration"] = invalid_path
+        invalid["digests"]["calibration"] = hashlib.sha256(
+            invalid_path.read_bytes()
+        ).hexdigest()
+        with self.assertRaises(InstrumentError) as caught:
+            score_frozen_drb2(ledger, invalid, manifest)
+        self.assertIn("calibration", str(caught.exception))
+
+        # The pinned calibration file changes after its digest was recorded.
+        calibration_path = Path(instruments["calibration"])
+        original = calibration_path.read_text(encoding="utf-8")
+        try:
+            calibration_path.write_text(
+                json.dumps({**CALIBRATION, "judge": "other-judge"}),
+                encoding="utf-8",
+            )
+            with self.assertRaises(InstrumentError) as caught:
+                score_frozen_drb2(ledger, instruments, manifest)
+            self.assertIn("sha256 mismatch", str(caught.exception))
+            instruments["digests"]["calibration"] = hashlib.sha256(
+                calibration_path.read_bytes()
+            ).hexdigest()
+            with self.assertRaises(InstrumentError) as caught:
+                score_frozen_drb2(ledger, instruments, manifest)
+            self.assertIn("calibration", str(caught.exception))
+        finally:
+            calibration_path.write_text(original, encoding="utf-8")
+            instruments["digests"]["calibration"] = hashlib.sha256(
+                calibration_path.read_bytes()
+            ).hexdigest()
+        self.assertTrue(score_frozen_drb2(ledger, instruments, manifest)["complete"])
+
+        # One record with a different calibration is refused.
+        ledger_one, instruments_one, manifest_one, _ = self.build_frozen(
+            mutate_records=lambda rows: rows[0].update(
+                calibration={**CALIBRATION, "sha256": "d" * 64}
+            )
+        )
+        with self.assertRaises(ValueError) as caught:
+            score_frozen_drb2(ledger_one, instruments_one, manifest_one)
+        self.assertIn("calibration", str(caught.exception))
+
+        # Even a uniform ledger calibration with valid true must match the file.
+        ledger_all, instruments_all, manifest_all, _ = self.build_frozen(
+            mutate_records=lambda rows: [
+                record.update(calibration={**CALIBRATION, "sha256": "d" * 64})
+                for record in rows
+            ]
+        )
+        with self.assertRaises(InstrumentError) as caught:
+            score_frozen_drb2(ledger_all, instruments_all, manifest_all)
+        self.assertIn("calibration", str(caught.exception))
+
+    def test_frozen_rejects_swapped_arms_swapped_task_and_unbound_total_scores(self):
+        ledger, instruments, manifest, records = self.build_frozen(
+            candidate=uniform(40.0), current=uniform(50.0)
+        )
+        self.assertFalse(score_frozen_drb2(ledger, instruments, manifest)["qualifies"])
+
+        # Whole score files swapped between arms.
+        swapped = copy.deepcopy(instruments)
+        swapped["scores"]["candidate"], swapped["scores"]["current"] = (
+            swapped["scores"]["current"],
+            swapped["scores"]["candidate"],
+        )
+        with self.assertRaises(ValueError):
+            score_frozen_drb2(ledger, swapped, manifest)
+
+        # Relabelled swap keeps arm labels but reuses the other arm's binding.
+        relabelled = copy.deepcopy(instruments)
+        for candidate_row, current_row in zip(
+            relabelled["scores"]["candidate"], relabelled["scores"]["current"]
+        ):
+            for key, value in current_row.items():
+                if key != "arm":
+                    candidate_row[key] = value
+            candidate_row["arm"] = "candidate"
+        with self.assertRaises(ValueError):
+            score_frozen_drb2(ledger, relabelled, manifest)
+
+        # Swapped report bindings between two tasks.
+        swapped_task = copy.deepcopy(instruments)
+        rows = swapped_task["scores"]["candidate"]
+        rows[0]["report_sha256"], rows[1]["report_sha256"] = (
+            rows[1]["report_sha256"],
+            rows[0]["report_sha256"],
+        )
+        with self.assertRaises(ValueError):
+            score_frozen_drb2(ledger, swapped_task, manifest)
+
+        # Swapped task IDs between two rows.
+        swapped_ids = copy.deepcopy(instruments)
+        rows = swapped_ids["scores"]["candidate"]
+        rows[0]["id"], rows[1]["id"] = rows[1]["id"], rows[0]["id"]
+        with self.assertRaises(ValueError):
+            score_frozen_drb2(ledger, swapped_ids, manifest)
+
+        # Omitted or mismatched binding fields.
+        for field in ("arm", "run_id", "report_sha256"):
+            broken = copy.deepcopy(instruments)
+            broken["scores"]["candidate"][0].pop(field)
+            with self.subTest(missing=field), self.assertRaises(ValueError):
+                score_frozen_drb2(ledger, broken, manifest)
+        wrong_run = copy.deepcopy(instruments)
+        wrong_run["scores"]["candidate"][0]["run_id"] = "drb2-current-run"
+        with self.assertRaises(ValueError):
+            score_frozen_drb2(ledger, wrong_run, manifest)
+        wrong_report = copy.deepcopy(instruments)
+        wrong_report["scores"]["candidate"][0]["report_sha256"] = digest("other")
+        with self.assertRaises(ValueError):
+            score_frozen_drb2(ledger, wrong_report, manifest)
+
+        # A ledger changed after grading no longer matches its score rows.
+        stale = [dict(record) for record in records]
+        for record in stale:
+            if record["arm"] == "candidate" and record["task"] == DRB2_TASKS[0]:
+                record["report_sha256"] = digest("new-report")
+        stale_ledger = self.write("stale-frozen.jsonl", jsonl(stale))
+        with self.assertRaises(ValueError):
+            score_frozen_drb2(stale_ledger, instruments, manifest)
+        stale_run = [dict(record) for record in records]
+        for record in stale_run:
+            if record["arm"] == "candidate" and record["task"] == DRB2_TASKS[0]:
+                record["run_id"] = "drb2-candidate-new-run"
+        stale_run_ledger = self.write("stale-run-frozen.jsonl", jsonl(stale_run))
+        with self.assertRaises(ValueError):
+            score_frozen_drb2(stale_run_ledger, instruments, manifest)
+
+    def test_frozen_reproduces_perplexity_interval_and_never_uses_competitor_for_control(self):
+        candidate = {task: 50.0 + index for index, task in enumerate(DRB2_TASKS)}
+        current = uniform(45.0)
+        perplexity = uniform(40.0)
+        lo, hi = recomputed_interval(candidate, perplexity)
+        exact = {"lower": lo, "upper": hi, "level": 0.95}
+        ledger, instruments, manifest, _ = self.build_frozen(
+            candidate=candidate,
+            current=current,
+            perplexity=perplexity,
+            intervals={"perplexity": exact},
+        )
+        report = score_frozen_drb2(ledger, instruments, manifest)
+        self.assertTrue(report["qualifies"])
+        self.assertEqual(report["competitor"]["paired_interval"]["lower"], lo)
+        self.assertEqual(report["competitor"]["paired_interval"]["upper"], hi)
+
+        # Bounds rounded to the recorded decimal places are accepted when they
+        # lie within half a unit of the last recorded place.
+        rounded = {
+            "lower": float(f"{lo:.3f}"),
+            "upper": float(f"{hi:.3f}"),
+            "level": 0.95,
+        }
+        ledger_rounded, instruments_rounded, manifest_rounded, _ = self.build_frozen(
+            candidate=candidate,
+            current=current,
+            perplexity=perplexity,
+            intervals={"perplexity": rounded},
+        )
+        self.assertTrue(
+            score_frozen_drb2(ledger_rounded, instruments_rounded, manifest_rounded)[
+                "qualifies"
+            ]
+        )
+
+        # Missing, impossible or differently defined intervals are refused.
+        ledger_missing, instruments_missing, manifest_missing, _ = self.build_frozen(
+            candidate=candidate, current=current, perplexity=perplexity
+        )
+        with self.assertRaises(InstrumentError) as caught:
+            score_frozen_drb2(ledger_missing, instruments_missing, manifest_missing)
+        self.assertIn("missing historical interval: perplexity", str(caught.exception))
+        for interval in (
+            {"lower": -1000.0, "upper": -999.0, "level": 0.95},
+            {"lower": lo, "upper": hi, "level": 0.90},
+            {"lower": lo, "upper": hi, "level": 0.95, "n_resamples": 199},
+            {"lower": lo, "upper": hi, "level": 0.95, "seed": 1},
+            {"lower": float(f"{lo:.3f}") + 0.01, "upper": hi, "level": 0.95},
+        ):
+            ledger_bad, instruments_bad, manifest_bad, _ = self.build_frozen(
+                candidate=candidate,
+                current=current,
+                perplexity=perplexity,
+                intervals={"perplexity": interval},
+            )
+            with self.subTest(interval=interval), self.assertRaises(InstrumentError) as caught:
+                score_frozen_drb2(ledger_bad, instruments_bad, manifest_bad)
+            self.assertIn("interval", str(caught.exception))
+
+        # A Perplexity-only ledger cannot fill the missing control slot.
+        only = ledger_records(arms=("candidate", "perplexity"))
+        only_ledger = self.write("perplexity-only-frozen.jsonl", jsonl(only))
+        rubrics, scorer, rubric_digest, scorer_digest = self.write_instruments()
+        calibration_path = self.write("competitor-calibration.json", json.dumps(CALIBRATION))
+        competitor_instruments = {
+            "tasks_and_rubrics": rubrics,
+            "scorer": scorer,
+            "calibration": calibration_path,
+            "digests": {
+                "tasks_and_rubrics": rubric_digest,
+                "scorer": scorer_digest,
+                "calibration": hashlib.sha256(
+                    calibration_path.read_bytes()
+                ).hexdigest(),
+            },
+            "scores": {
+                "candidate": bound_score_rows(only, "candidate", uniform(50.0)),
+                "perplexity": bound_score_rows(only, "perplexity", uniform(40.0)),
+            },
+            "intervals": {"perplexity": {"lower": 10.0, "upper": 10.0, "level": 0.95}},
+        }
+        with self.assertRaises(ValueError) as caught:
+            score_frozen_drb2(only_ledger, competitor_instruments, manifest)
+        self.assertFalse(caught.exception.report["complete"])
+        self.assertEqual(
+            caught.exception.report["comparisons"]["current"]["missing"], DRB2_TASKS
+        )
+
+        # A competitor win never rescues a failing control.
+        ledger_win, instruments_win, manifest_win, _ = self.build_frozen(
+            candidate=uniform(40.0),
+            current=uniform(50.0),
+            perplexity=uniform(10.0),
+            intervals={"perplexity": {"lower": 30.0, "upper": 30.0, "level": 0.95}},
+        )
+        report_win = score_frozen_drb2(ledger_win, instruments_win, manifest_win)
+        self.assertEqual(report_win["verdict"], "failed")
+        self.assertEqual(
+            report_win["comparisons"]["perplexity"]["verdict"], "met"
+        )
+        self.assertFalse(report_win["competitor"]["used_for_comparison"])
+
+    def test_frozen_rejects_duplicate_keys_and_keeps_refusals_safe(self):
+        ledger, instruments, manifest, _ = self.build_frozen()
+        rows = copy.deepcopy(instruments["scores"]["candidate"])
+        rows[0]["CANARY-SCORE"] = "CANARY-SCORE"
+        text = json.dumps(rows, ensure_ascii=False)
+        text = text.replace(
+            '"arm": "candidate"', '"arm": "current", "arm": "candidate"', 1
+        )
+        broken = copy.deepcopy(instruments)
+        broken["scores"]["candidate"] = self.write("dup-score.json", text)
+        with self.assertRaises(ValueError) as caught:
+            score_frozen_drb2(ledger, broken, manifest)
+        self.assertIn("duplicate key", str(caught.exception))
+        self.assertNotIn("CANARY-SCORE", str(caught.exception))
+        self.assertIsNone(caught.exception.__context__)
+
+        bad_score = self.write("bad-score.json", '{"id": 4, "CANARY-SCORE": }')
+        broken = copy.deepcopy(instruments)
+        broken["scores"]["candidate"] = bad_score
+        with self.assertRaises(ValueError) as caught:
+            score_frozen_drb2(ledger, broken, manifest)
+        self.assertNotIn("CANARY-SCORE", str(caught.exception))
+        self.assertIsNone(caught.exception.__context__)
+
+        ledger_path = Path(ledger)
+        lines = ledger_path.read_text(encoding="utf-8").splitlines()
+        duplicate_line = lines[0].replace(
+            '"arm": "candidate"', '"arm": "current", "arm": "candidate"', 1
+        )
+        self.assertIn('"arm": "current", "arm": "candidate"', duplicate_line)
+        duplicate_ledger = self.write(
+            "dup-ledger.jsonl", duplicate_line + "\n" + "\n".join(lines[1:]) + "\n"
+        )
+        with self.assertRaises(ValueError) as caught:
+            score_frozen_drb2(duplicate_ledger, instruments, manifest)
+        self.assertIn("duplicate key", str(caught.exception))
+        self.assertIsNone(caught.exception.__context__)
 
     def test_cli_emits_report_and_fails_closed_without_stdout(self):
         candidate = {task: 50.0 + i for i, task in enumerate(DRB2_TASKS)}
