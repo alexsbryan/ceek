@@ -13,7 +13,9 @@ root.
 half) and 7 were repaired in `653aa66` and re-verified (see
 [Re-verification](#re-verification-at-653aa66)). Findings 2, 4, 5
 and the selector half of 6 do not block and stay routed to `sentences`,
-`acquisition` and `actions`. Finding 8 is a doc-only nit.** At `653aa66`
+`acquisition` and `actions`. Finding 8 is a doc-only nit. Finding 9, an
+intermittent lock refusal in full workspace runs outside these four
+contracts, goes to the director.** At `653aa66`
 all four row tests (graph 6, align 9, estate 7, dispatch 5), `cargo xtask
 rewrite`, the four-core Wasm check and the integrated reproducer, now with
 B1 and finding 3 inverted, passed. 14 planted mutants (the original 11 and
@@ -407,6 +409,44 @@ item is `pub(crate)`, so no API documentation is wrong. Drop line 97 the
 next time `gaps.rs` is edited. Found by reading the diff. Nothing tests doc
 text.
 
+### 9 (non-blocking for this audit, to the director): workspace runs intermittently refuse a lock that should be free
+
+This could fail the landing gate on any commit. It was seen twice, both
+times only under the full workspace run, and it never reproduced alone.
+
+- After the first audit commit, the first `cargo xtask rewrite --prepare`
+  (root) printed `1 target failed: -p ceek --test refresh`. Its panic output
+  was not captured. The test then passed on its own (`cargo test --locked
+  --offline -p ceek --test refresh`, 4 passed), and a second `--prepare`
+  passed. The director's two `cargo xtask rewrite` runs on `653aa66` and
+  this re-verification's run all passed.
+- After this re-verification was committed, `cargo xtask rewrite --prepare`
+  (root) printed `1 target failed: -p ceek --test history`.
+  `journal_verifies_old_answers_before_use` panicked at
+  `ceek/tests/history.rs:259:5` with `journal already in use: lock
+  acquisition failed because the operation would block`. That is the last
+  `update` call after a failed one. Nothing else in the test holds that
+  journal, and its lock lives in its own temporary directory. Ten solo runs
+  of `cargo test --locked --offline -p ceek --test history` afterwards each
+  passed 4.
+
+Hypothesis, not proved: both binaries contain a test that spawns a child
+process while sibling tests run on other threads
+(`history.rs:315` in `crash_before_journal_publication_keeps_previous_findings`,
+`refresh.rs:379`). The writer and journal locks are `File::try_lock` locks
+on open file descriptions (`ceek/src/history.rs:160-170`,
+`ceek-corpus/src/store.rs:31`). A fork copies every open descriptor, and
+close-on-exec drops them only when the child calls exec. A lock that one
+test drops during that window stays held by the child, so the test's next
+`try_lock` is refused. A std-only demonstration (one thread re-locking, one
+spawning `/bin/true`) was written to `/tmp/lockrace/race.rs`, but this
+session could not build or run it without approval, so the mechanism is
+unconfirmed. Smallest checks for the director: run that demonstration, or
+run the history and refresh test binaries with `--test-threads=1` in a
+loop under load. If confirmed, the fix belongs in the tests, not the
+product, for example by running the child-spawning tests in their own
+binaries. A real second writer must still be refused.
+
 ## Boundaries
 
 - **Graph roots and ordinary writers since `653aa66`.** A root whose
@@ -447,15 +487,7 @@ text.
   a trailing comma. `£214,000,` in a first draft of the press text became a
   separate fact. The fixture text is unaffected. The synthetic text was
   reworded.
-- **One unexplained failure, not reproduced.** After the first audit
-  commit, the first `cargo xtask rewrite --prepare` (root) printed
-  `1 target failed: -p ceek --test refresh`. Its panic output was not
-  captured. The test then passed on its own (`cargo test --locked
-  --offline -p ceek --test refresh`, 4 passed), and a second `--prepare`
-  passed. The same test also passed in the earlier `cargo xtask rewrite`. The `refresh` row's owner or
-  the director should watch for a repeat at landing. The director ran
-  `cargo xtask rewrite` twice on `653aa66` with no repeat, and the
-  re-verification run here passed as well.
+- **Intermittent workspace test failures.** See finding 9.
 - **Not run.** The gated live recipe example in `ceek/src/model.rs` and
   `local_model` both need a named inference server. `cargo xtask gate` is
   left to the runner at landing.
