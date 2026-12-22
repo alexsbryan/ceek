@@ -1,27 +1,10 @@
 # Ceek breadth
 
-Run `scripts/ceek-workers progress` for live percentages or add `--json` for structured output. Python 3.11 or later is required. See the [fixed completion criteria](../../../quality/rewrite/DONE.md) and [delivery milestones](../../../quality/rewrite/milestones.toml). The checked-out template can lag the live branch. The command reads both scope and evidence at the commit returned by Eutropia.
+Run `scripts/ceek-workers progress` for live percentages or add `--json` for structured output. Python 3.11 or later is required. See the [fixed completion criteria](../../../quality/rewrite/DONE.md) and [delivery milestones](../../../quality/rewrite/milestones.toml). See the [route from every check to its implementation and review](../../../quality/rewrite/PATH.md). The checked-out template can lag the live branch. The command reads both scope and evidence at the commit returned by Eutropia.
 
-Four workers can start independently. This Mac is configured for two at a time. Eutropia assigns rows, leases worktrees and lands commits. The only task state is [STATE.md](STATE.md) on the queue branch. The CLI has one owner at a time. A second host may claim any ready row.
+Four implementation rows can start independently. The Mac has two slots and Fedora has one. Eutropia assigns rows, leases worktrees and lands commits. The only task state is [STATE.md](STATE.md) on the queue branch. The CLI has one owner at a time. Both hosts can claim general work. In the local Eutropia host configuration set the top-level provides list to `["macos"]` on the Mac or `["fedora"]` on Fedora. The smoke and final build rows require the matching platform.
 
-| First work | Owns | What it unlocks |
-| --- | --- | --- |
-| jsonl | Recipe input | Prepared Congress documents with original IDs, fields and custody |
-| select | Pure record selection | Full counts, metadata filters and bounded literal hits for Congress and QUIC |
-| replay | Pure research verification | Detect a changed report by reproducing committed rounds against a pinned snapshot |
-| package | Layer checks | Verify a portable corpus before installation without writing a store |
-| REVIEW-audit-breadth-1 | First audit | Check the four contracts, negative cases and line counts together |
-| wire | Host and CLI | Expose the four operations to a user |
-| groups | Record selection | Full group counts, paging and missing metadata |
-| report | Research | Reopen evidence before producing a local report |
-| drb-inputs | Evaluation | Project only the frozen prompts into a task list |
-| REVIEW-audit-breadth-2 | Interface audit | Check the CLI and all three independent interfaces |
-| demo-cli | Host and CLI | Rehearse the demo across a package install and changed revision |
-| drb-pairs | Evaluation | Reject a partial or incomparable set before scoring |
-| REVIEW-audit-parity-1 | Rehearsal audit | Reproduce both paths and document remaining gaps |
-| REVIEW-spikes | Independent baseline audit | Test the original four cases even while coding rows are leased |
-
-The first review unlocks four independent owners. The second unlocks two. The baseline review needs no new implementation and cannot reset the four-unit audit counter. All product I/O stays in adapters and the host. Python under quality/rewrite is for offline evaluation only. The frozen [acceptance cases](../../../quality/rewrite/acceptance.toml) define the target. Live product models, external data and benchmark spending stay out of this queue.
+The queue runs four independent implementation rows per audit. The second rehearsal includes joins and refresh. Independent reviews inventory available inputs, verify the architectural baseline, check control execution and holdout isolation, and rehearse clean installs before the freeze. The [case registry](../../../quality/rewrite/acceptance.toml) defines the behavior. Only a supervisor with specific authority runs restricted trials. Product I/O stays in adapters and the host.
 
 ## Evidence for a case
 
@@ -47,6 +30,8 @@ For a DRB pass, include the pinned `control` SHA and ordered `tasks`, plus `equa
 Use these commands at the repository root. The queue check reads local files. The compiler and tests require no inference server.
 
 ```sh
+python3 quality/rewrite/route.py
+python3 -m unittest discover -s quality/rewrite
 eutropia queue check ralph/next/ceek-breadth --json
 eutropia prompt ralph/next/ceek-breadth replay
 cargo xtask rewrite
