@@ -1866,8 +1866,12 @@ fn report_and_plan(report: &Path, plan: &Path) -> anyhow::Result<(Run, Plan)> {
     Ok((from_file(report)?, from_file(plan)?))
 }
 
-/// Resolve a path lexically and through its nearest existing ancestor so a
-/// symlink or `..` cannot leave an allowed root.
+/// Resolve a path the way the operating system will open it, so a symlink
+/// or `..` cannot leave an allowed root. Components are taken left to right
+/// and each existing prefix is canonicalized, so a symlink is followed before
+/// a later `..` applies: `allowed/link/..` is the parent of the link's target,
+/// not `allowed` (rewrite/audits/clients.md B2). Past the first missing
+/// component no symlink can exist yet, so the rest is resolved lexically.
 fn normalized(path: &Path) -> HostResult<PathBuf> {
     let joined = if path.is_absolute() {
         path.to_path_buf()
@@ -1876,35 +1880,24 @@ fn normalized(path: &Path) -> HostResult<PathBuf> {
             .context("current directory")?
             .join(path)
     };
-    let mut lexical = PathBuf::new();
+    let mut resolved = PathBuf::new();
+    let mut exists = true;
     for component in joined.components() {
         match component {
             Component::CurDir => {}
             Component::ParentDir => {
-                lexical.pop();
+                resolved.pop();
             }
-            _ => lexical.push(component.as_os_str()),
+            _ => {
+                resolved.push(component.as_os_str());
+                if exists {
+                    match fs::canonicalize(&resolved) {
+                        Ok(canonical) => resolved = canonical,
+                        Err(_) => exists = false,
+                    }
+                }
+            }
         }
     }
-    let mut current = lexical.clone();
-    let mut suffix = Vec::new();
-    loop {
-        if let Ok(canonical) = fs::canonicalize(&current) {
-            let mut resolved = canonical;
-            for part in suffix.iter().rev() {
-                resolved.push(part);
-            }
-            return Ok(resolved);
-        }
-        match (
-            current.file_name().map(|name| name.to_os_string()),
-            current.parent(),
-        ) {
-            (Some(name), Some(parent)) if !parent.as_os_str().is_empty() => {
-                suffix.push(name);
-                current = parent.to_path_buf();
-            }
-            _ => return Ok(lexical),
-        }
-    }
+    Ok(resolved)
 }

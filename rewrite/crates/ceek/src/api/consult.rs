@@ -1570,6 +1570,9 @@ pub struct ExploreProjection {
     pub matched: usize,
     pub missing: usize,
     pub fields: Vec<ExploreField>,
+    /// Every distinct group before `limit`; `groups` may be shorter. Zero
+    /// when no `by` field was asked for.
+    pub total_groups: usize,
     pub groups: Vec<ExploreGroup>,
     pub documents: Vec<ExploreDocument>,
     pub delta: Option<RevisionDelta>,
@@ -1580,6 +1583,7 @@ struct ExploreParts {
     matched: usize,
     missing: usize,
     fields: Vec<ExploreField>,
+    total_groups: usize,
     groups: Vec<ExploreGroup>,
     documents: Vec<ExploreDocument>,
 }
@@ -1617,10 +1621,11 @@ fn explore_parts(
             documents,
         })
         .collect();
-    let (matched, missing, groups) = match grouped {
+    let (matched, missing, total_groups, groups) = match grouped {
         Some(grouped) => (
             grouped.matched,
             grouped.missing,
+            grouped.total_groups,
             grouped
                 .counts
                 .into_iter()
@@ -1631,7 +1636,7 @@ fn explore_parts(
                 })
                 .collect(),
         ),
-        None => (selection.total, 0, Vec::new()),
+        None => (selection.total, 0, 0, Vec::new()),
     };
     let by_id: BTreeMap<&str, &Document> = snapshot
         .documents()
@@ -1656,6 +1661,7 @@ fn explore_parts(
         matched,
         missing,
         fields: fields_out,
+        total_groups,
         groups,
         documents,
     })
@@ -1694,15 +1700,19 @@ pub fn explore_projection(
     let store = Store::new(root);
     let target = open_at(&store, at)?;
     let parts = explore_parts(&target, fields, contains, by, limit)?;
+    // The delta compares every match and every group, never two pages: an ID
+    // that only moved past `limit` is still held, and a limited view cannot
+    // prove its absence (rewrite/audits/clients.md B1).
     let delta = match since {
         Some(from) => {
             let old = store.open(from)?;
-            let old_parts = explore_parts(&old, fields, contains, by, limit)?;
+            let old_all = explore_parts(&old, fields, contains, by, usize::MAX)?;
+            let new_all = explore_parts(&target, fields, contains, by, usize::MAX)?;
             Some(diff_fingerprints(
                 from,
                 target.reference(),
-                explore_fingerprints(&old_parts)?,
-                explore_fingerprints(&parts)?,
+                explore_fingerprints(&old_all)?,
+                explore_fingerprints(&new_all)?,
             ))
         }
         None => None,
@@ -1714,6 +1724,7 @@ pub fn explore_projection(
         matched: parts.matched,
         missing: parts.missing,
         fields: parts.fields,
+        total_groups: parts.total_groups,
         groups: parts.groups,
         documents: parts.documents,
         delta,

@@ -16,7 +16,11 @@ use ceek_research::{Budget, DraftClaim, JudgeDecision, ProposedSubquestion, Ques
 use corpus_protocol::{CorpusRef, Fact, Query, Read, SemanticSupport};
 use serde::Serialize;
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+};
 
 fn write_json(path: &Path, value: &impl Serialize) {
     fs::write(path, serde_json::to_vec(value).unwrap()).unwrap();
@@ -1281,6 +1285,135 @@ fn projections_have_stable_ids_and_revision_deltas() {
         )
         .unwrap_err();
     assert!(matches!(err, HostError::Operation(_)), "{err:?}");
+}
+
+/// rewrite/audits/clients.md B2: the operating system follows a symlink
+/// before a later `..`, so path authorization must too. `allowed/link` points
+/// to `outside/deep`, and `allowed/link/../secret-root` opens
+/// `outside/secret-root`.
+#[cfg(unix)]
+#[test]
+fn parent_after_a_symlink_cannot_leave_an_allowed_root() {
+    let temp = tempfile::tempdir().unwrap();
+    let base = temp.path().canonicalize().unwrap();
+    let allowed = base.join("allowed");
+    let outside = base.join("outside");
+    fs::create_dir_all(allowed.join("sub")).unwrap();
+    fs::create_dir_all(outside.join("deep")).unwrap();
+    let record =
+        [json!({"id":"doc-a","content":"Record A cost £10","url":"https://example.test/a"})];
+    build_root(
+        &outside.join("secret-root"),
+        "secret",
+        &[],
+        &default_fields(),
+        &record,
+    );
+    let (_, inside_pin) = build_root(
+        &allowed.join("inside-root"),
+        "inside",
+        &[],
+        &default_fields(),
+        &record,
+    );
+    std::os::unix::fs::symlink(outside.join("deep"), allowed.join("link")).unwrap();
+    std::os::unix::fs::symlink(allowed.join("inside-root"), allowed.join("alias")).unwrap();
+    let read = reader(&allowed);
+    let progress = |root: PathBuf| read.dispatch(PROTOCOL_VERSION, Request::Progress { root });
+
+    for escape in [
+        outside.join("secret-root").join("store"),
+        allowed.join("link/../secret-root/store"),
+        allowed.join("link/../secret-root/./store"),
+        allowed.join("sub/../link/../secret-root/store"),
+    ] {
+        let denied = progress(escape.clone()).unwrap_err();
+        assert!(
+            matches!(denied, HostError::PathDenied { .. }),
+            "{escape:?}: {denied:?}"
+        );
+    }
+    // Positive controls: a lexical `..` that stays inside, and a symlink whose
+    // target is inside, are still authorized and reach the held corpus.
+    for inside in [
+        allowed.join("sub/../inside-root/store"),
+        allowed.join("alias/store"),
+        allowed.join("link/../../allowed/inside-root/store"),
+    ] {
+        let reply = progress(inside.clone()).unwrap_or_else(|e| panic!("{inside:?}: {e:?}"));
+        assert!(
+            serde_json::to_string(&reply)
+                .unwrap()
+                .contains(&inside_pin.revision),
+            "{inside:?}"
+        );
+    }
+}
+
+/// rewrite/audits/clients.md B1: a document that only moves off a limited
+/// explore page is still held, so the revision delta must not list it as
+/// removed, and the projection must say how many groups the page cut off.
+#[test]
+fn explore_delta_over_a_limited_page_keeps_held_documents() {
+    let temp = tempfile::tempdir().unwrap();
+    let cwd = temp.path();
+    let root = cwd.join("store-root");
+    let record = |n: usize| {
+        json!({
+            "id": format!("doc-{n:02}"),
+            "content": format!("Record {n} cost £{n}"),
+            "url": format!("https://example.test/{n}"),
+            "bucket": format!("bucket-doc-{n:02}"),
+        })
+    };
+    let first: Vec<Value> = (1..=12).map(record).collect();
+    let (recipe, pin1) = build_root(&root, "paged", &[], &default_fields(), &first);
+    let second: Vec<Value> = (0..=12).map(record).collect();
+    let records_path = root.join("records2.jsonl");
+    write_records(&records_path, &second);
+    let docs = recipe.sources(&records_path).unwrap();
+    let pin2 = Store::new(root.join("store"))
+        .build(&recipe, docs)
+        .unwrap()
+        .reference()
+        .clone();
+
+    let explore = |at: &CorpusRef, since: Option<CorpusRef>| match reader(cwd)
+        .dispatch(
+            PROTOCOL_VERSION,
+            Request::Explore {
+                root: root.join("store"),
+                at: Some(at.clone()),
+                since,
+                fields: BTreeMap::new(),
+                contains: None,
+                by: Some("bucket".into()),
+                limit: 10,
+            },
+        )
+        .unwrap()
+    {
+        Reply::Explore(explore) => explore,
+        _ => panic!("expected explore"),
+    };
+    let before = explore(&pin1, None);
+    assert_eq!(before.groups.len(), 10);
+    assert_eq!(before.total_groups, 12);
+    let after = explore(&pin2, Some(pin1.clone()));
+    assert_eq!((after.matched, after.documents.len()), (13, 10));
+    assert_eq!((after.groups.len(), after.total_groups), (10, 13));
+    assert_eq!(after.documents[0].document, "doc-00");
+    let delta = after.delta.as_ref().expect("explore delta");
+    assert!(delta.removed.is_empty(), "{delta:?}");
+    assert!(delta.added.contains(&"document:doc-00".into()), "{delta:?}");
+    assert!(
+        delta.added.contains(&"group:bucket:bucket-doc-00".into()),
+        "{delta:?}"
+    );
+    assert!(
+        !delta.changed.contains(&"document:doc-10".into()),
+        "{delta:?}"
+    );
 }
 
 #[test]
