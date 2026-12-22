@@ -1,0 +1,52 @@
+# From the queue to 17 passes
+
+[Done v1](DONE.md) fixes the denominator. Run `scripts/ceek-workers progress` to see landed work and the separate scores per revision. The [live queue](https://github.com/alexsbryan/ceek/blob/eutropia/ceek-breadth/ralph/next/ceek-breadth/STATE.md) holds assignments and landings. [Milestones](milestones.toml) group the work and assign every final proof once. Rows measure delivered scope, with no time estimate implied.
+
+## Working backwards
+
+The [registry](acceptance.toml) supplies all required inputs, behaviors and rejection tests. The table identifies the main producers and the final reviewer suffix after `REVIEW-cert-`. All final reviews depend on `REVIEW-pin`. Independent baseline reviews identify gaps and never transfer credit to a later revision.
+
+| Check | Main work and proof | Reviewer | Additional prerequisite |
+| --- | --- | --- | --- |
+| falkirk | demo-cli, demos · rebuild five raw documents, reopen four facts and reject a wrong amount on a real span | offline | |
+| reuse | replay, wire, estate, demos · interrupt, resume once and refuse a forged checkpoint before writes | offline | |
+| revision | refresh, history, actions, demos · preserve old bytes across content and metadata changes, recover every promotion fault | offline | |
+| reader | identity, graph, demos · run model reading, reopen Wessex without inference, reject stale resolution | documents | data |
+| quic | select, links, quic · map mail to minutes and trace three decisions without converting a sample into absence | records | data |
+| llama | retrieval, align, llama · reproduce pinned search, mismatches and cited defaults | records | data |
+| congress | jsonl, groups, links, congress · match pinned totals and the speech-to-trade join, including missing values | records | data |
+| cityhall | refresh, links, cityhall · replay nine feeds twice and flag missing feeds | records | data |
+| sep | graph, sentences, sep · check frozen graph totals and fresh source-level readings | documents | data |
+| mail | identity, graph, mail · separate speakers across all mailboxes and keep keys out of inference | documents | data |
+| portability | package, retrieval, portable, portability · validate permitted layers independently, reinstall and compare exact reads and recall | portability | data |
+| clients | dispatch, actions, endpoints, http, sessions, pages, app, clients · compare four clients, three live views and permission failures | clients | |
+| research | gaps, estate, acquisition, questions, investigate, research · verify the six drills, budgets, citations and live web run | research | web |
+| drb1 | drb-inputs, drb-pairs, flight, drbone · all ten paired tasks, RACE, pooled FACT, coverage and unknown rate | drb1 | drb1 |
+| drb2 | drb-inputs, drb-pairs, flight, drbtwo · eight paired draws, calibrated TotalScore, blocked rate and separate Perplexity interval | drb2 | drb2 |
+| architecture | REVIEW-boundaries, matrix · trace shipped commands, Wasm cores, replay, pinned reads, reinstall and tamper refusal | architecture | |
+| release | releasecheck, matrix · root gate, locked binaries, empty-root demos and both damage controls on both systems | release | both builds and architecture |
+
+## What runs together
+
+1. The Mac takes two lanes and Fedora takes one. Four independent implementation rows feed each integration audit. One owner touches a shared file at a time. Reviews of inputs, boundaries, control execution and benchmark isolation can overlap the early batches. Two OS-specific rehearsals can overlap the runner audit. Some integration steps serialize by design.
+2. The first 67 rows cover implementation, offline runners and qualification. `REVIEW-pin` freezes the clean commit and tree after all blocking defects are resolved. Keep that exact source for both platform builds and all judgments. The pin is row 68 on the initial plan.
+3. The Mac and Fedora build in parallel with the offline, architecture and client reviews. Release review follows both builds and architecture. These steps can reach 74 of 85 rows and six of 17 checks without restricted trials. The four grants can proceed separately as soon as the pin lands.
+4. The data trial unlocks eight checks, web one and each DRB suite one. Six independent reviews cover these 11 checks. `REVIEW-close` runs the final verification. Ship and merge decisions remain with the operator.
+
+## Freeze and trial handoff
+
+Record full lowercase Git hashes in `quality/rewrite/candidate.toml` as `revision` and `tree`, plus the qualification command and result. In every later lane verify the pinned tree and diff against it. Run candidate commands on that exact source, using a disposable clean copy when necessary. Never switch the lane's checkout. After the freeze only queue marks, the pin, the two build records, the four approved summaries, the named receipts and the completion report may change.
+
+Each `rewrite/audits/build-<os>.toml` records `revision`, `binary_sha256`, platform, architecture, commands, install and refusal evidence. Keep the binaries and raw artifacts outside Git. Use the actual target machine. A rehearsal is insufficient.
+
+Each `HUMAN-<trial>` asks for a scoped operator decision. The supervisor presents the exact inputs, rights, destinations, cost limits, judge and outputs that apply. After approval the supervisor runs the pinned handoff driver outside worker sessions. Commit only the permitted summary to `quality/rewrite/evidence/<trial>.toml` with `revision`, `artifact_sha256`, scope, grant reference, commands, results and reproducible evidence references. Use 64 lowercase hexadecimal digits for SHA-256. No secrets, restricted material or raw holdouts. The operator closes that row after the summary is available. A denied or incomplete trial stays open without blocking unrelated reviews.
+
+For DRB, the registered history lives in the separate `commonwealth-ai` repository at the commit and root named in the registry. A worker clone of ceek alone will report it missing. The supervisor can verify those Git objects locally and check the DRB-I prompt digest before a run. The DRB-II task and rubric file is a separate external input. Keep scorers and holdouts outside the product. Use the pinned current ceek control from the registry, matched budgets, full paired audited finals and the exact comparisons in Done v1. No payment, external access or distribution is authorized by this plan.
+
+## Verification and repairs
+
+Run `eutropia queue check ralph/next/ceek-breadth --json` and `python3 quality/rewrite/route.py` against the local plan before publishing. The second checks dependencies, audit spacing, overlapping writers, platform requirements, trial gates and receipt assignments. Run `python3 -m unittest discover -s quality/rewrite` for the planted failures.
+
+Each final reviewer replaces only the assigned [receipts](../../ralph/next/ceek-breadth/README.md#evidence-for-a-case) with fresh evidence on the pin. Inspect the linked artifacts and recompute the result. At the landed queue tip run `python3 quality/rewrite/route.py --signoff`. It checks committed records, scope drift and the one-revision score. It cannot judge the underlying evidence. Keep failures and missing checks visible.
+
+If a requirement fails, stop its dependent review and send the director a minimal reproducer. Add a bounded repair and re-audit before freezing. If the source changes after pinning, preserve previous evidence in Git, issue a new pin and repeat both builds, affected grants and all 17 reviews on that revision. Add replacement rows and update milestone and reviewer assignments together. Keep the v1 criteria fixed.

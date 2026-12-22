@@ -41,9 +41,10 @@ impl Recipe {
         )?)
     }
     /// Read a directory of Markdown files, or one explicit `.jsonl` file whose
-    /// records carry `id`, `content` and `url`. Other scalar record fields become
-    /// metadata; missing required fields, nested fields and duplicate IDs are
-    /// refused with the record's line number.
+    /// records carry `id`, `content` and `url`. Other string, bool and integer
+    /// fields become metadata, kept as written. Missing or blank required fields,
+    /// nested fields, repeated keys, numbers that are not exact integers and
+    /// duplicate IDs are refused with the record's line number.
     pub fn sources(&self, dir: &Path) -> Result<Vec<Document>> {
         let meta = fs::metadata(dir).with_context(|| format!("source {}", dir.display()))?;
         if meta.is_file() {
@@ -118,9 +119,17 @@ impl Recipe {
             let record = value
                 .as_object()
                 .ok_or_else(|| bad("record is not an object".into()))?;
+            // `serde_json::Map` keeps only the last of a repeated key, so the
+            // line is read again for its keys in source order.
+            let Keys(keys) =
+                serde_json::from_str(line).map_err(|e| bad(format!("invalid JSON: {e}")))?;
+            let mut names = std::collections::BTreeSet::new();
+            if let Some(key) = keys.iter().find(|k| !names.insert(k.as_str())) {
+                return Err(bad(format!("duplicate key {key}")));
+            }
             let required = |key: &str| -> Result<&str> {
                 match record.get(key) {
-                    Some(serde_json::Value::String(s)) if !s.is_empty() => Ok(s),
+                    Some(serde_json::Value::String(s)) if !s.trim().is_empty() => Ok(s),
                     Some(serde_json::Value::String(_)) => Err(bad(format!("empty {key}"))),
                     Some(_) => Err(bad(format!("{key} is not a string"))),
                     None => Err(bad(format!("missing {key}"))),
@@ -136,7 +145,16 @@ impl Recipe {
                 }
                 let scalar = match value {
                     serde_json::Value::String(s) => s.clone(),
-                    serde_json::Value::Number(n) => n.to_string(),
+                    // serde_json reads a token with a fraction or exponent, and
+                    // an integer outside i64/u64, as f64, whose rendering is not
+                    // the source text (`1e2` -> `100.0`). An integer it keeps
+                    // as i64/u64 renders back to the same digits.
+                    serde_json::Value::Number(n) if n.is_i64() || n.is_u64() => n.to_string(),
+                    serde_json::Value::Number(_) => {
+                        return Err(bad(format!(
+                            "number field {key} is not an exact integer; quote it as a string"
+                        )));
+                    }
                     serde_json::Value::Bool(b) => b.to_string(),
                     serde_json::Value::Null => {
                         return Err(bad(format!("field {key} has no scalar value")));
@@ -192,6 +210,27 @@ impl Recipe {
             ontology: &self.ontology,
             rules,
         })
+    }
+}
+/// The keys of one JSON object, repeats included, in source order.
+struct Keys(Vec<String>);
+impl<'de> Deserialize<'de> for Keys {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct Visit;
+        impl<'de> serde::de::Visitor<'de> for Visit {
+            type Value = Keys;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a JSON object")
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Keys, A::Error> {
+                let mut keys = Vec::new();
+                while let Some((key, serde::de::IgnoredAny)) = map.next_entry::<String, _>()? {
+                    keys.push(key);
+                }
+                Ok(Keys(keys))
+            }
+        }
+        d.deserialize_map(Visit)
     }
 }
 pub(crate) struct Patterns<'a> {
