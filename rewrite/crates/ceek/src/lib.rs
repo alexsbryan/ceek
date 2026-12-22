@@ -5,6 +5,7 @@ pub mod api;
 pub mod history;
 pub mod investigate;
 pub mod model;
+pub mod sessions;
 use anyhow::{Context, Result, ensure};
 use ceek_corpus::{Snapshot, Store};
 use ceek_research::{Plan, ResearchPort, Run};

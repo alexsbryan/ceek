@@ -1,4 +1,7 @@
 #![forbid(unsafe_code)]
+// The adapter exposes a public surface for tests and later integration rows.
+#[allow(dead_code)]
+mod http;
 use anyhow::{Context, Result, ensure};
 use ceek::api::{Capability, CitationInput, ExportGrant, Host, PROTOCOL_VERSION, Reply, Request};
 use clap::{Parser, Subcommand};
@@ -228,6 +231,12 @@ enum Operation {
     },
     /// Inspect a correction journal after refresh.
     Corrections { journal: PathBuf },
+    /// Serve the typed host over loopback HTTP until stopped.
+    Serve {
+        /// Loopback address to bind, for example 127.0.0.1:9842.
+        #[arg(long, default_value = "127.0.0.1:9842")]
+        bind: String,
+    },
 }
 
 fn pin_file(path: Option<&PathBuf>) -> Result<Option<CorpusRef>> {
@@ -269,6 +278,25 @@ fn required_root(root: &Option<PathBuf>) -> Result<PathBuf> {
 }
 fn main() -> Result<()> {
     let cli = Cli::parse();
+    if let Operation::Serve { bind } = &cli.command {
+        let addr: std::net::SocketAddr = bind
+            .parse()
+            .with_context(|| format!("bind address must be HOST:PORT: {bind}"))?;
+        let capability = if cli.read_only {
+            Capability::ReadOnly
+        } else {
+            Capability::Writer
+        };
+        let mut host = Host::new(capability);
+        host.allow_root(std::env::current_dir().context("current directory")?);
+        if let Some(root) = &cli.root {
+            host.allow_root(root);
+        }
+        let server = http::LoopbackServer::bind(addr, host, http::ServerOptions::default())
+            .context("bind loopback HTTP")?;
+        server.serve(&http::Cancellation::new())?;
+        return Ok(());
+    }
     let root = cli.root.clone();
     let request = match cli.command {
         Operation::Capabilities => Request::Capabilities,
@@ -486,6 +514,7 @@ fn main() -> Result<()> {
             root: required_root(&root)?,
             journal,
         },
+        Operation::Serve { .. } => unreachable!("serve handled before request construction"),
     };
     let capability = if cli.read_only {
         Capability::ReadOnly
