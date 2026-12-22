@@ -1151,11 +1151,8 @@ fn acquisition_step(
         }
         let can_search = cursor.external_searches > 0 && cursor.target_index < targets.len();
         if can_search {
-            let gap = gaps.get(cursor.target_index).cloned();
             let skip = cursor.target_index >= surveyed
-                || gap
-                    .as_deref()
-                    .is_none_or(|gap| gap.contains("search budget exhausted"));
+                || !searchable_gap(&targets[cursor.target_index], &gaps);
             if skip {
                 cursor.target_index += 1;
                 continue;
@@ -1213,6 +1210,27 @@ fn acquisition_step(
         update_parent_pins(state);
         return Ok(Step::AcquisitionDone { round });
     }
+}
+
+/// Whether `Estate::follow_up` left `target` with a gap a web search may
+/// close. `follow_up` lists gaps only for unresolved targets, so the gap is
+/// found by the target's scope, never by its position in the plan (audit
+/// REVIEW-audit-research, finding B1). The prefix follows the crate-private
+/// `ceek_research::gaps::scope`: the field, then ` subject {s:?}`, then
+/// ` value {v:?}`, then `:`. If that format changes, no gap matches and
+/// `web_search_goes_to_the_gap_not_the_target_at_its_position` fails.
+fn searchable_gap(target: &Query, gaps: &[String]) -> bool {
+    let mut key = target.field.clone();
+    if let Some(subject) = &target.subject {
+        key.push_str(&format!(" subject {subject:?}"));
+    }
+    if let Some(value) = &target.value {
+        key.push_str(&format!(" value {value:?}"));
+    }
+    key.push(':');
+    gaps.iter()
+        .find(|gap| gap.starts_with(&key))
+        .is_some_and(|gap| !gap.contains("search budget exhausted"))
 }
 
 fn acquisition_error(error: AcquisitionError) -> Refusal {
@@ -1603,6 +1621,9 @@ fn verify_state(state: &State, dir: &Path, sources: &[LocalSource<'_>]) -> Resul
                 .ok_or_else(|| invalid("committed search target out of range"))?;
             if &search.query != target || search.hits.len() > state.config.search_limit {
                 return Err(invalid("committed search does not match its plan target"));
+            }
+            if !searchable_gap(target, &child.outcome.gaps) {
+                return Err(invalid("committed search target had no gap"));
             }
             total_searches += 1;
         }

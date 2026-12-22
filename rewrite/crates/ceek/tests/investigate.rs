@@ -1187,3 +1187,185 @@ fn constrained_target_from_personal_source_requires_personal_release() {
     assert_eq!(state.parent.budget, config.budget);
     assert!(state.failure.is_none());
 }
+
+/// Rewrite the run's checkpoint with a recomputed digest, so only replay can
+/// refuse the edit.
+fn forge_checkpoint(run_dir: &Path, edit: impl FnOnce(&mut ceek::investigate::State)) {
+    let path = run_dir.join(CHECKPOINT_FILE);
+    let mut checkpoint: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let mut state: ceek::investigate::State =
+        serde_json::from_value(checkpoint["state"].clone()).unwrap();
+    edit(&mut state);
+    let checksum = format!("{:x}", Sha256::digest(serde_json::to_vec(&state).unwrap()));
+    checkpoint["state"] = serde_json::to_value(&state).unwrap();
+    checkpoint["checksum"] = json!(checksum);
+    fs::write(&path, serde_json::to_vec(&checkpoint).unwrap()).unwrap();
+}
+
+fn two_origin_cost(dir: &Path) -> Snapshot {
+    build_local(
+        dir,
+        "estate",
+        &[
+            ("doc-a", "Record A cost £10", "https://local.test/a"),
+            ("doc-b", "Record B cost £10", "https://local.test/b"),
+        ],
+    )
+}
+
+/// Audit REVIEW-audit-research finding B1: the estate lists gaps only for
+/// unresolved targets, so a target's gap is found by its scope. With the
+/// first target answered locally, the one web search goes to the second.
+/// Replay refuses a committed search on a target that had no gap, and a
+/// forged acquisition debit (finding 2).
+#[test]
+fn web_search_goes_to_the_gap_not_the_target_at_its_position() {
+    let temp = tempfile::tempdir().unwrap();
+    let local = two_origin_cost(&temp.path().join("estate"));
+    let port = Port(&local);
+    let sources = local_sources(&port, Custody::Personal);
+    let model = ScriptedModel::auto(
+        vec![
+            subquestion("sq-cost", "Cost?", vec![Query::field("record.cost")]),
+            subquestion("sq-fee", "Fee?", vec![Query::field("record.fee")]),
+        ],
+        &[
+            ("d-cost", "sq-cost", "record.cost"),
+            ("d-fee", "sq-fee", "record.fee"),
+        ],
+    );
+    let judge = ScriptedJudge::supported();
+    let mut config = base_config("What were the cost and fee?");
+    config.budget = Budget {
+        searches: 6,
+        fetches: 4,
+        rounds: 2,
+    };
+    let fake = FakeTransport::new([
+        Reply::Response(response(
+            200,
+            &[],
+            &search_json(&["https://docs.example.test/fee"]),
+        )),
+        Reply::Response(response(
+            200,
+            &[("Content-Type", "text/plain")],
+            "External record fee £55".as_bytes(),
+        )),
+    ]);
+    let mut acq = Acquirer::new(
+        provider(),
+        Box::new(fake.clone()),
+        Some(grant(ReleaseClass::PublicWeb)),
+        acquisition(2, 2),
+    )
+    .unwrap();
+    let run_dir = temp.path().join("run");
+    let mut inv = Investigation::begin(&run_dir, config, &sources).unwrap();
+    let status = inv
+        .run(&sources, &model, Some(&judge), &mut acq, None, |_| false)
+        .unwrap();
+    assert!(status.finished);
+    let state = inv.state();
+    let child = &state.children[0];
+    assert_eq!(
+        child.outcome.child.plan.targets[0],
+        Query::field("record.cost")
+    );
+    assert_eq!(child.outcome.gaps.len(), 1, "{:?}", child.outcome.gaps);
+    assert!(child.outcome.gaps[0].starts_with("record.fee:"));
+    let searched: Vec<_> = child.searches.iter().map(|s| s.query.clone()).collect();
+    assert_eq!(searched, vec![Query::field("record.fee")]);
+    assert_eq!(child.searches[0].target, 1);
+    assert_eq!(child.fetches.len(), 1);
+    assert!(
+        !child.fetches[0].rows.is_empty(),
+        "the fetched page answers the fee"
+    );
+    assert_eq!(fake.count(), 2);
+    let report = inv.export(&sources, &temp.path().join("export")).unwrap();
+    inv.verify_report(&sources, &report).unwrap();
+    drop(inv);
+    let original = fs::read(run_dir.join(CHECKPOINT_FILE)).unwrap();
+
+    // A committed search moved onto the locally answered target.
+    forge_checkpoint(&run_dir, |state| {
+        let search = &mut state.children[0].searches[0];
+        search.target = 0;
+        search.query = Query::field("record.cost");
+    });
+    let inv = Investigation::resume(&run_dir, &sources).unwrap();
+    let error = inv.verify(&sources).unwrap_err();
+    assert!(error.to_string().contains("had no gap"), "{error}");
+    drop(inv);
+
+    // A forged acquisition debit.
+    fs::write(run_dir.join(CHECKPOINT_FILE), &original).unwrap();
+    forge_checkpoint(&run_dir, |state| {
+        state.acquisition_spent = AcquisitionBudget::default();
+    });
+    let inv = Investigation::resume(&run_dir, &sources).unwrap();
+    let error = inv.verify(&sources).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("acquisition debits do not match"),
+        "{error}"
+    );
+    assert!(
+        inv.export(&sources, &temp.path().join("forged-export"))
+            .is_err()
+    );
+}
+
+/// Audit REVIEW-audit-research finding 2: a run paused after its first judge
+/// call refuses a different judge on resume and calls it zero times.
+#[test]
+fn changed_judge_is_refused_on_resume() {
+    let temp = tempfile::tempdir().unwrap();
+    let local = two_origin_cost(&temp.path().join("estate"));
+    let port = Port(&local);
+    let sources = local_sources(&port, Custody::Personal);
+    let model = ScriptedModel::auto(
+        vec![subquestion(
+            "sq-cost",
+            "Cost?",
+            vec![Query::field("record.cost")],
+        )],
+        &[("d-cost", "sq-cost", "record.cost")],
+    );
+    let judge = ScriptedJudge::supported();
+    let run_dir = temp.path().join("run");
+    let mut inv =
+        Investigation::begin(&run_dir, base_config("What did the record cost?"), &sources).unwrap();
+    let mut acq = Acquirer::local_only();
+    let status = inv
+        .run(&sources, &model, Some(&judge), &mut acq, None, |step| {
+            matches!(step, Step::Judged { .. })
+        })
+        .unwrap();
+    assert!(status.paused && !status.finished);
+    assert_eq!(judge.calls.get(), 1);
+    drop(inv);
+
+    let other = ScriptedJudge::new("other-judge", JudgeMode::Supported);
+    let mut inv = Investigation::resume(&run_dir, &sources).unwrap();
+    let error = inv
+        .run(&sources, &model, Some(&other), &mut acq, None, |_| false)
+        .unwrap_err();
+    assert!(
+        error.to_string().contains("judge identity changed"),
+        "{error}"
+    );
+    assert_eq!(other.calls.get(), 0);
+    drop(inv);
+
+    let mut inv = Investigation::resume(&run_dir, &sources).unwrap();
+    let status = inv
+        .run(&sources, &model, Some(&judge), &mut acq, None, |_| false)
+        .unwrap();
+    assert!(status.finished);
+    assert_eq!(judge.calls.get(), 2, "one call per witness, each once");
+    let audit = inv.state().audit.as_ref().unwrap();
+    assert_eq!(audit.claims[0].claim.verdict, Verdict::Passed);
+}
