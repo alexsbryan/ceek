@@ -42,6 +42,22 @@ The [research audit](https://github.com/alexsbryan/ceek/blob/596229e95840a760a35
 3. Each RACE, FACT and TotalScore row must carry its original task ID, `arm`, `run_id` and `report_sha256` from the grading call. Match each to the validated ledger before calculating any verdict. Never derive the score identity by joining on task ID after grading. Use `score_frozen_drb1(ledger, instruments, manifest=None)` and `score_frozen_drb2(ledger, instruments, manifest=None)` with the existing instrument shapes and all required digests. Use the same validated records throughout. Keep the original metric math, require a real calibration instrument for DRB-II and recompute the historical competitor interval separately.
 4. On resume and certification recheck the actual artifacts and refuse mismatches, swaps, omitted bindings, non-finite values and duplicate keys. Never fall back to rehearsal scoring. Retain only a safe refusal description on error. The independent integrity review must reproduce a poisoned case and a valid control through every interface before the runner can land.
 
+## Qwen4 first
+
+On 2026-12-22 the operator chose the Qwen4 already running on Fedora for development and deferred any 27B run. This concerns research and grading only. Leave the worker and audit models alone. Never start, wake, reload or swap a model. Never route a missing model to a different provider.
+
+The supervisor can run [qwen4_smoke.py](qwen4_smoke.py) with a trusted historical checkout. Run one command at a time on Fedora. Use an interpreter with the historical dependencies (`requests` and `tqdm` for DRB-I, Python 3.14+ with `requests` for DRB-II). Each command sends one small synthetic example to the fixed local server on port 28081 and refuses if fewer than two slots look free. This check is advisory. It cannot reserve capacity. No worker runs these commands.
+
+```sh
+python3 -IB quality/rewrite/qwen4_smoke.py fact "$HISTORY"
+python3 -IB quality/rewrite/qwen4_smoke.py race "$HISTORY"
+python3 -IB quality/rewrite/qwen4_smoke.py drb2 "$HISTORY"
+```
+
+`HISTORY` points to the registered `research/deep-research` directory. FACT checks a changed number, RACE compares a complete answer to a fragment and DRB-II checks a present and an absent item. The probe uses the historical prompts and grading helpers. It produces no receipt. RACE's historical driver pins a different judge. Keep the Qwen4 rehearsal clearly labelled and never alias it to the historical judge.
+
+For a granted comparison, use identical generation settings and budgets across both arms. Save the audited final reports by hash so a later, separately authorized judge can regrade the same reports without repeating retrieval or generation. Keep judge, calibration, settings and results separate for each run. Report the full comparison first. Flag a close result if a primary score ties or omitting any one matched task pair changes a pass/fail decision. Recompute pooled FACT from the remaining counts. The diagnostic cannot confer credit. Flag invalid calibration separately. Never trigger a 27B run automatically.
+
 ## Freeze and trial handoff
 
 Record full lowercase Git hashes in `quality/rewrite/candidate.toml` as `revision` and `tree`, plus the qualification command and result. In every later lane verify the pinned tree and diff against it. Run candidate commands on that exact source, using a disposable clean copy when necessary. Never switch the lane's checkout. After the freeze only queue marks, the pin, the two build records, the four approved summaries, the named receipts and the completion report may change.
