@@ -7,6 +7,7 @@
 mod layers;
 mod recipe;
 mod refresh;
+pub mod retrieval;
 mod store;
 use anyhow::{Result, ensure};
 use corpus_protocol::{
