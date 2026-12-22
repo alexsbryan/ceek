@@ -1,4 +1,4 @@
-"""Optional ceek-breadth harness wrapper. Only delay the return of a successful done."""
+"""Optional ceek-breadth harness wrapper. Order handoffs after a recorded done."""
 
 import json
 import os
@@ -45,11 +45,13 @@ def status(executable):
 def main(executable, harness):
     started = time.monotonic()
     code = subprocess.call(harness)
-    if code or "EUTROPIA_RESULT" not in os.environ:
+    # Fedora's harness can exit 143 after the gate wrote done. Eutropia
+    # still lands that result. Keep its place in line and preserve the exit.
+    if code not in (0, 143) or "EUTROPIA_RESULT" not in os.environ:
         return code
     try:
         result = Path(os.environ["EUTROPIA_RESULT"])
-        if result.read_text().strip() == "done":
+        if result.is_file() and result.read_text().strip() == "done":
             # Two earlier slots at most. Keep five minutes of the queue's
             # 90-minute session in reserve even if the implementation took longer.
             deadline = min(time.monotonic() + 1800, started + 5100)

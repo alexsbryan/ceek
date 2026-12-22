@@ -74,3 +74,16 @@ class LandingTests(unittest.TestCase):
             result.write_text("done")
             with patch.dict(os.environ, EUTROPIA_RESULT=str(result)):
                 self.assertEqual(main(str(Path(base) / "missing"), [sys.executable, "-c", "pass"]), 0)
+
+    def test_terminated_harness_waits_only_for_a_recorded_done(self):
+        with tempfile.TemporaryDirectory() as base:
+            result = Path(base) / "sessions/control/result"
+            result.parent.mkdir(parents=True)
+            with patch.dict(os.environ, EUTROPIA_RESULT=str(result)):
+                for content in (None, "continue", "done"):
+                    if content:
+                        result.write_text(content)
+                    with patch("landing.handoff") as wait:
+                        code = main("unused", [sys.executable, "-c", "raise SystemExit(143)"])
+                        self.assertEqual(code, 143)
+                        self.assertEqual(wait.called, content == "done")
