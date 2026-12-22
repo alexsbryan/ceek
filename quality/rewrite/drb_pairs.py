@@ -83,7 +83,10 @@ Ledger JSONL
         digits.  It is required on every final DRB-II record and must match
         between paired arms.
 
-    An optional boolean ``budget_breach`` must be absent or ``false``.
+    An optional boolean ``budget_breach`` must be absent or ``false``.  No
+    non-finite number is accepted anywhere in a record, including conditions,
+    settings, calibration or extra fields, whether parsed from JSON (overflow
+    such as ``1e400``) or supplied in a mapping.
 
 Pairing and refusals
     ``pair_runs(suite, ledger, manifest=None)`` validates every record and
@@ -113,11 +116,13 @@ Frozen pairing
     ``report_sha256``.  For the separate DRB-II Perplexity arm,
     ``binary_sha256`` carries the frozen source artifact digest.  Each final
     ledger record must carry the matching ``binary_sha256`` and match every
-    frozen field for its exact arm and task, and every frozen identity must
-    have a final ledger record.  Absent or extra identities, swaps across tasks
-    or arms, changed digests and costs outside the trial vocabulary are
-    refused.  Each ledger record is parsed once, and the same pairing report
-    shape is returned.
+    frozen field for its exact arm and task.  Every ledger record identity must
+    appear in ``expected`` and every frozen identity must have a ledger record;
+    a skipped record leaves the pair incomplete while an absent record is a
+    binding refusal.  Absent or extra identities, swaps across tasks or arms,
+    changed digests, non-finite values and costs outside the trial vocabulary
+    are refused.  Each ledger record is parsed once, and the same pairing
+    report shape is returned.
 
 Report
     A complete call returns::
@@ -214,7 +219,9 @@ def _is_digest(value) -> bool:
 
 
 def _is_number(value) -> bool:
-    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+    if type(value) is int:
+        return value >= 0
+    return type(value) is float and math.isfinite(value) and value >= 0
 
 
 def _is_text(value) -> bool:
@@ -281,6 +288,36 @@ def _reject_constant(_value):
     raise _Failure("non-finite number")
 
 
+def _finite_float(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise _Failure("non-finite number")
+    return value
+
+
+def _check_finite(value, where: str) -> None:
+    stack = [value]
+    seen = set()
+    while stack:
+        item = stack.pop()
+        if type(item) is float:
+            if not math.isfinite(item):
+                raise _Failure(f"{where} contains a non-finite number")
+        elif isinstance(item, Mapping):
+            ident = id(item)
+            if ident not in seen:
+                seen.add(ident)
+                stack.extend(item.values())
+        elif isinstance(item, (list, tuple)):
+            ident = id(item)
+            if ident not in seen:
+                seen.add(ident)
+                stack.extend(item)
+        elif isinstance(item, (set, frozenset)):
+            for entry in item:
+                stack.append(entry)
+
+
 def _unique_object(pairs):
     result = {}
     for key, value in pairs:
@@ -298,6 +335,7 @@ def _parse_line(line: str, number: int) -> dict:
             line,
             object_pairs_hook=_unique_object,
             parse_constant=_reject_constant,
+            parse_float=_finite_float,
         )
     except _Failure as error:
         message = f"ledger line {number} {error.message}"
@@ -316,13 +354,20 @@ def _parse_line(line: str, number: int) -> dict:
     return record
 
 
+def _decode_ledger(data: bytes):
+    try:
+        return data.decode("utf-8"), None
+    except UnicodeDecodeError:
+        return None, "ledger is not valid UTF-8"
+
+
 def _load_records(ledger) -> list[tuple[int, Mapping]]:
     if isinstance(ledger, (str, os.PathLike)):
         data = Path(ledger).read_bytes()
-        try:
-            text = data.decode("utf-8")
-        except UnicodeDecodeError:
-            raise _Failure("ledger is not valid UTF-8") from None
+        text, error = _decode_ledger(data)
+        if error is not None:
+            data = None
+            raise _Failure(error)
         lines = text.split("\n")
         if lines and lines[-1] == "":
             lines.pop()
@@ -416,6 +461,7 @@ def _validate_record(
 ) -> dict:
     if not isinstance(raw, Mapping):
         raise _Failure(f"ledger line {number} must be an object")
+    _check_finite(raw, f"ledger line {number}")
     if raw.get("suite") != suite:
         raise _Failure(f"ledger line {number} suite does not match requested suite")
     task = raw.get("task")
@@ -667,6 +713,7 @@ def _expected_bindings(suite: str, expected, pinned: set[int]) -> dict:
             raise _Failure("duplicate expected identity")
         if not isinstance(value, Mapping):
             raise _Failure("expected value must be an object")
+        _check_finite(value, "expected entry")
         for field in _FROZEN_FIELDS:
             if field not in value:
                 raise _Failure(f"expected value is missing {field}")
@@ -707,14 +754,14 @@ def _pair_frozen_runs_impl(suite: str, ledger, manifest, expected) -> dict:
 
     matched = set()
     for (number, raw), entry in zip(loaded, entries):
-        if entry["status"] != "final":
-            continue
         key = (entry["arm"], entry["task"])
         if key not in bindings:
             raise _Failure(
                 f"ledger line {number} task {entry['task']} arm {entry['arm']} "
                 "has no frozen binding"
             )
+        if entry["status"] != "final":
+            continue
         binding = bindings[key]
         arm = entry["arm"]
         task = entry["task"]
@@ -754,11 +801,11 @@ def _pair_frozen_runs_impl(suite: str, ledger, manifest, expected) -> dict:
     for key in bindings:
         if key in matched:
             continue
-        if key in seen:
-            continue
         arm, task = key
+        if (task, arm) in seen:
+            continue
         raise _Failure(
-            f"frozen binding for task {task} arm {arm} has no final ledger record"
+            f"frozen binding for task {task} arm {arm} has no ledger record"
         )
     return _build_report(suite, validated_tasks, entries, seen)
 

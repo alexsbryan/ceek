@@ -9,7 +9,7 @@ import traceback
 import unittest
 from pathlib import Path
 
-from drb_pairs import pair_frozen_runs, pair_runs
+from drb_pairs import PairingError, pair_frozen_runs, pair_runs
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "quality/rewrite/drb_pairs.py"
@@ -768,6 +768,53 @@ class DrbFrozenPairTests(unittest.TestCase):
             rec["cost"] = {"searches": 2, "fetches": 1, "rounds": 1, "tokens": 2, "wall_s": 1.0, "spend": 0.1}
         report = pair_frozen_runs("drb1", self.write(allowed), None, expected=expected)
         self.assertTrue(report["complete"])
+
+    def test_non_finite_values_are_refused(self):
+        records = frozen_records("drb1")
+        expected = frozen_expected(records)
+        poisoned = copy.deepcopy(records)
+        for rec in poisoned:
+            rec["conditions"]["settings"]["temperature"] = float("inf")
+        for binding in expected.values():
+            binding["conditions"]["settings"]["temperature"] = float("inf")
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb1", poisoned, None, expected=expected)
+
+        overflow = self.write_text(
+            jsonl(records).replace('"temperature": 0', '"temperature": 1e400'),
+            "overflow.jsonl",
+        )
+        overflow_expected = frozen_expected(records)
+        for binding in overflow_expected.values():
+            binding["conditions"]["settings"]["temperature"] = float("inf")
+        with self.assertRaises(ValueError):
+            pair_frozen_runs("drb1", overflow, None, expected=overflow_expected)
+        with self.assertRaises(ValueError):
+            pair_runs("drb1", overflow, None)
+
+    def test_skipped_frozen_record_leaves_pair_incomplete(self):
+        records = frozen_records("drb1")
+        expected = frozen_expected(records)
+        skipped_task = DRB1_TASKS[0]
+        for rec in records:
+            if rec["arm"] == "current" and rec["task"] == skipped_task:
+                rec.clear()
+                rec.update(
+                    {
+                        "suite": "drb1",
+                        "task": skipped_task,
+                        "arm": "current",
+                        "run_id": f"current-drb1-{skipped_task}",
+                        "status": "skipped",
+                    }
+                )
+        with self.assertRaises(ValueError) as caught:
+            pair_frozen_runs("drb1", records, None, expected=expected)
+        self.assertIsInstance(caught.exception, PairingError)
+        self.assertEqual(
+            caught.exception.report["comparisons"]["current"]["missing"],
+            [skipped_task],
+        )
 
     def test_leaked_sentinel_diagnostics_are_refused_cleanly(self):
         records = frozen_records("drb1")
