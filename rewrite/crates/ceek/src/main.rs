@@ -96,10 +96,33 @@ enum Operation {
     },
     /// Verify a saved report against a separate plan at the report's pinned revision.
     VerifyRun { report: PathBuf, plan: PathBuf },
+    /// Count metadata groups across every match in the current pinned revision.
+    Groups {
+        /// Exact metadata match as KEY=VALUE; repeat for a conjunction.
+        #[arg(long = "field", value_name = "KEY=VALUE")]
+        fields: Vec<String>,
+        /// Case-sensitive literal that must occur in the document text.
+        #[arg(long)]
+        contains: Option<String>,
+        /// Metadata key to group matched documents by.
+        #[arg(long)]
+        by: String,
+        /// Number of groups to skip in key order.
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+        /// Maximum ordered groups returned; all-match totals are counted first.
+        #[arg(long)]
+        limit: usize,
+    },
+    /// Render a finished saved report as Markdown at the report's pinned revision.
+    RenderVerified { report: PathBuf, plan: PathBuf },
 }
 fn from_file<T: DeserializeOwned>(path: &Path) -> Result<T> {
     serde_json::from_slice(&std::fs::read(path).with_context(|| path.display().to_string())?)
         .with_context(|| format!("invalid {}", path.display()))
+}
+fn report_and_plan(report: &Path, plan: &Path) -> Result<(Run, Plan)> {
+    Ok((from_file(report)?, from_file(plan)?))
 }
 fn print(result: &impl Serialize) -> Result<()> {
     println!("{}", serde_json::to_string_pretty(result)?);
@@ -134,9 +157,14 @@ fn main() -> Result<()> {
         }
         Operation::VerifyRun { report, plan } => {
             let store = store(&root)?;
-            let run: Run = from_file(&report)?;
-            let plan: Plan = from_file(&plan)?;
+            let (run, plan) = report_and_plan(&report, &plan)?;
             print(&ceek::verify_run(&store, &run, &plan)?)
+        }
+        Operation::RenderVerified { report, plan } => {
+            let store = store(&root)?;
+            let (run, plan) = report_and_plan(&report, &plan)?;
+            print!("{}", ceek::render_verified(&store, &run, &plan)?);
+            Ok(())
         }
         Operation::Build {
             recipe,
@@ -261,6 +289,24 @@ fn main() -> Result<()> {
             let store = store(&root)?;
             let fields = metadata_fields(&fields)?;
             print(&ceek::select(&store, &fields, contains.as_deref(), limit)?)
+        }
+        Operation::Groups {
+            fields,
+            contains,
+            by,
+            offset,
+            limit,
+        } => {
+            let store = store(&root)?;
+            let fields = metadata_fields(&fields)?;
+            print(&ceek::groups(
+                &store,
+                &fields,
+                contains.as_deref(),
+                &by,
+                offset,
+                limit,
+            )?)
         }
     }
 }
