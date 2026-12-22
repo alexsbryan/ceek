@@ -8,10 +8,11 @@ impl Run {
     ///
     /// The run's charter must match `expected` and the port's pin. Every
     /// committed round is reconstructed from the port with [`Run::begin`] and
-    /// [`Run::advance`], then the whole value — rounds, claims, gaps, budgets
-    /// and finished state — is compared. A paused run must be an exact prefix
-    /// of that reconstruction; a finished run must reconstruct completely.
-    /// Saved claims and gaps are compared, never used as evidence.
+    /// [`Run::advance`], including each follow-up query's trigger, order, limit
+    /// and committed result, then the whole value — rounds, claims, gaps,
+    /// budgets and finished state — is compared. A paused run must be an exact
+    /// prefix of that reconstruction; a finished run must reconstruct
+    /// completely. Saved claims and gaps are compared, never used as evidence.
     ///
     /// ```compile_fail,E0432
     /// use ceek_corpus::Store;
