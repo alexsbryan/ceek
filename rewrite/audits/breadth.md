@@ -1,13 +1,18 @@
 # Audit: the four breadth contracts (REVIEW-audit-breadth-1)
 
-Audited at lane commit `872c9ca` on 2026-12-21. The audit covers the four
-unit commits in `ralph/next/ceek-breadth/STATE.md`. Paths are relative to
-`rewrite/crates/` unless they start at the repository root.
+Audited at lane commit `872c9ca` on 2026-12-21. The repair was re-audited at
+`382312d` the same day. The audit covers the four unit commits in
+`ralph/next/ceek-breadth/STATE.md`. Paths are relative to `rewrite/crates/`
+unless they start at the repository root.
 
-**Verdict: one blocking defect (B1, findings 1 and 2) in the JSONL unit.**
-`select`, `replay` and `package` meet their contracts. JSONL needs a repair
-before this review closes. The other findings are non-blocking and are
-routed to the rows that own the code involved.
+**Verdict: closed. All four contracts hold at `382312d`.** The first pass
+found one blocking defect in the JSONL unit (B1, findings 1 and 2). The
+director repaired it in `382312d`, which also fixed findings 3 and 5. The
+re-audit reran the reproducer and every line was refused. Three mutants
+planted in the repair were each caught by `jsonl`, and the four tests and
+`cargo xtask rewrite` passed (see "Re-audit of the B1 repair"). Findings
+4 and 6–9 do not block. They stay routed to the rows that own the code
+involved.
 
 ## Ledger
 
@@ -17,6 +22,7 @@ routed to the rows that own the code involved.
 | select | `c0b7dcf` | `ceek-records/src/lib.rs`, `ceek-records/src/select.rs`, `ceek/tests/select.rs` | `select(&[Document], &BTreeMap<String, String>, Option<&str>, usize) -> Result<Selection, Refusal>`; `Selection { pub total: usize, pub ids: Vec<String> }` | +74 / +146 | 2 of 2 mutants caught |
 | replay | `f457780` | `ceek-research/src/lib.rs`, `ceek-research/src/replay.rs`, `ceek/tests/replay.rs` | `Run::verify(&self, &impl ResearchPort, &Plan) -> Result<(), Refusal>` | +52 / +159 | 2 of 2 mutants caught |
 | package | `071a25a` | `ceek-corpus/src/store.rs`, `ceek-corpus/src/layers.rs`, `ceek/tests/package.rs` | `Store::verify_package(&Path, &CorpusRef) -> anyhow::Result<()>` (associated fn, no root, no lock) | +12 / +327 | 2 of 2 mutants caught |
+| jsonl repair (B1) | `382312d` | `ceek-corpus/src/recipe.rs`, `ceek/tests/jsonl.rs` (the jsonl row's own files) | unchanged; `.jsonl` now refuses repeated keys, non-integer numbers and blank `id`/`content`/`url` | +44−5 / +47−1 | 3 of 3 mutants caught |
 
 Line counts come from `git diff --numstat <c>^ <c>`, which matches each
 commit body. None of the commits touched a manifest or lockfile:
@@ -53,7 +59,7 @@ The tree was clean before `cargo xtask rewrite`.
 
 ## Findings
 
-### B1 (blocking): JSONL silently changes record values (findings 1 and 2)
+### B1 (blocking, repaired at `382312d`): JSONL silently changes record values (findings 1 and 2)
 
 **1. Duplicate keys in a record are resolved last-wins.** `jsonl_sources`
 parses each line into `serde_json::Value`, and its map keeps the last
@@ -70,8 +76,9 @@ congress records are all strings (`tutorial/congress/prep/src/main.rs:247-286`,
 `:362-390`), so this does not affect `case.congress`. It does affect any other
 prepared file.
 
-**3 (non-blocking, same file).** `id`, `content` and `url` consisting only of
-whitespace are accepted, because `validate` checks only `is_empty`.
+**3 (non-blocking, same file; repaired at `382312d`).** `id`, `content` and
+`url` consisting only of whitespace are accepted, because `validate` checks
+only `is_empty`.
 
 Reproducer: place this file at `rewrite/crates/ceek/tests/zz_audit_probe.rs`,
 then run `cargo test --locked --test zz_audit_probe -- --nocapture` from
@@ -129,7 +136,47 @@ feature, which keeps the source text. That is a manifest change and needs a
 director or operator decision. This audit recommends refusal: it is
 fail-closed, and the error tells the preparer how to fix the file.
 
+### Re-audit of the B1 repair (`382312d`)
+
+The director applied the smallest correction above in `382312d`, choosing
+refusal over `raw_value`. It touches only `ceek-corpus/src/recipe.rs` and
+`ceek/tests/jsonl.rs`, with no manifest or lockfile change.
+`git diff --numstat 382312d^ 382312d` printed `44 5` and `47 1`, which
+matches the commit body. A private `Keys` visitor reads each line a second
+time to get its keys in source order and refuses the first repeated one.
+Because it deserializes keys as `String`, an escaped spelling such as
+`"\u0069d"` is caught as a repeat of `id`. Numbers are rendered only when
+`is_i64() || is_u64()`. The required-field check uses `trim().is_empty()`.
+The positive test now keeps `18446744073709551615` and `-5` exactly. It
+also reopens both records after reinstall and compares each original with
+the snapshot (finding 5).
+
+| Command (from) | Result |
+| --- | --- |
+| Probe `zz_audit_probe` above, `cargo test --locked --test zz_audit_probe -- --nocapture` (`rewrite/`) | every line `Err`: `line 1: duplicate key id`, `line 1: duplicate key kind`, `line 1: number field n1 is not an exact integer; quote it as a string`, `line 1: empty id` |
+| Extra probe cases, same file, one record each | `1e2`, `18446744073709551616`, `-0`, `1.5` and `-9223372036854775809`: refused as not exact integers. `-9223372036854775808`: kept as written. Blank `content` (`" \t"`) and blank `url` (`"\n"`): refused as `empty content` and `empty url`. `"\u0069d"` after `"id"`: `duplicate key id` |
+| `cargo test --locked --no-fail-fast --test jsonl` with each mutant below (`rewrite/`) | each failed `jsonl_refuses_duplicates_nested_bad_records_and_heading_split` at `jsonl.rs:202` (the `unwrap_err` of the refusal table); the positive test passed |
+| `cargo test --locked --test jsonl --test select --test replay --test package` (`rewrite/`) | passed: 2 + 5 + 6 + 4 = 17 tests |
+| `cargo check --locked --offline --target wasm32-unknown-unknown -p corpus-protocol -p ceek-records -p ceek-evidence -p ceek-research` (`rewrite/`) | passed |
+| `cargo xtask rewrite` (root) | passed, including the 3 `ceek-research` compile-fail doctests |
+
+| Mutant | Planted change in `recipe.rs` | Caught by |
+| --- | --- | --- |
+| jsonl-3 | drop the duplicate-key check (the `find` closure inserts and returns `false`) | `jsonl_refuses_duplicates_nested_bad_records_and_heading_split` |
+| jsonl-4 | accept f64 numbers (`Number(n) => n.to_string()` for every number) | `jsonl_refuses_duplicates_nested_bad_records_and_heading_split` |
+| jsonl-5 | accept whitespace-only `id`/`content`/`url` (`trim()` removed) | `jsonl_refuses_duplicates_nested_bad_records_and_heading_split` |
+
+Each mutant was planted on its own and then removed with `git checkout --`.
+The probe file was deleted, and `git status --short` was empty before
+`cargo xtask rewrite`. Behaviour change, as recorded in `382312d`: `1.0`
+and `1.5`, which used to be kept, are now refused with a fix-it message.
+The pinned congress records are all strings, so `case.congress` is
+unaffected.
+
 ### Non-blocking
+
+Findings 4 and 6–9 are still open. They are routed as listed and do not
+block this audit.
 
 4. **`build --metadata` overwrites JSONL metadata.** At
    `ceek/src/main.rs:100-106`, the host replaces a document's whole metadata
@@ -137,7 +184,7 @@ fail-closed, and the error tells the preparer how to fix the file.
    fields disappear without notice. Owner: `wire`. It should refuse
    `--metadata` with a `.jsonl` source, or refuse key collisions.
 5. **The jsonl test reopens one of its two records after reinstall**
-   (`jsonl.rs:93-95`). The fix is folded into B1.
+   (`jsonl.rs:93-95`). The fix is folded into B1. Repaired at `382312d`.
 6. **The jsonl line-number check is loose.** It accepts `line 1` or
    `line 2` and skips two cases (`jsonl.rs:157-160`). Every error does carry
    the line, and mutant jsonl-1 was still caught. Noted only.
@@ -157,8 +204,9 @@ fail-closed, and the error tells the preparer how to fix the file.
 ## Contract checks that passed
 
 - **jsonl:** maps `id`/`content`/`url` to id/text/origin and copies custody
-  from the recipe. It keeps string, number and bool fields, refuses `null`,
-  arrays and objects with line numbers, sorts by ID, refuses duplicate IDs,
+  from the recipe. It keeps string, bool and (since `382312d`) exact-integer
+  fields as written. It refuses `null`, arrays, objects, repeated keys and
+  other numbers with line numbers, sorts by ID, refuses duplicate IDs,
   and refuses `split_headings` before reading. A malformed replacement leaves
   `CURRENT` unchanged. The failure comes from `sources`, before the store is
   touched.
