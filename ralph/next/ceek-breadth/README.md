@@ -6,6 +6,14 @@ Four implementation rows can start independently. The Mac has two slots and Fedo
 
 The queue runs four independent implementation rows per audit. The second rehearsal includes joins and refresh. Independent reviews inventory available inputs, verify the architectural baseline, check control execution and holdout isolation, and rehearse clean installs before the freeze. The [case registry](../../../quality/rewrite/acceptance.toml) defines the behavior. Only a supervisor with specific authority runs restricted trials. Product I/O stays in adapters and the host.
 
+## Landing order on the two hosts
+
+The local host configurations run [landing.py](../../../quality/rewrite/landing.py) around the normal harness. Both machines can work and run their first checks in parallel. Once the harness exits successfully with `done`, a later row lets earlier leased rows finish first. This reduces repeated gates against a branch tip that has already moved. It keeps the original session slot while waiting.
+
+For this queue only, install a reviewed copy at `<git-common-dir>/ceek-breadth/landing.py`. Prefix the original harness argv with the absolute Python executable, `-I`, that copy and the absolute Eutropia executable for this host. Preserve the model and prompt placeholders. Remove that prefix to restore ordinary scheduling. Do not run a worker-editable copy as the host wrapper.
+
+The wrapper polls every 30 seconds. It ignores leases older than the default 600-second lifetime and waits at most two 15-minute gates, reserving five minutes of this queue's 90-minute session. If status is unavailable, or the wait expires, normal Eutropia behavior resumes. A race can still occur. Eutropia always merges, runs the full gate, checks the lease and retries a changed tip. The wrapper never writes results or pushes commits.
+
 ## Evidence for a case
 
 A reviewer writes one TOML file at `quality/rewrite/proofs/<case>.toml`. Use these six nonempty strings. The revision is the full Git commit tested before the receipt commit. Name the audited row in `review`. Keep commands reproducible from the repository root and omit machine paths and private inputs.

@@ -328,7 +328,7 @@ struct Checkpoint {
 pub struct Investigation {
     dir: PathBuf,
     state: State,
-    _lock: File,
+    _lock: ceek_corpus::WriterLock,
 }
 
 struct SnapshotPort<'a>(&'a Snapshot);
@@ -486,16 +486,14 @@ fn load_checkpoint(dir: &Path) -> Result<State, Refusal> {
     Ok(checkpoint.state)
 }
 
-fn lock_dir(dir: &Path) -> Result<File, Refusal> {
+fn lock_dir(dir: &Path) -> Result<ceek_corpus::WriterLock, Refusal> {
     let file = File::options()
         .create(true)
         .truncate(false)
         .write(true)
         .open(dir.join("run.lock"))
         .map_err(|e| io_err("investigation lock", e))?;
-    file.try_lock()
-        .map_err(|_| invalid("investigation already in use"))?;
-    Ok(file)
+    ceek_corpus::WriterLock::acquire(file).map_err(|_| invalid("investigation already in use"))
 }
 
 fn verify_local_pins(state: &State, sources: &[LocalSource<'_>]) -> Result<(), Refusal> {
