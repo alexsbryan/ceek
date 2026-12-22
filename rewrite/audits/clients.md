@@ -7,13 +7,17 @@ It checks them against `case.clients` in `quality/rewrite/acceptance.toml`
 and the clients line of `quality/rewrite/DONE.md`. Paths are relative to
 `rewrite/crates/` unless they start at the repository root.
 
-**Re-verification at `8d872f16fb70312a3e3f6b54117edeff68274de5`
-(director repair of B1 and B2, B3 routed to `app`): not closed. B1 is
-closed. B2 is closed for the audited path. B3 is routed. A new blocker,
-B2a, is a variant of B2 that the repair leaves open: a writer allowed only
-`allowed/` builds `allowed/new/../link/../escaped-root` and creates
-`outside/escaped-root`. It goes back to the director with a failing caller
-and a one-arm correction. See "Re-verification" below.**
+**Closed at `45fb345cf5f8b6a4b0ddc2d88fd0161bb9d2107f` (director repair
+of B2a). No blocker remains. B1, B2 and B2a are closed. B3 is routed to
+`app` and stays open until `app` lands, but it no longer blocks this
+audit. Findings 4–13 do not block, and each is routed to a named row. See
+"Re-verification at `45fb345`" below.**
+
+The earlier re-verification at `8d872f16fb70312a3e3f6b54117edeff68274de5`
+(director repair of B1 and B2, B3 routed to `app`) did not close the
+audit. It found B2a, a variant of B2 that the repair left open: a writer
+allowed only `allowed/` built `allowed/new/../link/../escaped-root` and
+created `outside/escaped-root`.
 
 The original verdict at `2255133` follows unchanged.
 
@@ -374,7 +378,7 @@ ESCAPE /tmp/.tmplz5gqx/allowed/link/../secret-root -> Err("path /tmp/.tmplz5gqx/
 result. The new row test `parent_after_a_symlink_cannot_leave_an_allowed_root`
 covers four escapes and three positive controls.
 
-### B2a (new, blocking, routed to the director; `ceek/src/api.rs` is next owned by `app`): a missing component, then `..`, then a symlink, lets a writer create outside the allowed root
+### B2a (new, blocking, routed to the director; `ceek/src/api.rs` is next owned by `app`; closed at `45fb345`): a missing component, then `..`, then a symlink, lets a writer create outside the allowed root
 
 The repaired `normalized` (`api.rs:1875-1903`) stops canonicalizing at the
 first missing component. It then resolves the rest lexically, and a `..`
@@ -436,6 +440,57 @@ lands. It no longer blocks this audit.
 Findings 4–13 are unchanged at `8d872f1`. `c_`, `f_` and `g_` print the
 same observations as before.
 
+## Re-verification at `45fb345`
+
+The director's repair is commit `45fb345cf5f8b6a4b0ddc2d88fd0161bb9d2107f`
+("Director: repair clients audit B2a"). `git diff --stat 8d872f1 45fb345`
+lists `ceek/src/api.rs` (+9−1), `ceek/tests/endpoints.rs` (+59, one new
+test) and this file. The `api.rs` change is the one match arm proposed
+under B2a, plus a doc comment on `normalized` that says why. The
+re-verification ran on 2026-12-22.
+
+| Command (from) | Result |
+| --- | --- |
+| `git rev-parse HEAD`; `git status --short` (lane) | `45fb345c…`; clean |
+| `python3 -I /tmp/clients-audit/scripts/setup_copy.py <lane root> /tmp/clients-reverify-45fb345/fresh`, then both probes copied in from `/tmp/clients-reverify/fresh` | fresh disposable copy. The probe SHA-256s are unchanged: `zz_clients.rs` `cfd51879…76512`, `zz_clients_reverify.rs` `61392aa3…e69b76`. `diff -r --exclude=target --exclude=zz_clients.rs --exclude=zz_clients_reverify.rs <lane>/rewrite /tmp/clients-reverify-45fb345/fresh/rewrite` printed nothing |
+| `cargo test --manifest-path /tmp/clients-reverify-45fb345/fresh/rewrite/Cargo.toml --locked --offline -p ceek --test zz_clients_reverify --test zz_clients --no-fail-fast -- --nocapture --test-threads=1` | zz_clients_reverify **2 passed** (`h_`, `i_`). zz_clients **5 passed, 2 failed**: `d_` and `e_`, the B1 and B2 probes, which assert the defect is present, so this failure is expected, as at `8d872f1`. Output below |
+| negative control in the copy: `Component::ParentDir if !exists =>` → `Component::ParentDir if !exists && false =>` in `api.rs`, then `--test endpoints --test zz_clients_reverify --no-fail-fast` | endpoints **7 passed, 1 failed**: `parent_after_a_missing_component_cannot_leave_an_allowed_root` panicked at `endpoints.rs:1396:44`. `h_` failed again with `Ok(CorpusRef)`, and `outside/escaped-root exists=true`. `i_` returned `Ok(Progress at=None state=Absent)`. The copy's `api.rs` was then restored from a saved original, and the `diff -r` above again printed nothing |
+| `cargo test --manifest-path rewrite/Cargo.toml --locked --offline -p ceek --test endpoints --test http --test sessions --test pages` (root) | **passed**: endpoints 8 (was 7; +1 repair test), http 7, pages 4, sessions 9 |
+| `node --test rewrite/ui/test.mjs` (root) | **never ran directly**: the session's permissions asked for approval and the command did not run. The suite runs inside `pages.rs`, which passed |
+| `cargo xtask rewrite` (root) | **passed**: exit 0, final line `passed`, 48 `test result: ok` lines, 0 `FAILED` |
+
+### B2a: closed
+
+```text
+RESIDUAL writer build /tmp/.tmptrDiw0/allowed/new/../link/../escaped-root -> Err(PathDenied { path: "/tmp/.tmptrDiw0/allowed/new/../link/../escaped-root" })
+RESIDUAL outside/escaped-root exists=false allowed/escaped-root exists=false allowed/new exists=false
+RESIDUAL reader progress /tmp/.tmpMQOYei/allowed/new/../link/../secret-root -> PathDenied
+```
+
+The writer build is refused before anything is created: neither
+`outside/escaped-root` nor `allowed/new` exists afterwards. The reader gets
+`PathDenied` instead of an absence. The row test
+`parent_after_a_missing_component_cannot_leave_an_allowed_root` refuses
+three escapes and builds one positive control, `allowed/fresh/root`. The
+planted control shows that it catches the B2a path. B2 is still closed:
+
+```text
+ESCAPE /tmp/.tmpOzzkvy/allowed/link/../secret-root -> Err("path /tmp/.tmpOzzkvy/allowed/link/../secret-root is outside allowed roots")
+```
+
+B1 is still closed (`removed []` with `changed 14`, as at `8d872f1`).
+
+Behaviour change, as the repair commit states: a `..` after a component
+that does not exist yet is refused, even when the path would stay inside
+an allowed root lexically. By the code (not run), a path such as
+`allowed/new/../root` with `new` missing now fails with `PathDenied`, and
+the client must name `allowed/root` instead. That is stricter than
+necessary, but it is safe.
+
+`pack`, `install` and the report directories share the same `authorize`
+step. They were not run with this shape, but they now get the same
+`normalized` refusal before any creation. That is reasoned from the code.
+
 ## Boundaries and what was not proved
 
 - No socket was used for the four-adapter comparison: HTTP went through
@@ -459,7 +514,9 @@ This row adds only `rewrite/audits/clients.md`. No source or test line in
 the tree changed. The reproducer and the mutants lived in
 `/tmp/clients-audit/fresh` and are reproduced below. The re-verification
 used `/tmp/clients-reverify/fresh`. Its probe is also reproduced below, and
-it too changed no tracked source or test line.
+it too changed no tracked source or test line. The second re-verification,
+at `45fb345`, used `/tmp/clients-reverify-45fb345/fresh` with the same
+two probes, unchanged. It changed no tracked source or test line.
 
 ## The reproducer: `crates/ceek/tests/zz_clients.rs` (copy only)
 
