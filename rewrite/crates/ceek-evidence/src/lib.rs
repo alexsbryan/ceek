@@ -8,6 +8,8 @@ use corpus_protocol::{
     Citation, CitationCheck, Fact, Passage, Read, SemanticSupport, Verification,
 };
 
+pub mod sentences;
+
 pub fn check(snapshot: &impl Read, claim: &Fact, pin: &Citation, assess: bool) -> Verification {
     let passage = match snapshot.reopen(pin) {
         Ok(p) => p,
