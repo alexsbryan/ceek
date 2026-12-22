@@ -211,9 +211,11 @@ impl Run {
                 continue;
             };
             let mut latest = answer;
+            let mut broadened = None;
             for followup in &followups {
                 if followup.order == i + 1 {
                     latest = &followup.result;
+                    broadened = Some(*followup);
                 }
             }
             if latest.rows.is_empty()
@@ -221,6 +223,12 @@ impl Run {
                 || !latest.coverage.missing.is_empty()
             {
                 gaps.push(gaps::gap_text(q, latest));
+            } else if answer.rows.is_empty()
+                && let Some(followup) = broadened
+            {
+                // A broader query's rows answer the broader query, not the
+                // constrained target, so the target's own miss stays a gap.
+                gaps.push(gaps::broadened_gap_text(q, answer, followup));
             }
             for row in &answer.rows {
                 if seen.insert(row) {

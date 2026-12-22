@@ -5,7 +5,9 @@
 //! planned follow-up carries the gap that triggered it, the target order, the
 //! per-operation search limit and the query itself. Once the port returns its
 //! answer, [`crate::Run::advance`] commits it as a [`FollowUp`] so replay sees
-//! the same decision and result. No useful distinct query means stop.
+//! the same decision and result. No useful distinct query means stop. Rows from
+//! a broader follow-up do not close the constrained target's gap: the run keeps
+//! a gap naming the target's constraint and the broader query that answered.
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -76,6 +78,32 @@ pub(crate) fn gap_text(query: &Query, answer: &Answer) -> String {
         answer.status,
         answer.coverage.missing.len()
     )
+}
+
+/// The gap kept for a constrained target that missed when a broader follow-up
+/// returned rows: it names the target's constraint and the broader query, so
+/// the broader rows never stand in for the target's own answer.
+pub(crate) fn broadened_gap_text(target: &Query, own: &Answer, followup: &FollowUp) -> String {
+    format!(
+        "{}: {:?}, {} unread; broadened {} returned {} row(s)",
+        scope(target),
+        own.status,
+        own.coverage.missing.len(),
+        scope(&followup.query),
+        followup.result.rows.len()
+    )
+}
+
+/// A query's field with any subject or value constraint it carries.
+fn scope(query: &Query) -> String {
+    let mut out = query.field.clone();
+    if let Some(subject) = &query.subject {
+        out.push_str(&format!(" subject {subject:?}"));
+    }
+    if let Some(value) = &query.value {
+        out.push_str(&format!(" value {value:?}"));
+    }
+    out
 }
 
 /// Broader queries for a constrained target, most specific first.

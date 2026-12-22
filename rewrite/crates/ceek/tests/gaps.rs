@@ -158,13 +158,41 @@ fn second_round_follow_up_is_derived_from_a_miss() {
         .unwrap();
     assert_eq!(cost.row.fact.value, "£223,400");
     assert_eq!(cost.witnesses, vec![followup.result.rows[0].cite.clone()]);
-    assert!(!finished.gaps.iter().any(|gap| gap.contains("tram.cost")));
+    // The broader rows answer `tram.cost`, not the constrained target, so the
+    // target's own miss stays a gap that names its subject and the follow-up.
+    let constrained: Vec<_> = finished
+        .gaps
+        .iter()
+        .filter(|gap| gap.contains("tram.cost"))
+        .collect();
+    assert_eq!(
+        constrained,
+        [
+            "tram.cost subject \"Wrong subject\": SearchedNotFound, 0 unread; \
+             broadened tram.cost returned 1 row(s)"
+        ]
+    );
     assert!(finished.rounds[2].followups.is_empty());
     assert_eq!(finished.rounds[1].followups[0], *followup);
 
     let before = finished.clone();
     finished.verify(&port, &plan).unwrap();
     assert_eq!(finished, before);
+
+    // A value constraint that misses keeps its gap the same way.
+    let mut valued = constrained_plan();
+    valued.targets[0] = Query {
+        field: "tram.cost".into(),
+        subject: None,
+        value: Some("£999".into()),
+    };
+    let dir = tempdir().unwrap();
+    let run = ceek::start(&snapshot, &dir.path().join("run"), valued.clone(), false).unwrap();
+    assert!(run.finished);
+    assert!(run.gaps.iter().any(|gap| gap
+        == "tram.cost value \"£999\": SearchedNotFound, 0 unread; \
+            broadened tram.cost returned 1 row(s)"));
+    run.verify(&port, &valued).unwrap();
 }
 
 #[test]
