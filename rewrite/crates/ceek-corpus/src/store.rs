@@ -37,7 +37,10 @@ impl Store {
         file.try_lock().context("corpus writer is busy")?;
         Ok(file)
     }
-    fn version(&self, at: &CorpusRef) -> Result<PathBuf> {
+    pub(crate) fn root_path(&self) -> &Path {
+        &self.root
+    }
+    pub(crate) fn version(&self, at: &CorpusRef) -> Result<PathBuf> {
         ensure!(
             at.version == VERSION
                 && at.revision.len() == 64
@@ -79,7 +82,7 @@ impl Store {
             recipe.descriptions.is_empty() && recipe.model_reader.is_none(),
             "model recipe requires an explicit local reader"
         );
-        self.ingest(recipe, docs, &recipe.compile()?, progress)
+        self.ingest(recipe, docs, &recipe.compile()?, true, progress)
     }
     pub fn build_with_reader(
         &self,
@@ -90,7 +93,7 @@ impl Store {
     ) -> Result<Snapshot> {
         let mut bound = recipe.clone();
         bound.model_reader = Some(stamp);
-        self.ingest(&bound, docs, reader, |_| Ok(()))
+        self.ingest(&bound, docs, reader, true, |_| Ok(()))
     }
 
     /// Copy complete readings of pinned originals without rerunning a reader.
@@ -104,14 +107,15 @@ impl Store {
         recipe.corpus = corpus;
         recipe.parent = Some(source.at.clone());
         recipe.deferred.clear();
-        self.ingest(&recipe, docs, source, |_| Ok(()))
+        self.ingest(&recipe, docs, source, true, |_| Ok(()))
     }
 
-    fn ingest(
+    pub(crate) fn ingest(
         &self,
         recipe: &Recipe,
         mut docs: Vec<Document>,
         reader: &impl Reader,
+        reuse_checkpoints: bool,
         mut progress: impl FnMut(Step) -> Result<()>,
     ) -> Result<Snapshot> {
         docs.sort_by(|a, b| a.id.cmp(&b.id));
@@ -130,7 +134,7 @@ impl Store {
             }
             let record = digest(doc);
             let path = cache.join(digest(&(&signature, &record)));
-            let reading = if path.try_exists()? {
+            let reading = if reuse_checkpoints && path.try_exists()? {
                 let (sum, r): (String, Reading) = read(&path)?;
                 ensure!(
                     digest(&r) == sum && r.recipe == signature && r.record == record,

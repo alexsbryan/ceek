@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 mod layers;
 mod recipe;
+mod refresh;
 mod store;
 use anyhow::{Result, ensure};
 use corpus_protocol::{
