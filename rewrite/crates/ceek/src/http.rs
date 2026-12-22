@@ -38,6 +38,17 @@
 //! - `POST /v1/corpus/align` `{left_root, right_root, left_at?, right_at?, input}`
 //! - `POST /v1/corpus/verify`, `/prove`, `/falsify` `{root, at?, input}`
 //! - `POST /v1/corpus/correction` `{root, journal, at?, input}`
+//! - `POST /v1/corpus/questions` `{root, at?, input}`
+//! - `POST /v1/corpus/survey` `{roots, pins?, query}`
+//! - `POST /v1/corpus/investigate` and `/resume-investigation`
+//!   `{roots, pins?, run, input, step?}`
+//! - `POST /v1/corpus/consult`, `/citation-chain`, `/challenge`
+//!   `{root, at?, input}`
+//! - `POST /v1/corpus/render-investigation` `{roots, pins?, run}`
+//! - `POST /v1/corpus/map` `{root, at?, since?, group_by?, time_by?}`
+//! - `POST /v1/corpus/explore`
+//!   `{root, at?, since?, fields?, contains?, by?, limit}`
+//! - `POST /v1/corpus/claims` `{root, at?, since?}`
 //!
 //! Every route may carry `x-ceek-version` to negotiate a host version; an
 //! absent header uses [`PROTOCOL_VERSION`]. A wrong version, denied
@@ -49,17 +60,13 @@
 use ceek::api::{
     Capability, CitationInput, Host, HostError, Operation, PROTOCOL_VERSION, Reply, Request,
 };
-use corpus_protocol::CorpusRef;
+use corpus_protocol::{CorpusRef, Query};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     collections::BTreeMap,
     io::{self, Read, Write},
     net::{Shutdown, SocketAddr, TcpListener, TcpStream},
     path::PathBuf,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
     thread::{self, JoinHandle},
     time::Duration,
 };
@@ -88,6 +95,17 @@ pub const API_ROUTES: &[(&str, &str)] = &[
     ("POST", "/v1/corpus/prove"),
     ("POST", "/v1/corpus/falsify"),
     ("POST", "/v1/corpus/correction"),
+    ("POST", "/v1/corpus/questions"),
+    ("POST", "/v1/corpus/survey"),
+    ("POST", "/v1/corpus/investigate"),
+    ("POST", "/v1/corpus/resume-investigation"),
+    ("POST", "/v1/corpus/consult"),
+    ("POST", "/v1/corpus/citation-chain"),
+    ("POST", "/v1/corpus/challenge"),
+    ("POST", "/v1/corpus/render-investigation"),
+    ("POST", "/v1/corpus/map"),
+    ("POST", "/v1/corpus/explore"),
+    ("POST", "/v1/corpus/claims"),
 ];
 
 /// Bounds for one HTTP exchange. Mutable state is per server instance.
@@ -170,26 +188,11 @@ pub struct ServerOptions {
     pub assets: Assets,
 }
 
-/// A shared cancellation flag. Cancelling refuses new in-process work and
+/// A shared cancellation flag, reusing the host acquisition handle so the
+/// adapter can pass the same flag through [`Host::dispatch_with_cancel`].
+/// Cancelling refuses new in-process work, cancels a dispatched operation and
 /// stops a running [`LoopbackServer`] accept loop promptly.
-#[derive(Clone, Debug, Default)]
-pub struct Cancellation {
-    flag: Arc<AtomicBool>,
-}
-
-impl Cancellation {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn cancel(&self) {
-        self.flag.store(true, Ordering::SeqCst);
-    }
-
-    pub fn is_cancelled(&self) -> bool {
-        self.flag.load(Ordering::SeqCst)
-    }
-}
+pub use ceek::acquisition::Cancellation;
 
 /// A parsed HTTP request, also usable directly for in-process doubles.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -298,6 +301,7 @@ fn host_error_response(error: HostError) -> HttpResponse {
             detail.side = Some(side);
             error_response(409, detail)
         }
+        HostError::Cancelled => error_response(503, ErrorDetail::new("cancelled", message)),
         HostError::Operation(_) => error_response(422, ErrorDetail::new("operation", message)),
     }
 }
@@ -434,7 +438,7 @@ pub fn handle(
         Ok(request) => request,
         Err(response) => return response,
     };
-    match host.dispatch(version, api_request) {
+    match host.dispatch_with_cancel(version, api_request, cancel) {
         Ok(reply) => reply_response(reply),
         Err(error) => host_error_response(error),
     }
@@ -580,6 +584,104 @@ fn route_api(request: &HttpRequest) -> Result<Request, HttpResponse> {
                 input: body.input,
             })
         }
+        ("POST", "/v1/corpus/questions") => {
+            let body: AtInputBody = parse_json(request)?;
+            Ok(Request::Questions {
+                root: body.root,
+                at: body.at,
+                input: body.input,
+            })
+        }
+        ("POST", "/v1/corpus/survey") => {
+            let body: SurveyBody = parse_json(request)?;
+            Ok(Request::Survey {
+                roots: body.roots,
+                pins: body.pins,
+                query: body.query,
+            })
+        }
+        ("POST", "/v1/corpus/investigate") => {
+            let body: InvestigationBody = parse_json(request)?;
+            Ok(Request::Investigate {
+                roots: body.roots,
+                pins: body.pins,
+                run: body.run,
+                input: body.input,
+                step: body.step,
+            })
+        }
+        ("POST", "/v1/corpus/resume-investigation") => {
+            let body: InvestigationBody = parse_json(request)?;
+            Ok(Request::ResumeInvestigation {
+                roots: body.roots,
+                pins: body.pins,
+                run: body.run,
+                input: body.input,
+                step: body.step,
+            })
+        }
+        ("POST", "/v1/corpus/consult") => {
+            let body: AtInputBody = parse_json(request)?;
+            Ok(Request::Consult {
+                root: body.root,
+                at: body.at,
+                input: body.input,
+            })
+        }
+        ("POST", "/v1/corpus/citation-chain") => {
+            let body: AtInputBody = parse_json(request)?;
+            Ok(Request::CitationChain {
+                root: body.root,
+                at: body.at,
+                input: body.input,
+            })
+        }
+        ("POST", "/v1/corpus/challenge") => {
+            let body: AtInputBody = parse_json(request)?;
+            Ok(Request::Challenge {
+                root: body.root,
+                at: body.at,
+                input: body.input,
+            })
+        }
+        ("POST", "/v1/corpus/render-investigation") => {
+            let body: RenderInvestigationBody = parse_json(request)?;
+            Ok(Request::RenderInvestigation {
+                roots: body.roots,
+                pins: body.pins,
+                run: body.run,
+            })
+        }
+        ("POST", "/v1/corpus/map") => {
+            let body: MapBody = parse_json(request)?;
+            Ok(Request::Map {
+                root: body.root,
+                at: body.at,
+                since: body.since,
+                group_by: body.group_by,
+                time_by: body.time_by,
+            })
+        }
+        ("POST", "/v1/corpus/explore") => {
+            let body: ExploreBody = parse_json(request)?;
+            Ok(Request::Explore {
+                root: body.root,
+                at: body.at,
+                since: body.since,
+                fields: body.fields,
+                contains: body.contains,
+                by: body.by,
+                limit: body.limit,
+            })
+        }
+        ("POST", "/v1/corpus/claims") => {
+            let body: ClaimsBody = parse_json(request)?;
+            Ok(Request::Claims {
+                root: body.root,
+                at: body.at,
+                since: body.since,
+            })
+        }
         _ if is_api_path(path) => Err(method_not_allowed(method, path)),
         _ => Err(not_found(path)),
     }
@@ -679,6 +781,77 @@ struct CorrectionBody {
     #[serde(default)]
     at: Option<CorpusRef>,
     input: PathBuf,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SurveyBody {
+    roots: Vec<PathBuf>,
+    #[serde(default)]
+    pins: Vec<Option<CorpusRef>>,
+    query: Query,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct InvestigationBody {
+    roots: Vec<PathBuf>,
+    #[serde(default)]
+    pins: Vec<Option<CorpusRef>>,
+    run: PathBuf,
+    input: PathBuf,
+    #[serde(default)]
+    step: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RenderInvestigationBody {
+    roots: Vec<PathBuf>,
+    #[serde(default)]
+    pins: Vec<Option<CorpusRef>>,
+    run: PathBuf,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MapBody {
+    root: PathBuf,
+    #[serde(default)]
+    at: Option<CorpusRef>,
+    #[serde(default)]
+    since: Option<CorpusRef>,
+    #[serde(default)]
+    group_by: Option<String>,
+    #[serde(default)]
+    time_by: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ExploreBody {
+    root: PathBuf,
+    #[serde(default)]
+    at: Option<CorpusRef>,
+    #[serde(default)]
+    since: Option<CorpusRef>,
+    #[serde(default)]
+    fields: BTreeMap<String, String>,
+    #[serde(default)]
+    contains: Option<String>,
+    #[serde(default)]
+    by: Option<String>,
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ClaimsBody {
+    root: PathBuf,
+    #[serde(default)]
+    at: Option<CorpusRef>,
+    #[serde(default)]
+    since: Option<CorpusRef>,
 }
 
 fn parse_json<T: DeserializeOwned>(request: &HttpRequest) -> Result<T, HttpResponse> {

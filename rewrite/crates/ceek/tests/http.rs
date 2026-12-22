@@ -5,7 +5,7 @@
 mod http;
 
 use ceek::api::{Capability, ExactSelector, Host, Operation, PROTOCOL_VERSION, Reply, Request};
-use corpus_protocol::Citation;
+use corpus_protocol::{Citation, Query};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -636,4 +636,144 @@ fn cancellation_refuses_work_and_read_only_routes_are_explicit() {
     assert!(operations.contains(&Operation::RecipeTest));
     assert!(!operations.contains(&Operation::Install));
     assert!(!operations.contains(&Operation::Build));
+}
+
+#[test]
+fn research_and_projection_routes_preserve_results_and_refusals() {
+    let temp = tempfile::tempdir().unwrap();
+    let cwd = temp.path();
+    let host = writer_host(cwd);
+    let root = build_falkirk(&host, cwd);
+    let options = http::ServerOptions::default();
+
+    let expect_direct = |request: Request, body: Value| {
+        let direct =
+            serde_json::to_value(host.dispatch(PROTOCOL_VERSION, request).unwrap()).unwrap();
+        assert_eq!(body, direct);
+    };
+
+    // Projection routes match direct dispatch for the same pinned snapshot.
+    let (status, body) = in_process(
+        &host,
+        &post("/v1/corpus/map", &json!({"root": root})),
+        &options,
+    );
+    assert_eq!(status, 200, "{body}");
+    expect_direct(
+        Request::Map {
+            root: root.clone(),
+            at: None,
+            since: None,
+            group_by: None,
+            time_by: None,
+        },
+        body,
+    );
+
+    let (status, body) = in_process(
+        &host,
+        &post("/v1/corpus/explore", &json!({"root": root, "limit": 10})),
+        &options,
+    );
+    assert_eq!(status, 200, "{body}");
+    expect_direct(
+        Request::Explore {
+            root: root.clone(),
+            at: None,
+            since: None,
+            fields: BTreeMap::new(),
+            contains: None,
+            by: None,
+            limit: 10,
+        },
+        body,
+    );
+
+    let (status, body) = in_process(
+        &host,
+        &post("/v1/corpus/claims", &json!({"root": root})),
+        &options,
+    );
+    assert_eq!(status, 200, "{body}");
+    expect_direct(
+        Request::Claims {
+            root: root.clone(),
+            at: None,
+            since: None,
+        },
+        body,
+    );
+
+    // Survey preserves per-corpus results for the named query.
+    let (status, body) = in_process(
+        &host,
+        &post(
+            "/v1/corpus/survey",
+            &json!({
+                "roots": [root],
+                "pins": [],
+                "query": {"field": "tram.cost", "subject": null, "value": null},
+            }),
+        ),
+        &options,
+    );
+    assert_eq!(status, 200, "{body}");
+    expect_direct(
+        Request::Survey {
+            roots: vec![root.clone()],
+            pins: Vec::new(),
+            query: Query::field("tram.cost"),
+        },
+        body,
+    );
+
+    // Consult reads an explicit input file and names its coverage.
+    let consult = cwd.join("consult.json");
+    std::fs::write(
+        &consult,
+        serde_json::to_vec(&json!({
+            "text": "final construction cost £223,400",
+            "stretch": null,
+            "limit": 10,
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let (status, body) = in_process(
+        &host,
+        &post(
+            "/v1/corpus/consult",
+            &json!({"root": root, "input": consult}),
+        ),
+        &options,
+    );
+    assert_eq!(status, 200, "{body}");
+    expect_direct(
+        Request::Consult {
+            root: root.clone(),
+            at: None,
+            input: consult,
+        },
+        body.clone(),
+    );
+    assert!(body["coverage"]["examined"].is_array());
+
+    // Writer operations stay denied for a read-only host through the new routes.
+    let reader = Host::new(Capability::ReadOnly).allowing(cwd);
+    let (status, body) = in_process(
+        &reader,
+        &post(
+            "/v1/corpus/investigate",
+            &json!({
+                "roots": [root],
+                "run": cwd.join("run"),
+                "input": cwd.join("start.json"),
+            }),
+        ),
+        &options,
+    );
+    assert_eq!(status, 403, "{body}");
+    assert_eq!(error_kind(&body), "capability_denied");
+    assert_eq!(body["error"]["operation"], "investigate");
+    assert!(!cwd.join("run").exists());
 }
