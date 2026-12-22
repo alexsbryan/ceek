@@ -6,11 +6,18 @@ Audited at lane commit `36573db2be559ae634b2ed62ae742f47f4742011` on
 Paths are relative to `rewrite/crates/` unless they start at the repository
 root.
 
-**Verdict: open. One blocking defect, B1 in `ceek/src/investigate.rs`, is
-routed to the director for repair.** Findings 2–11 do not block. Each names
-the row that should take it.
+Re-verified at lane commit `fcd80b71ec778cd32e8f6746ba00780ec9f63506`
+(`fcd80b7`, "Director: repair research audit B1 in investigate") on
+2026-12-22. See "Re-verification at fcd80b7" below.
 
-- **B1 (blocking).** The investigation's acquisition cursor looks up a
+**Verdict: passed. The one blocking defect, B1 in `ceek/src/investigate.rs`,
+was repaired at `fcd80b7`, and finding 2 was repaired with it.** In a fresh
+disposable copy of `fcd80b7`, the unchanged reproducer passes 4/4, B1 probe
+included, and investigate passes 10/10. Four planted mutants against the
+repair and the two resume guards each fail the investigate row test.
+Findings 3–11 do not block. Each names the row that should take it.
+
+- **B1 (blocking; repaired at `fcd80b7`).** The investigation's acquisition cursor looks up a
   child's gaps by target position: `gaps.get(cursor.target_index)` at
   `investigate.rs:1154`. But `Estate::follow_up` lists only the targets that
   are still unresolved (`ceek-research/src/estate.rs:271-312`). If an earlier
@@ -21,9 +28,12 @@ the row that should take it.
   was never searched. The run finished and exported without complaint. This
   breaks "survey first, plan from gaps" (`case.reuse`) and the budget and gap
   checks in `case.research`. It also spends paid web budget on a target that
-  needs none.
+  needs none. At `fcd80b7` the cursor and `verify_state` both find a gap by
+  the target's scope (`searchable_gap`, `investigate.rs:1222`). Replay
+  refuses a committed search whose target had no gap
+  (`investigate.rs:1625`).
 
-The rest of the audit passed or held, with these results:
+The rest of the audit, at `36573db`, passed or held, with these results:
 
 - **Commands.** All four row tests passed: actions 9, investigate 8, drbone 11
   and drbtwo 12. The Python suite passed (64 tests). `cargo xtask rewrite`
@@ -43,6 +53,55 @@ The rest of the audit passed or held, with these results:
   improves.
 - **Mutants.** Nine were planted. All nine were caught by this audit's
   checks. Four of them survived the row's own test: findings 2, 5 and 10.
+  At `fcd80b7`, the two finding-2 mutants are caught by the investigate row
+  test.
+
+## Re-verification at fcd80b7
+
+**What moved.** `git diff --stat 36573db fcd80b7` lists only this file
+(from the audit commit), `ceek/src/investigate.rs` (+25−4) and
+`ceek/tests/investigate.rs` (+182−0), per `git show --numstat fcd80b7`. No
+test line was removed, so the existing tests are unchanged. No core crate,
+manifest or lockfile moved, and neither did any other row's files.
+
+**A fresh copy.** The lane tree was clean at `fcd80b7`.
+`python3 -I /tmp/research-audit/scripts/setup_copy.py <lane root>
+/tmp/research-audit/fresh` made a new copy, which was then built from
+scratch. `investigate.rs` there hashes identically to the lane's
+(`88568d76…e2b963`). The reproducer below was copied in unchanged (SHA-256
+`ffd7d23a…0b42d4`, the same as in the first pass).
+
+| Command (from) | Result |
+| --- | --- |
+| `cargo test --offline --locked -p ceek --test zz_research --test investigate -- --nocapture` (fresh copy) | **passed**: investigate 10, zz_research 4. The B1 probe passes (output below). |
+| `python3 -I …/mutate.py <fresh> apply inv-debits`, then `cargo test --offline --locked --no-fail-fast -p ceek --test investigate --test zz_research` | **caught** by the row test: `web_search_goes_to_the_gap_not_the_target_at_its_position` at `investigate.rs:1308` (`unwrap_err()` on `Ok`). Also `zz_research.rs:312`. |
+| the same with `inv-judge-identity` | **caught** by the row test: `changed_judge_is_refused_on_resume` at `investigate.rs:1355` (`unwrap_err()` on `Ok(RunStatus { finished: true, … })`). Also `zz_research.rs:270`. |
+| the same with `mutate_b1.py … b1-positional` (the cursor looks the gap up by position again) | **caught**: `investigate.rs:1278` and `zz_research.rs:375`, both `left: [record.cost]`, `right: [record.fee]`. This is the original B1 failure. |
+| the same with `mutate_b1.py … b1-replay-guard` (`verify_state` skips the "had no gap" check) | **caught** by the row test: `investigate.rs:1298` (`unwrap_err()` on `Ok`). zz_research passed 4/4, because it never forges a search target. |
+| `diff -r --exclude=target --exclude=zz_research.rs <lane>/rewrite /tmp/research-audit/fresh/rewrite` after every restore | no output |
+| the fresh-copy test command again, after the restores | passed: 10 + 4 |
+| `cargo test --locked --offline -p ceek --test actions --test investigate` (lane `rewrite/`) | passed: 9 + 10 |
+| `python3 -m unittest discover -s quality/rewrite -p test_drbone.py` (root) | passed: 11 |
+| `python3 -m unittest discover -s quality/rewrite -p test_drbtwo.py` (root) | passed: 12 |
+| `cargo xtask rewrite` (root) | **passed**: exit 0, 44 `test result: ok` lines, 0 `FAILED`, final line `passed` |
+
+The B1 probe's output in the fresh copy at `fcd80b7` (transport requests
+shortened):
+
+```
+B1 result=Ok((true, false)) targets=[record.cost, record.fee]
+   gaps=["record.fee: SearchedNotFound, 0 unread"] searched=["record.fee"]
+   fetched_rows=1 calls=2
+   urls=[POST provider.example.test, GET docs.example.test]
+```
+
+The one search now goes to `record.fee`, the target with the gap, and the
+fetched page yields its row. In the first pass, the search went to
+`record.cost` and yielded 0 rows.
+
+`mutate_b1.py` (SHA-256 `c9b6e536…f23495`) is reproduced in full at the end
+of this document. It works the same way as `mutate.py`, which is unchanged.
+The finding-11 flake did not recur in this run.
 
 ## Ledger
 
@@ -55,7 +114,9 @@ The rest of the audit passed or held, with these results:
 
 Line counts come from `git show --numstat <c>`. Each matches its commit
 body. Each row's files are byte-identical at HEAD to its unit commit:
-`git diff --stat <c> HEAD -- <paths>` printed nothing for all four.
+`git diff --stat <c> HEAD -- <paths>` printed nothing for all four. Here
+HEAD is the audited `36573db`. At `fcd80b7`, investigate's two `ceek` files
+differ from `f555e03` by the B1 repair only (see above).
 
 `git diff --stat aaac2e3 HEAD` lists only these 12 files and the queue's
 `STATE.md`. The same command limited to the five core and corpus crates
@@ -159,8 +220,8 @@ its saved original.
 
 | # | Mutant | Planted change | Caught by this audit | Row test |
 | --- | --- | --- | --- | --- |
-| 1 | inv-debits | `verify_state` skips the debit comparison (`if false && …`) | `zz_research.rs:312`: the forged debit verifies | **survived**: investigate 8/8 passed (finding 2) |
-| 2 | inv-judge-identity | the judge identity check is disabled (`&& false`) | `zz_research.rs:270`: a changed judge runs | **survived**: investigate 8/8 passed (finding 2) |
+| 1 | inv-debits | `verify_state` skips the debit comparison (`if false && …`) | `zz_research.rs:312`: the forged debit verifies | **survived** at `36573db`: investigate 8/8 passed (finding 2). Caught at `fcd80b7`: `investigate.rs:1308`. |
+| 2 | inv-judge-identity | the judge identity check is disabled (`&& false`) | `zz_research.rs:270`: a changed judge runs | **survived** at `36573db`: investigate 8/8 passed (finding 2). Caught at `fcd80b7`: `investigate.rs:1355`. |
 | 3 | inv-save-after-pause | `run` returns on pause before `save_checkpoint` | `zz_research.rs:255`: the resume repeats the search, and the fake refuses the unexpected call | caught: `interrupt_before_and_after_fetch…` at `investigate.rs:603` |
 | 4 | actions-journal-verify | `history` skips `verify_recorded` | `zz_research.rs:420`: a forged witness is accepted | **survived**: actions 9/9 and the whole `-p ceek` suite (finding 5) |
 | 5 | one-tie | `at_least` uses `>` | 5 audit checks fail, including the tie | caught: `test_tie_qualifies` |
@@ -168,13 +229,40 @@ its saved original.
 | 7 | two-blocked-direction | `blocked_rate` becomes `at_least` | 2 audit checks | caught: `test_tie_qualifies_and_one_worse_metric_fails` |
 | 8 | two-echo-rows | score provenance copies the first score row | `audit_holdout_sentinels…` (DRB-II) | caught: `test_eight_synthetic_draws…` |
 | — | fix-b1 (repair candidate) | look the gap up by target scope | the B1 probe passes, along with investigate 8/8 | — |
+| 9 | b1-positional (at `fcd80b7`, `mutate_b1.py`) | the cursor's `searchable_gap` call becomes `gaps.get(cursor.target_index).is_none()` | `zz_research.rs:375`: the search goes to `record.cost` | caught: `web_search_goes_to_the_gap…` at `investigate.rs:1278` |
+| 10 | b1-replay-guard (at `fcd80b7`, `mutate_b1.py`) | `verify_state` skips the "had no gap" check (`if false && …`) | not caught: the reproducer never forges a search target | caught: `web_search_goes_to_the_gap…` at `investigate.rs:1298` |
 
-The `probe_gap_index…` test fails under every Rust mutant because B1 is
-still present at HEAD. That failure is not counted as catching a mutant.
+At `36573db`, the `probe_gap_index…` test failed under every Rust mutant,
+because B1 was present. That failure was not counted as catching a mutant.
+At `fcd80b7`, mutants 1, 2, 9 and 10 were planted in the fresh copy. There,
+the probe passes unless mutant 9 is planted.
 
 ## Findings
 
-### B1 (blocking, route to the director, `ceek/src/investigate.rs`): a gap is looked up by target position in a list of unresolved targets only
+### B1 (blocking, routed to the director, `ceek/src/investigate.rs`; repaired at `fcd80b7`): a gap is looked up by target position in a list of unresolved targets only
+
+**Status: repaired at `fcd80b7`.** The repair is `searchable_gap`
+(`investigate.rs:1222`). It uses the scope-prefix lookup proposed below, and
+it also skips a gap whose search budget is exhausted. The cursor uses it at
+`investigate.rs:1155`. `verify_state` uses it at `investigate.rs:1625` to
+refuse "committed search target had no gap". In a fresh copy of `fcd80b7`,
+`cargo test --offline --locked -p ceek --test zz_research --test
+investigate -- --nocapture` passed 4 + 10 and printed:
+
+```
+B1 result=Ok((true, false)) targets=[record.cost, record.fee]
+   gaps=["record.fee: SearchedNotFound, 0 unread"] searched=["record.fee"]
+   fetched_rows=1 calls=2
+```
+
+The row test `web_search_goes_to_the_gap_not_the_target_at_its_position`
+carries the probe. It fails when the positional lookup is restored (mutant
+9) or the replay guard is removed (mutant 10). The firmer repair, a gap
+decision owned by `ceek-research`, was not made. The prefix format is still
+copied, and the row test fails if it drifts (doc comment at
+`investigate.rs:1215-1221`).
+
+The text below records the defect as found at `36573db`.
 
 **Reproducer.** `probe_gap_index_when_first_target_is_answered_locally`
 (copy, `cargo test --offline --locked -p ceek --test zz_research`) prints:
@@ -224,15 +312,29 @@ have `EstateOutcome` expose a per-target gap. Both are changes to
 also refuse a committed search whose target had no gap. The repair should
 add the probe to `ceek/tests/investigate.rs`.
 
-### 2 (non-blocking, route to the B1 repair): two resume guards have no row test
+### 2 (non-blocking, routed to the B1 repair; repaired at `fcd80b7`): two resume guards have no row test
 
-Mutants 1 and 2 survived `cargo test --test investigate`:
+At `36573db`, mutants 1 and 2 survived `cargo test --test investigate`:
 
 - the forged-debit refusal in `verify_state`;
 - the changed-judge refusal in `advance`.
 
 The reproducer catches both (steps 3 and 6). The B1 repair can add these
 two cases to `ceek/tests/investigate.rs` at the same time.
+
+**Status: repaired at `fcd80b7`.** In the fresh copy, `cargo test --offline
+--locked --no-fail-fast -p ceek --test investigate --test zz_research` was
+run once under each mutant:
+
+- Under mutant 1, the row test failed in
+  `web_search_goes_to_the_gap_not_the_target_at_its_position`, at
+  `investigate.rs:1308`: ``called `Result::unwrap_err()` on an `Ok` value:
+  ()``. This is the forged-debit case.
+- Under mutant 2, it failed in `changed_judge_is_refused_on_resume`, at
+  `investigate.rs:1355`: ``called `Result::unwrap_err()` on an `Ok` value:
+  RunStatus { finished: true, paused: false }``.
+
+Both pass once the copy is restored (investigate 10/10).
 
 ### 3 (non-blocking, boundary, route to `research`): judge decisions are trusted from the checkpoint
 
@@ -358,6 +460,10 @@ test lines. The reproducer, `drb_audit.py`, `mutate.py` and
 `setup_copy.py` stayed outside the tree, in `/tmp/research-audit/`. Each
 file used in a check is reproduced below. `setup_copy.py` is the 16-line
 `copytree` described under "Commands run".
+
+The re-verification commit also changes only `rewrite/audits/research.md`
+and no source or test lines. `mutate_b1.py` and the fresh copy stayed in
+`/tmp/research-audit/`.
 
 
 ## The reproducer: `crates/ceek/tests/zz_research.rs` (copy only)
@@ -1198,6 +1304,62 @@ MUTANTS = {
         TWO,
         "    if isinstance(source, Mapping):\n        return _rows_from_value(source, label), {\"rows\": True}\n    if isinstance(source, (str, bytes)) or source is None:\n        raise InstrumentError(f\"missing score input {label}\")\n    try:\n        rows = list(source)\n    except TypeError:\n        raise InstrumentError(f\"missing score input {label}\") from None\n    return rows, {\"rows\": True}\n",
         "    if isinstance(source, Mapping):\n        return _rows_from_value(source, label), {\"rows\": True}\n    if isinstance(source, (str, bytes)) or source is None:\n        raise InstrumentError(f\"missing score input {label}\")\n    try:\n        rows = list(source)\n    except TypeError:\n        raise InstrumentError(f\"missing score input {label}\") from None\n    return rows, {\"rows\": True, \"first\": dict(rows[0])}\n",
+    ),
+}
+
+
+def main():
+    root = Path(sys.argv[1]).resolve()
+    action, name = sys.argv[2], sys.argv[3]
+    rel, old, new = MUTANTS[name]
+    path = root / rel
+    saved = Path(__file__).resolve().parent / "saved" / name
+    if action == "apply":
+        text = path.read_text(encoding="utf-8")
+        if text.count(old) != 1:
+            raise SystemExit(f"{name}: expected one match, found {text.count(old)}")
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, saved)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+        print(f"applied {name} to {rel}")
+    elif action == "restore":
+        shutil.copyfile(saved, path)
+        print(f"restored {rel}")
+    else:
+        raise SystemExit("action must be apply or restore")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+## The B1 re-verification mutants: `mutate_b1.py`
+
+```python
+"""Plant or restore a mutant against the B1 repair (fcd80b7) in a disposable copy.
+
+Usage: python3 -I mutate_b1.py <copy-root> apply|restore <id>
+Same mechanics as mutate.py: one exact, unique replacement; the original is
+saved under saved/ and restored byte-for-byte.
+"""
+import shutil
+import sys
+from pathlib import Path
+
+INV = "rewrite/crates/ceek/src/investigate.rs"
+
+MUTANTS = {
+    # Undo the repair: the cursor looks the gap up by position again.
+    "b1-positional": (
+        INV,
+        "                || !searchable_gap(&targets[cursor.target_index], &gaps);\n",
+        "                || gaps.get(cursor.target_index).is_none();\n",
+    ),
+    # Drop the new replay guard on a committed search without a gap.
+    "b1-replay-guard": (
+        INV,
+        "            if !searchable_gap(target, &child.outcome.gaps) {\n",
+        "            if false && !searchable_gap(target, &child.outcome.gaps) {\n",
     ),
 }
 
