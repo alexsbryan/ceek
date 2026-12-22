@@ -17,10 +17,14 @@ use corpus_protocol::{
 };
 use serde::{Deserialize, Serialize};
 
+mod estate;
 mod gaps;
 mod replay;
 mod report;
 
+pub use estate::{
+    Acquisition, ChildPlan, CorpusSurvey, Estate, EstateOutcome, EstateSurvey, Parent,
+};
 pub use gaps::{
     Budget, CommittedSearch, FollowUp, NextAction, PlannedSearch, StopReason, next_action,
 };
