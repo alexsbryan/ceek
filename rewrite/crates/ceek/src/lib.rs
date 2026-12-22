@@ -1,5 +1,6 @@
 //! Host composition. Only this package can see both the run and the corpus.
 #![forbid(unsafe_code)]
+pub mod acquisition;
 pub mod api;
 pub mod history;
 pub mod model;
