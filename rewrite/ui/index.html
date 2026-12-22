@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ceek pages</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#app">Skip to the record</a>
+<nav class="views" aria-label="Views of the record">
+  <a href="/map" data-view="map">Map</a>
+  <a href="/explore" data-view="explore">Explore</a>
+  <a href="/claims" data-view="claims">Claims</a>
+</nav>
+<main id="app" tabindex="-1"></main>
+<noscript>
+  <p>This local viewer needs JavaScript. The views are <a href="/map">/map</a>, <a href="/explore">/explore</a> and <a href="/claims">/claims</a>.</p>
+</noscript>
+<script type="module">
+import { start, syntheticReadPort } from './app.js';
+const params = new URLSearchParams(location.search);
+const read = globalThis.ceekRead ?? (params.get('synthetic') === '1' ? syntheticReadPort() : null);
+start({ read, root: document.getElementById('app') });
+</script>
+</body>
+</html>
