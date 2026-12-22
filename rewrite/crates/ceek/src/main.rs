@@ -1,13 +1,13 @@
 #![forbid(unsafe_code)]
-mod model;
 use anyhow::{Context, Result, ensure};
-use ceek_corpus::{Recipe, Store};
-use ceek_research::{Plan, Run};
+use ceek::api::{Capability, CitationInput, Host, PROTOCOL_VERSION, Reply, Request};
 use clap::{Parser, Subcommand};
-use corpus_protocol::{Citation, CorpusRef, Query, Read, Row};
-use serde::{Serialize, de::DeserializeOwned};
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use corpus_protocol::Query;
+use serde::Serialize;
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
 
 /// Local typed evidence. All paths must be explicit.
 #[derive(Parser)]
@@ -15,11 +15,16 @@ struct Cli {
     /// Independent corpus root, with immutable revisions. Not needed by verify-package.
     #[arg(long)]
     root: Option<PathBuf>,
+    /// Refuse every operation that writes or mutates state.
+    #[arg(long)]
+    read_only: bool,
     #[command(subcommand)]
     command: Operation,
 }
 #[derive(Subcommand)]
 enum Operation {
+    /// Report the host protocol version and available operations.
+    Capabilities,
     /// Build or refresh from a recipe and Markdown documents or one JSONL file.
     Build {
         recipe: PathBuf,
@@ -28,6 +33,9 @@ enum Operation {
         /// Not allowed with a JSONL source, whose records carry their own fields.
         #[arg(long)]
         metadata: Option<PathBuf>,
+        /// Re-read every eligible document, bypassing per-document checkpoints.
+        #[arg(long)]
+        refresh: bool,
         /// Exact served model ID. Requires a rule-free model recipe.
         #[arg(long, requires = "local_reader_port")]
         reader_model: Option<String>,
@@ -116,22 +124,20 @@ enum Operation {
     },
     /// Render a finished saved report as Markdown at the report's pinned revision.
     RenderVerified { report: PathBuf, plan: PathBuf },
-}
-fn from_file<T: DeserializeOwned>(path: &Path) -> Result<T> {
-    serde_json::from_slice(&std::fs::read(path).with_context(|| path.display().to_string())?)
-        .with_context(|| format!("invalid {}", path.display()))
-}
-fn report_and_plan(report: &Path, plan: &Path) -> Result<(Run, Plan)> {
-    Ok((from_file(report)?, from_file(plan)?))
-}
-fn print(result: &impl Serialize) -> Result<()> {
-    println!("{}", serde_json::to_string_pretty(result)?);
-    Ok(())
-}
-fn store(root: &Option<PathBuf>) -> Result<Store> {
-    Ok(Store::new(
-        root.as_ref().context("--root is required")?.clone(),
-    ))
+    /// Keep an explicit named query in the journal at the current revision.
+    Keep {
+        journal: PathBuf,
+        name: String,
+        field: String,
+        #[arg(long)]
+        subject: Option<String>,
+        #[arg(long)]
+        value: Option<String>,
+    },
+    /// Rerun every kept query against the current revision and update the journal.
+    UpdateJournal { journal: PathBuf },
+    /// Inspect the archive, verifying every finding against its pinned revision.
+    Archive { journal: PathBuf },
 }
 fn metadata_fields(raw: &[String]) -> Result<BTreeMap<String, String>> {
     let mut fields = BTreeMap::new();
@@ -147,166 +153,167 @@ fn metadata_fields(raw: &[String]) -> Result<BTreeMap<String, String>> {
     }
     Ok(fields)
 }
+fn print(result: &impl Serialize) -> Result<()> {
+    println!("{}", serde_json::to_string_pretty(result)?);
+    Ok(())
+}
+fn required_root(root: &Option<PathBuf>) -> Result<PathBuf> {
+    root.clone().context("--root is required")
+}
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let root = cli.root;
-    match cli.command {
+    let root = cli.root.clone();
+    let request = match cli.command {
+        Operation::Capabilities => Request::Capabilities,
         Operation::VerifyPackage { package, reference } => {
-            let expected: CorpusRef = from_file(&reference)?;
-            print(&ceek::verify_package(&package, &expected)?)
+            Request::VerifyPackage { package, reference }
         }
-        Operation::VerifyRun { report, plan } => {
-            let store = store(&root)?;
-            let (run, plan) = report_and_plan(&report, &plan)?;
-            print(&ceek::verify_run(&store, &run, &plan)?)
-        }
-        Operation::RenderVerified { report, plan } => {
-            let store = store(&root)?;
-            let (run, plan) = report_and_plan(&report, &plan)?;
-            print!("{}", ceek::render_verified(&store, &run, &plan)?);
-            Ok(())
-        }
+        Operation::VerifyRun { report, plan } => Request::VerifyRun {
+            root: required_root(&root)?,
+            report,
+            plan,
+        },
+        Operation::RenderVerified { report, plan } => Request::RenderVerified {
+            root: required_root(&root)?,
+            report,
+            plan,
+        },
         Operation::Build {
             recipe,
             source,
             metadata,
+            refresh,
             reader_model,
             local_reader_port,
-        } => {
-            let store = store(&root)?;
-            let r = Recipe::load(&recipe)?;
-            let mut docs = r.sources(&source)?;
-            if let Some(file) = metadata {
-                ensure!(
-                    !source.is_file(),
-                    "--metadata cannot be combined with a .jsonl source"
-                );
-                let mut fields: BTreeMap<String, BTreeMap<String, String>> = from_file(&file)?;
-                for doc in &mut docs {
-                    if let Some(values) = fields.remove(&doc.id) {
-                        doc.metadata = values;
-                    }
-                }
-                ensure!(
-                    fields.is_empty(),
-                    "metadata for missing documents: {:?}",
-                    fields.keys()
-                );
-            }
-            let snapshot = match (reader_model, local_reader_port) {
-                (Some(name), Some(port)) => {
-                    let reader = model::LocalReader::new(&r, &name, port)?;
-                    store.build_with_reader(&r, docs, &reader, reader.stamp())?
-                }
-                (None, None) => store.build(&r, docs)?,
-                _ => anyhow::bail!("provide both --reader-model and --local-reader-port"),
-            };
-            print(snapshot.reference())
-        }
-        Operation::Rebuild => {
-            let store = store(&root)?;
-            let at = store.head()?;
-            store.rebuild(&at)?;
-            print(&at)
-        }
+        } => Request::Build {
+            root: required_root(&root)?,
+            recipe,
+            source,
+            metadata,
+            refresh,
+            reader_model,
+            local_reader_port,
+        },
+        Operation::Rebuild => Request::Rebuild {
+            root: required_root(&root)?,
+        },
         Operation::Ask {
             field,
             subject,
             value,
-        } => {
-            let store = store(&root)?;
-            print(&ceek::keep(
-                &store.current()?,
-                &Query {
-                    field,
-                    subject,
-                    value,
-                },
-            )?)
-        }
-        Operation::Compare { receipt } => {
-            let store = store(&root)?;
-            print(&ceek::compare(&store, &from_file(&receipt)?)?)
-        }
-        Operation::Read { citation } => {
-            let store = store(&root)?;
-            let c: Citation = from_file(&citation)?;
-            print(&store.open(&c.at)?.reopen(&c)?)
-        }
-        Operation::Check { row, citation_only } => {
-            let store = store(&root)?;
-            let r: Row = from_file(&row)?;
-            print(&ceek_evidence::check(
-                &store.open(&r.cite.at)?,
-                &r.fact,
-                &r.cite,
-                !citation_only,
-            ))
-        }
-        Operation::Pack { directory } => {
-            let store = store(&root)?;
-            let at = store.head()?;
-            store.pack(&at, &directory)?;
-            print(&at)
-        }
+        } => Request::Ask {
+            root: required_root(&root)?,
+            field,
+            subject,
+            value,
+        },
+        Operation::Compare { receipt } => Request::Compare {
+            root: required_root(&root)?,
+            receipt,
+        },
+        Operation::Read { citation } => Request::Read {
+            root: required_root(&root)?,
+            citation: CitationInput::File(citation),
+        },
+        Operation::Check { row, citation_only } => Request::Check {
+            root: required_root(&root)?,
+            row,
+            citation_only,
+        },
+        Operation::Pack { directory } => Request::Pack {
+            root: required_root(&root)?,
+            directory,
+        },
         Operation::Install {
             directory,
             reference,
-        } => {
-            let store = store(&root)?;
-            print(
-                store
-                    .install(&directory, &from_file(&reference)?)?
-                    .reference(),
-            )
-        }
-        Operation::Research { plan, run, step } => {
-            let store = store(&root)?;
-            print(&ceek::start(
-                &store.current()?,
-                &run,
-                from_file(&plan)?,
-                step,
-            )?)
-        }
-        Operation::Resume { run, plan } => {
-            let store = store(&root)?;
-            print(&ceek::resume(
-                &store,
-                &run,
-                plan.as_deref().map(from_file).transpose()?.as_ref(),
-            )?)
-        }
-        Operation::Reuse { run, destination } => {
-            let store = store(&root)?;
-            print(ceek::reuse(&store, &run, &Store::new(destination))?.reference())
-        }
+        } => Request::Install {
+            root: required_root(&root)?,
+            directory,
+            reference,
+        },
+        Operation::Research { plan, run, step } => Request::Research {
+            root: required_root(&root)?,
+            plan,
+            run,
+            step,
+        },
+        Operation::Resume { run, plan } => Request::Resume {
+            root: required_root(&root)?,
+            run,
+            plan,
+        },
+        Operation::Reuse { run, destination } => Request::Reuse {
+            root: required_root(&root)?,
+            run,
+            destination,
+        },
         Operation::Select {
             fields,
             contains,
             limit,
-        } => {
-            let store = store(&root)?;
-            let fields = metadata_fields(&fields)?;
-            print(&ceek::select(&store, &fields, contains.as_deref(), limit)?)
-        }
+        } => Request::Select {
+            root: required_root(&root)?,
+            fields: metadata_fields(&fields)?,
+            contains,
+            limit,
+        },
         Operation::Groups {
             fields,
             contains,
             by,
             offset,
             limit,
-        } => {
-            let store = store(&root)?;
-            let fields = metadata_fields(&fields)?;
-            print(&ceek::groups(
-                &store,
-                &fields,
-                contains.as_deref(),
-                &by,
-                offset,
-                limit,
-            )?)
-        }
+        } => Request::Groups {
+            root: required_root(&root)?,
+            fields: metadata_fields(&fields)?,
+            contains,
+            by,
+            offset,
+            limit,
+        },
+        Operation::Keep {
+            journal,
+            name,
+            field,
+            subject,
+            value,
+        } => Request::KeepQuery {
+            root: required_root(&root)?,
+            journal,
+            name,
+            query: Query {
+                field,
+                subject,
+                value,
+            },
+        },
+        Operation::UpdateJournal { journal } => Request::UpdateJournal {
+            root: required_root(&root)?,
+            journal,
+        },
+        Operation::Archive { journal } => Request::InspectArchive {
+            root: required_root(&root)?,
+            journal,
+        },
+    };
+    let capability = if cli.read_only {
+        Capability::ReadOnly
+    } else {
+        Capability::Writer
+    };
+    let mut host = Host::new(capability);
+    host.allow_root(std::env::current_dir().context("current directory")?);
+    if let Some(root) = &root {
+        host.allow_root(root);
     }
+    let paths: Vec<PathBuf> = request.paths().into_iter().map(Path::to_path_buf).collect();
+    for path in paths {
+        host.allow_root(path);
+    }
+    match host.dispatch(PROTOCOL_VERSION, request)? {
+        Reply::Text(text) => print!("{text}"),
+        reply => print(&reply)?,
+    }
+    Ok(())
 }

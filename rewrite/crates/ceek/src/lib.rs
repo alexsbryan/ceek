@@ -1,6 +1,8 @@
 //! Host composition. Only this package can see both the run and the corpus.
 #![forbid(unsafe_code)]
+pub mod api;
 pub mod history;
+pub mod model;
 use anyhow::{Context, Result, ensure};
 use ceek_corpus::{Snapshot, Store};
 use ceek_research::{Plan, ResearchPort, Run};
