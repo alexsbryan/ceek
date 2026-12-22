@@ -1,0 +1,29 @@
+review = "REVIEW-spikes"
+revision = "fe1e0c0d13986404f93c427a63da151d3d5b2bb0"
+verdict = "could not judge"
+command = """
+From the repository root: cargo xtask rewrite (passed; journeys::reader, journeys::coverage_fails_closed_and_rulings_survive_rebuild, journeys::damaged_layers_or_wrong_pins_refuse_before_publication, journeys::a_new_document_is_extracted_and_a_changed_graph_rejects_old_tokens, reader.rs 2 tests and cli::local_cli_journeys all pass; local_model::raw_documents_to_offline_evidence ignored, 'requires an explicitly named local model and loopback port').
+By hand from rewrite/, with c="cargo run --locked -q -p ceek --":
+$c --root $work/w build fixtures/wessex/recipe.json fixtures/wessex/source; $c --root $work/w pack $work/package > reference.json
+$c --root $work/clean install $work/package reference.json
+$c --root $work/clean ask coin.material --value gold; read each row's cite
+$c --root $work/clean ask attribution.scholar --value Efe; ... --value Halstead; ask coin.kind
+jq '.revision="000...0"' reference.json > badref.json; $c --root $work/clean2 install $work/package badref.json
+Historical reference read with git show 35b6628:crates/ceek-enrich/tests/read_sample.rs.
+"""
+positive = """
+Ontology declared: fixtures/wessex/recipe.json declares coin.material One and attribution.scholar Many with a scope; fixtures/*/model.json declare model fields without patterns.
+Reader on raw inputs: the offline pattern reader declared-patterns/1 read the raw Markdown, split at headings into 20 sections. reader.rs shows an explicit empty field array is required, one bad row rejects the whole document, checkpoints bind reader stamp and record, a changed record re-reads only that document (12 calls after 11), and a failed build leaves the head unchanged.
+Identities: recipe aliases are single-step rulings, checked for ambiguity; coverage_fails_closed... shows 'Port Falkirk' resolved to 'Tramway' after rebuild.
+Query and coverage: every answer names reader, scope, examined and missing.
+Install with no models: pack then install into an empty root printed the same reference cce72647. coin.material=gold gave Stated with 'Coenwulf gold mancus, Wessex Down 5' (wessex-hoard.md#0005 0..64) and 'Offa gold imitation dinar, Wessex Down 4' (#0004 0..69); both reopened with quotes containing 'A gold mancus of Coenwulf' and 'A gold imitation dinar of Offa'. attribution.scholar=Efe gave SearchedNotFound, examined wessex-hoard.md#0001..#0020 (20), missing [], scope 'Catalogue material and dated scholars in attribution headings'; the positive control Halstead gave 2 rows. Efe occurs 4 times in the source text, so the miss is correctly scoped to the heading rule.
+Not shown: (1) relations. No relation type, query or resolution exists in corpus-protocol, ceek-records or ceek-corpus (grep -i relation finds nothing), so 'resolve identities and relations' is half met. (2) Live model reading: the model reader runs only in the ignored local_model test, which needs a named loopback server; it was not run (no live evidence in this audit). (3) The installed package was read by the pattern reader, not a model-read v1 package as in historical read_sample.rs ('read by qwen/qwen4-35b-a3b'). (4) The '20 documents' are 20 heading sections of one source file, not 20 files.
+"""
+negative = """
+Unknown kind: ask coin.kind exited 1 with 'unknown field: coin.kind' (journeys::reader asserts the same for 'unknown').
+Missing reader: with recipe rules cleared, tram.cost is NotSearched with coverage.reader None (coverage_fails_closed...). Incomplete coverage: with one document deferred, NotSearched, missing names that document, examined 4. reader.rs: a deferred document makes a model-read build NotSearched.
+Stale resolution: a reading.json record changed to 'stale' makes current() and rebuild refuse (damaged_layers...), so no absence can be stated from it; a changed alias graph makes the old token fail on the new revision, while it still opens at its own (a_new_document...).
+Wrong reference: install against a zeroed revision exited 1 with 'wrong snapshot' and published nothing (the new root held only writer.lock); damaged documents.parquet, wrong version and wrong corpus also refuse (damaged_layers...).
+Disagreement revealed: a conflicting £250,010 on single-valued tram.cost gives Disputed with both rows kept; the alias ruling survives rebuild.
+Remaining gap: no relation ruling exists to retain or reject, and the model path's rejection cases were not run live.
+"""
