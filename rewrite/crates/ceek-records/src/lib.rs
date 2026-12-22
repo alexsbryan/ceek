@@ -8,10 +8,15 @@ use alloc::{borrow::ToOwned, format, string::String, vec::Vec};
 use corpus_protocol::{Answer, CorpusRef, Coverage, Document, Fact, Query, Refusal, Row, Status};
 use serde::{Deserialize, Serialize};
 
+pub mod align;
 pub mod groups;
 pub mod identity;
 pub mod links;
 pub mod select;
+pub use align::{
+    AlignSpec, Alignment, Candidate, Classification, Difference, FieldPair, Number, Provenance,
+    Record, Retained, TextAnchor, Value, align,
+};
 pub use groups::{Groups, groups};
 pub use identity::*;
 pub use links::{Link, Links, links};
