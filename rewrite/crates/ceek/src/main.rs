@@ -1,11 +1,12 @@
 #![forbid(unsafe_code)]
 use anyhow::{Context, Result, ensure};
-use ceek::api::{Capability, CitationInput, Host, PROTOCOL_VERSION, Reply, Request};
+use ceek::api::{Capability, CitationInput, ExportGrant, Host, PROTOCOL_VERSION, Reply, Request};
 use clap::{Parser, Subcommand};
-use corpus_protocol::Query;
+use corpus_protocol::{CorpusRef, Query};
 use serde::Serialize;
 use std::{
     collections::BTreeMap,
+    fs,
     path::{Path, PathBuf},
 };
 
@@ -138,6 +139,112 @@ enum Operation {
     UpdateJournal { journal: PathBuf },
     /// Inspect the archive, verifying every finding against its pinned revision.
     Archive { journal: PathBuf },
+    /// Dry-run a recipe and source without writing a root.
+    RecipeTest { recipe: PathBuf, source: PathBuf },
+    /// Report the current pin and document coverage of a corpus root.
+    Progress,
+    /// Search the current revision by words and explicit meaning vectors.
+    Search { input: PathBuf },
+    /// Report the resolved identity and relation rulings at a pin.
+    Rulings {
+        /// Optional JSON file holding a CorpusRef pin.
+        #[arg(long)]
+        at: Option<PathBuf>,
+    },
+    /// Join two corpus roots on exact metadata keys.
+    #[command(alias = "links")]
+    Join {
+        left_root: PathBuf,
+        right_root: PathBuf,
+        #[arg(long)]
+        left_field: String,
+        #[arg(long)]
+        right_field: String,
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+        #[arg(long)]
+        limit: usize,
+        /// Optional JSON file holding the expected left CorpusRef.
+        #[arg(long)]
+        left_at: Option<PathBuf>,
+        /// Optional JSON file holding the expected right CorpusRef.
+        #[arg(long)]
+        right_at: Option<PathBuf>,
+    },
+    /// Align pinned records from two roots on explicit keys and values.
+    Align {
+        left_root: PathBuf,
+        right_root: PathBuf,
+        /// JSON AlignInput: left/right records and an explicit AlignSpec.
+        input: PathBuf,
+        #[arg(long)]
+        left_at: Option<PathBuf>,
+        #[arg(long)]
+        right_at: Option<PathBuf>,
+    },
+    /// Publish a permitted portable package with a named license and grant.
+    #[command(alias = "export")]
+    Publish {
+        directory: PathBuf,
+        #[arg(long)]
+        license: String,
+        /// Release grant: public or personal.
+        #[arg(long)]
+        grant: String,
+        /// Optional JSON Embeddings file to publish.
+        #[arg(long)]
+        embeddings: Option<PathBuf>,
+        #[arg(long)]
+        at: Option<PathBuf>,
+    },
+    /// Assess presented statements against a pinned revision.
+    Verify {
+        /// JSON array of EvidenceStatement values.
+        input: PathBuf,
+        #[arg(long)]
+        at: Option<PathBuf>,
+    },
+    /// Prove a holder, speaker or relation ruling at a pin.
+    Prove {
+        /// JSON RulingQuery.
+        input: PathBuf,
+        #[arg(long)]
+        at: Option<PathBuf>,
+    },
+    /// Collect falsification records from contradicted statements.
+    Falsify {
+        /// JSON array of EvidenceStatement values.
+        input: PathBuf,
+        #[arg(long)]
+        at: Option<PathBuf>,
+    },
+    /// Record a correction in the atomic correction journal.
+    Correction {
+        journal: PathBuf,
+        /// JSON CorrectionInput.
+        input: PathBuf,
+        #[arg(long)]
+        at: Option<PathBuf>,
+    },
+    /// Inspect a correction journal after refresh.
+    Corrections { journal: PathBuf },
+}
+
+fn pin_file(path: Option<&PathBuf>) -> Result<Option<CorpusRef>> {
+    match path {
+        Some(path) => Ok(Some(serde_json::from_slice(
+            &fs::read(path).with_context(|| format!("pin {}", path.display()))?,
+        )?)),
+        None => Ok(None),
+    }
+}
+
+fn parse_grant(raw: &str) -> Result<ExportGrant> {
+    match raw.to_ascii_lowercase().as_str() {
+        "public" => Ok(ExportGrant::Public),
+        "personal" => Ok(ExportGrant::Personal),
+        _ => anyhow::bail!("grant must be public or personal: {raw}"),
+    }
 }
 fn metadata_fields(raw: &[String]) -> Result<BTreeMap<String, String>> {
     let mut fields = BTreeMap::new();
@@ -293,6 +400,89 @@ fn main() -> Result<()> {
             journal,
         },
         Operation::Archive { journal } => Request::InspectArchive {
+            root: required_root(&root)?,
+            journal,
+        },
+        Operation::RecipeTest { recipe, source } => Request::RecipeTest { recipe, source },
+        Operation::Progress => Request::Progress {
+            root: required_root(&root)?,
+        },
+        Operation::Search { input } => Request::Search {
+            root: required_root(&root)?,
+            input,
+        },
+        Operation::Rulings { at } => Request::Rulings {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+        },
+        Operation::Join {
+            left_root,
+            right_root,
+            left_field,
+            right_field,
+            offset,
+            limit,
+            left_at,
+            right_at,
+        } => Request::Join {
+            left_root,
+            right_root,
+            left_at: pin_file(left_at.as_ref())?,
+            right_at: pin_file(right_at.as_ref())?,
+            left_field,
+            right_field,
+            offset,
+            limit,
+        },
+        Operation::Align {
+            left_root,
+            right_root,
+            input,
+            left_at,
+            right_at,
+        } => Request::Align {
+            left_root,
+            right_root,
+            left_at: pin_file(left_at.as_ref())?,
+            right_at: pin_file(right_at.as_ref())?,
+            input,
+        },
+        Operation::Publish {
+            directory,
+            license,
+            grant,
+            embeddings,
+            at,
+        } => Request::Publish {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            directory,
+            license,
+            grant: parse_grant(&grant)?,
+            embeddings,
+        },
+        Operation::Verify { input, at } => Request::Verify {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            input,
+        },
+        Operation::Prove { input, at } => Request::Prove {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            input,
+        },
+        Operation::Falsify { input, at } => Request::Falsify {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            input,
+        },
+        Operation::Correction { journal, input, at } => Request::Correction {
+            root: required_root(&root)?,
+            journal,
+            at: pin_file(at.as_ref())?,
+            input,
+        },
+        Operation::Corrections { journal } => Request::Corrections {
             root: required_root(&root)?,
             journal,
         },
