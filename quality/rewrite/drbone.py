@@ -88,6 +88,22 @@ Pairing and scoring
     on ledger or score rows are ignored and never echoed, so grading text
     cannot leak through this boundary.
 
+Frozen scoring
+    ``score_frozen_drb1(ledger, instruments, manifest=None)`` is the strict
+    entry point for a flight.  It keeps the instrument shapes and metric math
+    of ``score_drb1``, but every RACE and FACT row must also carry the
+    original grading binding fields ``arm``, ``run_id`` and
+    ``report_sha256``.  Each row is matched against the validated final
+    ledger record for its (arm, task) before any summary or verdict is
+    calculated; a swapped, unbound or stale score row is refused with
+    ``ValueError`` instead of borrowing the ledger digest.  The digest of
+    ``race_scorer``, ``fact_scorer`` and ``bars`` must be pinned
+    independently through ``instruments["digests"]`` or a ``{"path",
+    "sha256"}`` descriptor; a missing pin raises ``InstrumentError`` and a
+    changed instrument fails its digest check.  The query bytes are still
+    verified against the registered ``query_sha256``.  The old
+    ``score_drb1`` rehearsal API is unchanged and remains unbound.
+
 CLI
     ``python3 quality/rewrite/drbone.py <ledger.jsonl> --query ... --race-scorer
     ... --fact-scorer ... --bars ... --race candidate=... --race current=...
@@ -131,6 +147,10 @@ _REQUIRED_FACT_CONSTANTS = (
 
 class InstrumentError(ValueError):
     """A named refusal for a missing, unreadable or mismatched instrument."""
+
+
+class _DuplicateKey(ValueError):
+    """A JSON object repeated a key at some nesting level."""
 
 
 def _is_int(value) -> bool:
@@ -179,7 +199,9 @@ def _pinned(manifest: Mapping) -> tuple[list[int], str]:
     return list(tasks), digest
 
 
-def _resolve_instrument(name: str, value, digests: Mapping | None) -> tuple[Path, bytes, str]:
+def _resolve_instrument(
+    name: str, value, digests: Mapping | None, *, require_digest: bool = False
+) -> tuple[Path, bytes, str]:
     expected = None
     if isinstance(value, Mapping):
         if "path" not in value:
@@ -202,6 +224,8 @@ def _resolve_instrument(name: str, value, digests: Mapping | None) -> tuple[Path
         if expected is not None and expected != pinned_digest:
             raise InstrumentError(f"instrument {name} has conflicting sha256 pins")
         expected = pinned_digest
+    if require_digest and expected is None:
+        raise InstrumentError(f"instrument {name} requires a pinned sha256 digest")
     if not isinstance(path_value, (str, os.PathLike)):
         raise InstrumentError(f"missing instrument: {name}")
     path = Path(path_value)
@@ -221,9 +245,17 @@ def _resolve_instrument(name: str, value, digests: Mapping | None) -> tuple[Path
 
 def _module_constants(name: str, data: bytes, wanted: tuple[str, ...]) -> dict:
     try:
-        tree = ast.parse(data.decode("utf-8"))
-    except (UnicodeDecodeError, SyntaxError):
-        raise InstrumentError(f"instrument {name} is not valid Python") from None
+        source = data.decode("utf-8")
+    except UnicodeDecodeError:
+        source = None
+    if source is None:
+        raise InstrumentError(f"instrument {name} is not valid Python")
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        tree = None
+    if tree is None:
+        raise InstrumentError(f"instrument {name} is not valid Python")
     found = {}
     for node in tree.body:
         target = None
@@ -234,11 +266,17 @@ def _module_constants(name: str, data: bytes, wanted: tuple[str, ...]) -> dict:
             target, value = node.target, node.value
         if isinstance(target, ast.Name) and target.id in wanted:
             try:
-                found[target.id] = ast.literal_eval(value)
+                literal = ast.literal_eval(value)
             except (ValueError, TypeError):
+                literal = None
+                failed = True
+            else:
+                failed = False
+            if failed:
                 raise InstrumentError(
                     f"instrument {name} constant {target.id} is not a literal"
-                ) from None
+                )
+            found[target.id] = literal
     for key in wanted:
         if key not in found:
             raise InstrumentError(f"instrument {name} missing constant {key}")
@@ -247,9 +285,20 @@ def _module_constants(name: str, data: bytes, wanted: tuple[str, ...]) -> dict:
 
 def _load_json_object(name: str, data: bytes) -> dict:
     try:
-        value = json.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise InstrumentError(f"instrument {name} is not valid JSON") from None
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        text = None
+    if text is None:
+        raise InstrumentError(f"instrument {name} is not valid JSON")
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError:
+        value = None
+        error = f"instrument {name} is not valid JSON"
+    else:
+        error = None
+    if error is not None:
+        raise InstrumentError(error)
     if not isinstance(value, dict):
         raise InstrumentError(f"instrument {name} must be a JSON object")
     return value
@@ -270,11 +319,24 @@ def _parse_jsonl(text: str, label: str) -> list[Mapping]:
         if not line.strip():
             raise ValueError(f"{label} line {number} is empty")
         try:
-            record = json.loads(line, parse_constant=_reject_constant)
+            record = json.loads(
+                line,
+                parse_constant=_reject_constant,
+                object_pairs_hook=_reject_duplicate_keys,
+            )
         except json.JSONDecodeError:
-            raise ValueError(f"{label} line {number} is not valid JSON") from None
+            record = None
+            error = f"{label} line {number} is not valid JSON"
+        except _DuplicateKey:
+            record = None
+            error = f"{label} line {number} contains a duplicate key"
         except ValueError:
-            raise ValueError(f"{label} line {number} contains a non-finite number") from None
+            record = None
+            error = f"{label} line {number} contains a non-finite number"
+        else:
+            error = None
+        if error is not None:
+            raise ValueError(error)
         if not isinstance(record, dict):
             raise ValueError(f"{label} line {number} must be an object")
         rows.append(record)
@@ -310,13 +372,31 @@ def _load_score_source(source, label: str) -> tuple[list[Mapping], dict]:
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
-            raise ValueError(f"{label} is not valid UTF-8") from None
+            text = None
+        if text is None:
+            raise ValueError(f"{label} is not valid UTF-8")
+        duplicate = False
+        nonfinite = False
+        invalid_json = False
+        value = None
         try:
-            value = json.loads(text, parse_constant=_reject_constant)
+            value = json.loads(
+                text,
+                parse_constant=_reject_constant,
+                object_pairs_hook=_reject_duplicate_keys,
+            )
         except json.JSONDecodeError:
-            rows = _parse_jsonl(text, label)
+            invalid_json = True
+        except _DuplicateKey:
+            duplicate = True
         except ValueError:
-            raise ValueError(f"{label} contains a non-finite number") from None
+            nonfinite = True
+        if duplicate:
+            raise ValueError(f"{label} contains a duplicate key")
+        if nonfinite:
+            raise ValueError(f"{label} contains a non-finite number")
+        if invalid_json:
+            rows = _parse_jsonl(text, label)
         else:
             rows = _rows_from_value(value, label)
         return rows, provenance
@@ -393,6 +473,272 @@ def _fact_rows(source, tasks: list[int], label: str) -> tuple[dict[int, dict], d
     if missing:
         raise ValueError(f"{label} missing pinned ids: {missing}")
     return counts_by_task, provenance
+
+
+def _reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise _DuplicateKey("duplicate key")
+        result[key] = value
+    return result
+
+
+def _load_ledger_records(ledger) -> list[Mapping]:
+    """Read a ledger once for strict scoring without splitting on Unicode lines."""
+    if isinstance(ledger, (str, os.PathLike)):
+        data = Path(ledger).read_bytes()
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            text = None
+        if text is None:
+            raise ValueError("ledger is not valid UTF-8")
+        lines = text.split("\n")
+        if lines and lines[-1] == "":
+            lines.pop()
+        records = []
+        for number, line in enumerate(lines, 1):
+            if line.endswith("\r"):
+                line = line[:-1]
+            if not line.strip():
+                raise ValueError(f"ledger line {number} is empty")
+            try:
+                record = json.loads(
+                    line,
+                    parse_constant=_reject_constant,
+                    object_pairs_hook=_reject_duplicate_keys,
+                )
+            except json.JSONDecodeError:
+                record = None
+                error = f"ledger line {number} is not valid JSON"
+            except _DuplicateKey:
+                record = None
+                error = f"ledger line {number} contains a duplicate key"
+            except ValueError:
+                record = None
+                error = f"ledger line {number} contains a non-finite number"
+            else:
+                error = None
+            if error is not None:
+                raise ValueError(error)
+            if not isinstance(record, dict):
+                raise ValueError(f"ledger line {number} must be an object")
+            records.append(record)
+        return records
+    if isinstance(ledger, Mapping):
+        raise ValueError("ledger must be a JSONL path or an iterable of records")
+    try:
+        iterator = iter(ledger)
+    except TypeError:
+        raise ValueError("ledger must be a JSONL path or an iterable of records") from None
+    records = []
+    for number, record in enumerate(iterator, 1):
+        if not isinstance(record, Mapping):
+            raise ValueError(f"ledger record {number} must be an object")
+        records.append(record)
+    return records
+
+
+def _binding_index(records: list[Mapping], tasks: list[int]) -> dict:
+    """Index validated final ledger records by (arm, task) for score binding."""
+    pinned = set(tasks)
+    index = {}
+    for record in records:
+        if not isinstance(record, Mapping) or record.get("status") != "final":
+            continue
+        task = record.get("task")
+        arm = record.get("arm")
+        if task in pinned and arm in ARMS:
+            index[(arm, task)] = {
+                "run_id": record.get("run_id"),
+                "report_sha256": record.get("report_sha256"),
+            }
+    return index
+
+
+def _row_binding(row: Mapping, label: str, task: int, expected_arm: str, index: Mapping) -> dict:
+    arm = row.get("arm")
+    if arm != expected_arm:
+        raise ValueError(f"{label} task {task} arm does not match the expected arm")
+    run_id = row.get("run_id")
+    if type(run_id) is not str or not run_id.strip():
+        raise ValueError(f"{label} task {task} run_id must be a nonempty string")
+    report = row.get("report_sha256")
+    if not _is_digest(report):
+        raise ValueError(
+            f"{label} task {task} report_sha256 must be 64 lowercase hexadecimal digits"
+        )
+    bound = index.get((expected_arm, task))
+    if bound is None:
+        raise ValueError(f"{label} task {task} has no validated ledger record")
+    if bound["run_id"] != run_id:
+        raise ValueError(f"{label} task {task} run_id does not match the validated ledger")
+    if bound["report_sha256"] != report:
+        raise ValueError(
+            f"{label} task {task} report_sha256 does not match the validated ledger"
+        )
+    return {"arm": arm, "run_id": run_id, "report_sha256": report}
+
+
+def _competitor_binding(
+    row: Mapping, label: str, task: int, expected_arm: str, index: Mapping
+) -> dict:
+    arm = row.get("arm")
+    if arm != expected_arm:
+        raise ValueError(f"{label} task {task} arm does not match the competitor label")
+    run_id = row.get("run_id")
+    if type(run_id) is not str or not run_id.strip():
+        raise ValueError(f"{label} task {task} run_id must be a nonempty string")
+    report = row.get("report_sha256")
+    if not _is_digest(report):
+        raise ValueError(
+            f"{label} task {task} report_sha256 must be 64 lowercase hexadecimal digits"
+        )
+    for compared in ARMS:
+        bound = index.get((compared, task))
+        if bound is None:
+            continue
+        if bound["run_id"] == run_id or bound["report_sha256"] == report:
+            raise ValueError(
+                f"{label} task {task} reuses a binding from compared arm {compared}"
+            )
+    return {"arm": arm, "run_id": run_id, "report_sha256": report}
+
+
+def _frozen_race_rows(
+    source, tasks: list[int], label: str, arm: str, index: Mapping
+) -> tuple[dict[int, float], dict, dict]:
+    rows, provenance = _load_score_source(source, label)
+    pinned = set(tasks)
+    scores: dict[int, float] = {}
+    bindings: dict[int, dict] = {}
+    for number, row in enumerate(rows, 1):
+        if not isinstance(row, Mapping):
+            raise ValueError(f"{label} row {number} must be an object")
+        task = _check_task_id(row, number, label)
+        if task in scores:
+            raise ValueError(f"{label} duplicate task id {task}")
+        if task not in pinned:
+            raise ValueError(f"{label} unpinned task id {task}")
+        score = row.get("overall_score")
+        if not _is_number(score) or not (0.0 <= score <= 1.0):
+            raise ValueError(
+                f"{label} task {task} overall_score must be a finite number in [0, 1]"
+            )
+        bindings[task] = _row_binding(row, label, task, arm, index)
+        scores[task] = float(score)
+    missing = [task for task in tasks if task not in scores]
+    if missing:
+        raise ValueError(f"{label} missing pinned ids: {missing}")
+    return scores, provenance, bindings
+
+
+def _frozen_fact_rows(
+    source, tasks: list[int], label: str, arm: str, index: Mapping
+) -> tuple[dict[int, dict], dict, dict]:
+    rows, provenance = _load_score_source(source, label)
+    pinned = set(tasks)
+    counts_by_task: dict[int, dict] = {}
+    bindings: dict[int, dict] = {}
+    for number, row in enumerate(rows, 1):
+        if not isinstance(row, Mapping):
+            raise ValueError(f"{label} row {number} must be an object")
+        task = _check_task_id(row, number, label)
+        if task in counts_by_task:
+            raise ValueError(f"{label} duplicate task id {task}")
+        if task not in pinned:
+            raise ValueError(f"{label} unpinned task id {task}")
+        counts = row.get("counts")
+        if counts is None:
+            counts = row
+        if not isinstance(counts, Mapping):
+            raise ValueError(f"{label} task {task} counts must be an object")
+        clean = {}
+        for key in ("supported", "unsupported", "unknown"):
+            value = counts.get(key)
+            if not _is_int(value) or value < 0:
+                raise ValueError(
+                    f"{label} task {task} {key} must be a nonnegative integer"
+                )
+            clean[key] = value
+        for key in ("decline", "errors"):
+            value = counts.get(key, 0)
+            if not _is_int(value) or value < 0:
+                raise ValueError(
+                    f"{label} task {task} {key} must be a nonnegative integer"
+                )
+            clean[key] = value
+        bindings[task] = _row_binding(row, label, task, arm, index)
+        counts_by_task[task] = clean
+    missing = [task for task in tasks if task not in counts_by_task]
+    if missing:
+        raise ValueError(f"{label} missing pinned ids: {missing}")
+    return counts_by_task, provenance, bindings
+
+
+def _frozen_competitor_rows(
+    source, tasks: list[int], label: str, arm: str, index: Mapping, kind: str
+):
+    rows, provenance = _load_score_source(source, label)
+    pinned = set(tasks)
+    bindings: dict[int, dict] = {}
+    if kind == "race":
+        values: dict[int, float] = {}
+        for number, row in enumerate(rows, 1):
+            if not isinstance(row, Mapping):
+                raise ValueError(f"{label} row {number} must be an object")
+            task = _check_task_id(row, number, label)
+            if task in values:
+                raise ValueError(f"{label} duplicate task id {task}")
+            if task not in pinned:
+                raise ValueError(f"{label} unpinned task id {task}")
+            score = row.get("overall_score")
+            if not _is_number(score) or not (0.0 <= score <= 1.0):
+                raise ValueError(
+                    f"{label} task {task} overall_score must be a finite number in [0, 1]"
+                )
+            bindings[task] = _competitor_binding(row, label, task, arm, index)
+            values[task] = float(score)
+        missing = [task for task in tasks if task not in values]
+        if missing:
+            raise ValueError(f"{label} missing pinned ids: {missing}")
+        return values, provenance, bindings
+    counts_by_task: dict[int, dict] = {}
+    for number, row in enumerate(rows, 1):
+        if not isinstance(row, Mapping):
+            raise ValueError(f"{label} row {number} must be an object")
+        task = _check_task_id(row, number, label)
+        if task in counts_by_task:
+            raise ValueError(f"{label} duplicate task id {task}")
+        if task not in pinned:
+            raise ValueError(f"{label} unpinned task id {task}")
+        counts = row.get("counts")
+        if counts is None:
+            counts = row
+        if not isinstance(counts, Mapping):
+            raise ValueError(f"{label} task {task} counts must be an object")
+        clean = {}
+        for key in ("supported", "unsupported", "unknown"):
+            value = counts.get(key)
+            if not _is_int(value) or value < 0:
+                raise ValueError(
+                    f"{label} task {task} {key} must be a nonnegative integer"
+                )
+            clean[key] = value
+        for key in ("decline", "errors"):
+            value = counts.get(key, 0)
+            if not _is_int(value) or value < 0:
+                raise ValueError(
+                    f"{label} task {task} {key} must be a nonnegative integer"
+                )
+            clean[key] = value
+        bindings[task] = _competitor_binding(row, label, task, arm, index)
+        counts_by_task[task] = clean
+    missing = [task for task in tasks if task not in counts_by_task]
+    if missing:
+        raise ValueError(f"{label} missing pinned ids: {missing}")
+    return counts_by_task, provenance, bindings
 
 
 def historical_verdict(lo, hi, reference):
@@ -544,12 +890,9 @@ def _combine_verdicts(verdicts: list[str]) -> str:
     return "could-not-judge"
 
 
-def score_drb1(ledger, instruments, manifest=None, *, p4: str = "could-not-judge") -> dict:
-    """Score a complete final paired DRB-I flight with the historical pins.
-
-    See the module docstring for the instrument mapping, preserved metric
-    definitions, named refusals and the separate competitor section.
-    """
+def _score_drb1(
+    ledger, instruments, manifest=None, *, p4: str = "could-not-judge", frozen: bool = False
+) -> dict:
     if p4 not in VERDICTS:
         raise ValueError(f"p4 must be one of {', '.join(VERDICTS)}")
     if not isinstance(instruments, Mapping):
@@ -568,7 +911,12 @@ def score_drb1(ledger, instruments, manifest=None, *, p4: str = "could-not-judge
     for name in required:
         if name not in instruments or instruments.get(name) is None:
             raise InstrumentError(f"missing instrument: {name}")
-        path, data, actual = _resolve_instrument(name, instruments[name], digests)
+        path, data, actual = _resolve_instrument(
+            name,
+            instruments[name],
+            digests,
+            require_digest=frozen and name in ("race_scorer", "fact_scorer", "bars"),
+        )
         resolved[name] = (path, data, actual)
 
     fact_constants = _module_constants("fact_scorer", resolved["fact_scorer"][1], _REQUIRED_FACT_CONSTANTS)
@@ -591,8 +939,14 @@ def score_drb1(ledger, instruments, manifest=None, *, p4: str = "could-not-judge
     if [task for task, _prompt in query_rows] != tasks:
         raise ValueError("drb1 query rows do not match the pinned task order")
 
+    bindings = None
     try:
-        pairing = pair_runs(SUITE, ledger, manifest)
+        if frozen:
+            records = _load_ledger_records(ledger)
+            pairing = pair_runs(SUITE, records, manifest)
+            bindings = _binding_index(records, tasks)
+        else:
+            pairing = pair_runs(SUITE, ledger, manifest)
     except OSError as error:
         raise ValueError(f"ledger missing: {error.filename}") from None
 
@@ -635,20 +989,47 @@ def score_drb1(ledger, instruments, manifest=None, *, p4: str = "could-not-judge
 
     race_by_arm = {}
     fact_by_arm = {}
+    race_bindings = {}
     score_provenance = {}
     for arm in ARMS:
-        race_by_arm[arm], race_prov = _race_rows(race_map[arm], tasks, f"race.{arm}")
-        fact_by_arm[arm], fact_prov = _fact_rows(fact_map[arm], tasks, f"fact.{arm}")
+        if frozen:
+            race_by_arm[arm], race_prov, race_bindings[arm] = _frozen_race_rows(
+                race_map[arm], tasks, f"race.{arm}", arm, bindings
+            )
+            fact_by_arm[arm], fact_prov, _fact_bindings = _frozen_fact_rows(
+                fact_map[arm], tasks, f"fact.{arm}", arm, bindings
+            )
+        else:
+            race_by_arm[arm], race_prov = _race_rows(race_map[arm], tasks, f"race.{arm}")
+            fact_by_arm[arm], fact_prov = _fact_rows(fact_map[arm], tasks, f"fact.{arm}")
         score_provenance[arm] = {"race": race_prov, "fact": fact_prov}
     competitor_race = None
     competitor_fact = None
     if competitor_label is not None:
-        competitor_race, comp_race_prov = _race_rows(
-            competitor_race_source, tasks, f"race.{competitor_label}"
-        )
-        competitor_fact, comp_fact_prov = _fact_rows(
-            competitor_fact_source, tasks, f"fact.{competitor_label}"
-        )
+        if frozen:
+            competitor_race, comp_race_prov, _comp_race_bindings = _frozen_competitor_rows(
+                competitor_race_source,
+                tasks,
+                f"race.{competitor_label}",
+                competitor_label,
+                bindings,
+                "race",
+            )
+            competitor_fact, comp_fact_prov, _comp_fact_bindings = _frozen_competitor_rows(
+                competitor_fact_source,
+                tasks,
+                f"fact.{competitor_label}",
+                competitor_label,
+                bindings,
+                "fact",
+            )
+        else:
+            competitor_race, comp_race_prov = _race_rows(
+                competitor_race_source, tasks, f"race.{competitor_label}"
+            )
+            competitor_fact, comp_fact_prov = _fact_rows(
+                competitor_fact_source, tasks, f"fact.{competitor_label}"
+            )
         score_provenance[competitor_label] = {
             "race": comp_race_prov,
             "fact": comp_fact_prov,
@@ -672,9 +1053,16 @@ def score_drb1(ledger, instruments, manifest=None, *, p4: str = "could-not-judge
             outcomes[arm],
             comparison["arms"][arm]["costs"],
         )
-        reports = comparison["reports"][arm]
-        for row in summaries[arm]["tasks"]:
-            row["report_sha256"] = reports.get(str(row["id"]))
+        if frozen:
+            for row in summaries[arm]["tasks"]:
+                bound = race_bindings[arm][row["id"]]
+                row["report_sha256"] = bound["report_sha256"]
+                row["run_id"] = bound["run_id"]
+                row["arm"] = bound["arm"]
+        else:
+            reports = comparison["reports"][arm]
+            for row in summaries[arm]["tasks"]:
+                row["report_sha256"] = reports.get(str(row["id"]))
 
     metrics = {
         "race": _metric(summaries["candidate"]["race"], summaries["current"]["race"], "at_least"),
@@ -835,6 +1223,29 @@ def score_drb1(ledger, instruments, manifest=None, *, p4: str = "could-not-judge
         "competitor": competitor_report,
         "historical_competitor": historical_competitor,
     }
+
+
+def score_drb1(ledger, instruments, manifest=None, *, p4: str = "could-not-judge") -> dict:
+    """Score a complete final paired DRB-I flight with the historical pins.
+
+    This is the rehearsal API: score rows are keyed by task ID and no digest
+    is required for the scorers or bars. See the module docstring for the
+    instrument mapping, preserved metric definitions, named refusals and the
+    separate competitor section.
+    """
+    return _score_drb1(ledger, instruments, manifest, p4=p4, frozen=False)
+
+
+def score_frozen_drb1(ledger, instruments, manifest=None, *, p4: str = "could-not-judge") -> dict:
+    """Score a frozen final paired DRB-I flight with bound score rows.
+
+    Every RACE and FACT row must carry its original ``arm``, ``run_id`` and
+    ``report_sha256`` and match the validated final ledger record for that
+    (arm, task). Both scorers and ``bars`` must carry an independently pinned
+    SHA-256 digest; the query bytes are checked against the registered pin.
+    The historical metric math and report shape match ``score_drb1``.
+    """
+    return _score_drb1(ledger, instruments, manifest, p4=p4, frozen=True)
 
 
 def _arm_paths(values: list[str], name: str) -> dict:

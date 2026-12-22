@@ -1,3 +1,4 @@
+import copy
 import hashlib
 import json
 import subprocess
@@ -12,6 +13,7 @@ from drbone import (
     cluster_bootstrap,
     historical_verdict,
     score_drb1,
+    score_frozen_drb1,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -99,6 +101,42 @@ def fact_source(value):
     if isinstance(value, dict) and "tasks" not in value and "rows" not in value and "id" not in value:
         return [{"id": task, "counts": value[task]} for task in DRB1_TASKS]
     return value
+
+
+def bound_race_rows(records, arm, values):
+    rows = []
+    for record in records:
+        if record["arm"] != arm:
+            continue
+        task = record["task"]
+        rows.append(
+            {
+                "id": task,
+                "arm": arm,
+                "run_id": record["run_id"],
+                "report_sha256": record["report_sha256"],
+                "overall_score": values[task],
+            }
+        )
+    return rows
+
+
+def bound_fact_rows(records, arm, counts):
+    rows = []
+    for record in records:
+        if record["arm"] != arm:
+            continue
+        task = record["task"]
+        rows.append(
+            {
+                "id": task,
+                "arm": arm,
+                "run_id": record["run_id"],
+                "report_sha256": record["report_sha256"],
+                "counts": counts[task],
+            }
+        )
+    return rows
 
 
 class DrbOneTests(unittest.TestCase):
@@ -214,6 +252,48 @@ class DrbOneTests(unittest.TestCase):
                 "fact": fact_source(competitor["fact"]),
             }
         return ledger, instruments, manifest, query, query_digest
+
+    def build_frozen(
+        self,
+        *,
+        race_candidate=None,
+        race_current=None,
+        fact_candidate=None,
+        fact_current=None,
+        outcomes=None,
+    ):
+        query, query_digest = self.write_query(reverse=True)
+        manifest = self.make_manifest(query_digest)
+        records = ledger_records(query_digest, outcomes=outcomes)
+        ledger = self.write("frozen-ledger.jsonl", jsonl(records))
+        race_scorer, fact_scorer, bars = self.write_instruments()
+        race_candidate = race_candidate or uniform_race(0.5)
+        race_current = race_current or uniform_race(0.4)
+        fact_candidate = fact_candidate or uniform_fact()
+        fact_current = fact_current or uniform_fact()
+        instruments = {
+            "query": query,
+            "race_scorer": race_scorer,
+            "fact_scorer": fact_scorer,
+            "bars": bars,
+            "digests": {
+                name: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                for name, path in (
+                    ("race_scorer", race_scorer),
+                    ("fact_scorer", fact_scorer),
+                    ("bars", bars),
+                )
+            },
+            "race": {
+                "candidate": bound_race_rows(records, "candidate", race_candidate),
+                "current": bound_race_rows(records, "current", race_current),
+            },
+            "fact": {
+                "candidate": bound_fact_rows(records, "candidate", fact_candidate),
+                "current": bound_fact_rows(records, "current", fact_current),
+            },
+        }
+        return ledger, instruments, manifest, records
 
     def test_fixed_synthetic_task_rows_preserve_order_metrics_and_provenance(self):
         race_candidate = {task: 0.5 + i * 0.01 for i, task in enumerate(DRB1_TASKS)}
@@ -603,6 +683,315 @@ class DrbOneTests(unittest.TestCase):
         self.assertEqual(proc.stdout, "")
         self.assertIn("missing instrument", proc.stderr)
         self.assertIn("fact_scorer", proc.stderr)
+
+    def test_frozen_valid_control_binds_rows_and_requires_all_digests(self):
+        race_candidate = {task: 0.5 + i * 0.01 for i, task in enumerate(DRB1_TASKS)}
+        race_current = uniform_race(0.4)
+        fact_candidate = uniform_fact(3, 1, 0)
+        fact_current = uniform_fact(3, 1, 0)
+        ledger, instruments, manifest, records = self.build_frozen(
+            race_candidate=race_candidate,
+            race_current=race_current,
+            fact_candidate=fact_candidate,
+            fact_current=fact_current,
+        )
+        report = score_frozen_drb1(ledger, instruments, manifest)
+        self.assertTrue(report["complete"])
+        self.assertEqual(report["pinned_ids"], DRB1_TASKS)
+        self.assertTrue(report["comparison"]["qualifies"])
+        self.assertEqual(report["comparison"]["metrics"]["race"]["qualifies"], True)
+        ledger_by = {(record["arm"], record["task"]): record for record in records}
+        for arm in ("candidate", "current"):
+            for row in report["arms"][arm]["tasks"]:
+                bound = ledger_by[(arm, row["id"])]
+                self.assertEqual(row["report_sha256"], bound["report_sha256"])
+                self.assertEqual(row["run_id"], bound["run_id"])
+                self.assertEqual(row["arm"], arm)
+
+        # The old rehearsal API still accepts unbound rows without digests.
+        rehearsal = {
+            "query": instruments["query"],
+            "race_scorer": instruments["race_scorer"],
+            "fact_scorer": instruments["fact_scorer"],
+            "bars": instruments["bars"],
+            "race": {
+                "candidate": race_source(race_candidate),
+                "current": race_source(race_current),
+            },
+            "fact": {
+                "candidate": fact_source(fact_candidate),
+                "current": fact_source(fact_current),
+            },
+        }
+        old_report = score_drb1(ledger, rehearsal, manifest)
+        self.assertEqual(
+            old_report["comparison"]["metrics"], report["comparison"]["metrics"]
+        )
+
+        # Descriptor digests are an accepted pinned shape.
+        descriptors = {
+            "query": instruments["query"],
+            "race_scorer": {
+                "path": instruments["race_scorer"],
+                "sha256": instruments["digests"]["race_scorer"],
+            },
+            "fact_scorer": {
+                "path": instruments["fact_scorer"],
+                "sha256": instruments["digests"]["fact_scorer"],
+            },
+            "bars": {
+                "path": instruments["bars"],
+                "sha256": instruments["digests"]["bars"],
+            },
+            "race": instruments["race"],
+            "fact": instruments["fact"],
+        }
+        self.assertTrue(
+            score_frozen_drb1(ledger, descriptors, manifest)["comparison"]["qualifies"]
+        )
+
+        # Each scorer and bars needs an independently pinned digest.
+        for name in ("race_scorer", "fact_scorer", "bars"):
+            with self.subTest(missing_digest=name):
+                broken = copy.deepcopy(instruments)
+                del broken["digests"][name]
+                with self.assertRaises(InstrumentError) as caught:
+                    score_frozen_drb1(ledger, broken, manifest)
+                self.assertIn(name, str(caught.exception))
+                self.assertIn("sha256", str(caught.exception))
+        no_digests = copy.deepcopy(instruments)
+        del no_digests["digests"]
+        with self.assertRaises(InstrumentError):
+            score_frozen_drb1(ledger, no_digests, manifest)
+
+        # The registered query digest is still enforced.
+        with self.assertRaises(ValueError):
+            score_frozen_drb1(ledger, instruments, self.make_manifest("0" * 64))
+
+    def test_frozen_rejects_swapped_or_unbound_scores_for_both_metrics(self):
+        ledger, instruments, manifest, _ = self.build_frozen(
+            race_candidate=uniform_race(0.4),
+            race_current=uniform_race(0.5),
+        )
+        self.assertFalse(
+            score_frozen_drb1(ledger, instruments, manifest)["comparison"]["qualifies"]
+        )
+        for metric in ("race", "fact"):
+            with self.subTest(swapped=metric):
+                swapped = copy.deepcopy(instruments)
+                swapped[metric]["candidate"], swapped[metric]["current"] = (
+                    swapped[metric]["current"],
+                    swapped[metric]["candidate"],
+                )
+                with self.assertRaises(ValueError):
+                    score_frozen_drb1(ledger, swapped, manifest)
+            for field in ("arm", "run_id", "report_sha256"):
+                with self.subTest(metric=metric, missing=field):
+                    broken = copy.deepcopy(instruments)
+                    broken[metric]["candidate"][0].pop(field)
+                    with self.assertRaises(ValueError):
+                        score_frozen_drb1(ledger, broken, manifest)
+            with self.subTest(metric=metric, wrong_task_digest=True):
+                broken = copy.deepcopy(instruments)
+                rows = broken[metric]["candidate"]
+                rows[0]["report_sha256"], rows[1]["report_sha256"] = (
+                    rows[1]["report_sha256"],
+                    rows[0]["report_sha256"],
+                )
+                with self.assertRaises(ValueError):
+                    score_frozen_drb1(ledger, broken, manifest)
+            with self.subTest(metric=metric, relabelled_swap=True):
+                broken = copy.deepcopy(instruments)
+                for cand_row, curr_row in zip(
+                    broken[metric]["candidate"], broken[metric]["current"]
+                ):
+                    for key, value in curr_row.items():
+                        if key != "arm":
+                            cand_row[key] = value
+                    cand_row["arm"] = "candidate"
+                with self.assertRaises(ValueError):
+                    score_frozen_drb1(ledger, broken, manifest)
+
+    def test_frozen_rejects_stale_run_bindings(self):
+        ledger, instruments, manifest, records = self.build_frozen()
+        self.assertTrue(
+            score_frozen_drb1(ledger, instruments, manifest)["comparison"]["qualifies"]
+        )
+        for field, value in (
+            ("run_id", "drb1-candidate-new-run"),
+            ("report_sha256", digest("new-report")),
+        ):
+            with self.subTest(stale=field):
+                stale = copy.deepcopy(records)
+                for record in stale:
+                    if record["arm"] == "candidate" and record["task"] == DRB1_TASKS[0]:
+                        record[field] = value
+                stale_ledger = self.write(f"stale-{field}.jsonl", jsonl(stale))
+                with self.assertRaises(ValueError):
+                    score_frozen_drb1(stale_ledger, instruments, manifest)
+        draft = [dict(record, status="draft") for record in records]
+        draft_ledger = self.write("draft-frozen.jsonl", jsonl(draft))
+        with self.assertRaises(ValueError):
+            score_frozen_drb1(draft_ledger, instruments, manifest)
+
+    def test_frozen_refuses_changed_fact_scorer_or_bars_after_pinning(self):
+        ledger, instruments, manifest, _ = self.build_frozen()
+        self.assertTrue(
+            score_frozen_drb1(ledger, instruments, manifest)["comparison"]["qualifies"]
+        )
+        fact_path = Path(instruments["fact_scorer"])
+        bars_path = Path(instruments["bars"])
+        original_fact = fact_path.read_text(encoding="utf-8")
+        original_bars = bars_path.read_text(encoding="utf-8")
+        try:
+            fact_path.write_text(
+                original_fact.replace("COST_PROXY = 1.45", "COST_PROXY = 0.01")
+                + "# CANARY-COST\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(InstrumentError) as caught:
+                score_frozen_drb1(ledger, instruments, manifest)
+            self.assertIn("fact_scorer", str(caught.exception))
+            self.assertIn("sha256 mismatch", str(caught.exception))
+            self.assertNotIn("CANARY-COST", str(caught.exception))
+            fact_path.write_text(original_fact, encoding="utf-8")
+
+            bars_path.write_text(
+                original_bars.replace("55.111", "1.0") + "\n", encoding="utf-8"
+            )
+            with self.assertRaises(InstrumentError) as caught:
+                score_frozen_drb1(ledger, instruments, manifest)
+            self.assertIn("bars", str(caught.exception))
+            self.assertIn("sha256 mismatch", str(caught.exception))
+        finally:
+            fact_path.write_text(original_fact, encoding="utf-8")
+            bars_path.write_text(original_bars, encoding="utf-8")
+        self.assertTrue(
+            score_frozen_drb1(ledger, instruments, manifest)["comparison"]["qualifies"]
+        )
+
+    def test_frozen_independently_worsens_each_metric_and_ties_pass(self):
+        race = uniform_race(0.5)
+        fact = uniform_fact(3, 1, 1)
+        ledger, instruments, manifest, _ = self.build_frozen(
+            race_candidate=race,
+            race_current=race,
+            fact_candidate=fact,
+            fact_current=copy.deepcopy(fact),
+        )
+        comparison = score_frozen_drb1(ledger, instruments, manifest)["comparison"]
+        self.assertTrue(comparison["tie"])
+        self.assertTrue(comparison["qualifies"])
+        self.assertEqual(
+            sorted(comparison["metrics"]),
+            ["citation_accuracy", "coverage", "race", "unknown_rate"],
+        )
+        for metric in comparison["metrics"].values():
+            self.assertEqual(metric["delta"], 0.0)
+            self.assertTrue(metric["qualifies"])
+
+        # Worsen RACE alone.
+        race_candidate = uniform_race(0.5)
+        race_candidate[DRB1_TASKS[9]] = 0.5 - 1e-12
+        ledger, instruments, manifest, _ = self.build_frozen(
+            race_candidate=race_candidate,
+            race_current=uniform_race(0.5),
+            fact_candidate=uniform_fact(3, 1, 1),
+            fact_current=uniform_fact(3, 1, 1),
+        )
+        comparison = score_frozen_drb1(ledger, instruments, manifest)["comparison"]
+        self.assertEqual(
+            {name: metric["qualifies"] for name, metric in comparison["metrics"].items()},
+            {"race": False, "citation_accuracy": True, "coverage": True, "unknown_rate": True},
+        )
+        self.assertFalse(comparison["qualifies"])
+
+        # Worsen citation accuracy alone.
+        fact_current = uniform_fact(3, 1, 0)
+        fact_candidate = copy.deepcopy(fact_current)
+        fact_candidate[DRB1_TASKS[4]]["unsupported"] = 2
+        ledger, instruments, manifest, _ = self.build_frozen(
+            race_candidate=uniform_race(0.5),
+            race_current=uniform_race(0.5),
+            fact_candidate=fact_candidate,
+            fact_current=fact_current,
+        )
+        comparison = score_frozen_drb1(ledger, instruments, manifest)["comparison"]
+        self.assertEqual(
+            {name: metric["qualifies"] for name, metric in comparison["metrics"].items()},
+            {"race": True, "citation_accuracy": False, "coverage": True, "unknown_rate": True},
+        )
+        self.assertFalse(comparison["qualifies"])
+
+        # Worsen coverage alone.
+        ledger, instruments, manifest, _ = self.build_frozen(
+            race_candidate=uniform_race(0.5),
+            race_current=uniform_race(0.5),
+            fact_candidate=uniform_fact(3, 1, 0),
+            fact_current=uniform_fact(3, 1, 0),
+            outcomes={("candidate", DRB1_TASKS[3]): "blocked"},
+        )
+        comparison = score_frozen_drb1(ledger, instruments, manifest)["comparison"]
+        self.assertEqual(
+            {name: metric["qualifies"] for name, metric in comparison["metrics"].items()},
+            {"race": True, "citation_accuracy": True, "coverage": False, "unknown_rate": True},
+        )
+        self.assertFalse(comparison["qualifies"])
+
+        # Worsen unknown rate alone.
+        fact_current = uniform_fact(3, 1, 1)
+        fact_candidate = copy.deepcopy(fact_current)
+        fact_candidate[DRB1_TASKS[0]]["unknown"] = 2
+        ledger, instruments, manifest, _ = self.build_frozen(
+            race_candidate=uniform_race(0.5),
+            race_current=uniform_race(0.5),
+            fact_candidate=fact_candidate,
+            fact_current=fact_current,
+        )
+        comparison = score_frozen_drb1(ledger, instruments, manifest)["comparison"]
+        self.assertEqual(
+            {name: metric["qualifies"] for name, metric in comparison["metrics"].items()},
+            {"race": True, "citation_accuracy": True, "coverage": True, "unknown_rate": False},
+        )
+        self.assertFalse(comparison["qualifies"])
+
+    def test_frozen_refuses_duplicate_keys_and_keeps_errors_safe(self):
+        ledger, instruments, manifest, records = self.build_frozen()
+        rows = copy.deepcopy(instruments["race"]["candidate"])
+        rows[0]["CANARY-SCORE"] = "CANARY-SCORE"
+        text = json.dumps(rows, ensure_ascii=False)
+        text = text.replace(
+            '"arm": "candidate"', '"arm": "current", "arm": "candidate"', 1
+        )
+        broken = copy.deepcopy(instruments)
+        broken["race"]["candidate"] = self.write("dup-race.json", text)
+        with self.assertRaises(ValueError) as caught:
+            score_frozen_drb1(ledger, broken, manifest)
+        self.assertIn("duplicate key", str(caught.exception))
+        self.assertNotIn("CANARY-SCORE", str(caught.exception))
+        self.assertIsNone(caught.exception.__context__)
+
+        bad_score = self.write(
+            "bad-race.json", '{"id": 56, "CANARY-SCORE": }'
+        )
+        broken = copy.deepcopy(instruments)
+        broken["race"]["candidate"] = bad_score
+        with self.assertRaises(ValueError) as caught:
+            score_frozen_drb1(ledger, broken, manifest)
+        self.assertNotIn("CANARY-SCORE", str(caught.exception))
+        self.assertIsNone(caught.exception.__context__)
+
+        lines = ledger.read_text(encoding="utf-8").splitlines()
+        first = lines[0].replace(
+            '"arm": "candidate"', '"arm": "current", "arm": "candidate"', 1
+        )
+        dup_ledger = self.write(
+            "dup-ledger.jsonl", "\n".join([first] + lines[1:]) + "\n"
+        )
+        with self.assertRaises(ValueError) as caught:
+            score_frozen_drb1(dup_ledger, instruments, manifest)
+        self.assertIn("duplicate key", str(caught.exception))
+        self.assertIsNone(caught.exception.__context__)
 
 
 if __name__ == "__main__":
