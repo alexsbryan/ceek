@@ -1,3 +1,4 @@
+use crate::graph::{GraphLayer, load_state};
 use crate::{Index, Recipe, Snapshot};
 use anyhow::{Context, Result, ensure};
 use ceek_records::Finding;
@@ -26,6 +27,7 @@ const FILES: [&str; 4] = [
     "recipe.json",
     "reading.json",
 ];
+const GRAPH_FILE: &str = "graph.json";
 pub(crate) fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
@@ -56,6 +58,8 @@ struct Manifest {
     reading: String,
     index: String,
     embed_space: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    graph: Option<String>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -125,10 +129,36 @@ pub(crate) fn seal(
     docs: &[Document],
     graph: &[Option<Reading>],
 ) -> Result<CorpusRef> {
+    seal_with(dir, recipe, docs, graph, None)
+}
+pub(crate) fn seal_graph(
+    dir: &Path,
+    recipe: &Recipe,
+    docs: &[Document],
+    graph: &[Option<Reading>],
+    layer: &GraphLayer,
+) -> Result<CorpusRef> {
+    seal_with(dir, recipe, docs, graph, Some(layer))
+}
+fn seal_with(
+    dir: &Path,
+    recipe: &Recipe,
+    docs: &[Document],
+    graph: &[Option<Reading>],
+    layer: Option<&GraphLayer>,
+) -> Result<CorpusRef> {
     let path = dir.join(FILES[1]);
     write_docs(&path, docs)?;
     atomic(&dir.join(FILES[2]), recipe)?;
     atomic(&dir.join(FILES[3]), &graph)?;
+    let graph_digest = match layer {
+        Some(layer) => {
+            let path = dir.join(GRAPH_FILE);
+            atomic(&path, layer)?;
+            Some(hash(&fs::read(path)?))
+        }
+        None => None,
+    };
     let manifest = Manifest {
         version: VERSION,
         corpus: recipe.corpus.clone(),
@@ -137,6 +167,7 @@ pub(crate) fn seal(
         reading: digest(&graph),
         index: digest(&Index::derive(graph)),
         embed_space: None,
+        graph: graph_digest,
     };
     atomic(&dir.join(FILES[0]), &manifest)?;
     Ok(CorpusRef {
@@ -157,6 +188,15 @@ pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Res
     );
     let recipe: Recipe = read(&dir.join(FILES[2]))?;
     let graph: Vec<Option<Reading>> = read(&dir.join(FILES[3]))?;
+    let graph_layer: Option<GraphLayer> = match &manifest.graph {
+        Some(expected) => {
+            let path = dir.join(GRAPH_FILE);
+            let bytes = fs::read(&path).with_context(|| format!("missing {}", path.display()))?;
+            ensure!(hash(&bytes) == *expected, "graph digest mismatch");
+            Some(serde_json::from_slice(&bytes)?)
+        }
+        None => None,
+    };
     ensure!(
         recipe.corpus == at.corpus
             && digest(&recipe) == manifest.recipe
@@ -206,18 +246,27 @@ pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Res
         digest(&index) == manifest.index,
         "invalid index, rebuild required"
     );
+    let (identity, decisions, kinds) = load_state(at, &docs, &recipe, &graph, graph_layer)?;
     Ok(Snapshot {
         at: at.clone(),
         docs,
         recipe,
         graph,
         index,
+        identity,
+        decisions,
+        kinds,
     })
 }
 pub(crate) fn copy(from: &Path, to: &Path) -> Result<()> {
     for name in FILES {
         let target = to.join(name);
         fs::copy(from.join(name), &target)?;
+        File::open(target)?.sync_all()?;
+    }
+    if from.join(GRAPH_FILE).try_exists()? {
+        let target = to.join(GRAPH_FILE);
+        fs::copy(from.join(GRAPH_FILE), &target)?;
         File::open(target)?.sync_all()?;
     }
     File::open(to)?.sync_all()?;
