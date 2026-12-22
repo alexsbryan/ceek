@@ -12,6 +12,25 @@ use std::{
 };
 use tempfile::TempDir;
 
+/// An exclusive, nonblocking writer lock on a freshly opened file.
+#[derive(Debug)]
+pub struct WriterLock(File);
+
+impl WriterLock {
+    pub fn acquire(file: File) -> Result<Self, std::fs::TryLockError> {
+        file.try_lock()?;
+        Ok(Self(file))
+    }
+}
+
+impl Drop for WriterLock {
+    fn drop(&mut self) {
+        // On Unix a concurrent fork can retain the open file description
+        // until exec. Release now, with close as the fallback on error.
+        let _ = self.0.unlock();
+    }
+}
+
 pub struct Store {
     root: PathBuf,
 }
@@ -28,15 +47,14 @@ impl Store {
     pub fn new(path: impl Into<PathBuf>) -> Self {
         Self { root: path.into() }
     }
-    pub(crate) fn lock(&self) -> Result<File> {
+    pub(crate) fn lock(&self) -> Result<WriterLock> {
         fs::create_dir_all(&self.root)?;
         let file = File::options()
             .write(true)
             .create(true)
             .truncate(false)
             .open(self.root.join("writer.lock"))?;
-        file.try_lock().context("corpus writer is busy")?;
-        Ok(file)
+        WriterLock::acquire(file).context("corpus writer is busy")
     }
     pub(crate) fn root_path(&self) -> &Path {
         &self.root
@@ -270,5 +288,32 @@ impl Store {
     /// The index is derived in memory from the reading layer.
     pub fn verify_package(package: &Path, expected: &CorpusRef) -> Result<()> {
         layers::load(package, expected, None).map(|_| ())
+    }
+}
+
+#[cfg(all(test, unix))]
+mod lock_tests {
+    use super::*;
+
+    #[test]
+    fn inherited_descriptor_does_not_extend_the_write() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path());
+        let writer = store.lock().unwrap();
+        // dup and fork share the same open file description. Keep it alive
+        // exactly as a child would between fork and exec.
+        let inherited = writer.0.try_clone().unwrap();
+        assert!(
+            store.lock().is_err(),
+            "a real second writer must be refused"
+        );
+        drop(writer);
+        let next = store.lock().expect("writer finished before the child exec");
+        drop(inherited);
+        assert!(
+            store.lock().is_err(),
+            "closing the old file must not unlock a new writer"
+        );
+        drop(next);
     }
 }

@@ -52,14 +52,13 @@ struct Checkpoint {
     run: Run,
 }
 
-fn lock(dir: &Path) -> Result<File> {
+fn lock(dir: &Path) -> Result<ceek_corpus::WriterLock> {
     let lock = File::options()
         .create(true)
         .truncate(false)
         .write(true)
         .open(dir.join("run.lock"))?;
-    lock.try_lock().context("run already in use")?;
-    Ok(lock)
+    ceek_corpus::WriterLock::acquire(lock).context("run already in use")
 }
 fn load(dir: &Path) -> Result<Run> {
     let cp: Checkpoint = serde_json::from_slice(

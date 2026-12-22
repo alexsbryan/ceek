@@ -20,7 +20,7 @@ use layers::{Reading, digest, hash};
 pub use recipe::{Recipe, Rule};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-pub use store::{Step, Store};
+pub use store::{Step, Store, WriterLock};
 
 fn validate(docs: &[Document], recipe: &Recipe) -> Result<()> {
     recipe.ontology.validate()?;
