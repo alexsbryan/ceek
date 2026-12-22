@@ -17,6 +17,8 @@ use corpus_protocol::{
 };
 use serde::{Deserialize, Serialize};
 
+mod replay;
+
 pub trait ResearchPort: Read {
     fn support(&self, claim: &Fact, passage: &Passage) -> SemanticSupport;
 }

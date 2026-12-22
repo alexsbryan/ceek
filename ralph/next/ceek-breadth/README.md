@@ -1,6 +1,8 @@
 # Ceek breadth
 
-Four workers can start independently. This Mac is configured for two at a time. Eutropia assigns rows, leases worktrees and lands commits. The only task state is [STATE.md](STATE.md) on the queue branch. The CLI has one owner after the first review.
+Run `scripts/ceek-workers progress` for live percentages or add `--json` for structured output. Python 3.11 or later is required. See the [fixed completion criteria](../../../quality/rewrite/DONE.md) and [delivery milestones](../../../quality/rewrite/milestones.toml). The checked-out template can lag the live branch. The command reads both scope and evidence at the commit returned by Eutropia.
+
+Four workers can start independently. This Mac is configured for two at a time. Eutropia assigns rows, leases worktrees and lands commits. The only task state is [STATE.md](STATE.md) on the queue branch. The CLI has one owner at a time. A second host may claim any ready row.
 
 | First work | Owns | What it unlocks |
 | --- | --- | --- |
@@ -10,9 +12,35 @@ Four workers can start independently. This Mac is configured for two at a time. 
 | package | Layer checks | Verify a portable corpus before installation without writing a store |
 | REVIEW-audit-breadth-1 | First audit | Check the four contracts, negative cases and line counts together |
 | wire | Host and CLI | Expose the four operations to a user |
-| REVIEW-audit-breadth-2 | Acceptance notes | Reproduce the offline path from empty roots |
+| groups | Record selection | Full group counts, paging and missing metadata |
+| report | Research | Reopen evidence before producing a local report |
+| drb-inputs | Evaluation | Project only the frozen prompts into a task list |
+| REVIEW-audit-breadth-2 | Interface audit | Check the CLI and all three independent interfaces |
+| demo-cli | Host and CLI | Rehearse the demo across a package install and changed revision |
+| drb-pairs | Evaluation | Reject a partial or incomparable set before scoring |
+| REVIEW-audit-parity-1 | Rehearsal audit | Reproduce both paths and document remaining gaps |
+| REVIEW-spikes | Independent baseline audit | Test the original four cases even while coding rows are leased |
 
-This is the first shared implementation work toward [parity](../../../quality/rewrite/acceptance.toml). It does not close a tutorial or DRB case. Choose the next rows from the final audit. Keep source adapters, queries and client wiring separate. Live models, external data and benchmark spending stay out of this queue.
+The first review unlocks four independent owners. The second unlocks two. The baseline review needs no new implementation and cannot reset the four-unit audit counter. All product I/O stays in adapters and the host. Python under quality/rewrite is for offline evaluation only. The frozen [acceptance cases](../../../quality/rewrite/acceptance.toml) define the target. Live product models, external data and benchmark spending stay out of this queue.
+
+## Evidence for a case
+
+A reviewer writes one TOML file at `quality/rewrite/proofs/<case>.toml`. Use these six nonempty strings. The revision is the full Git commit tested before the receipt commit. Name the audited row in `review`. Keep commands reproducible from the repository root and omit machine paths and private inputs.
+
+```toml
+review = "REVIEW-spikes"
+revision = "<full tested commit>"
+verdict = "could not judge"
+command = "<exact commands run>"
+positive = "<observations against every expected behavior, including missing proof>"
+negative = "<rejection observed or the exact remaining gap>"
+```
+
+Use `passed` only with all positive and rejection evidence at the declared scope. Use `failed` for a demonstrated violation, `could not judge` for insufficient evidence and `never ran` when the check did not execute. A passing smoke test cannot establish a full case. The DRB cases require complete registered comparisons and independent grading. Synthetic data and historical scores cannot close them.
+
+The architecture and release receipts use the same format. Link the recorded artifacts and commands. Only the independent reviewer may commit or replace a receipt. Collect all 17 receipts on the same candidate for sign-off. The live report separates different revisions. A new pass must be in the named review commit and use the fixed acceptance registry.
+
+For a DRB pass, include the pinned `control` SHA and ordered `tasks`, plus `equal_budgets`, `valid_judge` and `final_pairs` set to true. DRB-I also needs the registered `query_sha256`. DRB-II needs `competitor_reported = true`. Include `[current]` and `[candidate]` tables with unrounded `race`, `citation_accuracy`, `coverage` and `unknown_rate` for DRB-I, or `total_score` and `blocked_rate` for DRB-II. Use fractions from zero to one for rates, coverage and accuracy. Link raw task results and conditions in the receipt. The counter checks these assertions and comparisons. The reviewer verifies the linked evidence.
 
 ## Check before launch
 
@@ -28,7 +56,7 @@ cargo xtask rewrite
 
 ## Activation requires operator approval
 
-Check the committed tip and destination. Publishing creates `origin/eutropia/ceek-breadth` once at the current commit. Any other host already serving this repository could claim rows immediately. The dry run probes the configured coding model and can incur provider usage. Implementation uses `deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214`. Both `REVIEW-` rows and resolution use `claude-opus-5-5`. Each roster has a single model. The local Qwen reader is outside the worker loop.
+Check the committed tip and destination. Publishing creates `origin/eutropia/ceek-breadth` once at the current commit. Any other host already serving this repository could claim rows immediately. The dry run probes the configured coding model and can incur provider usage. Implementation uses `deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214`. All `REVIEW-` rows and resolution use `claude-opus-5-5`. Each roster has a single model. The local Qwen reader is outside the worker loop.
 
 ```sh
 git log -1 --oneline

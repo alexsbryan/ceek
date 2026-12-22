@@ -2,6 +2,10 @@
 # Isolate this clone's queue from the machine's other Eutropia repositories.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
+if [ "${1:-}" = progress ]; then
+    shift
+    exec python3 quality/rewrite/progress.py "$@"
+fi
 host="$(git rev-parse --path-format=absolute --git-common-dir)/ceek-breadth"
 harness="${XDG_CONFIG_HOME:-$HOME/.config}/eutropia/harness"
 export XDG_CONFIG_HOME="$host/config" XDG_STATE_HOME="$host/state"
