@@ -339,6 +339,21 @@ fn watched(request: &CompletionRequest, mode: oicp_client::StructuredOutputMode)
         && request.forced_choice_candidates().is_none()
 }
 
+/// Whether a stream that failed with `cause` had already given the whole
+/// answer in `text`. llama.cpp's grammar sampler fails with "Unexpected empty
+/// grammar stack" when it is handed a token after the grammar is complete:
+/// the JSON object it allowed is done, and only the token after it failed
+/// (six of 80 questions on 2026-12-21, the same way each time at temperature
+/// 0). Only that failure, and only a text that is one JSON object and nothing
+/// else, stands; any other failure is the error it was.
+fn whole_before(cause: &str, text: &str) -> bool {
+    cause.contains("empty grammar stack")
+        && matches!(
+            serde_json::from_str::<serde_json::Value>(text.trim()),
+            Ok(serde_json::Value::Object(_))
+        )
+}
+
 /// [`InferenceProvider::complete`] for a [`watched`] request, streamed. An
 /// answer whose whitespace outside a string runs past
 /// [`super::flood::FLOOD_CHARS`] is cut there: the stream is dropped, which
@@ -383,16 +398,30 @@ async fn complete_watching_for_floods(
             }
             StreamFrame::Finish { reason, usage: u } => {
                 if let FinishReason::Error(cause) = reason {
+                    if whole_before(&cause, &text) {
+                        tracing::warn!(phase, %cause, chars = text.len(), "inference_client: the sampler failed after the answer was whole; the answer stands");
+                        finish = Some(FinishReason::Stop);
+                        break;
+                    }
                     return Err(sovereign_contracts::error::Error::Inference(format!(
-                        "the streamed answer failed: {cause}"
+                        "the streamed answer failed after {} characters ({:?}): {cause}",
+                        text.len(),
+                        text.chars().take(60).collect::<String>()
                     )));
                 }
                 (finish, usage) = (Some(reason), u);
                 break;
             }
             StreamFrame::Error(cause) => {
+                if whole_before(&cause, &text) {
+                    tracing::warn!(phase, %cause, chars = text.len(), "inference_client: the sampler failed after the answer was whole; the answer stands");
+                    finish = Some(FinishReason::Stop);
+                    break;
+                }
                 return Err(sovereign_contracts::error::Error::Inference(format!(
-                    "the streamed answer failed: {cause}"
+                    "the streamed answer failed after {} characters ({:?}): {cause}",
+                    text.len(),
+                    text.chars().take(60).collect::<String>()
                 )));
             }
         }
@@ -498,7 +527,7 @@ fn template_thinking(think_budget: u32) -> Option<bool> {
 
 #[cfg(test)]
 mod tests {
-    use super::template_thinking;
+    use super::{template_thinking, whole_before};
     use crate::inference_client::flood::FLOOD_CHARS;
     use crate::inference_client::DaemonInferenceClient;
     use corpus_engine::enrichment::pipeline::ChatPrompt;
@@ -782,5 +811,16 @@ mod tests {
     fn a_positive_think_budget_turns_the_templates_thinking_on() {
         assert_eq!(template_thinking(48_000), Some(true));
         assert_eq!(template_thinking(0), Some(false));
+    }
+
+    /// The grammar failed after the object closed: the object is the answer.
+    /// Cut short, or failed another way, it is not.
+    #[test]
+    fn an_answer_whole_before_the_grammar_failed_stands() {
+        let cause = "got exception: Unexpected empty grammar stack after accepting piece: 3 (18)";
+        assert!(whole_before(cause, "{\"a\": [1, 2]}\n"));
+        assert!(!whole_before(cause, "{\"a\": [1, 2"));
+        assert!(!whole_before(cause, "[1, 2]"));
+        assert!(!whole_before("the slot was cancelled", "{\"a\": 1}"));
     }
 }
