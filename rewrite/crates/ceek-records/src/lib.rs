@@ -9,9 +9,11 @@ use corpus_protocol::{Answer, CorpusRef, Coverage, Document, Fact, Query, Refusa
 use serde::{Deserialize, Serialize};
 
 pub mod groups;
+pub mod identity;
 pub mod links;
 pub mod select;
 pub use groups::{Groups, groups};
+pub use identity::*;
 pub use links::{Link, Links, links};
 pub use select::{Selection, select};
 
