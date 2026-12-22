@@ -3,6 +3,7 @@
 pub mod acquisition;
 pub mod api;
 pub mod history;
+pub mod investigate;
 pub mod model;
 use anyhow::{Context, Result, ensure};
 use ceek_corpus::{Snapshot, Store};
