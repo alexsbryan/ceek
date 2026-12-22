@@ -17,8 +17,13 @@ use corpus_protocol::{
 };
 use serde::{Deserialize, Serialize};
 
+mod gaps;
 mod replay;
 mod report;
+
+pub use gaps::{
+    Budget, CommittedSearch, FollowUp, NextAction, PlannedSearch, StopReason, next_action,
+};
 
 pub trait ResearchPort: Read {
     fn support(&self, claim: &Fact, passage: &Passage) -> SemanticSupport;
@@ -33,6 +38,7 @@ pub struct Plan {
     pub rounds: usize,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Charter {
     pub at: CorpusRef,
     pub plan: Plan,
@@ -46,6 +52,7 @@ pub enum Verdict {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Claim {
     pub row: Row,
     pub witnesses: Vec<Citation>,
@@ -53,6 +60,7 @@ pub struct Claim {
     pub reason: String,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Admission {
     pub row: Row,
     pub quote: String,
@@ -62,9 +70,12 @@ pub struct Admission {
     pub check: Verification,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Round {
     pub number: usize,
     pub searches: Vec<Answer>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub followups: Vec<FollowUp>,
     pub fetches: Vec<Admission>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,11 +107,15 @@ impl Run {
     }
     pub fn spent(&self) -> (usize, usize) {
         self.rounds.iter().fold((0, 0), |(s, f), r| {
-            (s + r.searches.len(), f + r.fetches.len())
+            (
+                s + r.searches.len() + r.followups.len(),
+                f + r.fetches.len(),
+            )
         })
     }
     /// The first survey produces candidate locators. Each round works through
-    /// still-unopened locators. Only a committed round consumes local read budget.
+    /// still-unopened locators and may issue one follow-up query derived from
+    /// an unresolved target. Only a committed round consumes local read budget.
     pub fn advance(&mut self, port: &impl ResearchPort) -> Result<(), Refusal> {
         if port.reference() != &self.charter.at {
             return Err(Refusal::Snapshot);
@@ -117,9 +132,9 @@ impl Run {
         let mut round = Round {
             number: self.rounds.len() + 1,
             searches: vec![],
+            followups: vec![],
             fetches: vec![],
         };
-        let mut gaps = Vec::new();
         if self.rounds.is_empty() {
             for q in plan.targets.iter().take(plan.searches) {
                 let answer = port.query(q)?;
@@ -130,8 +145,57 @@ impl Run {
                 }
                 round.searches.push(answer);
             }
+        } else {
+            let committed = committed_searches(plan, &self.rounds, None);
+            let remaining = Budget {
+                searches: plan.searches - spent_s,
+                fetches: plan.fetches - spent_f,
+                rounds: plan.rounds - self.rounds.len(),
+            };
+            if remaining.searches > 0
+                && remaining.fetches > 0
+                && remaining.rounds > 0
+                && let NextAction::Search(planned) =
+                    next_action(&committed, &plan.targets, &remaining)?
+            {
+                if planned.limit == 0 || planned.limit > remaining.searches {
+                    return Err(Refusal::Invalid(
+                        "follow-up exceeds remaining searches".into(),
+                    ));
+                }
+                if planned.order == 0 || planned.order > plan.targets.len() {
+                    return Err(Refusal::Invalid(
+                        "follow-up order outside plan targets".into(),
+                    ));
+                }
+                if committed.iter().any(|entry| entry.query == planned.query) {
+                    return Err(Refusal::Invalid(
+                        "follow-up repeats a committed search".into(),
+                    ));
+                }
+                let answer = port.query(&planned.query)?;
+                if answer.at != self.charter.at
+                    || answer.rows.iter().any(|r| r.cite.at != answer.at)
+                {
+                    return Err(Refusal::Snapshot);
+                }
+                round.followups.push(FollowUp {
+                    trigger: planned.trigger,
+                    order: planned.order,
+                    limit: planned.limit,
+                    query: planned.query,
+                    result: answer,
+                });
+            }
         }
+        let mut gaps = Vec::new();
         let survey = self.rounds.first().unwrap_or(&round);
+        let mut followups: Vec<&FollowUp> = self
+            .rounds
+            .iter()
+            .flat_map(|round| &round.followups)
+            .collect();
+        followups.extend(round.followups.iter());
         // Give every unresolved fact a first witness before spending another
         // fetch on the same fact. Restore the order from the committed ledger.
         let mut seen = BTreeSet::new();
@@ -146,22 +210,32 @@ impl Run {
                 gaps.push(format!("{}: search budget exhausted", q.field));
                 continue;
             };
-            if answer.rows.is_empty()
-                || answer.status == Status::Disputed
-                || !answer.coverage.missing.is_empty()
+            let mut latest = answer;
+            for followup in &followups {
+                if followup.order == i + 1 {
+                    latest = &followup.result;
+                }
+            }
+            if latest.rows.is_empty()
+                || latest.status == Status::Disputed
+                || !latest.coverage.missing.is_empty()
             {
-                gaps.push(format!(
-                    "{}: {:?}, {} unread",
-                    q.field,
-                    answer.status,
-                    answer.coverage.missing.len()
-                ));
+                gaps.push(gaps::gap_text(q, latest));
             }
             for row in &answer.rows {
                 if seen.insert(row) {
                     let count = counts.entry(&row.fact).or_default();
                     candidates.push((*count, row));
                     *count += 1;
+                }
+            }
+            for followup in followups.iter().filter(|f| f.order == i + 1) {
+                for row in &followup.result.rows {
+                    if seen.insert(row) {
+                        let count = counts.entry(&row.fact).or_default();
+                        candidates.push((*count, row));
+                        *count += 1;
+                    }
                 }
             }
         }
@@ -191,8 +265,25 @@ impl Run {
             });
         }
         let remaining = pending - quota;
-        let finished =
+        let mut finished =
             remaining == 0 || spent_f + quota == plan.fetches || round.number == plan.rounds;
+        if remaining == 0 && spent_f + quota < plan.fetches && round.number < plan.rounds {
+            let spent_searches = spent_s + round.searches.len() + round.followups.len();
+            let next_budget = Budget {
+                searches: plan.searches - spent_searches,
+                fetches: plan.fetches - (spent_f + quota),
+                rounds: plan.rounds - round.number,
+            };
+            if next_budget.searches > 0 && next_budget.fetches > 0 && next_budget.rounds > 0 {
+                let committed = committed_searches(plan, &self.rounds, Some(&round));
+                if matches!(
+                    next_action(&committed, &plan.targets, &next_budget)?,
+                    NextAction::Search(_)
+                ) {
+                    finished = false;
+                }
+            }
+        }
         if remaining > 0 {
             gaps.push(format!(
                 "{remaining} unopened findings{}",
@@ -205,6 +296,33 @@ impl Run {
         self.gaps = gaps;
         Ok(())
     }
+}
+
+fn committed_searches(
+    plan: &Plan,
+    rounds: &[Round],
+    current: Option<&Round>,
+) -> Vec<CommittedSearch> {
+    let mut out = Vec::new();
+    if let Some(first) = rounds.first().or(current) {
+        for (index, answer) in first.searches.iter().enumerate() {
+            if let Some(query) = plan.targets.get(index) {
+                out.push(CommittedSearch {
+                    query: query.clone(),
+                    answer: answer.clone(),
+                });
+            }
+        }
+    }
+    for round in rounds.iter().chain(current) {
+        for followup in &round.followups {
+            out.push(CommittedSearch {
+                query: followup.query.clone(),
+                answer: followup.result.clone(),
+            });
+        }
+    }
+    out
 }
 
 fn audit(rounds: &[Round]) -> Vec<Claim> {
