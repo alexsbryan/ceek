@@ -1,0 +1,29 @@
+review = "REVIEW-spikes"
+revision = "fe1e0c0d13986404f93c427a63da151d3d5b2bb0"
+verdict = "could not judge"
+command = """
+From the repository root: cargo xtask rewrite (passed; journeys::revision, journeys::a_new_document_is_extracted_and_a_changed_graph_rejects_old_tokens, journeys::damaged_layers_or_wrong_pins_refuse_before_publication, interrupt::crash_recovery and cli::local_cli_journeys all pass).
+By hand from rewrite/, with c="cargo run --locked -q -p ceek --" on root $work/r built from a temporary copy of fixtures/falkirk/source:
+$c --root $work/r ask tram.cost > receipt.json; jq '.answer.rows[0].cite' receipt.json > pin.json
+echo '{"act-and-construction.md":{"edition":"B"}}' > meta.json; $c --root $work/r build fixtures/falkirk/recipe.json $work/source --metadata meta.json; $c --root $work/r compare receipt.json; $c --root $work/r read pin.json
+$c --root $work/r build fixtures/falkirk/recipe.json $work/source; compare again
+Edit '£223,400' to '£224,400' in the temporary copy; build; compare; read pin.json; also read pin.json with at.revision set to the metadata revision.
+Root $work/x built with an extra byte-identical copy act-copy.md: read the act-and-construction pin with document set to act-copy.md; with start set to "x"; with an extra field; with end set to 1139.
+Historical references read with git show 35b6628:demo/revisions.sh, demo/citations.sh and demo/findings.sh.
+"""
+positive = """
+Metadata only: revision 0be5c2e5; compare gave flagged=true, answer_changed=false, still £223,400; the old pin read back quote 'final construction cost to the council was therefore £223,400' and text_hash d8d78e95.
+Restoration: the rebuild from the original inputs returned to revision 5abbbbd9, and compare gave flagged=false.
+One word: revision 6b688f24; compare gave flagged=true, answer_changed=true, now £224,400; the old pin still read the £223,400 quote with the same text_hash.
+journeys::revision asserts the same for both kinds of change, including byte-equal reopening through store.open(pin.at) and clearing after restoration.
+Kept queries rerun: compare reruns the receipt's query on the current revision and first checks that the receipt matches its own snapshot.
+Concurrency: interrupt::crash_recovery holds a paused research run while a new revision publishes; resume stays pinned and equals an uninterrupted control. A second writer during a held lock gets 'busy'.
+Not shown: (1) No separate full-refresh mode exists. build reuses per-document checkpoints and rebuild only recreates the current index from layers, so 'update and full refresh' are not distinguished. (2) Findings are not archived as such. Old revisions and their readings are retained and reopen, but nothing lists a prior finding as archived or 'needs review for current use', as historical demo/findings.sh does. (3) The historical demos run through ceek-enrich and ceek-serve over HTTP; there is no service path here, and they were not run.
+"""
+negative = """
+Crash at each promotion step: interrupt::crash_recovery kills a real child holding the writer lock at Document(1), Sealed, Installed, Indexed and Published. While it is paused, current() serves a complete version (the old value before Published, the new one after), the old pin reopens byte-equal, and a competing build refuses 'busy'. After the kill, a fresh build succeeds.
+Cross-record with identical text: in root x, act-and-construction.md and act-copy.md hold identical bytes and both yield £223,400 at 1077..1138 with the same quote_hash, but different record_hash. Read of the first pin with document=act-copy.md exited 1, 'no such finding at that revision and span'. This is shown by hand only; no checked-in test covers it.
+Cross-graph: the pin moved to the metadata-only revision 0be5c2e5 (identical text) was refused, 'no such finding at that revision and span'; journeys::a_new_document... shows a changed alias graph rejects the old token on the new revision while store.open(pin.at) still reopens it.
+Malformed: start="x" gave 'invalid type: string "x", expected usize', exit 1; an extra field gave 'unknown field extra', exit 1; end widened by one gave 'no such finding', exit 1 (also asserted in damaged_layers...).
+Smallest missing proof: a test that edits one word, then lists the prior revision's finding as archived and not current, and a full refresh that ignores checkpoints yet preserves the old bytes. Also check in the identical-text cross-record refusal as a test.
+"""

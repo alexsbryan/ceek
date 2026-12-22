@@ -1,0 +1,28 @@
+review = "REVIEW-spikes"
+revision = "fe1e0c0d13986404f93c427a63da151d3d5b2bb0"
+verdict = "passed"
+command = """
+From the repository root: cargo xtask rewrite (passed: fmt, clippy -D warnings, cargo test --locked --workspace; journeys 9 passed, cli 1, interrupt 1, reader 2, local_model 1 ignored).
+cargo check --manifest-path rewrite/Cargo.toml --locked --target wasm32-unknown-unknown -p corpus-protocol -p ceek-records -p ceek-evidence -p ceek-research (passed).
+By hand from rewrite/, with c="cargo run --locked -q -p ceek --" and a fresh temporary $work holding a copy of fixtures/falkirk/source:
+$c --root $work/a build fixtures/falkirk/recipe.json $work/source
+$c --root $work/a ask tram.<contract|cost|passengers|engineer|electric>, saving the tram.cost receipt
+$c --root $work/a rebuild; $c --root $work/a read pin.json; $c --root $work/a check row.json [--citation-only]
+jq '.fact.value="£223,401"' row.json > bad.json; $c --root $work/a check bad.json [--citation-only]
+jq '.document="missing"' pin.json > forged.json; $c --root $work/a read forged.json; the same document change inside bad.json passed to check
+A second root built from a copy without act-and-construction.md: ask tram.cost, then read the first pin against it.
+"""
+positive = """
+Build from raw Markdown: the five unmodified Markdown files built revision 5abbbbd9 with coverage examined = all 5, missing = [] (journeys::falkirk also asserts 5 documents).
+Contract separated from final cost: tram.contract = £214,000 at act-and-construction.md 522..551 and tram.cost = £223,400 at act-and-construction.md 1077..1138, two distinct single-valued fields, each Stated with one row.
+The four facts resolve to source spans in the four declared sources: £223,400 -> act-and-construction.md; 2,314,807 -> early-ridership.md 739..784; Amelia Voss -> cable-haulage-section.md 317..365; £88,500 -> electrification-1906.md 332..450.
+Offline rebuild: rebuild printed the same reference (revision 5abbbbd9); read of the saved pin returned quote 'final construction cost to the council was therefore £223,400', origin falkirk/act-and-construction.md, custody Personal; check gave Reopened/Supported, and --citation-only gave Reopened/Unassessed. journeys::falkirk asserts all five pinned passages are byte-equal after store.rebuild; by hand only the cost pin was reopened after rebuild.
+No model or server was involved: the pattern reader declared-patterns/1 did every read.
+Historical evidence missing: history commit ea3a689 (commonwealth-ai demo/demo11/bars.md) is not present in this clone (git cat-file -t fails), so the original bars were not compared. Only the vendored source tree c4529210 is present.
+"""
+negative = """
+£223,401 on the real span: check gave citation Reopened, support Contradicted; with --citation-only it gave Reopened/Unassessed. So the citation stays intact, but support is never credited.
+Missing document: read of a pin naming document 'missing' exited 1 with 'cannot reopen citation: document missing not held'; check of the £223,401 row with that pin gave citation Invalid, support Unassessed. A corpus built without act-and-construction.md answered tram.cost SearchedNotFound, scoped to the 4 examined documents, and refused the old pin (exit 1, its revision manifest is absent).
+journeys::falkirk asserts the same Contradicted/Unassessed split and the missing-document refusal.
+Cross-case note: the research path can still credit this exact pairing when a checkpoint is forged. A forged checkpoint with a recomputed checksum carrying £223,401 on this span came out Passed after resume (see reuse.toml). That defect belongs to the reuse case. The check/read path audited here never credited it.
+"""
