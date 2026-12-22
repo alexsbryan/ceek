@@ -2,7 +2,12 @@
 
 Row `REVIEW-inputs`. This audit checks the evidence each case in
 `quality/rewrite/acceptance.toml` names against the tracked tree at
-`0a9d0d00366c1974bd4158bcb3003375b94ddbeb`. It is an inventory and gives no
+`0a9d0d00366c1974bd4158bcb3003375b94ddbeb`. All the git and digest
+commands below were run again at `f112afff29552cc80e0c1311be3ba3f5ecf93da6`
+and gave the same results. Between the two commits,
+`git diff 0a9d0d0 f112aff --stat -- tutorial demo docs crates/corpus-engine-recipes scripts rewrite/fixtures quality/rewrite/acceptance.toml`
+is empty. In `rewrite/crates` only the JSONL repair `382312d` changed, and it
+adds no input. It is an inventory and gives no
 case credit. A missing input stays missing here, and a missing commit is not a
 pass. For each case the inputs are sorted into four groups:
 
@@ -36,7 +41,7 @@ All commands were run from the repository root.
 
 **Negative control.** I ran `cp rewrite/fixtures/wessex/source/wessex-hoard.md /tmp/…/wessex-neg.md`, then `sed -i 's/Offa/Offo/'` on the copy. `sha256sum` of the copy gave `9dfd410c…361a`. The tracked file gave `eda39029c434b53a143abafdd48f562ac7d90e2ce45b9e1e37f0e3868e427b0c`, and `diff` showed nine changed lines. The digest therefore detects a one-word change. The absent `ea3a689` commit is a second negative result: the check fails closed (exit 1) and does not pass silently.
 
-Two other ways of planting the change were tried. Both `git hash-object` and a scripted loop were refused by this session's permissions, so the control uses `sha256sum` instead.
+Two other ways of planting the change were tried. Both `git hash-object` and a scripted loop were refused by this session's permissions, so the control uses `sha256sum` instead. At `f112aff` the same `sed` copy gave the same two digests and nine changed lines. `git hash-object` was refused again.
 
 ## Pins that are available in the tree
 
@@ -104,7 +109,10 @@ There are three different Wessex artifacts in the tree. Keep them separate:
    `crates/corpus-engine-recipes/wessex-hoard-read/`. It was read by
    `qwen/qwen4-35b-a3b` through OpenRouter on 2026-12-20 and embedded with
    Qwen3-Embedding-0.6B. It has 20 documents and 182 atlas rows, and all 8
-   layer hashes verified above. This is the package
+   layer hashes verified above. Its `ontology/account/read-account.json`
+   names `reader_model` `qwen/qwen4-35b-a3b` and gives status `read` for all
+   20 documents, so a negative query on it can name 20 documents read. The
+   manifest's `embed_space.model_revision` is null. This is the package
    `35b6628:crates/ceek-enrich/tests/read_sample.rs` installs with no model.
    It is identical at the pin and at HEAD (tree `24a33e5e`). The rewrite cannot
    read it: `ceek-corpus/src/layers.rs` reads only its own
