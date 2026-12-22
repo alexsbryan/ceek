@@ -197,4 +197,9 @@ impl Store {
         layers::copy(package, stage.path())?;
         self.promote(stage, expected, |_| Ok(()))
     }
+    /// Verify a package read-only, with no store root, model or writer lock.
+    /// The index is derived in memory from the reading layer.
+    pub fn verify_package(package: &Path, expected: &CorpusRef) -> Result<()> {
+        layers::load(package, expected, None).map(|_| ())
+    }
 }

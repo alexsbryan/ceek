@@ -1,5 +1,7 @@
 # Ceek breadth
 
+Run `scripts/ceek-workers progress` for live percentages or add `--json` for structured output. Python 3.11 or later is required. See the [fixed completion criteria](../../../quality/rewrite/DONE.md) and [delivery milestones](../../../quality/rewrite/milestones.toml). The checked-out template can lag the live branch. The command reads both scope and evidence at the commit returned by Eutropia.
+
 Four workers can start independently. This Mac is configured for two at a time. Eutropia assigns rows, leases worktrees and lands commits. The only task state is [STATE.md](STATE.md) on the queue branch. The CLI has one owner at a time. A second host may claim any ready row.
 
 | First work | Owns | What it unlocks |
@@ -35,6 +37,10 @@ negative = "<rejection observed or the exact remaining gap>"
 ```
 
 Use `passed` only with all positive and rejection evidence at the declared scope. Use `failed` for a demonstrated violation, `could not judge` for insufficient evidence and `never ran` when the check did not execute. A passing smoke test cannot establish a full case. The DRB cases require complete registered comparisons and independent grading. Synthetic data and historical scores cannot close them.
+
+The architecture and release receipts use the same format. Link the recorded artifacts and commands. Only the independent reviewer may commit or replace a receipt. Collect all 17 receipts on the same candidate for sign-off. The live report separates different revisions. A new pass must be in the named review commit and use the fixed acceptance registry.
+
+For a DRB pass, include the pinned `control` SHA and ordered `tasks`, plus `equal_budgets`, `valid_judge` and `final_pairs` set to true. DRB-I also needs the registered `query_sha256`. DRB-II needs `competitor_reported = true`. Include `[current]` and `[candidate]` tables with unrounded `race`, `citation_accuracy`, `coverage` and `unknown_rate` for DRB-I, or `total_score` and `blocked_rate` for DRB-II. Use fractions from zero to one for rates, coverage and accuracy. Link raw task results and conditions in the receipt. The counter checks these assertions and comparisons. The reviewer verifies the linked evidence.
 
 ## Check before launch
 

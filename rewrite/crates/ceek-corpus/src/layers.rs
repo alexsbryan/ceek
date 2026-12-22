@@ -171,7 +171,14 @@ pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Res
     let docs = read_docs(bytes)?;
     crate::validate(&docs, &recipe)?;
     ensure!(graph.len() == docs.len(), "coverage mismatch");
+    let reader_expected = recipe.model_reader.is_some() || !recipe.rules.is_empty();
     for (reading, doc) in graph.iter().zip(&docs) {
+        let expected = reader_expected && !recipe.deferred.contains(&doc.id);
+        ensure!(
+            reading.is_some() == expected,
+            "reading presence disagrees with recipe and deferred set for {}",
+            doc.id
+        );
         if let Some(r) = reading {
             ensure!(
                 r.record == digest(doc) && r.recipe == manifest.recipe,
