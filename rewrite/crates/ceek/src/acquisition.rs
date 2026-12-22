@@ -977,6 +977,14 @@ fn parse_url(raw: &str) -> Result<ParsedUrl, AcquisitionError> {
             "URL is empty or contains whitespace".into(),
         ));
     }
+    // WHATWG parsers, ureq's included, read `\` as `/` in http(s) URLs, so the
+    // host they connect to can differ from the authority checked below
+    // (rewrite/audits/access.md B1).
+    if raw.contains('\\') {
+        return Err(AcquisitionError::InvalidDestination(
+            "URL must not contain a backslash".into(),
+        ));
+    }
     let (scheme, rest) = raw.split_once("://").ok_or_else(|| {
         AcquisitionError::InvalidDestination("URL needs an http or https scheme".into())
     })?;
@@ -1057,6 +1065,7 @@ pub trait AdmitOriginal {
 /// surveyed target. Only gaps for targets that were actually surveyed are
 /// considered, and only the plan's remaining search budget can be spent
 /// externally; a budget-exhausted gap for an unsurveyed target makes no call.
+/// External fetches never exceed the plan's fetch debit.
 pub struct GapAcquisition<A: AdmitOriginal> {
     acquirer: Acquirer,
     admit: A,
@@ -1098,7 +1107,8 @@ impl<A: AdmitOriginal> GapAcquisition<A> {
     }
 
     /// Search only surveyed, non-exhausted gaps within the child plan's
-    /// remaining search budget, fetch admitted hits and return their rows.
+    /// remaining search budget, fetch admitted hits within the plan's fetch
+    /// debit and return their rows.
     pub fn acquire_gaps(
         &mut self,
         child: &ChildPlan,
@@ -1106,6 +1116,9 @@ impl<A: AdmitOriginal> GapAcquisition<A> {
     ) -> Result<Vec<Row>, AcquisitionError> {
         let surveyed = child.plan.searches.min(child.plan.targets.len());
         let mut external_searches = child.plan.searches.saturating_sub(surveyed);
+        // The local survey fetches nothing, so the child's whole fetch debit
+        // is the external cap (rewrite/audits/access.md B2).
+        let mut external_fetches = child.plan.fetches;
         let mut rows = Vec::new();
         for (index, target) in child.plan.targets.iter().enumerate() {
             let Some(gap) = gaps.get(index) else {
@@ -1125,7 +1138,10 @@ impl<A: AdmitOriginal> GapAcquisition<A> {
             })?;
             external_searches -= 1;
             for (fetched, hit) in response.hits.into_iter().enumerate() {
-                if fetched >= self.fetch_per_search || self.acquirer.remaining().fetches == 0 {
+                if fetched >= self.fetch_per_search
+                    || external_fetches == 0
+                    || self.acquirer.remaining().fetches == 0
+                {
                     break;
                 }
                 let original = self.acquirer.fetch(&FetchRequest {
@@ -1133,6 +1149,7 @@ impl<A: AdmitOriginal> GapAcquisition<A> {
                     url: hit.url,
                     release: self.release,
                 })?;
+                external_fetches -= 1;
                 rows.extend(self.admit.admit(&original)?);
             }
         }

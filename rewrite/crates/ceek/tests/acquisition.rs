@@ -964,3 +964,108 @@ fn gap_acquisition_uses_remaining_plan_search_after_local_survey() {
         }
     );
 }
+
+#[test]
+fn backslash_in_url_is_refused_before_any_call() {
+    // WHATWG parsers (ureq's included) end an http(s) authority at `\`, so
+    // `attacker.test\x.example.test` would connect to attacker.test while a
+    // suffix check on the raw authority sees a host under *.example.test.
+    let fake = FakeTransport::new([]);
+    let mut wide = grant();
+    wide.destinations = vec!["provider.example.test".into(), "*.example.test".into()];
+    let mut acq =
+        Acquirer::new(provider(), Box::new(fake.clone()), Some(wide), budget(4, 4)).unwrap();
+    for url in [
+        "http://attacker.test\\x.example.test/",
+        "https://attacker.test\\.docs.example.test/a",
+        "https://docs.example.test\\@attacker.test/",
+        "https://docs.example.test/a\\b",
+    ] {
+        assert!(
+            matches!(
+                acq.fetch(&fetch_request(url)),
+                Err(AcquisitionError::InvalidDestination(_))
+            ),
+            "{url}"
+        );
+    }
+    assert_eq!(fake.count(), 0);
+    assert_eq!(acq.spent(), Budget::default());
+}
+
+#[test]
+fn gap_acquisition_caps_external_fetches_at_the_child_plan() {
+    let temp = tempfile::tempdir().unwrap();
+    let snapshot = build_corpus(
+        &temp.path().join("corpus"),
+        "synthetic",
+        &[("a1", "Record cost £10", "https://example.test/a")],
+    );
+    let port = Port(&snapshot);
+    let estate = Estate::new(vec![&port]).unwrap();
+    let fake = FakeTransport::new([
+        Reply::Response(response(
+            200,
+            &[],
+            &search_json(&[
+                "https://docs.example.test/a",
+                "https://docs.example.test/b",
+                "https://docs.example.test/c",
+            ]),
+        )),
+        Reply::Response(response(200, &[], b"original a")),
+        Reply::Response(response(200, &[], b"original b")),
+        Reply::Response(response(200, &[], b"original c")),
+    ]);
+    let acq = Acquirer::new(
+        provider(),
+        Box::new(fake.clone()),
+        Some(grant()),
+        budget(4, 4),
+    )
+    .unwrap();
+    let admitted = Rc::new(Cell::new(0));
+    let mut gap = GapAcquisition::new(
+        acq,
+        CountingAdmit {
+            calls: admitted.clone(),
+        },
+        "run-1",
+        ReleaseClass::PublicWeb,
+    )
+    .with_limits(5, 3);
+    let mut parent = Parent::new(
+        &estate,
+        "parent",
+        ResearchBudget {
+            searches: 4,
+            fetches: 4,
+            rounds: 2,
+        },
+    )
+    .unwrap();
+    // The child debits one fetch from its parent, so it makes one external
+    // fetch even though the grant and the per-search limit would allow three.
+    let plan = Plan {
+        question: "capped".into(),
+        targets: vec![Query {
+            field: "record.cost".into(),
+            subject: Some("missing".into()),
+            value: None,
+        }],
+        searches: 3,
+        fetches: 1,
+        rounds: 1,
+    };
+    let outcome = estate.follow_up(&mut parent, plan, &mut gap).unwrap();
+    assert!(outcome.acquisition_requested);
+    assert_eq!(fake.count(), 2);
+    assert_eq!(admitted.get(), 1);
+    assert_eq!(
+        gap.acquirer().spent(),
+        Budget {
+            searches: 1,
+            fetches: 1,
+        }
+    );
+}
