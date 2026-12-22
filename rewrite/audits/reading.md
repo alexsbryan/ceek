@@ -300,6 +300,13 @@ would close both.
   a trailing comma. `£214,000,` in a first draft of the press text became a
   separate fact. The fixture text is unaffected. The synthetic text was
   reworded.
+- **One unexplained failure, not reproduced.** After the audit commit, the
+  first `cargo xtask rewrite --prepare` (root) printed `1 target failed:
+  -p ceek --test refresh`. Its panic output was not captured. The test then
+  passed on its own (`cargo test --locked --offline -p ceek --test
+  refresh`, 4 passed), and a second `--prepare` passed. The same test also
+  passed in the earlier `cargo xtask rewrite`. The `refresh` row's owner or
+  the director should watch for a repeat at landing.
 - **Not run.** The gated live recipe example in `ceek/src/model.rs` and
   `local_model` both need a named inference server.
 - **Case verdicts.** This audit checks row contracts and how they compose.
