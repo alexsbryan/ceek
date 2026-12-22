@@ -6,19 +6,21 @@ Audited at lane commit `c4142cc73070a069f564c3e12d4eedb96ccce0b5` on
 questions. Paths are relative to `rewrite/crates/` unless they start at the
 repository root.
 
-**Verdict: open. Two blocking defects, B1 and B2, are both in
-`ceek/src/acquisition.rs`. They go to the director with their failing
-callers and smallest corrections, listed under [Blocking](#blocking).**
-Findings 3–10 do not block. Each is routed to the row that first consumes
-the value involved.
+**Verdict: closed. The two blocking defects, B1 and B2, both in
+`ceek/src/acquisition.rs`, were repaired by the director in `5b6e632`
+and re-verified on that commit (see
+[Re-verification at 5b6e632](#re-verification-at-5b6e632)).** Findings
+3–10 do not block. Each stays routed to the row that first consumes the
+value involved.
 
-- B1: the grant's destination check and the HTTP transport read a URL's
-  host differently. `http://attacker.test\x.example.org/` passes a
-  `*.example.org` grant, but ureq connects to `attacker.test`. The admitted
-  original's provenance then names the granted domain.
-- B2: `GapAcquisition` caps external searches by the child plan, but not
-  fetches. A child plan that debited one fetch from its parent made three
-  external fetches.
+- B1 (**repaired**): the grant's destination check and the HTTP transport
+  read a URL's host differently. `http://attacker.test\x.example.org/`
+  passed a `*.example.org` grant, but ureq connects to `attacker.test`. The
+  admitted original's provenance then named the granted domain. It is now
+  refused as `InvalidDestination` with zero calls.
+- B2 (**repaired**): `GapAcquisition` capped external searches by the
+  child plan, but not fetches. A child plan that debited one fetch from its
+  parent made three external fetches. It now makes one.
 
 All other checks passed: the four row tests, `cargo xtask rewrite`, the
 four-core Wasm check, the Python suite and the integrated reproducer. Of
@@ -93,8 +95,9 @@ and the CLI only where a CLI path exists (`pack`, `install`, `research`).
 Setup: `python3 -I setup.py <lane> /tmp/access-audit` copied `rewrite/`
 (including `target`) and `quality/rewrite/verify_layers.py` with
 `shutil.copytree`. The test file `crates/ceek/tests/zz_access.rs` (992
-lines, SHA-256 `000bf84d…9c6e4d`) was added there. It is reproduced in full
-at the end of this file. `$w` is `/tmp/access-audit/cli`.
+lines, SHA-256 `000bf84d…9c6e4d`) was added there. Its re-verified form
+(1033 lines, see [Re-verification](#re-verification-at-5b6e632)) is
+reproduced in full at the end of this file. `$w` is `/tmp/access-audit/cli`.
 
 ## The integrated reproducer
 
@@ -160,15 +163,72 @@ The final run used the formatted reproducer below.
 | M8 | `ceek-research/src/questions.rs` | a missing judge decision yields `Passed` | `integrated_access` (step 6), `questions::missing_judge_cannot_pass_and_unassessed_is_never_ran` |
 | M9 | `questions.rs` | `independent`: any two distinct citations count, whatever their origin or text | `questions::missing_judge_cannot_pass_…` only. The reproducer's local question has one origin per fact, so it cannot see this. |
 
+## Re-verification at 5b6e632
+
+The director's commit `5b6e632` changed only `ceek/src/acquisition.rs`
+(+21 −2) and `ceek/tests/acquisition.rs` (+105). In `parse_url`, it
+refuses any URL that contains `\` before splitting the authority (B1). In
+`acquire_gaps`, it caps external fetches at `child.plan.fetches` and
+decrements the cap after each fetch (B2). The two new row tests are
+`backslash_in_url_is_refused_before_any_call` and
+`gap_acquisition_caps_external_fetches_at_the_child_plan`. On 2026-12-22,
+at `5b6e632`:
+
+| Command (from) | Result |
+| --- | --- |
+| `python3 -I setup.py <lane> /tmp/access-recheck`, then the reproducer extracted from this file (copy) | 992 lines, SHA-256 `000bf84d…9c6e4d`, the same as the original run. `diff -rq --exclude=target --exclude=zz_access.rs` against the lane printed nothing. |
+| `cargo test --offline --locked -p ceek --no-fail-fast --test zz_access`, unchanged reproducer (copy) | 2 passed, 1 failed. `probe_findings` panicked at l. 789: `unwrap()` on `Err(InvalidDestination("URL must not contain a backslash"))`. The probe pinned the old behaviour, so the repair broke it as expected. |
+| The same command after the edits below, plus `cargo fmt -p ceek` and `cargo clippy --offline --locked -p ceek --test zz_access -- -D warnings` (copy) | passed: 4 tests (`integrated_access`, `probe_findings`, `probe_b1_entry_points`, `keep_package_for_inspection`). Clippy was clean. |
+| `cargo test --locked --offline --test portable --test sentences --test acquisition --test questions` (`rewrite/`) | passed: 4 + 4 + 14 + 7 = 29 tests |
+| `cargo xtask rewrite` (root) | passed |
+| `python3 -I /tmp/access-scripts/replant.py /tmp/access-recheck` (copy) | R1 and R2 were both caught (table below). The original bytes were restored and their digests checked, and `diff -rq` against the lane printed nothing afterwards. |
+
+Reproducer edits, all in the disposable copy:
+
+- B1, `probe_findings` (l. 769): the backslash fetch under a
+  `*.example.org` grant now expects `InvalidDestination`, 0 fake calls and
+  `spent() == Budget::default()`. ureq still parses the host as
+  `attacker.test`, so the refusal is what keeps the two parsers apart.
+- B2, `probe_findings` (l. 820): the case is the same as before (parent
+  4/4/2, child plan `searches: 2, fetches: 1`,
+  `GapAcquisition::with_limits(3, 3)`, acquirer 4/4, three hits). It now
+  expects `spent() == {searches: 1, fetches: 1}`, exactly 2 fake calls (one
+  search, one fetch), one admitted original and `parent.budget.fetches ==
+  3`. The child debited one fetch and made one fetch.
+- New `probe_b1_entry_points` (l. 999): B1's correction named three entry
+  points, and the row test covers only fetch. `Provider::new` with
+  `https://attacker.test\x.example.org/api` is `InvalidDestination`. A
+  search whose response contains the hit
+  `http://attacker.test\x.example.org/payload` is refused as
+  `InvalidDestination` after the one search POST, and no fetch is spent.
+
+Each plant reverts one hunk of `5b6e632` in the copy with an exact, unique
+string replacement:
+
+| # | Planted change in `ceek/src/acquisition.rs` | Caught by |
+| --- | --- | --- |
+| R1 | `parse_url`: `if raw.contains('\\')` → `if false && raw.contains('\\')` | `acquisition::backslash_in_url_is_refused_before_any_call` (panics on `http://attacker.test\x.example.test/`), `zz_access::probe_findings` (`unwrap_err()` on an `Ok` original whose origin names `x.example.org`), `zz_access::probe_b1_entry_points` |
+| R2 | `acquire_gaps`: drop the `external_fetches == 0` guard and the decrement together. Dropping only the guard would fail on a `usize` underflow, not on the cap. | `acquisition::gap_acquisition_caps_external_fetches_at_the_child_plan` (`left: 4, right: 2` calls), `zz_access::probe_findings` (`spent()` was `{searches: 1, fetches: 3}`, which is the original B2 observation, and 1 was expected) |
+
+Each repair is checked by its own new row test, which fails when the
+repair is reverted. Finding 10 (a credential over plain `http`) did not
+ride with the B1 repair. `Provider::new` still accepts an `http://`
+endpoint with a credential. The finding stays routed as written.
+
 ## Findings
 
 ### Blocking
 
-**B1. The destination policy can be bypassed with a backslash
-(`acquisition.rs:989`).** `parse_url` ends the authority at `/`, `?` or
-`#`. The WHATWG parser that ureq uses (`url` 2.5.9 under ureq 2.12.1) also
-ends it at `\` for http and https. So the grant and the transport see
-different hosts. Reproducer (`zz_access.rs` l. 769):
+Both were repaired in `5b6e632` and re-verified (see
+[Re-verification](#re-verification-at-5b6e632)). Each finding below
+describes the code at `c4142cc` as it was observed then.
+
+**B1 (repaired in `5b6e632`). The destination policy can be bypassed with
+a backslash (`acquisition.rs:989`).** `parse_url` ends the authority at
+`/`, `?` or `#`. The WHATWG parser that ureq uses (`url` 2.5.9 under ureq
+2.12.1) also ends it at `\` for http and https. So the grant and the
+transport see different hosts. Reproducer as first run (`zz_access.rs`
+l. 769, now asserting the refusal):
 
 ```rust
 let url = "http://attacker.test\\x.example.org/payload";
@@ -194,11 +254,16 @@ in `ceek/tests/acquisition.rs`: fetch
 hit URL. Both `Provider::new` and search hits go through `parse_url`, so
 the one change covers all three entry points.
 
-**B2. External fetches ignore the child plan's fetch allowance
-(`acquisition.rs:1102-1140`).** `acquire_gaps` bounds external searches by
-`child.plan.searches − surveyed` (l. 1107-1108). Fetches are bounded only
-by `fetch_per_search` and the acquirer's own budget (l. 1128). Reproducer
-(`zz_access.rs` l. 818): the parent budget is 4/4/2, and a child plan with
+*Repair:* `5b6e632` applied this correction. Its row test checks four
+backslash URLs through fetch. `probe_b1_entry_points` in the reproducer
+checks the provider endpoint and a search hit.
+
+**B2 (repaired in `5b6e632`). External fetches ignore the child plan's
+fetch allowance (`acquisition.rs:1102-1140`).** `acquire_gaps` bounds
+external searches by `child.plan.searches − surveyed` (l. 1107-1108).
+Fetches are bounded only by `fetch_per_search` and the acquirer's own
+budget (l. 1128). Reproducer as first run (`zz_access.rs` l. 820, now
+asserting the cap): the parent budget is 4/4/2, and a child plan with
 `searches: 2, fetches: 1` debits one fetch from it. Through
 `GapAcquisition::with_limits(3, 3)` over an acquirer budget of 4/4, the run
 made 1 search and **3** fetches (`spent() == {searches: 1, fetches: 3}`),
@@ -212,10 +277,14 @@ and decrement after each fetch, including one whose transport fails, since
 `Acquirer` debits before sending. Add a row test reusing the reproducer's
 numbers, expecting `spent().fetches == 1` and exactly 2 fake calls.
 
+*Repair:* `5b6e632` applied this correction. The cap is decremented only
+after `fetch` returns `Ok`. A failed fetch returns from `acquire_gaps`
+through `?`, so no later fetch in that call can exceed the cap.
+
 ### Not blocking
 
 3. **The release class of an outgoing query is declared by the caller, not
-   derived (`acquisition.rs:1120-1125`).** In the reproducer (l. 882), every
+   derived (`acquisition.rs:1120-1125`).** In the reproducer (l. 886), every
    document in the estate is Personal. `GapAcquisition` still sends
    `tram.engineer subject Tram depot` as `public-web`, because that is the
    class it was constructed with. In the row's own
@@ -236,7 +305,7 @@ numbers, expecting `spent().fetches == 1` and exactly 2 fake calls.
 5. **A passed claim about another field closes a subquestion
    (`questions.rs:512-639`).** `audit_drafts` never checks that a draft's
    fact matches one of its subquestion's targets. In the reproducer
-   (l. 893), a subquestion targets `x.cost`. A draft filed under it asserts
+   (l. 897), a subquestion targets `x.cost`. A draft filed under it asserts
    `x.owner = Ada`, has two independent supported witnesses and gets
    `Passed`, and `unresolved` is then empty. No claim answers the cost.
    *Route to `investigate`*, which first consumes `QuestionAudit`, or to a
@@ -291,7 +360,11 @@ numbers, expecting `spent().fetches == 1` and exactly 2 fake calls.
 
 ## The reproducer
 
-`rewrite/crates/ceek/tests/zz_access.rs` in the disposable copy, verbatim:
+`rewrite/crates/ceek/tests/zz_access.rs` in the disposable copy, verbatim,
+as re-verified at `5b6e632` (1033 lines, SHA-256 `6bd73608…53145caf`). It
+differs from the original run in only three places: the B1 and B2 edits
+in `probe_findings` and the new `probe_b1_entry_points`. All three are
+described under [Re-verification](#re-verification-at-5b6e632):
 
 ```rust
 //! REVIEW-audit-access integrated reproducer. Disposable copy only.
@@ -1062,8 +1135,9 @@ fn embeddings_stamp_of(snapshot: &Snapshot, supplied: &Option<Embeddings>) -> Em
 
 #[test]
 fn probe_findings() {
-    // Finding 1: a backslash ends the authority for ureq's WHATWG parser but
-    // not for the grant check, so the grant approves a host it never sees.
+    // B1 (repaired in 5b6e632): a backslash ends the authority for ureq's
+    // WHATWG parser but not for the grant check, so the URL is now refused
+    // before any call.
     let url = "http://attacker.test\\x.example.org/payload";
     let fake = Fake::with(vec![ok(b"planted text")]);
     let mut acquirer = Acquirer::new(
@@ -1076,20 +1150,21 @@ fn probe_findings() {
         },
     )
     .unwrap();
-    let original = acquirer
+    let refused = acquirer
         .fetch(&FetchRequest {
             scope: "run-1".into(),
             url: url.into(),
             release: ReleaseClass::PublicWeb,
         })
-        .unwrap();
-    assert_eq!(fake.calls().len(), 1, "grant check approved the URL");
+        .unwrap_err();
+    assert!(
+        matches!(refused, AcquisitionError::InvalidDestination(_)),
+        "{refused:?}"
+    );
+    assert_eq!(fake.calls().len(), 0, "no call for a backslash URL");
+    assert_eq!(acquirer.spent(), Budget::default());
     let connects_to = ureq::get(url).request_url().unwrap().host().to_string();
     assert_eq!(connects_to, "attacker.test");
-    assert_eq!(
-        original.provenance.origin, url,
-        "origin text names example.org"
-    );
     let rejected = Acquirer::new(
         provider(),
         Box::new(Fake::default()),
@@ -1111,8 +1186,8 @@ fn probe_findings() {
         AcquisitionError::DestinationDenied { .. }
     ));
 
-    // Finding 2: external fetches are capped by the acquirer and per-search
-    // limit, not by the child plan's fetch allowance.
+    // B2 (repaired in 5b6e632): external fetches are now capped by the child
+    // plan's fetch allowance, not only by the acquirer and per-search limit.
     let temp = tempfile::tempdir().unwrap();
     let snapshot = falkirk(&temp.path().join("root"));
     let port = Port(&snapshot);
@@ -1168,9 +1243,11 @@ fn probe_findings() {
         gap.acquirer().spent(),
         Budget {
             searches: 1,
-            fetches: 3
+            fetches: 1
         }
     );
+    assert_eq!(fake.calls().len(), 2, "one search and one fetch");
+    assert_eq!(*admitted.borrow(), 1);
     assert_eq!(
         parent.budget.fetches, 3,
         "parent debited only the plan's one fetch"
@@ -1285,5 +1362,42 @@ fn keep_package_for_inspection() {
         serde_json::to_vec(&portable).unwrap(),
     )
     .unwrap();
+}
+
+#[test]
+fn probe_b1_entry_points() {
+    // B1's other two entry points: a provider endpoint and a search hit.
+    let endpoint = Provider::new("fake", "https://attacker.test\\x.example.org/api").unwrap_err();
+    assert!(
+        matches!(endpoint, AcquisitionError::InvalidDestination(_)),
+        "{endpoint:?}"
+    );
+    let fake = Fake::with(vec![ok(&hits(&[
+        "http://attacker.test\\x.example.org/payload",
+    ]))]);
+    let mut acquirer = Acquirer::new(
+        provider(),
+        Box::new(fake.clone()),
+        Some(grant(&["*.example.org"])),
+        Budget {
+            searches: 1,
+            fetches: 1,
+        },
+    )
+    .unwrap();
+    let refused = acquirer
+        .search(&SearchRequest {
+            scope: "run-1".into(),
+            query: "tram".into(),
+            release: ReleaseClass::PublicWeb,
+            limit: 3,
+        })
+        .unwrap_err();
+    assert!(
+        matches!(refused, AcquisitionError::InvalidDestination(_)),
+        "{refused:?}"
+    );
+    assert_eq!(fake.calls().len(), 1, "only the search POST");
+    assert_eq!(acquirer.spent().fetches, 0);
 }
 ```
