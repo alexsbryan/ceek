@@ -21,19 +21,23 @@ network call, model or old engine:
   each shape says ``computed_by: "candidate"``.  ``query_shape`` remains the
   pure evaluator-side reference used by the tests and is labelled
   ``computed_by: "evaluator"`` when called directly.
-* The 17 queries in ``tutorial/llama/queries`` are answered over prepared
-  record documents through the public candidate commands (``build``,
-  ``select``, ``groups``, ``align`` and ``open-document``): the candidate
-  selects targets and filters, joins relations and returns each row's
-  metadata.  But ``extract_records`` here reads the findings recipe (the
-  candidate root's recipe has no rules), and the ordered comparisons and
-  negations run here, so the rows are this module's reading and
-  ``candidates`` says ``computed_by: "evaluator"`` (rewrite/audits/llama.md
-  B2; repair rows claims-read, claims-query, llama-queries).  The number of queries, the number of
-  candidate rows and any audited mismatch count are reported separately
-  (``queries``, ``candidates`` and ``audited_mismatches``); an audit list is
-  supplied explicitly and checked against the candidate rows, so no candidate
-  count is ever presented as the audit's mismatches.
+* The 17 queries in ``tutorial/llama/queries`` are answered through the
+  public candidate query command (``ask --query``) over a root the candidate
+  builds from the findings recipe's own translated rules.  The candidate
+  reads the manual, evaluates the typed comparisons, negations and relations,
+  and returns each row's attributes and citations, so ``candidates`` says
+  ``computed_by: "candidate"`` (rewrite/audits/llama.md B2 closed by
+  claims-read, claims-query and llama-queries).  The tracked queries' old
+  ``(none)`` missing-value sentinel is mechanically translated to the public
+  query grammar; the candidate still evaluates every filter, comparison and
+  relation.  ``extract_records`` and ``evaluate_query`` remain evaluator-side
+  references only.  A truncated candidate selection, group or query page is
+  refused by name.  The number
+  of queries, the number of candidate rows and any audited mismatch count
+  are reported separately (``queries``, ``candidates`` and
+  ``audited_mismatches``); an audit list is supplied explicitly and checked
+  against the candidate rows, so no candidate count is ever presented as the
+  audit's mismatches.
 * A full-history claim requires an explicit sealed audit manifest whose
   question, key and source files exist and match their SHA-256 pins.  Its
   exact and total must agree with the question and key record counts, and its
@@ -1243,12 +1247,6 @@ def _run_json(command, argv: list[str]) -> dict:
         raise LlamaError("candidate command returned invalid JSON") from None
 
 
-def _canonical_decimal(value: Decimal) -> str:
-    if value == 0:
-        return "0"
-    return format(value.normalize(), "f")
-
-
 class _CandidateRoot:
     """Public candidate commands over one pinned prepared corpus root.
 
@@ -1317,10 +1315,14 @@ class _CandidateRoot:
                     argv += ["--field", f"{key}={value}"]
                 argv += ["--limit", str(limit)]
                 data = _run_json(self.command, argv)
-                self._select_cache[marker] = (
-                    frozenset(data.get("ids", [])),
-                    int(data.get("total", 0)),
-                )
+                ids = frozenset(data.get("ids", []))
+                total = int(data.get("total", 0))
+                if len(ids) != total:
+                    raise LlamaError(
+                        "candidate select page is truncated: "
+                        f"returned {len(ids)} of {total} for {sorted(fields.items())}"
+                    )
+                self._select_cache[marker] = (ids, total)
         return self._select_cache[marker]
 
     def groups(self, fields: dict, by: str, limit: int | None = None) -> dict:
@@ -1342,11 +1344,18 @@ class _CandidateRoot:
                     argv += ["--field", f"{key}={value}"]
                 argv += ["--by", by, "--limit", str(limit)]
                 data = _run_json(self.command, argv)
+                counts = [
+                    (str(pair[0]), int(pair[1]))
+                    for pair in data.get("counts", [])
+                ]
+                total_groups = int(data.get("total_groups", 0))
+                if len(counts) != total_groups:
+                    raise LlamaError(
+                        "candidate groups page is truncated: "
+                        f"returned {len(counts)} of {total_groups} for by {by}"
+                    )
                 self._groups_cache[marker] = {
-                    "counts": {
-                        str(pair[0]): int(pair[1])
-                        for pair in data.get("counts", [])
-                    },
+                    "counts": dict(counts),
                     "missing": int(data.get("missing", 0)),
                     "matched": int(data.get("matched", 0)),
                 }
@@ -1469,328 +1478,369 @@ def _build_candidate_root(command, workdir: Path, name: str, documents: list[dic
     return _CandidateRoot(command, root_path, workdir, name, known_keys=known_keys)
 
 
-class _CandidateQuery:
-    """Answer typed recipe queries through candidate commands.
+def _candidate_recipe_from_toml(recipe_path) -> dict:
+    """Mechanically translate the findings TOML recipe into the rewrite JSON recipe.
 
-    Prepared record documents carry the recipe's attributes, folded reference
-    values and identity strings.  The candidate selects targets and literal
-    filters, groups distinct values for ordered filters, aligns relation edges
-    and reopens each row's metadata.  Python only translates the query tree
-    and composes candidate-returned identifiers.
+    Only recipe declarations are copied: claim and entity types, their
+    attributes, metadata sources, document filters, capture rules and each
+    expansion.  No document text is read here.  The old ``peer`` custody has
+    no rewrite spelling, so the translated local recipe uses ``Personal``.
+    """
+    path = Path(recipe_path)
+    if not path.is_file():
+        raise LlamaError("missing recipe input")
+    try:
+        recipe = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        raise LlamaError("recipe input is not valid TOML") from None
+    enrichment = recipe.get("enrichment")
+    ontology = enrichment.get("ontology") if isinstance(enrichment, dict) else None
+    types = ontology.get("types") if isinstance(ontology, dict) else None
+    if not isinstance(types, list):
+        raise LlamaError("recipe ontology types must be a list")
+    translated = []
+    for decl in types:
+        if not isinstance(decl, dict):
+            raise LlamaError("recipe ontology type is not an object")
+        name = decl.get("name")
+        kind = decl.get("kind")
+        if type(name) is not str or not name:
+            raise LlamaError("recipe ontology type has no name")
+        if kind not in ("entity", "claim"):
+            raise LlamaError(f"recipe type {name} has unknown kind")
+        attributes = []
+        for attr in decl.get("attributes", []) or []:
+            if not isinstance(attr, dict):
+                raise LlamaError(f"recipe type {name} has an invalid attribute")
+            attr_name = attr.get("name")
+            attr_type = attr.get("type")
+            if type(attr_name) is not str or not attr_name:
+                raise LlamaError(f"recipe type {name} has an attribute with no name")
+            if attr_type not in ("text", "quantity", "ref"):
+                raise LlamaError(
+                    f"recipe type {name} attribute {attr_name} has unknown type"
+                )
+            entry = {"name": attr_name, "type": attr_type}
+            if attr_type == "ref":
+                target = attr.get("of")
+                if type(target) is not str or not target:
+                    raise LlamaError(
+                        f"recipe type {name} ref attribute {attr_name} has no target"
+                    )
+                entry["of"] = target
+            attributes.append(entry)
+        out = {"name": name, "kind": kind, "attributes": attributes}
+        if kind == "entity":
+            identity = decl.get("identity", [])
+            if (
+                not isinstance(identity, list)
+                or not identity
+                or not all(type(item) is str and item for item in identity)
+            ):
+                raise LlamaError(f"recipe entity {name} has an invalid identity")
+            out["identity"] = list(identity)
+            source = decl.get("source")
+            if not isinstance(source, dict):
+                raise LlamaError(f"recipe entity {name} has no metadata source")
+            metadata = source.get("metadata", [])
+            if (
+                not isinstance(metadata, list)
+                or not metadata
+                or not all(type(item) is str and item for item in metadata)
+            ):
+                raise LlamaError(
+                    f"recipe entity {name} has an invalid metadata source"
+                )
+            mappings = source.get("attributes", {})
+            if not isinstance(mappings, dict):
+                raise LlamaError(
+                    f"recipe entity {name} has invalid source attributes"
+                )
+            readers = {}
+            for attr_name, reader in mappings.items():
+                if type(attr_name) is not str or not attr_name:
+                    raise LlamaError(
+                        f"recipe entity {name} has an invalid source attribute"
+                    )
+                if reader not in ("value", "field"):
+                    raise LlamaError(
+                        f"recipe entity {name} source attribute {attr_name} "
+                        f"has unknown reader {reader!r}"
+                    )
+                readers[attr_name] = reader
+            out["source"] = {"metadata": list(metadata), "attributes": readers}
+        else:
+            rules = []
+            for rule in decl.get("rules", []) or []:
+                if not isinstance(rule, dict):
+                    raise LlamaError(f"recipe claim {name} has an invalid rule")
+                rule_id = rule.get("id")
+                pattern = rule.get("pattern")
+                if type(rule_id) is not str or not rule_id:
+                    raise LlamaError(f"recipe claim {name} has a rule with no id")
+                if type(pattern) is not str or not pattern:
+                    raise LlamaError(
+                        f"recipe claim {name} rule {rule_id} has no pattern"
+                    )
+                out_rule = {"id": rule_id, "pattern": pattern}
+                fields = rule.get("fields")
+                if fields:
+                    if not isinstance(fields, dict):
+                        raise LlamaError(
+                            f"recipe claim {name} rule {rule_id} has invalid fields"
+                        )
+                    out_rule["fields"] = {
+                        str(key): str(value) for key, value in fields.items()
+                    }
+                each = rule.get("each")
+                if each is not None:
+                    if not isinstance(each, dict):
+                        raise LlamaError(
+                            f"recipe claim {name} rule {rule_id} has invalid each"
+                        )
+                    out_each = {}
+                    for key in ("group", "field", "split", "item"):
+                        value = each.get(key)
+                        if value is not None:
+                            if type(value) is not str or not value:
+                                raise LlamaError(
+                                    f"recipe claim {name} rule {rule_id} "
+                                    f"has invalid each.{key}"
+                                )
+                            out_each[key] = value
+                    if "group" not in out_each or "field" not in out_each:
+                        raise LlamaError(
+                            f"recipe claim {name} rule {rule_id} each needs group and field"
+                        )
+                    out_rule["each"] = out_each
+                documents = rule.get("documents")
+                if documents:
+                    if not isinstance(documents, dict):
+                        raise LlamaError(
+                            f"recipe claim {name} rule {rule_id} has invalid documents"
+                        )
+                    out_documents = {}
+                    for key, accepted in documents.items():
+                        if (
+                            type(key) is not str
+                            or not key
+                            or not isinstance(accepted, list)
+                            or not all(type(item) is str for item in accepted)
+                        ):
+                            raise LlamaError(
+                                f"recipe claim {name} rule {rule_id} "
+                                f"has invalid documents.{key}"
+                            )
+                        out_documents[key] = list(accepted)
+                    out_rule["documents"] = out_documents
+                rules.append(out_rule)
+            if rules:
+                out["rules"] = rules
+        translated.append(out)
+    corpus = recipe.get("corpus") if isinstance(recipe.get("corpus"), dict) else {}
+    corpus_id = corpus.get("id")
+    scope = corpus.get("name")
+    return {
+        "corpus": corpus_id
+        if type(corpus_id) is str and corpus_id
+        else "llama-cpp-findings",
+        "scope": scope
+        if type(scope) is str and scope
+        else "llama.cpp findings recipe",
+        "custody": "Personal",
+        "split_headings": False,
+        "ontology": {"fields": {"record.placeholder": "Many"}},
+        "rules": [],
+        "types": translated,
+    }
+
+
+def _write_manual_candidate_source(docs: list[dict], path: Path) -> Path:
+    """Write the loaded manual as a candidate JSONL source.
+
+    Document text stays in ``content``; every other prepared input field is
+    carried as metadata for the recipe's entity sources and document filters.
+    """
+    lines = []
+    for doc in docs:
+        record = {
+            "id": doc["id"],
+            "content": doc["content"],
+            "url": doc["url"],
+        }
+        for key, value in doc.items():
+            if key in ("id", "content", "url", "text"):
+                continue
+            record[key] = value
+        lines.append(json.dumps(record, sort_keys=True, ensure_ascii=False) + "\n")
+    path.write_text("".join(lines), encoding="utf-8")
+    return path
+
+
+def _translate_candidate_query(
+    name: str, query: dict, schema: dict[str, dict[str, str]]
+) -> dict:
+    """Translate one tracked query into the public claim-query grammar.
+
+    The tracked queries use ``(none)`` as a missing-value sentinel, as the old
+    atlas did.  Claim records omit absent attributes, and a positive ``ne``
+    against the empty string keeps only records carrying a nonempty text
+    value.  The candidate command evaluates the translated query; Python only
+    performs this mechanical filter translation.
     """
 
-    def __init__(self, root: _CandidateRoot, records: list[dict]):
-        self.root = root
-        self.quantities: dict[str, set[str]] = {}
-        for record in records:
-            if record.get("quantities"):
-                self.quantities.setdefault(record["type"], set()).update(
-                    record["quantities"]
-                )
-
-    def _attributes(self, doc_id: str) -> dict:
-        meta = self.root.metadata(doc_id)
-        try:
-            value = json.loads(meta.get("attributes_json", "{}"))
-        except json.JSONDecodeError:
-            raise LlamaError("candidate record attributes are invalid JSON") from None
-        if not isinstance(value, dict):
-            raise LlamaError("candidate record attributes must be an object")
-        return value
-
-    def _typed_attr(self, type_name: str, attr: str, raw):
-        if raw is None or raw == "":
-            return None
-        if attr in self.quantities.get(type_name, ()):
-            number = _quantity(str(raw))
-            if number is not None:
-                return number
-        return raw
-
-    def _attribute_value(self, type_name: str, attrs: dict, name: str):
-        return self._typed_attr(type_name, name, attrs.get(name))
-
-    def _root_value(self, root_id: str, root_type: str, name: str):
-        return self._attribute_value(root_type, self._attributes(root_id), name)
-
-    def _coerce_expected(self, actual, value):
-        if value == _MISSING or actual is None:
-            return None
-        if isinstance(actual, Decimal):
-            if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-                return None
-            try:
-                return Decimal(str(value))
-            except (InvalidOperation, ValueError):
-                return None
-        return str(value)
-
-    def _filter_ids(self, type_name: str, attr: str, op: str, value, negate: bool):
-        base_ids, _ = self.root.select({"rtype": type_name})
-        key = f"a__{attr}"
+    def translate_filter(item: dict, current_type: str) -> dict:
+        value = item.get("value")
         if value == _MISSING:
-            if key not in self.root.known_keys:
-                matched = set(base_ids)
-            else:
-                grouped = self.root.groups({"rtype": type_name}, key)
-                present = set()
-                for raw in grouped["counts"]:
-                    ids, _ = self.root.select({"rtype": type_name, key: raw})
-                    present.update(ids)
-                matched = set(base_ids) - present
-        elif key not in self.root.known_keys:
-            matched = set()
-        elif op == "eq" and isinstance(value, str) and attr not in self.quantities.get(type_name, ()):
-            matched = set(self.root.select({"rtype": type_name, key: value})[0])
-        else:
-            grouped = self.root.groups({"rtype": type_name}, key)
-            matched = set()
-            for raw in grouped["counts"]:
-                actual = self._typed_attr(type_name, attr, raw)
-                expected = self._coerce_expected(actual, value)
-                if _compare(actual, op, expected):
-                    ids, _ = self.root.select({"rtype": type_name, key: raw})
-                    matched.update(ids)
-        if negate:
-            matched = set(base_ids) - matched
-        return matched
-
-    def _filter_contexts(self, contexts, current_type: str, filters: list, root_type: str):
-        for item in filters:
-            if not contexts:
-                break
-            attr = item["attribute"]
-            op = item["op"]
-            value = item["value"]
-            negate = bool(item.get("negate"))
-            if isinstance(value, dict) and set(value) == {"target"}:
-                target_name = value["target"]
-                expected_by_root = {}
-                for root_id in {context[0] for context in contexts}:
-                    expected_by_root[root_id] = self._root_value(
-                        root_id, root_type, target_name
-                    )
-                if op == "eq":
-                    is_quantity = attr in self.quantities.get(current_type, ())
-                    key = f"n__{attr}" if is_quantity else f"a__{attr}"
-                    by_expected: dict[str, list] = {}
-                    for context in contexts:
-                        expected = expected_by_root[context[0]]
-                        if expected is None:
-                            continue
-                        if is_quantity:
-                            number = (
-                                expected
-                                if isinstance(expected, Decimal)
-                                else _quantity(str(expected))
-                            )
-                            if number is None:
-                                continue
-                            marker = _canonical_decimal(number)
-                        else:
-                            marker = str(expected)
-                        by_expected.setdefault(marker, []).append(context)
-                    matched_contexts = set()
-                    if key in self.root.known_keys:
-                        for marker, group in by_expected.items():
-                            ids, _ = self.root.select(
-                                {"rtype": current_type, key: marker}
-                            )
-                            for context in group:
-                                if context[1] in ids:
-                                    matched_contexts.add(context)
-                    new_contexts = []
-                    for context in contexts:
-                        matched = context in matched_contexts
-                        if negate:
-                            matched = not matched
-                        if matched:
-                            new_contexts.append(context)
-                    contexts = new_contexts
-                else:
-                    new_contexts = []
-                    for context in contexts:
-                        expected = expected_by_root[context[0]]
-                        actual = self._attribute_value(
-                            current_type, self._attributes(context[1]), attr
-                        )
-                        result = False if expected is None else _compare(actual, op, expected)
-                        if negate:
-                            result = not result
-                        if result:
-                            new_contexts.append(context)
-                    contexts = new_contexts
-            else:
-                ids = self._filter_ids(
-                    current_type, attr, op, value, negate
-                )
-                contexts = [
-                    context for context in contexts if context[1] in ids
-                ]
-        return contexts
-
-    def _relation_edges(self, current_ids, current_type: str, relation: dict):
-        rel = relation["relation"]
-        rel_type, attr = rel.split(".", 1)
-        other_type = relation["other_type"]
-        current_ids = sorted(set(current_ids))
-        if rel_type == current_type:
-            right_ids, _ = self.root.select(
-                {"rtype": other_type, "entity": "true"}
-            )
-            left_key = f"f__{attr}"
-            right_key = "identity"
-        elif rel_type == other_type:
-            left_ids = []
-            for doc_id in current_ids:
-                meta = self.root.metadata(doc_id)
-                if meta.get("entity") == "true" and "identity" in meta:
-                    left_ids.append(doc_id)
-            current_ids = left_ids
-            right_ids, _ = self.root.select({"rtype": other_type})
-            left_key = "identity"
-            right_key = f"f__{attr}"
-        else:
-            raise LlamaError(
-                f"relation {rel} does not connect {current_type} and {other_type}"
-            )
-        pairs = self.root.align_pairs(
-            current_ids, right_ids, left_key, right_key
-        )
-        edges: dict[str, set[str]] = {}
-        for left, right in pairs:
-            edges.setdefault(left, set()).add(right)
-        return edges
-
-    def _apply_where(self, contexts, current_type: str, where, root_type: str):
-        contexts = list(dict.fromkeys(contexts))
-        if not where:
-            return contexts
-        contexts = self._filter_contexts(
-            contexts, current_type, where.get("filters", []) or [], root_type
-        )
-        if not contexts:
-            return []
-        for relation in where.get("relations", []) or []:
-            if not contexts:
-                break
-            current_ids = {context[1] for context in contexts}
-            edges = self._relation_edges(current_ids, current_type, relation)
-            candidate_pairs = set()
-            for root_id, cur_id in contexts:
-                for other_id in edges.get(cur_id, ()):
-                    candidate_pairs.add((root_id, other_id))
-            nested = relation.get("where")
-            if nested:
-                satisfied = set(
-                    self._apply_where(
-                        sorted(candidate_pairs),
-                        relation["other_type"],
-                        nested,
-                        root_type,
-                    )
-                )
-            else:
-                satisfied = set(candidate_pairs)
-            new_contexts = []
-            negate = bool(relation.get("negate"))
-            for root_id, cur_id in contexts:
-                matched = any(
-                    (root_id, other_id) in satisfied
-                    for other_id in edges.get(cur_id, ())
-                )
-                keep = (not matched) if negate else matched
-                if keep:
-                    new_contexts.append((root_id, cur_id))
-            contexts = new_contexts
-        return contexts
-
-    def evaluate(self, query: dict) -> list[dict]:
-        _validate_query("query", query)
-        target_type = query["target_type"]
-        base_ids, _ = self.root.select({"rtype": target_type})
-        contexts = [(doc_id, doc_id) for doc_id in sorted(base_ids)]
-        contexts = self._apply_where(
-            contexts, target_type, query, target_type
-        )
-        rows = []
-        for root_id, _ in contexts:
-            meta = self.root.metadata(root_id)
-            attrs = self._attributes(root_id)
-            try:
-                citations = json.loads(meta.get("provenance_json", "[]"))
-            except json.JSONDecodeError:
-                raise LlamaError("candidate record citations are invalid JSON") from None
-            rows.append(
-                {
-                    "target_type": meta.get("rtype", target_type),
-                    "attributes": {
-                        key: value
-                        for key, value in sorted(attrs.items())
-                        if value is not None
-                    },
-                    "citations": citations,
-                    "rule": meta.get("rule") or None,
+            kind = schema.get(current_type, {}).get(item.get("attribute"))
+            if (
+                item.get("op") == "eq"
+                and item.get("negate") is True
+                and kind == "text"
+            ):
+                return {
+                    "attribute": item["attribute"],
+                    "op": "ne",
+                    "value": "",
+                    "negate": False,
                 }
+            raise LlamaError(
+                f"query {name}: filter {current_type}.{item.get('attribute')} "
+                "with the missing sentinel cannot be expressed"
             )
-        rows.sort(
-            key=lambda row: (
-                row["target_type"],
-                json.dumps(row["attributes"], sort_keys=True, ensure_ascii=False),
-                json.dumps(row["citations"], sort_keys=True, ensure_ascii=False),
+        return dict(item)
+
+    def translate_where(where: dict, current_type: str) -> dict:
+        out = {}
+        if "filters" in where:
+            out["filters"] = [
+                translate_filter(item, current_type)
+                for item in where["filters"]
+            ]
+        if "relations" in where:
+            out["relations"] = [
+                translate_relation(relation, current_type)
+                for relation in where["relations"]
+            ]
+        return out
+
+    def translate_relation(relation: dict, current_type: str) -> dict:
+        out = dict(relation)
+        if relation.get("where") is not None:
+            out["where"] = translate_where(
+                relation["where"], relation["other_type"]
             )
-        )
-        return rows
+        return out
+
+    target_type = query["target_type"]
+    out = {
+        "target_type": target_type,
+        "aggregate": query.get("aggregate", "none"),
+    }
+    if "filters" in query:
+        out["filters"] = [
+            translate_filter(item, target_type) for item in query["filters"]
+        ]
+    if "relations" in query:
+        out["relations"] = [
+            translate_relation(relation, target_type)
+            for relation in query["relations"]
+        ]
+    return out
 
 
 def _candidate_queries(
     command, workdir: Path, docs: list[dict], recipe, loaded_queries: dict
 ) -> dict:
-    records = extract_records(docs, recipe)
-    documents = []
-    for index, record in enumerate(records):
-        attrs = record.get("attributes", {})
-        metadata = {
-            "rtype": record["type"],
-            "entity": "true" if record.get("entity") else "false",
-            "rule": record.get("rule") or "",
-            "attributes_json": json.dumps(attrs, sort_keys=True, ensure_ascii=False),
-            "provenance_json": json.dumps(
-                record.get("provenance", []), sort_keys=True, ensure_ascii=False
-            ),
+    """Build the manual through the candidate recipe and ask the 17 queries.
+
+    The findings recipe's own rules read the manual inside the candidate, and
+    each tracked query runs through the public ``ask --query`` command at the
+    built pin.  Rows and counts are the candidate command's answers; the
+    evaluator's ``extract_records`` and ``evaluate_query`` are not consulted.
+    """
+    translated = _candidate_recipe_from_toml(recipe)
+    recipe_path = workdir / "query-records-recipe.json"
+    recipe_path.write_text(
+        json.dumps(translated, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    source_path = _write_manual_candidate_source(
+        docs, workdir / "query-records.jsonl"
+    )
+    root_path = workdir / "query-records-root"
+    _run_json(
+        command,
+        [
+            "{binary}",
+            "--root",
+            str(root_path),
+            "build",
+            str(recipe_path),
+            str(source_path),
+        ],
+    )
+    root = _CandidateRoot(command, root_path, workdir, "query-records")
+    schema = {
+        decl["name"]: {
+            attribute["name"]: attribute["type"]
+            for attribute in decl["attributes"]
         }
-        if record.get("identity") is not None:
-            metadata["identity"] = str(record["identity"])
-        for name, value in attrs.items():
-            if value is None or value == "":
-                continue
-            raw = str(value)
-            metadata[f"a__{name}"] = raw
-            metadata[f"f__{name}"] = _fold(raw)
-            if name in record.get("quantities", ()):
-                number = _quantity(raw)
-                if number is not None:
-                    metadata[f"n__{name}"] = _canonical_decimal(number)
-        documents.append(
-            {
-                "id": f"record:{index:06d}",
-                "content": f"{record['type']} record {index}",
-                "url": f"llama-record:{index}",
-                "metadata": metadata,
-            }
-        )
-    root = _build_candidate_root(command, workdir, "query-records", documents)
-    evaluator = _CandidateQuery(root, records)
+        for decl in translated["types"]
+    }
+    query_dir = workdir / "queries"
+    query_dir.mkdir(parents=True, exist_ok=True)
     query_rows = {}
     per_query = {}
     for name, query in loaded_queries.items():
-        rows = evaluator.evaluate(query)
+        candidate_query = _translate_candidate_query(name, query, schema)
+        query_path = query_dir / f"{name}.json"
+        query_path.write_text(
+            json.dumps(candidate_query, sort_keys=True, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        reply = _run_json(
+            command,
+            [
+                "{binary}",
+                "--root",
+                str(root_path),
+                "ask",
+                "--query",
+                str(query_path),
+                "--at",
+                str(root.pin_path),
+                "--limit",
+                str(root.LIMIT),
+            ],
+        )
+        if reply.get("at") != root.at:
+            raise LlamaError(f"candidate query {name} returned a different revision")
+        raw_rows = reply.get("rows", [])
+        total = int(reply.get("total", 0))
+        if not isinstance(raw_rows, list):
+            raise LlamaError(f"candidate query {name} rows must be a list")
+        if len(raw_rows) != total:
+            raise LlamaError(
+                f"candidate query {name} page is truncated: "
+                f"returned {len(raw_rows)} of {total}"
+            )
+        rows = []
+        for raw in raw_rows:
+            if not isinstance(raw, dict):
+                raise LlamaError(f"candidate query {name} row is not an object")
+            rows.append(
+                {
+                    "id": raw.get("id"),
+                    "target_type": query["target_type"],
+                    "attributes": dict(raw.get("attributes", {})),
+                    "citations": list(raw.get("citations", [])),
+                }
+            )
         query_rows[name] = rows
-        per_query[name] = len(rows)
-    # extract_records read the recipe and Python compared and negated; the
-    # candidate only stored and filtered that reading.
+        per_query[name] = total
     return {
-        "computed_by": "evaluator",
+        "computed_by": "candidate",
         "count": sum(per_query.values()),
         "per_query": per_query,
         "rows": query_rows,
@@ -2360,6 +2410,12 @@ def _candidate_discussions(
         ],
     )
     ids = selected.get("ids", [])
+    selected_total = int(selected.get("total", 0))
+    if len(ids) != selected_total:
+        raise LlamaError(
+            "candidate select page is truncated: "
+            f"returned {len(ids)} of {selected_total} for change 6127"
+        )
     if "change:6127" not in ids:
         raise LlamaError("change 6127 is absent from discussions")
     grouping = _run_json(
@@ -2375,6 +2431,13 @@ def _candidate_discussions(
             "10",
         ],
     )
+    grouping_counts = grouping.get("counts", [])
+    grouping_total = int(grouping.get("total_groups", 0))
+    if len(grouping_counts) != grouping_total:
+        raise LlamaError(
+            "candidate groups page is truncated: "
+            f"returned {len(grouping_counts)} of {grouping_total} for by kind"
+        )
     graph_root = _build_candidate_root(
         command,
         workdir,

@@ -2,10 +2,12 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+import llama
 from llama import (
     FULL_HISTORY_POPULATION,
     LlamaError,
@@ -277,6 +279,30 @@ class LlamaFixture:
         self.subjects = _write_json(self.root / "subjects.json", SUBJECTS)
 
 
+def _perturbing_wrapper(
+    root: Path, name: str, binary: Path, condition: str, edit: str
+) -> Path:
+    """Write a wrapper that edits one successful candidate JSON reply."""
+    path = root / name
+    path.write_text(
+        f"#!{sys.executable} -I\n"
+        "import json, subprocess, sys\n"
+        "argv = sys.argv[1:]\n"
+        f"proc = subprocess.run([{str(binary)!r}, *argv], capture_output=True)\n"
+        "out = proc.stdout\n"
+        f"if proc.returncode == 0 and ({condition}):\n"
+        "    data = json.loads(out)\n"
+        f"    {edit}\n"
+        "    out = (json.dumps(data) + '\\n').encode()\n"
+        "sys.stdout.buffer.write(out)\n"
+        "sys.stderr.buffer.write(proc.stderr)\n"
+        "sys.exit(proc.returncode)\n",
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
+    return path
+
+
 class LlamaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -317,7 +343,7 @@ class LlamaTests(unittest.TestCase):
 
         queries = result["manual"]["queries"]
         candidates = result["manual"]["candidates"]
-        self.assertEqual(candidates["computed_by"], "evaluator")
+        self.assertEqual(candidates["computed_by"], "candidate")
         self.assertEqual(queries["count"], 17)
         self.assertEqual(candidates["per_query"]["default-via-member"], 1)
         self.assertEqual(candidates["per_query"]["option-default-via-member"], 1)
@@ -390,7 +416,7 @@ class LlamaTests(unittest.TestCase):
                     any(subject in call for call in calls),
                     f"{shape} subject {subject!r} not in {calls}",
                 )
-        self.assertEqual(measured["manual"]["candidates"]["computed_by"], "evaluator")
+        self.assertEqual(measured["manual"]["candidates"]["computed_by"], "candidate")
         self.assertEqual(measured["manual"]["candidates"]["count"], 2)
         self.assertEqual(
             measured["manual"]["candidates"]["per_query"]["default-via-member"], 1
@@ -795,6 +821,211 @@ class LlamaTests(unittest.TestCase):
         records = extract_records(load_manual(f.manual), RECIPE)
         names = {record["type"] for record in records}
         self.assertTrue({"doc_default", "code_reads", "code_default"} <= names)
+
+    def test_candidate_queries_logged_and_computed_by_candidate(self):
+        f = LlamaFixture(self.tmp / "inputs")
+        log = self.tmp / "argv.log"
+        log.write_text("", encoding="utf-8")
+        wrapper = self.tmp / "ceek-logged"
+        wrapper.write_text(
+            f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{log}"\nexec "{self.binary}" "$@"\n',
+            encoding="utf-8",
+        )
+        wrapper.chmod(0o755)
+        result = measure(
+            wrapper,
+            manual=f.manual,
+            discussions=f.discussions,
+            recipe=RECIPE,
+            queries=QUERIES,
+            workdir=self.tmp / "work",
+            shape_subjects=SUBJECTS,
+        )
+        candidates = result["manual"]["candidates"]
+        self.assertEqual(candidates["computed_by"], "candidate")
+        self.assertEqual(candidates["count"], 2)
+        queries = load_queries(QUERIES)
+        self.assertEqual(set(candidates["rows"]), set(queries))
+        calls = log.read_text(encoding="utf-8").splitlines()
+        query_calls = [
+            call
+            for call in calls
+            if " ask " in f" {call} " and "--query" in call
+        ]
+        self.assertEqual(len(query_calls), len(queries))
+        for name in sorted(queries):
+            with self.subTest(query=name):
+                self.assertTrue(
+                    any(f"{name}.json" in call for call in query_calls),
+                    f"query {name} has no logged candidate command",
+                )
+                rows = candidates["rows"][name]
+                self.assertEqual(len(rows), candidates["per_query"][name])
+                for row in rows:
+                    self.assertEqual(row["target_type"], queries[name]["target_type"])
+                    self.assertTrue(row["citations"])
+
+    def test_candidate_queries_follow_candidate_not_python_reading(self):
+        f = LlamaFixture(self.tmp / "inputs")
+        options = dict(
+            manual=f.manual,
+            discussions=f.discussions,
+            recipe=RECIPE,
+            queries=QUERIES,
+            shape_subjects=SUBJECTS,
+        )
+        baseline = measure(
+            self.binary, workdir=self.tmp / "work-baseline", **options
+        )
+        before = baseline["manual"]["candidates"]
+        self.assertEqual(before["computed_by"], "candidate")
+        original_extract = llama.extract_records
+        original_evaluate = llama.evaluate_query
+        llama.extract_records = lambda docs, recipe: [
+            record
+            for record in original_extract(docs, recipe)
+            if record["type"] != "code_default"
+        ]
+        llama.evaluate_query = lambda query, records: []
+        try:
+            changed = measure(
+                self.binary, workdir=self.tmp / "work-python", **options
+            )
+        finally:
+            llama.extract_records = original_extract
+            llama.evaluate_query = original_evaluate
+        after = changed["manual"]["candidates"]
+        self.assertEqual(after["computed_by"], "candidate")
+        self.assertEqual(after["per_query"], before["per_query"])
+        self.assertEqual(after["count"], before["count"])
+        self.assertEqual(after["rows"], before["rows"])
+
+        wrapper = _perturbing_wrapper(
+            self.tmp,
+            "ceek-ask-empty",
+            self.binary,
+            "'ask' in argv and '--query' in argv",
+            "data['rows'] = []; data['total'] = 0",
+        )
+        wrong = measure(wrapper, workdir=self.tmp / "work-wrong", **options)
+        candidates = wrong["manual"]["candidates"]
+        self.assertEqual(candidates["computed_by"], "candidate")
+        self.assertEqual(candidates["count"], 0)
+        self.assertNotEqual(candidates["per_query"], before["per_query"])
+        self.assertTrue(all(rows == [] for rows in candidates["rows"].values()))
+
+    def test_shapes_depend_on_candidate_answers(self):
+        f = LlamaFixture(self.tmp / "inputs")
+        options = dict(
+            manual=f.manual,
+            discussions=f.discussions,
+            recipe=RECIPE,
+            queries=QUERIES,
+            shape_subjects=SUBJECTS,
+        )
+        baseline = measure(
+            self.binary, workdir=self.tmp / "work-baseline", **options
+        )
+        wrapper = _perturbing_wrapper(
+            self.tmp,
+            "ceek-fixes-empty",
+            self.binary,
+            "'select' in argv and 'kind=fixes' in argv",
+            "data['ids'] = []; data['total'] = 0",
+        )
+        wrong = measure(wrapper, workdir=self.tmp / "work-wrong", **options)
+        for shape in SHAPES:
+            entry = wrong["discussions"]["shapes"][shape]
+            with self.subTest(shape=shape):
+                self.assertEqual(entry["computed_by"], "candidate")
+        for shape in ("one_hop", "by_a_file", "files_of_an_issue", "openers"):
+            with self.subTest(shape=shape):
+                self.assertEqual(wrong["discussions"]["shapes"][shape]["rows"], [])
+                self.assertEqual(
+                    wrong["discussions"]["shapes"][shape]["status"], "NotSearched"
+                )
+                self.assertNotEqual(
+                    wrong["discussions"]["shapes"][shape]["rows"],
+                    baseline["discussions"]["shapes"][shape]["rows"],
+                )
+
+    def test_truncated_selection_group_and_query_pages_refused_by_name(self):
+        f = LlamaFixture(self.tmp / "inputs")
+        options = dict(
+            manual=f.manual,
+            discussions=f.discussions,
+            recipe=RECIPE,
+            queries=QUERIES,
+            shape_subjects=SUBJECTS,
+        )
+        plants = [
+            (
+                "select",
+                "'select' in argv and '1000000' in argv",
+                "data['ids'] = data['ids'][:-1]",
+                "select page is truncated",
+            ),
+            (
+                "query",
+                "'ask' in argv and '--query' in argv",
+                "data['rows'] = data['rows'][:-1]",
+                "page is truncated",
+            ),
+            (
+                "select-direct",
+                "'select' in argv and '10' in argv",
+                "data['ids'] = data['ids'][:-1]",
+                "select page is truncated",
+            ),
+            (
+                "groups-direct",
+                "'groups' in argv and '10' in argv",
+                "data['counts'] = data['counts'][:-1]",
+                "groups page is truncated",
+            ),
+        ]
+        for name, condition, edit, pattern in plants:
+            with self.subTest(page=name):
+                wrapper = _perturbing_wrapper(
+                    self.tmp,
+                    f"ceek-truncate-{name}",
+                    self.binary,
+                    condition,
+                    edit,
+                )
+                with self.assertRaisesRegex(LlamaError, pattern):
+                    measure(wrapper, workdir=self.tmp / f"work-{name}", **options)
+        with self.subTest(page="groups"):
+            wrapper = _perturbing_wrapper(
+                self.tmp,
+                "ceek-truncate-groups",
+                self.binary,
+                "'groups' in argv",
+                "data['counts'] = data['counts'][:-1]",
+            )
+            def command(argv, check=True):
+                if argv and argv[0] == "{binary}":
+                    argv = [str(wrapper), *argv[1:]]
+                return llama._run(None, [str(arg) for arg in argv], check=check)
+
+            root = llama._build_candidate_root(
+                command,
+                self.tmp,
+                "groups-check",
+                [
+                    {"id": "a", "metadata": {"kind": "x"}},
+                    {"id": "b", "metadata": {"kind": "y"}},
+                ],
+            )
+            with self.assertRaisesRegex(LlamaError, "groups page is truncated"):
+                root.groups({}, "kind")
+        old_limit = llama._CandidateRoot.LIMIT
+        llama._CandidateRoot.LIMIT = 1
+        try:
+            with self.assertRaisesRegex(LlamaError, "truncated"):
+                measure(self.binary, workdir=self.tmp / "work-limit", **options)
+        finally:
+            llama._CandidateRoot.LIMIT = old_limit
 
 
 if __name__ == "__main__":
