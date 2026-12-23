@@ -19,7 +19,11 @@ The scenario records positive observations and rejection evidence:
 * explicit identity rulings separating co-named speakers and owners, with
   superseded decisions retained and a changed ruling changing resolution.
   The public CLI has no ruling-admission command, so rulings are supplied as
-  an explicit scenario input and applied to candidate-returned metadata;
+  an explicit scenario input and applied to candidate-returned metadata.
+  Rulings are checked against the prepared JSONL source records before any
+  candidate command runs, so an inconsistent ruling input is refused while a
+  candidate reply that contradicts a valid speaker ruling is a per-question
+  candidate fault;
 * per-owner, per-kind tallies with right/partial/wrong/unjudged/never finished
   verdicts, unfinished questions, candidate faults, calls and elapsed time;
 * keys and score notes kept out of every candidate command, raw observation
@@ -32,11 +36,15 @@ the rulings block say ``computed_by: "evaluator"``.  Each finished question
 carries ``answer_sha256``, the SHA-256 of its answer as canonical JSON (sorted
 keys, no spaces, UTF-8).  ``scores.tsv`` takes an optional fifth column with
 that digest.  A verdict whose digest differs judged another answer, so it
-counts as ``unjudged``; a verdict with no digest is counted but marked
-``score_binding: "unbound"``, and ``tally.score_binding`` counts each kind.
-Until the repair row ``mail-bind`` makes an unbound verdict unjudged, a tally
-of unbound verdicts does not show that a judge saw this run's answers
+counts as ``unjudged`` with reason ``score judged a different answer``; a
+verdict with no digest is also ``unjudged``, with reason ``score not bound to
+this answer``.  ``tally.score_binding`` counts bound, unbound and mismatched
+verdicts, so no unbound or stale score is counted right
 (``rewrite/audits/workflows.md`` B1).
+
+Candidate commands have an explicit ``--command-timeout`` in seconds
+(default 60) on the CLI and the same keyword on :func:`run_case`; a trial
+context also caps it by the grant's remaining ``wall_s``.
 
 Run from the repository root with explicit paths::
 
@@ -45,7 +53,8 @@ Run from the repository root with explicit paths::
         --contract /tmp/case/contract.json \\
         --rulings /tmp/case/rulings.json \\
         --scores /tmp/case/scores.tsv \\
-        --work /tmp/case/work
+        --work /tmp/case/work \\
+        --command-timeout 60
 
 The command prints one detailed JSON observation object to stdout.  When
 called as a trial scenario, ``run(ctx)`` writes detailed observations to the
@@ -60,6 +69,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -563,6 +573,68 @@ def _validate_rulings(value, path: Path) -> dict:
     }
 
 
+def _source_senders(contract: dict) -> dict[str, str]:
+    """Map prepared JSONL record ids to their sender addresses."""
+    senders = {}
+    for owner_id in sorted(contract["owners"]):
+        source = contract["owners"][owner_id]["source"]
+        try:
+            text = source.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            raise MailError(f"cannot read mailbox {owner_id} source") from None
+        for index, line in enumerate(text.splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                record = json.loads(line, object_pairs_hook=_reject_duplicates)
+            except (ValueError, RecursionError):
+                raise MailError(
+                    f"mailbox {owner_id} source line {index} is not valid JSON"
+                ) from None
+            if not isinstance(record, dict):
+                raise MailError(
+                    f"mailbox {owner_id} source line {index} must be an object"
+                )
+            identifier = record.get("id")
+            if type(identifier) is not str or not identifier:
+                raise MailError(
+                    f"mailbox {owner_id} source line {index} has no id"
+                )
+            if identifier in senders:
+                raise MailError(f"mailbox {owner_id} source repeats id {identifier}")
+            senders[identifier] = record.get("from_addr")
+    return senders
+
+
+def _validate_speaker_rulings(rulings: dict, contract: dict) -> None:
+    """Refuse a speaker ruling that contradicts its source sender address."""
+    senders = _source_senders(contract)
+    for item in rulings["active"]["speakers"]:
+        statement = item["statement"]
+        if statement not in senders:
+            continue
+        from_alias = _resolve_alias(rulings, senders[statement])
+        if (
+            from_alias["status"] == "unique"
+            and from_alias["subjects"][0] != item["subject"]
+        ):
+            raise MailError(
+                f"conflicting speaker ruling for {statement}: "
+                f"{item['subject']} disagrees with address alias"
+            )
+
+
+def _command_timeout(value) -> float:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value <= 0
+    ):
+        raise MailError("command timeout must be a positive finite number")
+    return float(value)
+
+
 def _resolve_alias(rulings: dict, value) -> dict:
     if value is None:
         return {"status": "unknown", "subjects": []}
@@ -585,7 +657,7 @@ def _resolve_speaker(rulings: dict, document_id: str, from_addr) -> dict:
             from_alias["status"] == "unique"
             and from_alias["subjects"][0] != subject
         ):
-            raise MailError(
+            raise _CandidateFault(
                 f"conflicting speaker ruling for {document_id}: "
                 f"{subject} disagrees with address alias"
             )
@@ -650,10 +722,11 @@ def _answer_sha256(answer) -> str:
 
 
 class _Scenario:
-    def __init__(self, binary, work: Path, command, charge, write_raw):
+    def __init__(self, binary, work: Path, command, charge, write_raw, command_timeout):
         self.binary = Path(binary)
         self.work = work
         self.command = command
+        self.command_timeout = command_timeout
         self._charge_fn = charge or (lambda key, amount=1: None)
         self._write_raw = write_raw
         self._doc_cache: dict[tuple, dict] = {}
@@ -695,7 +768,7 @@ class _Scenario:
                 argv,
                 cwd=self.work,
                 env=_clean_env(),
-                timeout=60,
+                timeout=self.command_timeout,
                 check=False,
             )
         except TrialError as error:
@@ -925,7 +998,11 @@ class _Mailbox:
 def _doc_view(scenario: _Scenario, mailbox: _Mailbox, rulings: dict, document: str) -> dict:
     reply = mailbox.open(document)
     metadata = reply.get("metadata", {})
-    sender = _resolve_speaker(rulings, document, metadata.get("from_addr"))
+    try:
+        sender = _resolve_speaker(rulings, document, metadata.get("from_addr"))
+    except _CandidateFault:
+        scenario.fault()
+        raise
     recipient = _resolve_alias(rulings, metadata.get("to_addr"))
     quoted = None
     if metadata.get("quoted_from"):
@@ -1746,9 +1823,9 @@ def _tally(question_records: list[dict], scores: dict) -> dict:
             verdict = score["verdict"]
             reason = None
             if score["answer_sha256"] is None:
-                # Not yet refused: the repair row mail-bind makes an unbound
-                # score unjudged.  Until then it is counted and named.
                 binding = "unbound"
+                verdict = "unjudged"
+                reason = "score not bound to this answer"
             elif score["answer_sha256"] != answer_digest:
                 binding = "mismatched"
                 verdict = "unjudged"
@@ -1809,8 +1886,11 @@ def _execute(
     command,
     charge,
     write_raw,
+    command_timeout,
 ):
-    scenario = _Scenario(binary, work, command, charge, write_raw)
+    scenario = _Scenario(
+        binary, work, command, charge, write_raw, command_timeout
+    )
     mailboxes = {}
     for owner_id in sorted(contract["owners"]):
         owner = contract["owners"][owner_id]
@@ -1991,6 +2071,7 @@ def run_case(
     charge=None,
     write_raw=None,
     detailed: bool = False,
+    command_timeout=60.0,
 ) -> dict:
     """Run the synthetic three-owner mailbox case against ``binary``.
 
@@ -1998,10 +2079,12 @@ def run_case(
     must be a new or empty directory; all roots, pins and verify statements live
     beneath it.  ``command``, ``charge`` and ``write_raw`` default to local
     subprocess execution and no-ops; a trial scenario passes the context's
-    methods instead.  ``detailed`` returns raw observations for the explicit
+    methods instead.  ``command_timeout`` bounds each candidate command in
+    seconds.  ``detailed`` returns raw observations for the explicit
     scenario CLI and tests; otherwise the result is redacted and detailed
     observations are written through ``write_raw`` when supplied.
     """
+    timeout = _command_timeout(command_timeout)
     if not Path(binary).is_file():
         raise MailError("candidate binary is missing")
     if not os.access(binary, os.X_OK):
@@ -2010,6 +2093,7 @@ def run_case(
     contract_data = _validate_contract(contract_value, contract_path)
     rulings_value, rulings_path = _load_json(rulings, "rulings")
     rulings_data = _validate_rulings(rulings_value, rulings_path)
+    _validate_speaker_rulings(rulings_data, contract_data)
     score_data = _load_scores(scores, contract_data["owners"])
     work_path = Path(work)
     if work_path.exists():
@@ -2027,6 +2111,7 @@ def run_case(
         command or local,
         charge,
         write_raw,
+        timeout,
     )
     if write_raw is not None:
         write_raw(
@@ -2081,6 +2166,7 @@ def main(argv=None) -> int:
     run_parser.add_argument("--rulings", required=True)
     run_parser.add_argument("--scores", required=True)
     run_parser.add_argument("--work", required=True)
+    run_parser.add_argument("--command-timeout", type=float, default=60.0)
     args = parser.parse_args(argv)
     try:
         result = run_case(
@@ -2090,6 +2176,7 @@ def main(argv=None) -> int:
             scores=args.scores,
             work=args.work,
             detailed=True,
+            command_timeout=args.command_timeout,
         )
     except TrialError as error:
         print(f"mail: {error}", file=sys.stderr)

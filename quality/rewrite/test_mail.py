@@ -579,7 +579,7 @@ def _mailbox_records(cfg: dict) -> list[dict]:
             "inbox",
             "win-recv",
             "win",
-            k1,
+            kname,
             kname,
             owner_addr,
             owner_name,
@@ -588,14 +588,15 @@ def _mailbox_records(cfg: dict) -> list[dict]:
             "notice",
             "win",
             "Got it, working from home.",
+            quoted_from=kname,
         ),
         rec(
             "inbox-015",
             "inbox",
             "win-recv2",
             "win",
-            dave,
-            dname,
+            k1,
+            kname,
             owner_addr,
             owner_name,
             "Status",
@@ -997,6 +998,12 @@ def _rulings(changed: bool = False) -> dict:
                     "statement": _doc_id(oid, "inbox-003"),
                     "supersedes": None,
                 },
+                {
+                    "id": f"s-{oid}-inbox014",
+                    "subject": karen1,
+                    "statement": _doc_id(oid, "inbox-014"),
+                    "supersedes": None,
+                },
             ]
         )
         if changed:
@@ -1036,6 +1043,7 @@ def _write_scores(
     overrides: dict | None = None,
     missing: set | None = None,
     sentinel_note: bool = True,
+    digests: dict | None = None,
 ) -> None:
     overrides = overrides or {}
     missing = missing or set()
@@ -1047,9 +1055,50 @@ def _write_scores(
                 continue
             verdict = overrides.get((oid, number), "right")
             note = f"key={SENTINEL}" if sentinel_note and oid == "owner-a" and number == 1 else "key ok"
-            lines.append(f"{oid}\t{number}\t{verdict}\t{note}\n")
+            fields = [oid, str(number), verdict, note]
+            if digests is not None:
+                fields.append(digests[(oid, number)])
+            lines.append("\t".join(fields) + "\n")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(lines), encoding="utf-8")
+
+
+_DIGEST_CACHE: dict[tuple, dict] = {}
+
+
+def _fixture_digests(contract: Path, rulings: Path, binary: Path | None = None) -> dict:
+    binary_path = Path(binary) if binary is not None else _binary()
+    contract_value = json.loads(contract.read_text(encoding="utf-8"))
+    parts = [rulings.read_bytes()]
+    for owner in contract_value["owners"]:
+        base = contract.parent
+        parts.append((base / owner["source"]).read_bytes())
+        parts.append((base / owner["questions"]).read_bytes())
+    fingerprint = hashlib.sha256(b"\0".join(parts)).hexdigest()
+    key = (str(binary_path.resolve()), fingerprint)
+    if key in _DIGEST_CACHE:
+        return _DIGEST_CACHE[key]
+    with tempfile.TemporaryDirectory(prefix="mail-digests-") as temporary:
+        tmp = Path(temporary)
+        temporary_scores = tmp / "scores.tsv"
+        _write_scores(temporary_scores, sentinel_note=False, digests=None)
+        obs = run_case(
+            binary_path,
+            contract=contract,
+            rulings=rulings,
+            scores=temporary_scores,
+            work=tmp / "work",
+            detailed=True,
+        )
+    digests = {
+        (item["owner"], item["number"]): item["answer_sha256"]
+        for item in obs["questions"]
+        if item["status"] == "ok"
+    }
+    if len(digests) != len(OWNER_CONFIGS) * len(KINDS):
+        raise AssertionError("fixture run did not produce all answer digests")
+    _DIGEST_CACHE[key] = digests
+    return digests
 
 
 def write_fixture(directory: Path, *, changed: bool = False) -> dict:
@@ -1088,8 +1137,9 @@ def write_fixture(directory: Path, *, changed: bool = False) -> dict:
     _write_json(rulings, _rulings(False))
     changed_rulings = directory / "rulings-changed.json"
     _write_json(changed_rulings, _rulings(True))
+    digests = _fixture_digests(contract, rulings)
     scores = directory / "scores.tsv"
-    _write_scores(scores, sentinel_note=True)
+    _write_scores(scores, sentinel_note=True, digests=digests)
     return {
         "directory": directory,
         "contract": contract,
@@ -1097,6 +1147,7 @@ def write_fixture(directory: Path, *, changed: bool = False) -> dict:
         "rulings_initial": rulings,
         "rulings_changed": changed_rulings,
         "scores": scores,
+        "digests": digests,
         "sources": sources,
         "recipes": recipes,
         "questions": questions,
@@ -1416,6 +1467,16 @@ class MailWorkflowTests(unittest.TestCase):
             self.assertIn(karen1, subjects)
             self.assertIn(karen2, subjects)
             self.assertNotEqual(karen1, karen2)
+            window = _question(obs, owner, "window")["answer"]
+            messages = {item["document"]: item for item in window["messages"]}
+            inbox14 = messages[_doc_id(owner, "inbox-014")]
+            self.assertEqual(inbox14["sender"]["status"], "unique")
+            self.assertEqual(inbox14["sender"]["subjects"], [karen1])
+            self.assertEqual(inbox14["quoted_speaker"]["status"], "ambiguous")
+            self.assertEqual(
+                sorted(inbox14["quoted_speaker"]["subjects"]),
+                sorted([karen1, karen2]),
+            )
 
         with tempfile.TemporaryDirectory(prefix="mail-ruling-") as temporary:
             tmp = Path(temporary)
@@ -1480,6 +1541,198 @@ class MailWorkflowTests(unittest.TestCase):
             self.assertNotEqual(people["ranked"], _question(
                 self.obs, owner, "people"
             )["answer"]["ranked"])
+
+        original_questions = {
+            (item["owner"], item["number"]): item
+            for item in self.obs["questions"]
+        }
+        altered = {
+            (item["owner"], item["number"])
+            for item in changed_obs["questions"]
+            if item["answer"] != original_questions[
+                (item["owner"], item["number"])
+            ]["answer"]
+        }
+        self.assertEqual(len(altered), 6)
+        tally = changed_obs["tally"]
+        for item in tally["questions"]:
+            key = (item["owner"], item["number"])
+            if key in altered:
+                self.assertEqual(item["verdict"], "unjudged")
+                self.assertEqual(item["reason"], "score judged a different answer")
+                self.assertEqual(item["score_binding"], "mismatched")
+            else:
+                self.assertEqual(item["verdict"], "right")
+                self.assertEqual(item["score_binding"], "bound")
+        self.assertEqual(tally["overall"]["right"], 36 - len(altered))
+        self.assertEqual(tally["overall"]["unjudged"], len(altered))
+        self.assertEqual(
+            tally["score_binding"],
+            {"bound": 36 - len(altered), "unbound": 0, "mismatched": len(altered)},
+        )
+
+    def test_unbound_and_malformed_scores(self):
+        with tempfile.TemporaryDirectory(prefix="mail-unbound-") as temporary:
+            tmp = Path(temporary)
+            fixture = write_fixture(tmp / "fixture")
+            unbound = tmp / "scores-unbound.tsv"
+            _write_scores(unbound, sentinel_note=False, digests=None)
+            obs = run_case(
+                self.binary,
+                contract=fixture["contract"],
+                rulings=fixture["rulings_initial"],
+                scores=unbound,
+                work=tmp / "unbound-work",
+                detailed=True,
+            )
+            tally = obs["tally"]
+            self.assertEqual(tally["overall"]["right"], 0)
+            self.assertEqual(tally["overall"]["unjudged"], 36)
+            self.assertEqual(
+                tally["score_binding"],
+                {"bound": 0, "unbound": 36, "mismatched": 0},
+            )
+            for item in tally["questions"]:
+                self.assertEqual(item["verdict"], "unjudged")
+                self.assertEqual(item["reason"], "score not bound to this answer")
+                self.assertEqual(item["score_binding"], "unbound")
+                self.assertEqual(item["computed_by"], "evaluator")
+            redacted = mail._redacted(obs)
+            self.assertEqual(
+                redacted["tallies"]["score_binding"],
+                tally["score_binding"],
+            )
+
+            bad = tmp / "scores-bad.tsv"
+            bad.write_text(
+                "owner-a\t1\tright\tkey ok\tnot-a-digest\n",
+                encoding="utf-8",
+            )
+            bad_work = tmp / "bad-work"
+            with self.assertRaises(MailError) as raised:
+                run_case(
+                    self.binary,
+                    contract=fixture["contract"],
+                    rulings=fixture["rulings_initial"],
+                    scores=bad,
+                    work=bad_work,
+                    detailed=True,
+                )
+            self.assertIn("answer digest is not a SHA-256", str(raised.exception))
+            self.assertFalse(bad_work.exists())
+
+            with self.assertRaises(MailError) as raised:
+                run_case(
+                    self.binary,
+                    contract=fixture["contract"],
+                    rulings=fixture["rulings_initial"],
+                    scores=fixture["scores"],
+                    work=tmp / "timeout-work",
+                    detailed=True,
+                    command_timeout=0,
+                )
+            self.assertIn("command timeout", str(raised.exception))
+            self.assertFalse((tmp / "timeout-work").exists())
+
+    def test_one_message_candidate_fault_keeps_tallies(self):
+        with tempfile.TemporaryDirectory(prefix="mail-fault-one-") as temporary:
+            tmp = Path(temporary)
+            fixture = write_fixture(tmp / "fixture")
+            target = _doc_id("owner-a", "inbox-012")
+            wrapper = tmp / "one-message-fault.py"
+            wrapper.write_text(
+                "#!/usr/bin/env python3\n"
+                "import os, sys\n"
+                f"target = {target!r}\n"
+                "if 'open-document' in sys.argv and target in sys.argv:\n"
+                "    sys.exit(3)\n"
+                f"os.execv({str(self.binary)!r}, [{str(self.binary)!r}, *sys.argv[1:]])\n",
+                encoding="utf-8",
+            )
+            os.chmod(wrapper, 0o755)
+            obs = run_case(
+                wrapper,
+                contract=fixture["contract"],
+                rulings=fixture["rulings_initial"],
+                scores=fixture["scores"],
+                work=tmp / "fault-work",
+                detailed=True,
+            )
+            tally = obs["tally"]
+            self.assertEqual(tally["overall"]["never_finished"], 2)
+            self.assertEqual(tally["overall"]["right"], 34)
+            self.assertGreaterEqual(tally["overall"]["faults"], 2)
+            failed = [
+                item
+                for item in tally["questions"]
+                if item["verdict"] == "never_finished"
+            ]
+            self.assertEqual(
+                sorted((item["owner"], item["kind"]) for item in failed),
+                [("owner-a", "decision"), ("owner-a", "people")],
+            )
+            for item in failed:
+                self.assertIn("open-document", item["reason"])
+                self.assertIn("exited with code 3", item["reason"])
+                self.assertGreaterEqual(item["faults"], 1)
+            self.assertEqual(tally["by_owner"]["owner-a"]["never_finished"], 2)
+            self.assertEqual(tally["by_owner"]["owner-b"]["right"], 12)
+            self.assertEqual(tally["by_owner"]["owner-c"]["right"], 12)
+            self.assertEqual(tally["by_kind"]["decision"]["never_finished"], 1)
+            self.assertEqual(tally["by_kind"]["people"]["never_finished"], 1)
+            for owner in obs["owners"]:
+                self.assertEqual(tally["by_owner"][owner]["total"], 12)
+            for kind in KINDS:
+                self.assertEqual(tally["by_kind"][kind]["total"], 3)
+
+    def test_speaker_swap_candidate_is_a_per_question_fault(self):
+        with tempfile.TemporaryDirectory(prefix="mail-speaker-swap-") as temporary:
+            tmp = Path(temporary)
+            fixture = write_fixture(tmp / "fixture")
+            cfg = OWNER_CONFIGS[0]
+            wrapper = tmp / "speaker-swap.py"
+            wrapper.write_text(
+                "#!/usr/bin/env python3\n"
+                "import subprocess, sys\n"
+                f"real = {str(self.binary)!r}\n"
+                "proc = subprocess.run([real, *sys.argv[1:]], capture_output=True)\n"
+                "out = proc.stdout\n"
+                "if 'open-document' in sys.argv:\n"
+                f"    out = out.replace({cfg['karen1'].encode()!r}, "
+                f"{cfg['karen2'].encode()!r})\n"
+                "sys.stdout.buffer.write(out)\n"
+                "sys.stderr.buffer.write(proc.stderr)\n"
+                "sys.exit(proc.returncode)\n",
+                encoding="utf-8",
+            )
+            os.chmod(wrapper, 0o755)
+            obs = run_case(
+                wrapper,
+                contract=fixture["contract"],
+                rulings=fixture["rulings_initial"],
+                scores=fixture["scores"],
+                work=tmp / "swap-work",
+                detailed=True,
+            )
+            tally = obs["tally"]
+            self.assertGreaterEqual(tally["overall"]["faults"], 1)
+            failed = {
+                (item["owner"], item["kind"]): item
+                for item in tally["questions"]
+                if item["verdict"] == "never_finished"
+            }
+            self.assertIn(("owner-a", "they-promised"), failed)
+            self.assertIn(
+                "conflicting speaker ruling",
+                failed[("owner-a", "they-promised")]["reason"],
+            )
+            self.assertGreaterEqual(
+                failed[("owner-a", "they-promised")]["faults"], 1
+            )
+            for owner in obs["owners"]:
+                self.assertEqual(tally["by_owner"][owner]["total"], 12)
+            for kind in KINDS:
+                self.assertEqual(tally["by_kind"][kind]["total"], 3)
 
     def test_conflicting_ruling_is_refused(self):
         with tempfile.TemporaryDirectory(prefix="mail-conflict-") as temporary:
@@ -1773,6 +2026,7 @@ class MailWorkflowTests(unittest.TestCase):
                 },
                 missing={("owner-a", 5)},
                 sentinel_note=True,
+                digests=fixture["digests"],
             )
             partial_obs = run_case(
                 self.binary,
@@ -1864,6 +2118,8 @@ class MailWorkflowTests(unittest.TestCase):
                 str(fixture["scores"]),
                 "--work",
                 str(work),
+                "--command-timeout",
+                "60",
             ]
             result = subprocess.run(
                 command, cwd=ROOT, capture_output=True, text=True, check=False
