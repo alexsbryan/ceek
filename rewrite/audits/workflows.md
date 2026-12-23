@@ -10,9 +10,17 @@ judge, network, private corpus or registered input was used. The only
 listener was the clients runner's own loopback `ceek serve`. Only this file
 was changed.
 
-**Verdict: failed at `6f0da37`. Two blockers, B1 and B2, are routed to the
-director. Neither the SEP nor the mail trial should run until they are
-closed.**
+**Verdict: passed at `8149441`, with B1 and B2 closed as labelled.** The
+first run of this audit failed at `6f0da37` on the two blockers below.
+Director commit `8149441` labelled both substitutions without changing any
+acceptance case. It routed each repair to its own row: B1 to `mail-bind` and
+B2 to `sep-scale`. `REVIEW-audit-workflows-repair` audits both repairs. The
+re-audit ("Re-audit at `8149441`" below) reproduced each label, and each label
+plant was caught by a checker. The labels make the substitution visible. They
+do not repair it. Four-column scores still tally as right, and the
+registered SEP scale is still counted by the evaluator alone. **Neither the
+SEP nor the mail trial should run until `sep-scale` and `mail-bind` land and
+their repair audit passes.**
 
 - **B1 (mail).** The mail tally copies each verdict from the `scores.tsv`
   input (`mail.py:1717`). Nothing ties a verdict to the answer it is meant to
@@ -32,13 +40,71 @@ closed.**
   74.5 s and each `groups` call about 58 s. So the registered expectation is
   met only by the evaluator, and a granted data trial would fail by timeout.
 
-Non-blocking defects 3–12 are listed below with owners. Each one either
+Non-blocking defects 3–13 are listed below with owners. Each one either
 narrows what a later receipt can claim or is a check that was never watched
-failing.
+failing. Defect 13 was found in the re-audit.
+
+## Re-audit at `8149441`
+
+The re-audit ran from the repository root at
+`81494414227aa7319848e5abf8f3dd463da54490` (tree
+`61048466cbeda407be117112dfdfb3d981f57a80`) with a clean working tree. Only
+`sep.py` and `mail.py` changed among the audited files:
+
+| File | SHA-256 at `8149441` |
+| --- | --- |
+| `quality/rewrite/sep.py` | `fe37a1587ac6d4dd56fd10d9193a6a5a58f5236bbae7674c33beea06aecbeedd` |
+| `quality/rewrite/mail.py` | `690ce1411fa4f43cb90f4de15881ff531085af28c5d1b0f0391412cc484a1c7a` |
+| `rewrite/target/debug/ceek` | `e774249d57caee14118f3fabec0f7b7739189a25f7e98d5db29097ee7a21a2db` (unchanged) |
+
+The other seven files in the table under "Revision and inputs" hash as
+listed there.
+
+| Command | Result at `8149441` |
+| --- | --- |
+| `cargo xtask rewrite` | exit 0, last line `passed`. 215 Rust tests passed, 0 failed, 2 ignored. |
+| `python3 -m unittest discover -s quality/rewrite -p test_sep.py` | `Ran 8 tests in 3.088s … OK` |
+| `python3 -m unittest discover -s quality/rewrite -p test_mail.py` | `Ran 6 tests in 31.556s … OK` |
+| `python3 -m unittest discover -s quality/rewrite -p test_clients.py` | `Ran 8 tests in 8.333s … OK` |
+| `python3 -m unittest discover -s quality/rewrite -p test_research.py` | `Ran 9 tests in 3.502s … OK` |
+| `python3 -I /tmp/workflows-audit/scripts/repro.py /tmp/wf-reaudit/repro mail sep` (Appendix B) | exit 0. Mail: `changed_ruling_same_scores` still shows the six differing answers and `right: 36` of 36 for both rulings, because four-column scores are unbound and still counted. The speaker swap is still refused (defect 7). SEP: `scale_through_candidate` still gives `SepError: candidate command timed out` after 61.0 s. `scale_default_summary` now carries `candidate: "never_ran"`, `counts_computed_by: "evaluator"` and `candidate_counts: null`, with `ok: true`. The holder swap is still caught (`wrong_holder: 1`), and both token cases still pass silently (defect 3). |
+| `python3 -I /tmp/dir-wf-scripts/b1_bound.py /tmp/wf-reaudit/b1` | exit 0. Four-column scores: right 36, unbound 36; `computed_by` is `evaluator` for the rulings and every question; the redacted summary carries `score_binding`. Scores bound to that run's digests with the same rulings: right 36, bound 36. The same bound scores with the changed rulings: right 30, unjudged 6, mismatched 6 (`people` and `they-promised` for each owner), reason `score judged a different answer`. `not-a-digest` was refused: `scores line 1 answer digest is not a SHA-256`. |
+| `python3 -I /tmp/dir-wf-scripts/b2_label.py /tmp/wf-reaudit/b2` | exit 0. On the 178,002-claim reading, both detailed and redacted: `candidate: "never_ran"`, `counts_computed_by: "evaluator"`, `candidate_counts: null`, `ok: true`. |
+| `python3 -I /tmp/wf-reaudit/scripts/labels.py /tmp/wf-reaudit/labels-clean` (Appendix D) | exit 0, all 12 label checks passed. Each finished question's `answer_sha256` equals an independent SHA-256 of its answer's canonical JSON (36 of 36). A replay with the tour says `candidate: "ran"` with candidate counts. |
+| `python3 -I /tmp/wf-reaudit/scripts/plant_labels.py /tmp/wf-reaudit/plants` (Appendix D) | The unplanted control passed every label check and both row tests. **All 11 label plants failed the label checker.** 10 of the 11 left their row test passing (defect 13). |
+
+So B1 is closed as labelled. Every mail answer, its observation and the
+rulings block say `computed_by: "evaluator"`. Each finished answer carries
+`answer_sha256`. `score_binding` appears per question, in the tally and in
+the redacted summary. A verdict bound to a different answer is unjudged.
+B2 is closed as labelled. A frozen replay with no candidate says `candidate:
+"never_ran"` and `counts_computed_by: "evaluator"`, detailed and redacted,
+and credits no count to the candidate. The repairs are routed, and the
+re-audit did not change them. `mail-bind` makes an unbound score unjudged
+and closes defects 6, 7 and the mail part of 12. `sep-scale` adds
+`--command-timeout`, times the scale through the candidate and closes
+defects 3 and 4.
+
+Label plants (Appendix D), each in a disposable `git archive` copy:
+
+| Plant | Replacement | Label checks failed | Row test |
+| --- | --- | --- | --- |
+| control | none | none | sep OK, mail OK |
+| `mail-question-computed-by` | tally entry `"computed_by": "evaluator"` → `"candidate"` | `mail.question.computed_by` | OK |
+| `mail-observation-computed-by` | observation `"computed_by": "evaluator"` → `"candidate"` | `mail.observation.computed_by` | OK |
+| `mail-rulings-computed-by` | rulings block `"computed_by": "evaluator"` → `"candidate"` | `mail.rulings.computed_by` | OK |
+| `mail-answer-digest-constant` | `_answer_sha256(answer)` → `_answer_sha256(None)` | `mail.answer_sha256`, `mail.score_binding.mismatched` | OK |
+| `mail-mismatch-counted` | `elif score["answer_sha256"] != answer_digest:` → `elif False:` | `mail.score_binding.mismatched` | OK |
+| `mail-redacted-binding-dropped` | redacted `"score_binding": tally["score_binding"],` removed | `mail.score_binding.unbound` | OK |
+| `mail-malformed-digest-accepted` | digest pattern check → `if False:` | `mail.malformed_digest_refused` | OK |
+| `sep-never-ran-as-ran` | no-candidate `"candidate": "never_ran"` → `"ran"` | `sep.never_ran` detailed and redacted | OK |
+| `sep-counts-by-candidate` | no-candidate `"counts_computed_by": "evaluator"` → `"candidate"` | `sep.never_ran` detailed and redacted | OK |
+| `sep-reading-counts-as-candidate` | no-candidate `"candidate_counts": None` → `dict(counts)` | `sep.never_ran` detailed and redacted | **FAILED (1)**: `test_frozen_reading_exposes_registered_counts` |
+| `sep-redacted-label-forced` | `_redact_frozen` `"candidate": observations["candidate"]` → `"ran"` | `sep.never_ran.detailed=False` | OK |
 
 ## Revision and inputs
 
-The audit ran from the repository root at
+The first run of this audit ran from the repository root at
 `6f0da374e5913fd46c7df7c58e5b00d347159cb8` (tree
 `8a4ffe3b0acb54ee47260f4d52d08d890f38bd58`) with a clean working tree. The
 four rows landed at `0e2f5ac0f625` (sep), `6c12b3ab3b6f` (mail),
@@ -64,7 +130,7 @@ The scripts are reproduced in the appendices. They were saved under
 each test's `write_fixture`), so every input is synthetic. The tour is the
 checked-in `tutorial/sep/tour/chinese-room.tsv`.
 
-## Commands run and what they showed
+## Commands run and what they showed (first run, at `6f0da37`)
 
 | Command | Result |
 | --- | --- |
@@ -161,7 +227,12 @@ synthetic assets and a fresh grant (Appendix B, `gate`).
 
 ## Defects
 
-### Blocking — routed to the director
+### Blocking — closed as labelled at `8149441`, repairs routed
+
+Both blockers are written below as they were found at `6f0da37`. The
+director labelled both in `8149441`, and the re-audit above confirms the
+labels. The repair of B1 belongs to `mail-bind` and that of B2 to
+`sep-scale`.
 
 **B1. Mail verdicts are not bound to the answers they judge, and the
 evaluator's answers are unlabelled.** `_load_scores` reads one verdict per
@@ -273,6 +344,18 @@ release binary was not measured.
     fixtures are tiny. The real three-mailbox case is unmeasured and may hit
     the same limit as B2. Owner: mail, clients and research, together with
     B2.
+13. **The B1 and B2 labels are not pinned by any row test at `8149441`.**
+    Ten of the eleven label plants (Appendix D) leave `test_mail.py` or
+    `test_sep.py` passing. Only `sep-reading-counts-as-candidate` is caught,
+    by `test_frozen_reading_exposes_registered_counts`. The director
+    recorded that both row tests pass unchanged, so this is expected until
+    the repair rows land. `sep-scale`'s check names the no-candidate replay
+    labelled `never_ran`. `mail-bind`'s check names an unbound score, a
+    malformed digest and a changed ruling with bound scores. Neither check
+    names `computed_by` on the mail answers and rulings, nor `score_binding`
+    in the redacted summary. Owners: `mail-bind` and `sep-scale`.
+    `REVIEW-audit-workflows-repair` should rerun these plants against the
+    repaired row tests.
 
 ## Boundaries
 
@@ -284,10 +367,16 @@ release binary was not measured.
 - The browser path of the live viewer was not run (defect 9), and the UI test
   did not run in this session.
 - No receipt under `quality/rewrite/proofs/` was written or changed.
+- The re-audit at `8149441` reran Appendix B's mail and sep sections only.
+  It did not rerun Appendix A, Appendix B's clients, research and gate
+  sections, or Appendix C. `clients.py`, `research.py` and `trials.py` are
+  byte-identical to the first run. The 176.3 s unlimited build time was not
+  remeasured. `node --test rewrite/ui/test.mjs` was not run in the re-audit.
 
 ## Line delta
 
-This commit adds this file only (source 0, tests 0).
+The first run added this file only (source 0, tests 0). The re-audit
+changes this file only (source 0, tests 0).
 
 ## Appendix A — plant runner
 
@@ -343,3 +432,45 @@ steps `sep.py` issues on the reading written by Appendix B into
 It then runs `claims`. That step had not finished when this file was
 committed (the run had taken more than 7.5 minutes by then), so its time is
 unrecorded. `sep.py` would also call `claims` once per tour.
+
+## Appendix D — label checker and label plants
+
+`/tmp/wf-reaudit/scripts/labels.py OUTDIR` runs from a repository root, or
+from a copy that holds `rewrite/target/debug/ceek`. It prints one JSON line
+per label and exits 1 if any label fails. The director's `b1_bound.py` and
+`b2_label.py` print values but judge none, so this script was written to
+watch the labels fail. Its inputs come from `test_mail.write_fixture(…,
+changed=True)` and `test_sep._small_frozen`.
+
+- `mail.question.computed_by`, `mail.observation.computed_by`: all 36 tally
+  entries and observations say `evaluator`.
+- `mail.rulings.computed_by`: the detailed and redacted rulings blocks say
+  `evaluator`.
+- `mail.answer_sha256`: each finished observation's digest equals an
+  independent SHA-256 of `json.dumps(answer, ensure_ascii=False,
+  sort_keys=True, separators=(",", ":"))`, and the tally's digests equal the
+  observations'.
+- `mail.score_binding.unbound`: four-column scores give `{bound 0, unbound
+  36, mismatched 0}`, the same in the redacted `tallies`, and `unbound` on
+  every entry.
+- `mail.score_binding.bound`: scores bound to that run's digests give right
+  36 and bound 36.
+- `mail.score_binding.mismatched`: the same bound scores with
+  `rulings-changed.json` give right 30, unjudged 6 and six mismatched
+  entries, each unjudged with `score judged a different answer`.
+- `mail.malformed_digest_refused`: a fifth column `not-a-digest` raises
+  `MailError`.
+- `sep.never_ran.detailed={True,False}`: a replay with no tour says
+  `candidate: "never_ran"`, `counts_computed_by: "evaluator"` and
+  `candidate_counts: null`.
+- `sep.ran.detailed={True,False}`: a replay with the checked-in tour says
+  `candidate: "ran"`, `counts_computed_by: "evaluator"` and non-null
+  candidate counts.
+
+`/tmp/wf-reaudit/scripts/plant_labels.py OUTDIR [NAME …]` works like
+Appendix A. It extracts `quality/rewrite` and `tutorial/sep` at `HEAD` with
+`git archive` and symlinks the built binary into the copy. It then applies
+one replacement that must occur exactly once. Finally it runs `labels.py`
+and the row test in the copy, with `CEEK_<ROW>_BINARY` set. The control runs
+both row tests. The plants and their results are listed in the table under
+"Re-audit at `8149441`".
