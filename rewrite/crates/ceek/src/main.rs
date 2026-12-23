@@ -4,6 +4,7 @@
 mod http;
 use anyhow::{Context, Result, ensure};
 use ceek::api::{Capability, CitationInput, ExportGrant, Host, PROTOCOL_VERSION, Reply, Request};
+use ceek::sessions::{ChatToolCall, Session};
 use clap::{Parser, Subcommand};
 use corpus_protocol::{CorpusRef, Query};
 use serde::Serialize;
@@ -231,11 +232,141 @@ enum Operation {
     },
     /// Inspect a correction journal after refresh.
     Corrections { journal: PathBuf },
-    /// Serve the typed host over loopback HTTP until stopped.
+    /// Describe a root's corpus, scope, current pin, held revisions and absent media.
+    Describe,
+    /// Open one exact pinned document by at, document and record_hash.
+    OpenDocument {
+        /// Exact pinned CorpusRef JSON file.
+        #[arg(long)]
+        at: PathBuf,
+        /// Exact document id.
+        document: String,
+        /// Exact held record hash; a mismatch is refused.
+        record_hash: String,
+    },
+    /// Plan bounded searches and name rejected targets from a typed question input.
+    Questions {
+        input: PathBuf,
+        #[arg(long)]
+        at: Option<PathBuf>,
+    },
+    /// Survey explicitly pinned corpora and retain per-corpus failures.
+    Survey {
+        /// Corpus root directories, aligned with pins.
+        #[arg(required = true)]
+        roots: Vec<PathBuf>,
+        /// Optional JSON array of CorpusRef pins or nulls, aligned with roots.
+        #[arg(long)]
+        pins: Option<PathBuf>,
+        #[arg(long)]
+        field: String,
+        #[arg(long)]
+        subject: Option<String>,
+        #[arg(long)]
+        value: Option<String>,
+    },
+    /// Start a local investigation with recorded model and judge inputs.
+    Investigate {
+        #[arg(required = true)]
+        roots: Vec<PathBuf>,
+        #[arg(long)]
+        pins: Option<PathBuf>,
+        #[arg(long)]
+        run: PathBuf,
+        #[arg(long)]
+        input: PathBuf,
+        #[arg(long)]
+        step: bool,
+    },
+    /// Resume a saved local investigation from its checkpoint.
+    ResumeInvestigation {
+        #[arg(required = true)]
+        roots: Vec<PathBuf>,
+        #[arg(long)]
+        pins: Option<PathBuf>,
+        #[arg(long)]
+        run: PathBuf,
+        #[arg(long)]
+        input: PathBuf,
+        #[arg(long)]
+        step: bool,
+    },
+    /// Consult grounded passages for a stretch of text and name coverage.
+    Consult {
+        input: PathBuf,
+        #[arg(long)]
+        at: Option<PathBuf>,
+    },
+    /// Walk a bounded citation chain from one exact pinned citation.
+    CitationChain {
+        input: PathBuf,
+        #[arg(long)]
+        at: Option<PathBuf>,
+    },
+    /// Challenge a typed claim against witnesses and name supporting and contradicting evidence.
+    Challenge {
+        input: PathBuf,
+        #[arg(long)]
+        at: Option<PathBuf>,
+    },
+    /// Render a finished investigation report after verification.
+    RenderInvestigation {
+        #[arg(required = true)]
+        roots: Vec<PathBuf>,
+        #[arg(long)]
+        pins: Option<PathBuf>,
+        #[arg(long)]
+        run: PathBuf,
+    },
+    /// Project pinned documents and groups with stable ids and an optional delta.
+    Map {
+        #[arg(long)]
+        at: Option<PathBuf>,
+        #[arg(long)]
+        since: Option<PathBuf>,
+        #[arg(long)]
+        group_by: Option<String>,
+        #[arg(long)]
+        time_by: Option<String>,
+    },
+    /// Explore matching pinned documents, fields and groups with a revision delta.
+    Explore {
+        #[arg(long)]
+        at: Option<PathBuf>,
+        #[arg(long)]
+        since: Option<PathBuf>,
+        #[arg(long = "field", value_name = "KEY=VALUE")]
+        fields: Vec<String>,
+        #[arg(long)]
+        contains: Option<String>,
+        #[arg(long)]
+        by: Option<String>,
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+    },
+    /// Project pinned claims with stable ids and an optional revision delta.
+    Claims {
+        #[arg(long)]
+        at: Option<PathBuf>,
+        #[arg(long)]
+        since: Option<PathBuf>,
+    },
+    /// Serve MCP stdio for the typed host. Read-only unless --write is given.
+    Mcp {
+        /// Allow mutating operations over MCP; default is read-only.
+        #[arg(long)]
+        write: bool,
+    },
+    /// Run recorded OpenAI-style chat tool calls from a JSON array file.
+    Chat { input: PathBuf },
+    /// Serve the typed host over loopback HTTP until stopped. Read-only unless --write is given.
     Serve {
         /// Loopback address to bind, for example 127.0.0.1:9842.
         #[arg(long, default_value = "127.0.0.1:9842")]
         bind: String,
+        /// Allow mutating operations over HTTP; default is read-only.
+        #[arg(long)]
+        write: bool,
     },
 }
 
@@ -246,6 +377,44 @@ fn pin_file(path: Option<&PathBuf>) -> Result<Option<CorpusRef>> {
         )?)),
         None => Ok(None),
     }
+}
+
+fn pin_list(path: Option<&PathBuf>) -> Result<Vec<Option<CorpusRef>>> {
+    match path {
+        Some(path) => Ok(serde_json::from_slice(
+            &fs::read(path).with_context(|| format!("pins {}", path.display()))?,
+        )?),
+        None => Ok(Vec::new()),
+    }
+}
+
+fn serve_assets() -> http::Assets {
+    let index = include_str!("../../../ui/index.html");
+    let app = include_str!("../../../ui/app.js");
+    let port = include_str!("../../../ui/port.js");
+    let style = include_str!("../../../ui/style.css");
+    let mut assets = http::Assets::new();
+    for path in ["/", "/index.html", "/map", "/explore", "/claims"] {
+        assets.allow(path, "text/html; charset=utf-8", index);
+    }
+    assets.allow("/app.js", "text/javascript; charset=utf-8", app);
+    assets.allow("/port.js", "text/javascript; charset=utf-8", port);
+    assets.allow("/style.css", "text/css; charset=utf-8", style);
+    assets
+}
+
+fn local_host(cli: &Cli, write: bool) -> Result<Host> {
+    let capability = if cli.read_only || !write {
+        Capability::ReadOnly
+    } else {
+        Capability::Writer
+    };
+    let mut host = Host::new(capability);
+    host.allow_root(std::env::current_dir().context("current directory")?);
+    if let Some(root) = &cli.root {
+        host.allow_root(root);
+    }
+    Ok(host)
 }
 
 fn parse_grant(raw: &str) -> Result<ExportGrant> {
@@ -278,23 +447,31 @@ fn required_root(root: &Option<PathBuf>) -> Result<PathBuf> {
 }
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    if let Operation::Serve { bind } = &cli.command {
+    if let Operation::Serve { bind, write } = &cli.command {
         let addr: std::net::SocketAddr = bind
             .parse()
             .with_context(|| format!("bind address must be HOST:PORT: {bind}"))?;
-        let capability = if cli.read_only {
-            Capability::ReadOnly
-        } else {
-            Capability::Writer
+        let options = http::ServerOptions {
+            assets: serve_assets(),
+            ..http::ServerOptions::default()
         };
-        let mut host = Host::new(capability);
-        host.allow_root(std::env::current_dir().context("current directory")?);
-        if let Some(root) = &cli.root {
-            host.allow_root(root);
-        }
-        let server = http::LoopbackServer::bind(addr, host, http::ServerOptions::default())
+        let server = http::LoopbackServer::bind(addr, local_host(&cli, *write)?, options)
             .context("bind loopback HTTP")?;
         server.serve(&http::Cancellation::new())?;
+        return Ok(());
+    }
+    if let Operation::Mcp { write } = &cli.command {
+        ceek::sessions::serve_mcp_stdio(local_host(&cli, *write)?)?;
+        return Ok(());
+    }
+    if let Operation::Chat { input } = &cli.command {
+        let calls: Vec<ChatToolCall> = serde_json::from_slice(
+            &fs::read(input).with_context(|| format!("chat calls {}", input.display()))?,
+        )
+        .with_context(|| format!("invalid chat calls {}", input.display()))?;
+        let mut session = Session::new(local_host(&cli, true)?);
+        let results: Vec<_> = calls.iter().map(|call| session.chat_call(call)).collect();
+        print(&results)?;
         return Ok(());
     }
     let root = cli.root.clone();
@@ -514,7 +691,121 @@ fn main() -> Result<()> {
             root: required_root(&root)?,
             journal,
         },
-        Operation::Serve { .. } => unreachable!("serve handled before request construction"),
+        Operation::Describe => Request::Describe {
+            root: required_root(&root)?,
+        },
+        Operation::OpenDocument {
+            at,
+            document,
+            record_hash,
+        } => Request::OpenDocument {
+            root: required_root(&root)?,
+            at: pin_file(Some(&at))?,
+            document: Some(document),
+            record_hash: Some(record_hash),
+        },
+        Operation::Questions { input, at } => Request::Questions {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            input,
+        },
+        Operation::Survey {
+            roots,
+            pins,
+            field,
+            subject,
+            value,
+        } => Request::Survey {
+            roots,
+            pins: pin_list(pins.as_ref())?,
+            query: Query {
+                field,
+                subject,
+                value,
+            },
+        },
+        Operation::Investigate {
+            roots,
+            pins,
+            run,
+            input,
+            step,
+        } => Request::Investigate {
+            roots,
+            pins: pin_list(pins.as_ref())?,
+            run,
+            input,
+            step,
+        },
+        Operation::ResumeInvestigation {
+            roots,
+            pins,
+            run,
+            input,
+            step,
+        } => Request::ResumeInvestigation {
+            roots,
+            pins: pin_list(pins.as_ref())?,
+            run,
+            input,
+            step,
+        },
+        Operation::Consult { input, at } => Request::Consult {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            input,
+        },
+        Operation::CitationChain { input, at } => Request::CitationChain {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            input,
+        },
+        Operation::Challenge { input, at } => Request::Challenge {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            input,
+        },
+        Operation::RenderInvestigation { roots, pins, run } => Request::RenderInvestigation {
+            roots,
+            pins: pin_list(pins.as_ref())?,
+            run,
+        },
+        Operation::Map {
+            at,
+            since,
+            group_by,
+            time_by,
+        } => Request::Map {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            since: pin_file(since.as_ref())?,
+            group_by,
+            time_by,
+        },
+        Operation::Explore {
+            at,
+            since,
+            fields,
+            contains,
+            by,
+            limit,
+        } => Request::Explore {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            since: pin_file(since.as_ref())?,
+            fields: metadata_fields(&fields)?,
+            contains,
+            by,
+            limit,
+        },
+        Operation::Claims { at, since } => Request::Claims {
+            root: required_root(&root)?,
+            at: pin_file(at.as_ref())?,
+            since: pin_file(since.as_ref())?,
+        },
+        Operation::Mcp { .. } | Operation::Chat { .. } | Operation::Serve { .. } => {
+            unreachable!("local server commands handled before request construction")
+        }
     };
     let capability = if cli.read_only {
         Capability::ReadOnly
