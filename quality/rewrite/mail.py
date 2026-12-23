@@ -25,6 +25,19 @@ The scenario records positive observations and rejection evidence:
 * keys and score notes kept out of every candidate command, raw observation
   and redacted summary.
 
+The answers are computed here, by the evaluator, from candidate ``select``,
+``groups`` and ``open-document`` replies: speaker resolution, duplicate
+collapse and all twelve question kinds are Python.  Every question entry and
+the rulings block say ``computed_by: "evaluator"``.  Each finished question
+carries ``answer_sha256``, the SHA-256 of its answer as canonical JSON (sorted
+keys, no spaces, UTF-8).  ``scores.tsv`` takes an optional fifth column with
+that digest.  A verdict whose digest differs judged another answer, so it
+counts as ``unjudged``; a verdict with no digest is counted but marked
+``score_binding: "unbound"``, and ``tally.score_binding`` counts each kind.
+Until the repair row ``mail-bind`` makes an unbound verdict unjudged, a tally
+of unbound verdicts does not show that a judge saw this run's answers
+(``rewrite/audits/workflows.md`` B1).
+
 Run from the repository root with explicit paths::
 
     python3 quality/rewrite/mail.py run \\
@@ -620,8 +633,20 @@ def _load_scores(path, owners: dict) -> dict:
             raise MailError(f"scores line {index} repeats a question")
         # The optional note column is evaluation-side only.  It is never kept,
         # logged or copied into any observation.
-        scores[key] = verdict
+        # The optional fifth column binds the verdict to the answer it judged
+        # (rewrite/audits/workflows.md B1).
+        digest = parts[4].strip() if len(parts) > 4 else ""
+        if digest and not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise MailError(f"scores line {index} answer digest is not a SHA-256")
+        scores[key] = {"verdict": verdict, "answer_sha256": digest or None}
     return scores
+
+
+def _answer_sha256(answer) -> str:
+    canonical = json.dumps(
+        answer, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 class _Scenario:
@@ -1703,10 +1728,13 @@ def _tally(question_records: list[dict], scores: dict) -> dict:
     overall = _empty_tally_bucket()
     unfinished = []
     output_questions = []
+    bindings = {"bound": 0, "unbound": 0, "mismatched": 0}
     for record in question_records:
         owner = record["owner"]
         kind = record["kind"]
         key = (owner, record["number"])
+        answer_digest = record.get("answer_sha256")
+        binding = None
         if record["status"] != "ok":
             verdict = "never_finished"
             reason = record["reason"] or "candidate command failed"
@@ -1714,15 +1742,31 @@ def _tally(question_records: list[dict], scores: dict) -> dict:
             verdict = "unjudged"
             reason = "missing score"
         else:
-            verdict = scores[key]
+            score = scores[key]
+            verdict = score["verdict"]
             reason = None
-            if verdict == "unjudged":
+            if score["answer_sha256"] is None:
+                # Not yet refused: the repair row mail-bind makes an unbound
+                # score unjudged.  Until then it is counted and named.
+                binding = "unbound"
+            elif score["answer_sha256"] != answer_digest:
+                binding = "mismatched"
+                verdict = "unjudged"
+                reason = "score judged a different answer"
+            else:
+                binding = "bound"
+            if verdict == "unjudged" and reason is None:
                 reason = "judged unjudged"
+        if binding is not None:
+            bindings[binding] += 1
         entry = {
             "owner": owner,
             "number": record["number"],
             "kind": kind,
             "status": record["status"],
+            "computed_by": "evaluator",
+            "answer_sha256": answer_digest,
+            "score_binding": binding,
             "verdict": verdict,
             "calls": record["calls"],
             "faults": record["faults"],
@@ -1751,6 +1795,7 @@ def _tally(question_records: list[dict], scores: dict) -> dict:
         "by_kind": {kind: by_kind[kind] for kind in KINDS if kind in by_kind},
         "overall": overall,
         "unfinished": unfinished,
+        "score_binding": bindings,
         "questions": output_questions,
     }
 
@@ -1817,6 +1862,7 @@ def _execute(
                 "faults": faults,
                 "elapsed_s": elapsed,
                 "summary": summary,
+                "answer_sha256": _answer_sha256(answer) if status == "ok" else None,
             }
             records.append(record)
             observations.append(
@@ -1831,6 +1877,8 @@ def _execute(
                     "calls": calls,
                     "faults": faults,
                     "elapsed_s": elapsed,
+                    "computed_by": "evaluator",
+                    "answer_sha256": record["answer_sha256"],
                     "answer": answer,
                 }
             )
@@ -1851,6 +1899,7 @@ def _execute(
             for owner_id, mailbox in mailboxes.items()
         },
         "rulings": {
+            "computed_by": "evaluator",
             "active": rulings["active"],
             "superseded": rulings["superseded"],
             "entities": rulings["entities"],
@@ -1913,6 +1962,7 @@ def _redacted(detailed: dict) -> dict:
             for owner, info in detailed["mailboxes"].items()
         },
         "rulings": {
+            "computed_by": detailed["rulings"]["computed_by"],
             "active": sum(len(items) for items in detailed["rulings"]["active"].values()),
             "superseded": len(detailed["rulings"]["superseded"]),
             "entities": len(detailed["rulings"]["entities"]),
@@ -1924,6 +1974,7 @@ def _redacted(detailed: dict) -> dict:
             "by_kind": tally["by_kind"],
             "overall": tally["overall"],
             "unfinished": tally["unfinished"],
+            "score_binding": tally["score_binding"],
         },
         "questions": tally["questions"],
     }

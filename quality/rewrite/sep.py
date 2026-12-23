@@ -19,6 +19,15 @@ separate:
   relations by name.  The fresh root, source digest and pin stay separate from
   the frozen reading.
 
+A frozen replay with no tour and no pin counts the artifact in Python only.
+Its result says ``candidate: "never_ran"`` and ``counts_computed_by:
+"evaluator"``; only ``candidate_counts`` from a replay with ``candidate:
+"ran"`` are the candidate's.  At the registered scale (178,002 claims) the
+debug candidate's ``build`` runs past the fixed 60 s per-command limit and is
+killed, so the candidate path at that scale is unjudged until the
+``sep-scale`` row of ``ralph/next/ceek-breadth/STATE.md`` lands
+(``rewrite/audits/workflows.md`` B2).
+
 Expected case answers and tour tokens belong in evaluation code, never in this
 module.  The frozen reading artifact, the tour file and the fresh source and
 recipe are explicit input paths.
@@ -778,6 +787,8 @@ def _redact_frozen(observations: dict) -> dict:
     tour = observations["tour"]
     return {
         "pin": observations["pin"],
+        "candidate": observations["candidate"],
+        "counts_computed_by": observations["counts_computed_by"],
         "counts": dict(observations["counts"]),
         "candidate_counts": (
             dict(observations["candidate_counts"])
@@ -842,8 +853,13 @@ def replay_frozen(
         "rejections": len(frozen_data["rejections"]),
     }
     if not verify_candidate and sentences is None:
+        # rewrite/audits/workflows.md B2: these counts are Python's reading of
+        # the artifact.  No candidate command ran, so the candidate is
+        # labelled never_ran and its counts stay unjudged (None).
         observations = {
             "pin": None,
+            "candidate": "never_ran",
+            "counts_computed_by": "evaluator",
             "counts": counts,
             "candidate_counts": None,
             "counts_match": None,
@@ -1021,6 +1037,8 @@ def replay_frozen(
 
     observations = {
         "pin": pin,
+        "candidate": "ran",
+        "counts_computed_by": "evaluator",
         "counts": counts,
         "candidate_counts": candidate_counts,
         "counts_match": counts_match,
