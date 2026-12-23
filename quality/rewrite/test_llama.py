@@ -317,7 +317,7 @@ class LlamaTests(unittest.TestCase):
 
         queries = result["manual"]["queries"]
         candidates = result["manual"]["candidates"]
-        self.assertEqual(candidates["computed_by"], "candidate")
+        self.assertEqual(candidates["computed_by"], "evaluator")
         self.assertEqual(queries["count"], 17)
         self.assertEqual(candidates["per_query"]["default-via-member"], 1)
         self.assertEqual(candidates["per_query"]["option-default-via-member"], 1)
@@ -390,7 +390,7 @@ class LlamaTests(unittest.TestCase):
                     any(subject in call for call in calls),
                     f"{shape} subject {subject!r} not in {calls}",
                 )
-        self.assertEqual(measured["manual"]["candidates"]["computed_by"], "candidate")
+        self.assertEqual(measured["manual"]["candidates"]["computed_by"], "evaluator")
         self.assertEqual(measured["manual"]["candidates"]["count"], 2)
         self.assertEqual(
             measured["manual"]["candidates"]["per_query"]["default-via-member"], 1

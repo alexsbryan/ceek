@@ -12,7 +12,7 @@
 "Clients and maps" = ["endpoints", "http", "sessions", "pages", "REVIEW-audit-clients"]
 "DRB integrity" = ["drb-input-guard", "drb-ledger-guard", "drb1-guard", "drb2-guard", "REVIEW-audit-integrity"]
 "Application and trial runners" = ["app", "flight", "trials", "releasecheck", "REVIEW-audit-runners", "REVIEW-smoke-macos", "REVIEW-smoke-fedora"]
-"Record workflows" = ["quic", "llama", "congress", "cityhall", "REVIEW-audit-records", "llama-candidate", "REVIEW-audit-llama"]
+"Record workflows" = ["quic", "llama", "congress", "cityhall", "REVIEW-audit-records", "llama-candidate", "REVIEW-audit-llama", "claims-read", "claims-query", "llama-queries", "REVIEW-audit-llama-queries"]
 "Reading and client workflows" = ["sep", "mail", "clients", "research", "REVIEW-audit-workflows"]
 "Candidate preparation" = ["demos", "portability", "handoff", "matrix", "REVIEW-audit-qualification"]
 "Frozen release builds" = ["REVIEW-pin", "REVIEW-build-macos", "REVIEW-build-fedora"]

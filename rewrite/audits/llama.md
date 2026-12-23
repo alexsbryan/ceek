@@ -191,6 +191,25 @@ labelled `computed_by: "candidate"`.** See "B2 in one paragraph".
   candidates as "could not judge" for the product, because `case.llama`
   asks the product to "preserve 17 queries, 60 candidates". The shapes need
   no further repair.
+- **Director decision (2026-12-23): both.** The director applied Appendix
+  E's label in `llama.py` (`_candidate_queries` and the docstring) and
+  changed `test_llama.py:320` and `:393` to expect `evaluator`. The two
+  assertions were added by the row under audit (`d44cea8`) and stated
+  something false, so correcting them weakens no acceptance case. Until the
+  repair lands, the 17 queries' candidates count as "could not judge" for
+  the product. `llama-candidate`'s check, "the candidate count reported
+  computed_by candidate", is not met. It moves unchanged to row
+  `llama-queries`. The director ordered the missing capability as three rows
+  and an audit, placed after this row: `claims-read` (recipe rules that
+  yield typed multi-attribute claims and metadata entities, with document
+  filters, each/split/item, quantities and span suppression), `claims-query`
+  (a public typed query command with ordered comparison, negation,
+  target-valued filters and nested relations), `llama-queries` (the 17
+  queries through that command, plus defects 2 and 4) and
+  `REVIEW-audit-llama-queries`. `regex` is already a `ceek-corpus`
+  dependency, so no new dependency is needed. `sep`, `mail`, `clients` and
+  `research` now depend on `REVIEW-audit-llama-queries`. This row can close
+  once its audit records B2 as labelled and routed.
 
 ### Non-blocking
 

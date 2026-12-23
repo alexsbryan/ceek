@@ -25,9 +25,11 @@ network call, model or old engine:
   record documents through the public candidate commands (``build``,
   ``select``, ``groups``, ``align`` and ``open-document``): the candidate
   selects targets and filters, joins relations and returns each row's
-  metadata.  Recipe reading prepares those documents; the query predicates
-  and rows are the candidate's, so ``candidates`` says
-  ``computed_by: "candidate"``.  The number of queries, the number of
+  metadata.  But ``extract_records`` here reads the findings recipe (the
+  candidate root's recipe has no rules), and the ordered comparisons and
+  negations run here, so the rows are this module's reading and
+  ``candidates`` says ``computed_by: "evaluator"`` (rewrite/audits/llama.md
+  B2; repair rows claims-read, claims-query, llama-queries).  The number of queries, the number of
   candidate rows and any audited mismatch count are reported separately
   (``queries``, ``candidates`` and ``audited_mismatches``); an audit list is
   supplied explicitly and checked against the candidate rows, so no candidate
@@ -1785,8 +1787,10 @@ def _candidate_queries(
         rows = evaluator.evaluate(query)
         query_rows[name] = rows
         per_query[name] = len(rows)
+    # extract_records read the recipe and Python compared and negated; the
+    # candidate only stored and filtered that reading.
     return {
-        "computed_by": "candidate",
+        "computed_by": "evaluator",
         "count": sum(per_query.values()),
         "per_query": per_query,
         "rows": query_rows,
