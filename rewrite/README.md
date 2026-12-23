@@ -140,6 +140,71 @@ JSON
 
 `resume` and `reuse` call `Run::verify` against the pinned snapshot before writing, so an internally inconsistent checkpoint is refused even with a valid checksum, leaving the run and any reuse destination untouched.
 
+## One binary: CLI, MCP, chat, HTTP and live pages
+
+The release binary `ceek` carries the same typed host dispatcher over four
+client adapters and the live viewer. Every host operation in `capabilities`
+is reachable from every adapter. `describe` is a read-only report of a root's
+`corpus`, `scope`, `current` pin, held `revisions` and `missing_media: "absent"`
+(v1 has no media layer, and the absence is named). `open-document` is an exact
+read by `at`, `document` and `record_hash`: a missing selector is refused before
+I/O and a mismatched hash is refused with no digest-only fallback.
+
+Offline commands from this directory (synthetic records, empty roots, no model
+or socket except the private loopback listener):
+
+```sh
+# Continuing with the offline session's $bin and $work:
+cat > "$work/consult.json" <<'JSON'
+{ "text": "synthetic candidate record 0 cost £100", "stretch": null, "limit": 10 }
+JSON
+cat > "$work/calls.json" <<JSON
+[ { "id": "call-1", "type": "function",
+    "function": { "name": "describe", "arguments": "{\"root\":\"$work/r\"}" } } ]
+JSON
+"$bin" --root "$work/r" describe
+"$bin" --root "$work/r" map --group-by bucket --time-by date > "$work/map.json"
+jq '.at' "$work/map.json" > "$work/pin.json"
+jq '.documents[0]' "$work/map.json" > "$work/doc.json"
+"$bin" --root "$work/r" open-document --at "$work/pin.json" doc-00 \
+  "$(jq -r '.record_hash' "$work/doc.json")"
+"$bin" --root "$work/r" explore --contains candidate --by bucket --limit 10
+"$bin" --root "$work/r" claims
+"$bin" --root "$work/r" consult "$work/consult.json"
+"$bin" --root "$work/r" survey "$work/r" --field author=Ada
+# MCP stdio (default read-only; add --write to permit mutations).
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | \
+  "$bin" --root "$work/r" mcp
+# Recorded OpenAI-style chat tool calls from a JSON array file.
+"$bin" --root "$work/r" chat "$work/calls.json"
+# Loopback HTTP and the live viewer (default read-only; --write opts in).
+"$bin" --root "$work/r" serve --bind 127.0.0.1:9842
+```
+
+Open `http://127.0.0.1:9842/map?root=$work/r`, `/explore` or `/claims` for the
+viewer; `?synthetic=1` still selects the explicit synthetic port. The server
+embeds `index.html`, `app.js`, `port.js`, `style.css` and serves the three
+views at their exact paths. `port.js` maps the viewer's read port onto the HTTP
+routes and joins an exact `reopen` with `open-document` so live claims and map
+documents show their exact highlighted span in context. `serve` and `mcp`
+allow the working directory and any explicit `--root`; both default to
+read-only and require `--write` for mutating operations. A non-loopback bind
+address is refused before a socket is created.
+
+### Operation matrix
+
+The CLI command name is the operation name (kebab case), with these aliases and
+flags: `keep` = `keep-query`, `archive` = `inspect-archive`, `build --refresh`
+= `refresh`; `serve`, `mcp` and `chat` are local adapters, not host operations.
+Every operation is an MCP and chat tool with the same kebab-case name (for
+example `describe` and `open-document`). Over HTTP, `capabilities`, `progress`,
+`corrections` and `describe` are `GET /v1/capabilities`,
+`GET /v1/corpus/{progress,corrections,describe}?root=...`; `recipe-test` is
+`POST /v1/recipe/test`; every other operation is
+`POST /v1/corpus/<operation>` with a JSON body of its named arguments. The
+client operation list therefore matches the host manifest exactly on CLI,
+MCP/chat and HTTP.
+
 ## Run the four cases with the pattern reader
 
 From this directory, run the tests and build the local binary.

@@ -33,7 +33,9 @@ use ceek_corpus::{Recipe, Snapshot, Store};
 use ceek_evidence::sentences;
 use ceek_records::{Provenance, Record, Retained, align, links};
 use ceek_research::{Plan, Run};
-use corpus_protocol::{Citation, CorpusRef, Document, Passage, Query, Read, Row, Verification};
+use corpus_protocol::{
+    Citation, CorpusRef, Custody, Document, Passage, Query, Read, Row, Verification,
+};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
 use std::{
@@ -162,9 +164,11 @@ pub enum Operation {
     Map,
     Explore,
     Claims,
+    Describe,
+    OpenDocument,
 }
 
-const ALL_OPERATIONS: [Operation; 44] = [
+const ALL_OPERATIONS: [Operation; 46] = [
     Operation::Capabilities,
     Operation::Build,
     Operation::Refresh,
@@ -209,6 +213,8 @@ const ALL_OPERATIONS: [Operation; 44] = [
     Operation::Map,
     Operation::Explore,
     Operation::Claims,
+    Operation::Describe,
+    Operation::OpenDocument,
 ];
 
 impl Operation {
@@ -258,6 +264,8 @@ impl Operation {
             Self::Map => "map",
             Self::Explore => "explore",
             Self::Claims => "claims",
+            Self::Describe => "describe",
+            Self::OpenDocument => "open-document",
         }
     }
 }
@@ -570,6 +578,15 @@ pub enum Request {
         at: Option<CorpusRef>,
         since: Option<CorpusRef>,
     },
+    Describe {
+        root: PathBuf,
+    },
+    OpenDocument {
+        root: PathBuf,
+        at: Option<CorpusRef>,
+        document: Option<String>,
+        record_hash: Option<String>,
+    },
 }
 
 impl Request {
@@ -620,6 +637,8 @@ impl Request {
             Self::Map { .. } => Operation::Map,
             Self::Explore { .. } => Operation::Explore,
             Self::Claims { .. } => Operation::Claims,
+            Self::Describe { .. } => Operation::Describe,
+            Self::OpenDocument { .. } => Operation::OpenDocument,
         }
     }
 
@@ -805,9 +824,11 @@ impl Request {
                 }
                 add(&mut paths, run);
             }
-            Self::Map { root, .. } | Self::Explore { root, .. } | Self::Claims { root, .. } => {
-                add(&mut paths, root)
-            }
+            Self::Map { root, .. }
+            | Self::Explore { root, .. }
+            | Self::Claims { root, .. }
+            | Self::Describe { root }
+            | Self::OpenDocument { root, .. } => add(&mut paths, root),
         }
         paths
     }
@@ -858,7 +879,45 @@ pub enum Reply {
     Map(MapProjection),
     Explore(ExploreProjection),
     Claims(ClaimProjection),
+    Describe(DescribeReply),
+    Document(DocumentReply),
     Text(String),
+}
+
+/// The read-only description of one corpus root for the live viewer.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DescribeReply {
+    pub corpus: String,
+    pub scope: String,
+    pub current: Option<CorpusRef>,
+    pub revisions: Vec<CorpusRef>,
+    /// v1 stores hold no media layer. The absence is named, never omitted.
+    pub missing_media: String,
+}
+
+/// One exact pinned document read. The record hash is required and checked
+/// against the held document, so a stale or mismatched hash is refused rather
+/// than falling back to a digest-only or current-revision read.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DocumentReply {
+    pub at: CorpusRef,
+    pub document: String,
+    pub origin: String,
+    pub custody: Custody,
+    pub record_hash: String,
+    pub text_hash: String,
+    pub text: String,
+    pub metadata: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quote: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub citation: Option<Citation>,
 }
 
 /// The reply to a journal update, carrying the new pin, journal and change
@@ -1064,6 +1123,23 @@ impl Host {
         } = &request
         {
             selector.require()?;
+        }
+        if let Request::OpenDocument {
+            at,
+            document,
+            record_hash,
+            ..
+        } = &request
+        {
+            if at.is_none() {
+                return Err(HostError::MissingSelector("at"));
+            }
+            if document.as_deref().is_none_or(str::is_empty) {
+                return Err(HostError::MissingSelector("document"));
+            }
+            if record_hash.as_deref().is_none_or(str::is_empty) {
+                return Err(HostError::MissingSelector("record_hash"));
+            }
         }
         if cancellation.is_some_and(Cancellation::is_cancelled) {
             return Err(HostError::Cancelled);
@@ -1681,8 +1757,119 @@ impl Host {
             Request::Claims { root, at, since } => Ok(Reply::Claims(consult::claim_projection(
                 &root, &at, &since,
             )?)),
+            Request::Describe { root } => Ok(Reply::Describe(describe_root(&root)?)),
+            Request::OpenDocument {
+                root,
+                at,
+                document,
+                record_hash,
+            } => {
+                let at = at.ok_or(HostError::MissingSelector("at"))?;
+                let document = document
+                    .filter(|value| !value.is_empty())
+                    .ok_or(HostError::MissingSelector("document"))?;
+                let record_hash = record_hash
+                    .filter(|value| !value.is_empty())
+                    .ok_or(HostError::MissingSelector("record_hash"))?;
+                let store = Store::new(root);
+                let snapshot = store.open(&at)?;
+                let held = snapshot
+                    .documents()
+                    .iter()
+                    .find(|doc| doc.id == document)
+                    .ok_or_else(|| {
+                        anyhow::anyhow!(
+                            "document {document} not held at {}@{}",
+                            snapshot.reference().corpus,
+                            snapshot.reference().revision
+                        )
+                    })?;
+                let digest = format!(
+                    "{:x}",
+                    Sha256::digest(serde_json::to_vec(held).map_err(anyhow::Error::from)?)
+                );
+                if digest != record_hash {
+                    return Err(anyhow::anyhow!(
+                        "record hash mismatch for {document} at {}@{}: held {digest}, requested {record_hash}",
+                        snapshot.reference().corpus,
+                        snapshot.reference().revision
+                    )
+                    .into());
+                }
+                let first = first_document_row(&snapshot, &document)?;
+                let (quote, start, end, citation) = match first {
+                    Some(row) => {
+                        let passage = snapshot.reopen(&row.cite)?;
+                        (
+                            Some(passage.quote),
+                            Some(row.cite.start),
+                            Some(row.cite.end),
+                            Some(row.cite),
+                        )
+                    }
+                    None => (None, None, None, None),
+                };
+                Ok(Reply::Document(DocumentReply {
+                    at: snapshot.reference().clone(),
+                    document: held.id.clone(),
+                    origin: held.origin.clone(),
+                    custody: held.custody.clone(),
+                    record_hash: digest,
+                    text_hash: format!("{:x}", Sha256::digest(held.text.as_bytes())),
+                    text: held.text.clone(),
+                    metadata: held.metadata.clone(),
+                    quote,
+                    start,
+                    end,
+                    citation,
+                }))
+            }
         }
     }
+}
+
+fn describe_root(root: &Path) -> anyhow::Result<DescribeReply> {
+    let store = Store::new(root);
+    let revisions = store.revisions()?;
+    let current = if root.join("CURRENT").try_exists()? {
+        Some(store.head()?)
+    } else {
+        None
+    };
+    let (corpus, scope) = match current.as_ref().or(revisions.last()) {
+        Some(at) => {
+            let snapshot = store.open(at)?;
+            (
+                snapshot.recipe().corpus.clone(),
+                snapshot.recipe().scope.clone(),
+            )
+        }
+        None => (String::new(), String::new()),
+    };
+    Ok(DescribeReply {
+        corpus,
+        scope,
+        current,
+        revisions,
+        missing_media: "absent".into(),
+    })
+}
+
+/// The first reading row in one document, ordered by span then fact, so a
+/// live map edge can open a highlighted exact receipt.
+fn first_document_row(snapshot: &Snapshot, document: &str) -> anyhow::Result<Option<Row>> {
+    let mut first: Option<Row> = None;
+    for field in snapshot.recipe().ontology.fields.keys() {
+        for row in snapshot.query(&Query::field(field))?.rows {
+            if row.cite.document != document {
+                continue;
+            }
+            if first.as_ref().is_none_or(|best| row < *best) {
+                first = Some(row);
+            }
+        }
+    }
+    Ok(first)
 }
 
 fn recipe_test(recipe_path: &Path, source: &Path) -> anyhow::Result<RecipeTestReply> {
