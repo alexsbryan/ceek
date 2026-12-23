@@ -29,8 +29,9 @@ use crate::{Change, Grouping, Receipt, Selection};
 use anyhow::{Context, ensure};
 use ceek_corpus::portable::ExportOptions;
 use ceek_corpus::retrieval::{Embeddings, SearchRequest};
-use ceek_corpus::{Recipe, Snapshot, Store};
+use ceek_corpus::{AttributeType, ClaimRecord, ClaimValue, Recipe, Snapshot, Store};
 use ceek_evidence::sentences;
+use ceek_records::query::{AttributeKind, ClaimQuery, QueryRecord, QuerySchema, QueryType};
 use ceek_records::{Provenance, Record, Retained, align, links};
 use ceek_research::{Plan, Run};
 use corpus_protocol::{
@@ -920,6 +921,86 @@ pub struct DocumentReply {
     pub citation: Option<Citation>,
 }
 
+/// The reply to a typed claim query: the pinned revision, the count of every
+/// match before the limit, and the ordered limited rows with ids, attributes
+/// and citations.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimQueryReply {
+    pub at: CorpusRef,
+    pub total: usize,
+    pub rows: Vec<ceek_records::QueryRow>,
+}
+
+/// Evaluate one typed claim query over the claim and entity records of a
+/// pinned snapshot (or the current snapshot when `at` is absent).
+pub fn claim_query(
+    root: &Path,
+    at: &Option<CorpusRef>,
+    query: &ClaimQuery,
+    limit: usize,
+) -> anyhow::Result<ClaimQueryReply> {
+    let store = Store::new(root);
+    let snapshot = open_snapshot(&store, at)?;
+    let schema = query_schema(&snapshot);
+    let records = snapshot
+        .claims()
+        .iter()
+        .map(query_record)
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    let result = ceek_records::query::evaluate(&schema, &records, query, limit)?;
+    Ok(ClaimQueryReply {
+        at: snapshot.reference().clone(),
+        total: result.total,
+        rows: result.rows,
+    })
+}
+
+fn query_schema(snapshot: &Snapshot) -> QuerySchema {
+    let mut types = BTreeMap::new();
+    for decl in &snapshot.recipe().types {
+        let attributes = decl
+            .attributes
+            .iter()
+            .map(|attribute| {
+                let kind = match attribute.kind {
+                    AttributeType::Text => AttributeKind::Text,
+                    AttributeType::Quantity => AttributeKind::Quantity,
+                    AttributeType::Ref => {
+                        AttributeKind::Ref(attribute.of.clone().unwrap_or_default())
+                    }
+                };
+                (attribute.name.clone(), kind)
+            })
+            .collect();
+        types.insert(decl.name.clone(), QueryType { attributes });
+    }
+    QuerySchema { types }
+}
+
+fn query_record(record: &ClaimRecord) -> anyhow::Result<QueryRecord> {
+    let mut attributes = BTreeMap::new();
+    for (name, value) in &record.attributes {
+        let value = match value {
+            ClaimValue::Text(text) => ceek_records::QueryValue::Text(text.clone()),
+            ClaimValue::Number(number) => {
+                let quantity = ceek_records::Quantity::parse(&number.to_string())
+                    .map_err(|e| anyhow::anyhow!("claim {} attribute {name}: {e}", record.id))?;
+                ceek_records::QueryValue::Number(quantity)
+            }
+        };
+        attributes.insert(name.clone(), value);
+    }
+    Ok(QueryRecord {
+        id: record.id.clone(),
+        r#type: record.r#type.clone(),
+        attributes,
+        citations: record.citations.clone(),
+        entity: record.entity,
+        identity: record.identity.clone(),
+    })
+}
+
 /// The reply to a journal update, carrying the new pin, journal and change
 /// flag without exposing the history module's non-serializable wrapper.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1061,6 +1142,19 @@ impl Host {
     /// The roots this host allows.
     pub fn allowed_roots(&self) -> &[PathBuf] {
         &self.allowed_roots
+    }
+
+    /// Evaluate a typed claim query against one pinned snapshot. The root is
+    /// authorized before any snapshot or record I/O; a query is read-only.
+    pub fn query_claims(
+        &self,
+        root: &Path,
+        at: Option<CorpusRef>,
+        query: &ClaimQuery,
+        limit: usize,
+    ) -> HostResult<ClaimQueryReply> {
+        self.authorize(root)?;
+        Ok(claim_query(root, &at, query, limit)?)
     }
 
     /// Dispatch a versioned envelope.

@@ -50,13 +50,23 @@ enum Operation {
     },
     /// Recreate the current index from its layers without re-reading sources.
     Rebuild,
-    /// Query the pinned graph. Redirect stdout to keep the receipt.
+    /// Query the pinned graph, or answer a typed claim query with --query.
     Ask {
-        field: String,
+        /// Field for a fact query. Omit when --query is supplied.
+        field: Option<String>,
         #[arg(long)]
         subject: Option<String>,
         #[arg(long)]
         value: Option<String>,
+        /// Typed claim query JSON or a path to one; prints matching claim rows.
+        #[arg(long, conflicts_with_all = ["field", "subject", "value"])]
+        query: Option<String>,
+        /// Optional JSON file holding a pinned CorpusRef for --query.
+        #[arg(long, requires = "query")]
+        at: Option<PathBuf>,
+        /// Maximum rows returned for --query; the full match count is reported.
+        #[arg(long, requires = "query")]
+        limit: Option<usize>,
     },
     /// Compare a saved answer with the current revision.
     Compare { receipt: PathBuf },
@@ -445,6 +455,15 @@ fn print(result: &impl Serialize) -> Result<()> {
 fn required_root(root: &Option<PathBuf>) -> Result<PathBuf> {
     root.clone().context("--root is required")
 }
+fn load_claim_query(raw: &str) -> Result<ceek_records::ClaimQuery> {
+    let trimmed = raw.trim_start();
+    let text = if trimmed.starts_with('{') {
+        raw.to_owned()
+    } else {
+        fs::read_to_string(raw).with_context(|| format!("claim query {raw}"))?
+    };
+    serde_json::from_str(&text).with_context(|| format!("invalid claim query {raw}"))
+}
 fn main() -> Result<()> {
     let cli = Cli::parse();
     if let Operation::Serve { bind, write } = &cli.command {
@@ -475,6 +494,23 @@ fn main() -> Result<()> {
         return Ok(());
     }
     let root = cli.root.clone();
+    if let Operation::Ask {
+        query: Some(raw),
+        at,
+        limit,
+        ..
+    } = &cli.command
+    {
+        let root = required_root(&root)?;
+        let query = load_claim_query(raw)?;
+        let at = pin_file(at.as_ref())?;
+        let mut host = Host::new(Capability::ReadOnly);
+        host.allow_root(std::env::current_dir().context("current directory")?);
+        host.allow_root(&root);
+        let reply = host.query_claims(&root, at, &query, limit.unwrap_or(usize::MAX))?;
+        print(&reply)?;
+        return Ok(());
+    }
     let request = match cli.command {
         Operation::Capabilities => Request::Capabilities,
         Operation::VerifyPackage { package, reference } => {
@@ -513,9 +549,10 @@ fn main() -> Result<()> {
             field,
             subject,
             value,
+            ..
         } => Request::Ask {
             root: required_root(&root)?,
-            field,
+            field: field.context("ask needs a field or --query")?,
             subject,
             value,
         },

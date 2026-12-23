@@ -12,6 +12,7 @@ pub mod align;
 pub mod groups;
 pub mod identity;
 pub mod links;
+pub mod query;
 pub mod select;
 pub use align::{
     AlignSpec, Alignment, Candidate, Classification, Difference, FieldPair, Number, Provenance,
@@ -20,6 +21,11 @@ pub use align::{
 pub use groups::{Groups, groups};
 pub use identity::*;
 pub use links::{Link, Links, links};
+pub use query::{
+    AttributeKind, ClaimQuery, Filter, FilterTarget, FilterValue, Quantity, QueryRecord,
+    QueryResult, QueryRow, QuerySchema, QueryType, QueryValue, Relation, WhereClause,
+    evaluate as evaluate_query,
+};
 pub use select::{Selection, select};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
