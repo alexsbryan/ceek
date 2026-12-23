@@ -84,6 +84,7 @@ checked before the scenario runs.
   "binary_sha256": "<64 lowercase hexadecimal digits>",
   "case_sha256": "<64 lowercase hexadecimal digits>",
   "assets_sha256": "<64 lowercase hexadecimal digits>",
+  "scenario_sha256": "<64 lowercase hexadecimal digits>",
   "ceilings": {
     "wall_s": 120,
     "searches": 12,
@@ -96,10 +97,12 @@ checked before the scenario runs.
 }
 ```
 
-The grant binds the exact case file bytes, asset manifest bytes, candidate
-revision and candidate binary digest. The digest fields are SHA-256 over the
-exact file bytes. A changed pin, case, asset manifest, binary or file digest
-fails closed before any output directory is created.
+The grant binds the exact case file bytes, scenario file bytes, asset
+manifest bytes, candidate revision and candidate binary digest. The case file
+names the scenario only by path, so `scenario_sha256` is required. The digest
+fields are SHA-256 over the exact file bytes. A changed pin, case, scenario,
+asset manifest, binary or file digest fails closed before any output directory
+is created.
 
 The only ceiling keys are `searches`, `fetches`, `rounds`, `tokens`, `wall_s`
 and `spend`. Counts are nonnegative integers, `spend` and `wall_s` are finite
@@ -239,8 +242,8 @@ The SHA-256 of `summary.json` is the externally recorded digest for a receipt.
 
 - Missing candidate, case, assets, grant or scenario file; malformed JSON/TOML,
   duplicate keys, non-finite JSON constants or a non-object root.
-- Wrong revision, case name, case digest, asset manifest digest, binary digest
-  or asset digest.
+- Wrong revision, case name, case digest, scenario digest, asset manifest
+  digest, binary digest or asset digest.
 - An asset that is absent, including a missing historical checkout; the
   refusal names the logical asset.
 - A ceiling missing `wall_s`, using an unknown key, exceeding the grant or

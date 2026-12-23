@@ -112,6 +112,7 @@ class TrialFixture:
             "binary_sha256": sha256_file(self.binary),
             "case_sha256": sha256_file(self.case),
             "assets_sha256": sha256_file(self.assets),
+            "scenario_sha256": sha256_file(self.scenario),
             "ceilings": dict(self.ceilings),
             "private_sentinels": [],
         }
@@ -661,6 +662,16 @@ class TrialsTests(unittest.TestCase):
             output_dir=inside,
         )
         self.assertFalse(inside.exists())
+
+    def test_scenario_changed_after_grant_refused(self):
+        # runners.md B3: the grant binds the scenario bytes, so a scenario
+        # replaced after the grant cannot run or verify.
+        f = self.fixture("swap")
+        f.build_grant()
+        f.write_scenario("def run(ctx):\n    return {'ungranted': True}\n")
+        with self.assertRaisesRegex(TrialError, "grant scenario_sha256 mismatch"):
+            run(f.candidate, f.case, f.assets, f.grant, f.output, ceilings=f.ceilings)
+        self.assertFalse(f.output.exists())
 
 
 if __name__ == "__main__":
