@@ -22,11 +22,49 @@ separate:
 A frozen replay with no tour and no pin counts the artifact in Python only.
 Its result says ``candidate: "never_ran"`` and ``counts_computed_by:
 "evaluator"``; only ``candidate_counts`` from a replay with ``candidate:
-"ran"`` are the candidate's.  At the registered scale (178,002 claims) the
-debug candidate's ``build`` runs past the fixed 60 s per-command limit and is
-killed, so the candidate path at that scale is unjudged until the
-``sep-scale`` row of ``ralph/next/ceek-breadth/STATE.md`` lands
-(``rewrite/audits/workflows.md`` B2).
+"ran"`` are the candidate's.  The registered 178,002 claims, 1,769 entries, 21
+regions and 3,064 rejection links are credited to the candidate only from
+``candidate_counts`` assembled from candidate command replies, and a wrapped
+candidate that disagrees on a count or a holder is refused or flagged.
+
+Every candidate command runs under an explicit per-command limit.  The
+``--command-timeout`` option (default 60 s) applies to ``replay``, ``fresh``,
+``run`` and ``scale``; under ``trials.py`` the trial's remaining ``wall_s``
+caps it further.  A command killed at its limit is a candidate failure naming
+the command and the limit, never a pass.
+
+Opt-in scale timing (outside the gate)
+--------------------------------------
+
+On 2026-12-23, ``python3 quality/rewrite/sep.py scale --binary
+rewrite/target/debug/ceek --frozen LARGE --work WORK --command-timeout 300``
+timed the public candidate commands on the 178,002-claim synthetic reading
+written by ``test_sep._large_frozen``.  The binary's SHA-256 was
+``84a4b32f1b1dbe388b2cf8463ce5a3269591e9e3736ddbecd8c27d34b045345e``.  Its
+``pin.json`` pinned revision
+``64e978ea8f439b4332cfb06977f528115e8e3804698c367a4634e405d4df63f4``.  The
+commands were:
+
+* ``ceek --root WORK/root build WORK/frozen-recipe.json WORK/frozen-source.jsonl``
+* ``ceek --root WORK/root ask --query '{"target_type": "view", "aggregate": "none"}' --at WORK/pin.json --limit 1``
+* ``ceek --root WORK/root ask --query '{"target_type": "rejection", "aggregate": "none"}' --at WORK/pin.json --limit 1``
+* ``ceek --root WORK/root groups --field kind=entry --by entry --limit 1``
+* ``ceek --root WORK/root groups --field kind=entry --by region --limit 1``
+* ``ceek --root WORK/root claims --at WORK/pin.json``
+
+| Candidate command | Result | Seconds |
+| --- | --- | --- |
+| ``build`` | finished | 161.095408 |
+| ``ask --query`` view | finished, total 178002 | 64.657958 |
+| ``ask --query`` rejection | finished, total 3064 | 65.301155 |
+| ``groups --by entry`` | finished, 1769 groups | 64.713676 |
+| ``groups --by region`` | finished, 21 groups | 64.914170 |
+| ``claims`` | blocker: killed at the 300 s limit | 300.012836 |
+
+The ``claims`` step did not finish: it is routed as a blocker naming the
+candidate command ``claims`` and that it ran 300.012836 s, so the full
+``claims`` projection at the registered scale remains unjudged.  The other
+five steps finished inside the 300 s limit and returned the registered counts.
 
 Expected case answers and tour tokens belong in evaluation code, never in this
 module.  The frozen reading artifact, the tour file and the fresh source and
@@ -43,10 +81,10 @@ Run from the repository root with explicit paths::
         --work /tmp/case/work
 
 The same module also has ``replay`` and ``fresh`` subcommands for one side at
-a time.  When called as a trial scenario, ``run(ctx)`` writes the detailed
-observations to the private raw directory and returns only counts, pins,
-digests and fault kinds so raw sentences, quotes, holders and identifiers do
-not enter the redacted summary.
+a time, and the opt-in ``scale`` subcommand for timing.  When called as a
+trial scenario, ``run(ctx)`` writes the detailed observations to the private
+raw directory and returns only counts, pins, digests and fault kinds so raw
+sentences, quotes, holders and identifiers do not enter the redacted summary.
 """
 
 from __future__ import annotations
@@ -54,10 +92,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
 import sys
+import time
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -71,6 +111,21 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 class SepError(TrialError):
     """A scenario input, candidate command or check did not hold."""
+
+
+def _command_timeout_value(value, label: str = "command timeout") -> float:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value <= 0
+    ):
+        raise SepError(f"{label} must be a positive finite number")
+    return float(value)
+
+
+def _seconds_text(value: float) -> str:
+    return f"{value:g}"
 
 
 @dataclass(frozen=True)
@@ -533,29 +588,38 @@ def _write_frozen_inputs(frozen: dict, work: Path) -> tuple[Path, Path, str]:
 
 
 class _Scenario:
-    def __init__(self, binary, work: Path, command, charge):
+    def __init__(self, binary, work: Path, command, charge, command_timeout=60.0):
         self.binary = Path(binary)
         self.work = work
         self.command = command
         self._charge = charge or (lambda key, amount=1: None)
+        self.command_timeout = _command_timeout_value(command_timeout)
 
     def charge(self, key: str, amount=1) -> None:
         self._charge(key, amount)
 
-    def raw(self, args, *, charge=None):
+    def raw(self, args, *, label: str, charge=None):
         if charge is not None:
             self.charge(charge)
         argv = [str(self.binary), *[str(arg) for arg in args]]
-        return self.command(
-            argv,
-            cwd=self.work,
-            env=_clean_env(),
-            timeout=60,
-            check=False,
-        )
+        try:
+            return self.command(
+                argv,
+                cwd=self.work,
+                env=_clean_env(),
+                timeout=self.command_timeout,
+                check=False,
+            )
+        except TrialError as error:
+            if "timed out" in str(error).lower():
+                raise SepError(
+                    f"candidate command {label} was killed at limit "
+                    f"{_seconds_text(self.command_timeout)}s"
+                ) from None
+            raise
 
     def json(self, args, *, label: str, charge=None):
-        result = self.raw(args, charge=charge)
+        result = self.raw(args, label=label, charge=charge)
         if result.returncode != 0:
             raise SepError(f"candidate command {label} exited with code {result.returncode}")
         try:
@@ -578,7 +642,7 @@ def _require_binary(binary) -> Path:
         raise SepError("candidate binary is missing")
     if not os.access(path, os.X_OK):
         raise SepError("candidate binary is not executable")
-    return path
+    return path.resolve()
 
 
 def _check_pin(reply, pin: dict, label: str) -> None:
@@ -711,6 +775,28 @@ def _trace_tour(
                 )
                 continue
             matching.sort(key=lambda item: item["id"])
+            if len(matching) > 1:
+                ambiguous_ids = [item["id"] for item in matching]
+                faults.append(
+                    {
+                        "kind": "ambiguous_token",
+                        "sentence": sentence_index,
+                        "citation": citation_index_in_sentence,
+                        "claimed_holder": holder,
+                        "token": token,
+                        "matching_claims": ambiguous_ids,
+                    }
+                )
+                traced_citations.append(
+                    {
+                        "holder": holder,
+                        "token": token,
+                        "resolved": False,
+                        "fault": "ambiguous_token",
+                        "matching_claims": ambiguous_ids,
+                    }
+                )
+                continue
             chosen = matching[0]
             citation = chosen["citation"]
             if citation.get("at") != pin:
@@ -820,6 +906,7 @@ def replay_frozen(
     verify_candidate=None,
     command=None,
     charge=None,
+    command_timeout: float = 60.0,
     detailed: bool = False,
 ) -> dict:
     """Replay one explicit frozen reading and optionally trace a tour.
@@ -832,8 +919,11 @@ def replay_frozen(
     view, reopening each chosen citation with ``read``.  ``verify_candidate``
     defaults to whether a tour or an expected pin was supplied; when true
     without a tour it still builds and compares candidate counts.
+    ``command_timeout`` is the per-command limit in seconds; under trials it is
+    also capped by the trial's remaining ``wall_s``.
     """
     binary_path = _require_binary(binary)
+    timeout = _command_timeout_value(command_timeout)
     frozen_value, _ = _load_json(frozen, "frozen reading")
     frozen_data = _validate_frozen(frozen_value)
     sentences = _load_tour(tour) if tour is not None else None
@@ -883,7 +973,7 @@ def replay_frozen(
     source, recipe, source_digest = _write_frozen_inputs(frozen_data, work_path)
     root = work_path / "root"
     local = _LocalCommand()
-    scenario = _Scenario(binary_path, work_path, command or local, charge)
+    scenario = _Scenario(binary_path, work_path, command or local, charge, timeout)
     pin = _pin(
         scenario.json(
             [
@@ -1084,6 +1174,7 @@ def extract_fresh(
     limit: int = ALL_LIMIT,
     command=None,
     charge=None,
+    command_timeout: float = 60.0,
     detailed: bool = False,
 ) -> dict:
     """Read previously unseen text through the public candidate query command.
@@ -1092,9 +1183,12 @@ def extract_fresh(
     declaring claim types and a ref relation to an entity type.  The fresh
     root is built under ``work`` and every returned citation is reopened with
     ``read``.  A holder relation that does not resolve for every claim is
-    refused as ``missing relationship``.
+    refused as ``missing relationship``.  ``command_timeout`` is the
+    per-command limit in seconds; under trials it is also capped by the
+    trial's remaining ``wall_s``.
     """
     binary_path = _require_binary(binary)
+    timeout = _command_timeout_value(command_timeout)
     source_path = _input_path(source, "fresh source")
     recipe_path = _input_path(recipe, "fresh recipe")
     recipe_value, _ = _load_json(recipe_path, "fresh recipe")
@@ -1107,7 +1201,7 @@ def extract_fresh(
     work_path.mkdir(parents=True, exist_ok=True)
     root = work_path / "root"
     local = _LocalCommand()
-    scenario = _Scenario(binary_path, work_path, command or local, charge)
+    scenario = _Scenario(binary_path, work_path, command or local, charge, timeout)
     pin = _pin(
         scenario.json(
             [
@@ -1305,6 +1399,7 @@ def run_case(
     fresh_limit: int = ALL_LIMIT,
     command=None,
     charge=None,
+    command_timeout: float = 60.0,
     write_raw=None,
     detailed: bool = False,
 ) -> dict:
@@ -1315,8 +1410,11 @@ def run_case(
     the frozen reading source.  ``work`` must be new or empty.  Detailed
     observations are written to ``raw/observations.json`` when ``write_raw`` is
     supplied; the returned summary is redacted unless ``detailed`` is true.
+    ``command_timeout`` is the per-command limit in seconds; under trials it is
+    also capped by the trial's remaining ``wall_s``.
     """
     binary_path = _require_binary(binary)
+    timeout = _command_timeout_value(command_timeout)
     frozen_value, _ = _load_json(frozen, "frozen reading")
     frozen_data = _validate_frozen(frozen_value)
     _load_tour(tour)
@@ -1335,6 +1433,7 @@ def run_case(
         work=work_path / "frozen",
         command=command,
         charge=charge,
+        command_timeout=timeout,
         detailed=True,
     )
     fresh_observations = extract_fresh(
@@ -1346,6 +1445,7 @@ def run_case(
         limit=fresh_limit,
         command=command,
         charge=charge,
+        command_timeout=timeout,
         detailed=True,
     )
     distinct_sources = (
@@ -1379,12 +1479,248 @@ def run_case(
     return _redact_combined(observations)
 
 
+def measure_scale(
+    binary,
+    *,
+    frozen,
+    work,
+    command_timeout: float = 60.0,
+    command=None,
+    charge=None,
+) -> dict:
+    """Time the public candidate commands on one frozen reading at scale.
+
+    This is an opt-in measurement outside the gate.  It issues ``build``,
+    ``ask --query`` for the view and rejection totals, ``groups`` by entry and
+    region, and ``claims`` on the supplied frozen reading.  Every command gets
+    ``command_timeout`` seconds.  A step that does not finish is recorded as a
+    blocker naming the candidate command, its argv and how long it ran; it is
+    never reported as a pass.
+    """
+    binary_path = _require_binary(binary)
+    timeout = _command_timeout_value(command_timeout)
+    frozen_value, _ = _load_json(frozen, "frozen reading")
+    frozen_data = _validate_frozen(frozen_value)
+    work_path = _prepare_work(work)
+    work_path.mkdir(parents=True, exist_ok=True)
+    source, recipe, source_digest = _write_frozen_inputs(frozen_data, work_path)
+    root = work_path / "root"
+    local = _LocalCommand()
+    scenario = _Scenario(binary_path, work_path, command or local, charge, timeout)
+    counts = {
+        "claims": len(frozen_data["claims"]),
+        "entries": len(frozen_data["entries"]),
+        "regions": len(frozen_data["regions"]),
+        "rejections": len(frozen_data["rejections"]),
+    }
+    steps: list[dict] = []
+    blockers: list[dict] = []
+    pin = None
+
+    def argv_for(args) -> list[str]:
+        return [str(binary_path), *[str(arg) for arg in args]]
+
+    def add_blocker(name, argv, ran_s, reason):
+        blockers.append(
+            {
+                "candidate_command": name,
+                "argv": argv,
+                "ran_s": ran_s,
+                "reason": reason,
+            }
+        )
+
+    def attempt(name, args, charge_key):
+        started = time.monotonic()
+        argv = argv_for(args)
+        try:
+            reply = scenario.json(args, label=name, charge=charge_key)
+        except TrialError as error:
+            elapsed = round(time.monotonic() - started, 6)
+            steps.append(
+                {
+                    "step": name,
+                    "argv": argv,
+                    "seconds": elapsed,
+                    "status": "blocker",
+                    "error": str(error),
+                }
+            )
+            add_blocker(name, argv, elapsed, str(error))
+            return None
+        elapsed = round(time.monotonic() - started, 6)
+        steps.append(
+            {
+                "step": name,
+                "argv": argv,
+                "seconds": elapsed,
+                "status": "finished",
+            }
+        )
+        return reply
+
+    build_args = ["--root", str(root), "build", str(recipe), str(source)]
+    reply = attempt("build", build_args, "rounds")
+    if reply is not None:
+        try:
+            pin = _pin(reply, "build")
+        except SepError as error:
+            add_blocker("build", argv_for(build_args), steps[-1]["seconds"], str(error))
+    pin_file = work_path / "pin.json"
+    if pin is not None:
+        pin_file.write_text(json.dumps(pin, sort_keys=True) + "\n", encoding="utf-8")
+
+        def finish_step(name, args, charge_key, observed_key, validate):
+            nonlocal steps
+            reply = attempt(name, args, charge_key)
+            if reply is None:
+                return
+            value = validate(reply)
+            if isinstance(value, SepError):
+                steps[-1]["status"] = "blocker"
+                steps[-1]["error"] = str(value)
+                add_blocker(
+                    name,
+                    argv_for(args),
+                    steps[-1]["seconds"],
+                    str(value),
+                )
+                return
+            steps[-1]["observed"] = {observed_key: value}
+
+        view_query = json.dumps({"target_type": "view", "aggregate": "none"})
+        finish_step(
+            "ask-view",
+            [
+                "--root",
+                str(root),
+                "ask",
+                "--query",
+                view_query,
+                "--at",
+                str(pin_file),
+                "--limit",
+                "1",
+            ],
+            "searches",
+            "claims",
+            lambda reply: (
+                reply.get("total")
+                if type(reply.get("total")) is int and reply.get("total") >= 0
+                else SepError("ask-view returned an invalid total")
+            ),
+        )
+
+        rejection_query = json.dumps({"target_type": "rejection", "aggregate": "none"})
+        finish_step(
+            "ask-rejection",
+            [
+                "--root",
+                str(root),
+                "ask",
+                "--query",
+                rejection_query,
+                "--at",
+                str(pin_file),
+                "--limit",
+                "1",
+            ],
+            "searches",
+            "rejections",
+            lambda reply: (
+                reply.get("total")
+                if type(reply.get("total")) is int and reply.get("total") >= 0
+                else SepError("ask-rejection returned an invalid total")
+            ),
+        )
+
+        finish_step(
+            "groups-entries",
+            [
+                "--root",
+                str(root),
+                "groups",
+                "--field",
+                "kind=entry",
+                "--by",
+                "entry",
+                "--limit",
+                "1",
+            ],
+            "searches",
+            "entries",
+            lambda reply: (
+                reply.get("total_groups")
+                if type(reply.get("total_groups")) is int
+                and reply.get("total_groups") >= 0
+                else SepError("groups-entries returned an invalid total")
+            ),
+        )
+
+        finish_step(
+            "groups-regions",
+            [
+                "--root",
+                str(root),
+                "groups",
+                "--field",
+                "kind=entry",
+                "--by",
+                "region",
+                "--limit",
+                "1",
+            ],
+            "searches",
+            "regions",
+            lambda reply: (
+                reply.get("total_groups")
+                if type(reply.get("total_groups")) is int
+                and reply.get("total_groups") >= 0
+                else SepError("groups-regions returned an invalid total")
+            ),
+        )
+
+        def validate_claims(reply):
+            claims = reply.get("claims")
+            if not isinstance(claims, list):
+                return SepError("claims returned no claim list")
+            return len(claims)
+
+        finish_step(
+            "claims",
+            [
+                "--root",
+                str(root),
+                "claims",
+                "--at",
+                str(pin_file),
+            ],
+            "searches",
+            "claims",
+            validate_claims,
+        )
+
+    return {
+        "binary_sha256": _sha256_file(binary_path),
+        "command_timeout_s": timeout,
+        "reading": counts,
+        "source_sha256": source_digest,
+        "recipe_sha256": _sha256_file(recipe),
+        "pin": pin,
+        "steps": steps,
+        "blockers": blockers,
+        "ok": not blockers,
+    }
+
+
 def run(ctx) -> dict:
     """Trial scenario entry point using only the context's public surface.
 
     Required assets are ``frozen``, ``tour``, ``fresh-source`` and
     ``fresh-recipe``.  Detailed observations go to the private raw directory;
     the returned summary carries counts, pins, digests and fault kinds only.
+    The per-command limit is the 60 s default, capped by the trial's ``wall_s``
+    through ``ctx.command``.
     """
     assets = ctx.assets
     for name in ("frozen", "tour", "fresh-source", "fresh-recipe"):
@@ -1393,6 +1729,7 @@ def run(ctx) -> dict:
     work = Path(ctx.output_dir) / "work"
     if work.exists():
         raise SepError("work directory already exists")
+    timeout = min(60.0, float(ctx.ceilings["wall_s"]))
     return run_case(
         ctx.candidate.binary,
         frozen=assets["frozen"],
@@ -1402,6 +1739,7 @@ def run(ctx) -> dict:
         work=work,
         command=ctx.command,
         charge=ctx.charge,
+        command_timeout=timeout,
         write_raw=ctx.write_raw,
         detailed=False,
     )
@@ -1416,6 +1754,7 @@ def main(argv=None) -> int:
     replay_parser.add_argument("--frozen", required=True)
     replay_parser.add_argument("--tour")
     replay_parser.add_argument("--work", required=True)
+    replay_parser.add_argument("--command-timeout", type=float, default=60.0)
 
     fresh_parser = sub.add_parser("fresh", help="extract claims from unseen text")
     fresh_parser.add_argument("--binary", required=True)
@@ -1424,6 +1763,7 @@ def main(argv=None) -> int:
     fresh_parser.add_argument("--type")
     fresh_parser.add_argument("--limit", type=int, default=ALL_LIMIT)
     fresh_parser.add_argument("--work", required=True)
+    fresh_parser.add_argument("--command-timeout", type=float, default=60.0)
 
     run_parser = sub.add_parser("run", help="run replay and fresh extraction separately")
     run_parser.add_argument("--binary", required=True)
@@ -1434,6 +1774,15 @@ def main(argv=None) -> int:
     run_parser.add_argument("--fresh-type")
     run_parser.add_argument("--fresh-limit", type=int, default=ALL_LIMIT)
     run_parser.add_argument("--work", required=True)
+    run_parser.add_argument("--command-timeout", type=float, default=60.0)
+
+    scale_parser = sub.add_parser(
+        "scale", help="time candidate commands on one frozen reading"
+    )
+    scale_parser.add_argument("--binary", required=True)
+    scale_parser.add_argument("--frozen", required=True)
+    scale_parser.add_argument("--work", required=True)
+    scale_parser.add_argument("--command-timeout", type=float, default=60.0)
 
     args = parser.parse_args(argv)
     try:
@@ -1443,6 +1792,7 @@ def main(argv=None) -> int:
                 frozen=args.frozen,
                 tour=args.tour,
                 work=args.work,
+                command_timeout=args.command_timeout,
                 detailed=True,
             )
             print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
@@ -1462,10 +1812,27 @@ def main(argv=None) -> int:
                 work=args.work,
                 claim_type=args.type,
                 limit=args.limit,
+                command_timeout=args.command_timeout,
                 detailed=True,
             )
             print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
             return 0
+        if args.command == "scale":
+            result = measure_scale(
+                args.binary,
+                frozen=args.frozen,
+                work=args.work,
+                command_timeout=args.command_timeout,
+            )
+            print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
+            for blocker in result["blockers"]:
+                print(
+                    "sep: blocker: candidate command "
+                    f"{blocker['candidate_command']} ran {blocker['ran_s']}s: "
+                    f"{blocker['reason']}",
+                    file=sys.stderr,
+                )
+            return 0 if result["ok"] else 2
         result = run_case(
             args.binary,
             frozen=args.frozen,
@@ -1475,6 +1842,7 @@ def main(argv=None) -> int:
             work=args.work,
             fresh_type=args.fresh_type,
             fresh_limit=args.fresh_limit,
+            command_timeout=args.command_timeout,
             detailed=True,
         )
     except TrialError as error:

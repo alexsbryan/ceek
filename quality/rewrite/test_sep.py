@@ -234,6 +234,13 @@ def _large_frozen(tmp: Path) -> Path:
     return path
 
 
+def _wrapper(tmp: Path, name: str, body: str) -> Path:
+    path = tmp / name
+    path.write_text(f"#!{sys.executable}\n{body}", encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
 def _modified_tour(tmp: Path, mutate) -> Path:
     lines = TOUR.read_text(encoding="utf-8").splitlines()
     changed = []
@@ -395,6 +402,191 @@ class SepWorkflowTests(unittest.TestCase):
             self.assertTrue(
                 any(fault["kind"] == "altered_token" for fault in obs["tour"]["faults"])
             )
+
+    def test_ambiguous_token_is_flagged(self):
+        with tempfile.TemporaryDirectory(prefix="sep-ambiguous-") as temporary:
+            tmp = Path(temporary)
+            frozen = _small_frozen(tmp / "fixture")
+            ambiguous = _modified_tour(
+                tmp,
+                lambda line: line.replace(
+                    "Searle:Without question, the most famous argument",
+                    "Searle:The",
+                    1,
+                ),
+            )
+            obs = replay_frozen(
+                self.binary,
+                frozen=frozen["path"],
+                tour=ambiguous,
+                work=tmp / "work",
+                detailed=True,
+            )
+            self.assertFalse(obs["ok"])
+            self.assertEqual(obs["tour"]["status"], "flagged")
+            self.assertEqual(obs["tour"]["fault_counts"].get("ambiguous_token"), 1)
+            fault = next(
+                item
+                for item in obs["tour"]["faults"]
+                if item["kind"] == "ambiguous_token"
+            )
+            self.assertEqual(fault["claimed_holder"], "Searle")
+            self.assertEqual(fault["token"], "The")
+            self.assertGreaterEqual(len(fault["matching_claims"]), 2)
+            self.assertLess(obs["tour"]["resolved"], obs["tour"]["citations"])
+
+    def test_command_killed_at_explicit_timeout_is_reported_by_name(self):
+        with tempfile.TemporaryDirectory(prefix="sep-timeout-") as temporary:
+            tmp = Path(temporary)
+            frozen = _small_frozen(tmp / "fixture")
+            slow = _wrapper(
+                tmp,
+                "slow-candidate",
+                "import time\ntime.sleep(5)\n",
+            )
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(MODULE),
+                    "replay",
+                    "--binary",
+                    str(slow),
+                    "--frozen",
+                    str(frozen["path"]),
+                    "--tour",
+                    str(TOUR),
+                    "--work",
+                    str(tmp / "work"),
+                    "--command-timeout",
+                    "0.2",
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("build", result.stderr)
+            self.assertIn("0.2", result.stderr)
+            self.assertIn("killed", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+
+    def test_no_candidate_replay_is_labelled_never_ran(self):
+        with tempfile.TemporaryDirectory(prefix="sep-never-ran-") as temporary:
+            tmp = Path(temporary)
+            frozen = _small_frozen(tmp / "fixture")
+            work = tmp / "never-work"
+            for detailed in (True, False):
+                obs = replay_frozen(
+                    self.binary,
+                    frozen=frozen["path"],
+                    work=work,
+                    detailed=detailed,
+                )
+                self.assertEqual(obs["candidate"], "never_ran")
+                self.assertEqual(obs["counts_computed_by"], "evaluator")
+                self.assertIsNone(obs["candidate_counts"])
+                self.assertIsNone(obs["pin"])
+                self.assertEqual(
+                    obs["counts"],
+                    {
+                        "claims": len(frozen["value"]["claims"]),
+                        "entries": len(frozen["value"]["entries"]),
+                        "regions": len(frozen["value"]["regions"]),
+                        "rejections": len(frozen["value"]["rejections"]),
+                    },
+                )
+                self.assertTrue(obs["ok"])
+            self.assertFalse(work.exists())
+
+    def test_wrapped_candidate_disagreeing_on_counts_fails(self):
+        with tempfile.TemporaryDirectory(prefix="sep-counts-") as temporary:
+            tmp = Path(temporary)
+            frozen = _small_frozen(tmp / "fixture")
+            wrapper = _wrapper(
+                tmp,
+                "counts-candidate",
+                f"""import json, subprocess, sys
+real = {str(self.binary)!r}
+completed = subprocess.run([real, *sys.argv[1:]], capture_output=True)
+args = sys.argv[1:]
+if completed.returncode == 0 and "ask" in args:
+    try:
+        payload = json.loads(completed.stdout)
+    except Exception:
+        payload = None
+    if isinstance(payload, dict) and type(payload.get("total")) is int:
+        payload["total"] += 1
+        sys.stdout.write(json.dumps(payload))
+        sys.exit(0)
+sys.stdout.buffer.write(completed.stdout)
+sys.stderr.buffer.write(completed.stderr)
+sys.exit(completed.returncode)
+""",
+            )
+            with self.assertRaisesRegex(SepError, "counts do not match candidate"):
+                replay_frozen(
+                    wrapper,
+                    frozen=frozen["path"],
+                    tour=TOUR,
+                    work=tmp / "work",
+                    detailed=True,
+                )
+
+    def test_wrapped_candidate_disagreeing_on_holder_fails(self):
+        with tempfile.TemporaryDirectory(prefix="sep-holder-candidate-") as temporary:
+            tmp = Path(temporary)
+            frozen = _small_frozen(tmp / "fixture")
+            wrapper = _wrapper(
+                tmp,
+                "holder-candidate",
+                f"""import json, subprocess, sys
+real = {str(self.binary)!r}
+completed = subprocess.run([real, *sys.argv[1:]], capture_output=True)
+args = sys.argv[1:]
+if completed.returncode == 0 and "claims" in args:
+    try:
+        payload = json.loads(completed.stdout)
+    except Exception:
+        payload = None
+    if isinstance(payload, dict) and isinstance(payload.get("claims"), list):
+        for claim in payload["claims"]:
+            fact = claim.get("fact") if isinstance(claim, dict) else None
+            if (
+                isinstance(fact, dict)
+                and fact.get("field") == "view.statement"
+                and isinstance(fact.get("value"), str)
+                and fact["value"].startswith(
+                    "Without question, the most famous argument"
+                )
+            ):
+                fact["subject"] = "Dennett"
+                break
+        sys.stdout.write(json.dumps(payload))
+        sys.exit(0)
+sys.stdout.buffer.write(completed.stdout)
+sys.stderr.buffer.write(completed.stderr)
+sys.exit(completed.returncode)
+""",
+            )
+            obs = replay_frozen(
+                wrapper,
+                frozen=frozen["path"],
+                tour=TOUR,
+                work=tmp / "work",
+                detailed=True,
+            )
+            self.assertFalse(obs["ok"])
+            self.assertEqual(obs["tour"]["status"], "flagged")
+            self.assertGreaterEqual(
+                obs["tour"]["fault_counts"].get("wrong_holder", 0), 1
+            )
+            fault = next(
+                item
+                for item in obs["tour"]["faults"]
+                if item["kind"] == "wrong_holder"
+            )
+            self.assertEqual(fault["actual_holders"], ["Dennett"])
 
     def test_stale_revision_is_refused(self):
         with tempfile.TemporaryDirectory(prefix="sep-stale-") as temporary:
