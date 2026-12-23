@@ -4,6 +4,7 @@
 //! "some-corpus".query(&Query::field("coin.material"));
 //! ```
 #![forbid(unsafe_code)]
+pub mod claims;
 pub mod graph;
 mod layers;
 pub mod portable;
@@ -13,17 +14,22 @@ pub mod retrieval;
 mod store;
 use anyhow::{Result, ensure};
 use ceek_records::{Decisions, Identity, Kinds};
+pub use claims::{ClaimRecord, ClaimValue, ClaimsLayer};
 use corpus_protocol::{
     Answer, Citation, CorpusRef, Coverage, Document, Passage, Query, Read, Refusal, Row,
 };
 use layers::{Reading, digest, hash};
-pub use recipe::{Recipe, Rule};
+pub use recipe::{
+    AttributeDecl, AttributeType, ClaimRule, EachDecl, FieldReader, MetadataSource, Recipe, Rule,
+    TypeDecl, TypeKind,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub use store::{Step, Store, WriterLock};
 
 fn validate(docs: &[Document], recipe: &Recipe) -> Result<()> {
     recipe.ontology.validate()?;
+    crate::claims::compile(recipe)?;
     if let Some(stamp) = &recipe.model_reader {
         ensure!(
             !stamp.trim().is_empty() && recipe.rules.is_empty(),
@@ -113,6 +119,9 @@ pub struct Snapshot {
     graph_layer: Option<graph::GraphLayer>,
     /// Embeddings restored from a portable package, stamped with this pin.
     embeddings: Option<retrieval::Embeddings>,
+    /// Typed claim and entity records derived with this revision, and the
+    /// documents no claim rule read.
+    claims: ClaimsLayer,
 }
 impl Snapshot {
     pub fn documents(&self) -> &[Document] {
@@ -120,6 +129,12 @@ impl Snapshot {
     }
     pub fn recipe(&self) -> &Recipe {
         &self.recipe
+    }
+    pub fn claims(&self) -> &[ClaimRecord] {
+        &self.claims.records
+    }
+    pub fn claims_layer(&self) -> &ClaimsLayer {
+        &self.claims
     }
     fn position(&self, id: &str) -> Result<usize, Refusal> {
         self.docs
@@ -206,14 +221,27 @@ impl Read for Snapshot {
         if digest(doc) != pin.record_hash || hash(quote.as_bytes()) != pin.quote_hash {
             return Err(invalid());
         }
-        let reading = self.graph[d].as_ref().ok_or_else(invalid)?;
-        let facts: Vec<_> = reading
-            .findings
-            .iter()
-            .filter(|f| f.start == pin.start && f.end == pin.end)
-            .map(|f| f.fact.clone())
-            .collect();
-        if facts.is_empty() {
+        let facts: Vec<_> = self.graph[d]
+            .as_ref()
+            .map(|reading| {
+                reading
+                    .findings
+                    .iter()
+                    .filter(|f| f.start == pin.start && f.end == pin.end)
+                    .map(|f| f.fact.clone())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let claimed = self.claims.records.iter().any(|record| {
+            record.citations.iter().any(|cite| {
+                cite.document == pin.document
+                    && cite.start == pin.start
+                    && cite.end == pin.end
+                    && cite.record_hash == pin.record_hash
+                    && cite.quote_hash == pin.quote_hash
+            })
+        });
+        if facts.is_empty() && !claimed {
             return Err(invalid());
         }
         Ok(Passage {

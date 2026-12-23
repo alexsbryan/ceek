@@ -30,6 +30,7 @@ const FILES: [&str; 4] = [
 ];
 const GRAPH_FILE: &str = "graph.json";
 const EMBEDDINGS_FILE: &str = "embeddings.json";
+const CLAIMS_FILE: &str = "claims.json";
 pub(crate) fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
@@ -62,6 +63,8 @@ struct Manifest {
     embed_space: Option<EmbedSpace>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     graph: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    claims: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     license: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -186,6 +189,14 @@ fn seal_inner(
         }
         None => None,
     };
+    let claims_digest = if recipe.types.is_empty() {
+        None
+    } else {
+        let claims = crate::claims::derive(recipe, docs)?;
+        let path = dir.join(CLAIMS_FILE);
+        atomic(&path, &claims)?;
+        Some(hash(&fs::read(path)?))
+    };
     let (license, grant, numbering, embed_space, embeddings_digest) = match portable {
         Some(portable) => {
             let embeddings_digest = match portable.embeddings {
@@ -215,6 +226,7 @@ fn seal_inner(
         index: digest(&Index::derive(graph)),
         embed_space,
         graph: graph_digest,
+        claims: claims_digest,
         license,
         grant,
         numbering,
@@ -308,6 +320,19 @@ pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Res
         digest(&index) == manifest.index,
         "invalid index, rebuild required"
     );
+    let claims = match &manifest.claims {
+        Some(expected) => {
+            let path = dir.join(CLAIMS_FILE);
+            let bytes = fs::read(&path).with_context(|| format!("missing {}", path.display()))?;
+            ensure!(hash(&bytes) == *expected, "claims digest mismatch");
+            let stored: crate::claims::StoredClaims = serde_json::from_slice(&bytes)?;
+            crate::claims::load_stored(&stored, &recipe, &docs, at)?
+        }
+        None => {
+            ensure!(recipe.types.is_empty(), "missing claims layer");
+            crate::ClaimsLayer::default()
+        }
+    };
     let (identity, decisions, kinds) = load_state(at, &docs, &recipe, &graph, graph_layer.clone())?;
     let mut snapshot = Snapshot {
         at: at.clone(),
@@ -320,6 +345,7 @@ pub(crate) fn load(dir: &Path, at: &CorpusRef, index_path: Option<&Path>) -> Res
         kinds,
         graph_layer,
         embeddings: None,
+        claims,
     };
     match (&manifest.embed_space, &manifest.embeddings) {
         (Some(space), Some(expected)) => {
@@ -344,7 +370,7 @@ pub(crate) fn copy(from: &Path, to: &Path) -> Result<()> {
         fs::copy(from.join(name), &target)?;
         File::open(target)?.sync_all()?;
     }
-    for name in [GRAPH_FILE, EMBEDDINGS_FILE] {
+    for name in [GRAPH_FILE, EMBEDDINGS_FILE, CLAIMS_FILE] {
         if from.join(name).try_exists()? {
             let target = to.join(name);
             fs::copy(from.join(name), &target)?;

@@ -3,7 +3,11 @@ use ceek_records::{Finding, Ontology, Reader};
 use corpus_protocol::{Custody, Document, Fact, Refusal};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -20,6 +24,11 @@ pub struct Recipe {
     pub ontology: Ontology,
     #[serde(default)]
     pub rules: Vec<Rule>,
+    /// Typed claim and metadata entity declarations, additive to the fact
+    /// rules above. Omitted from serialization when empty so existing recipes
+    /// and their revisions stay unchanged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub types: Vec<TypeDecl>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub descriptions: BTreeMap<String, String>,
     /// Bound by the host before reading. No endpoint or credential in the package.
@@ -32,6 +41,99 @@ pub struct Rule {
     pub field: String,
     pub pattern: String,
     pub subject: String,
+}
+
+/// One typed declaration: a claim read from text by rules, or an entity
+/// projected from document metadata lists.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct TypeDecl {
+    pub name: String,
+    pub kind: TypeKind,
+    #[serde(default)]
+    pub attributes: Vec<AttributeDecl>,
+    /// Attribute names that identify an entity; folded and deduplicated.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub identity: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<MetadataSource>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<ClaimRule>,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TypeKind {
+    Claim,
+    Entity,
+}
+
+/// A named typed attribute on a claim or entity type.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct AttributeDecl {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub kind: AttributeType,
+    /// Target type of a `ref` attribute.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub of: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AttributeType {
+    Text,
+    Quantity,
+    Ref,
+}
+
+/// Entity records come from one or more document metadata lists.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct MetadataSource {
+    pub metadata: Vec<String>,
+    /// Declared attribute -> reader over each metadata value.
+    #[serde(default)]
+    pub attributes: BTreeMap<String, FieldReader>,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum FieldReader {
+    Value,
+    Field,
+}
+
+/// One fixed form a claim type is read from. Named groups fill the declared
+/// attributes of the same name; `each` expands one group into one record per
+/// matching item.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimRule {
+    pub id: String,
+    pub pattern: String,
+    /// Attribute -> fixed value every record this rule reads takes.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub each: Option<EachDecl>,
+    /// Document metadata field -> accepted values. Every listed field must
+    /// hold one accepted value; absent or empty admits every document.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub documents: BTreeMap<String, Vec<String>>,
+}
+
+/// List expansion for one named capture group of a claim rule.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct EachDecl {
+    pub group: String,
+    pub field: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub split: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item: Option<String>,
 }
 
 impl Recipe {
@@ -106,6 +208,13 @@ impl Recipe {
             path.display()
         );
         let raw = fs::read_to_string(path).with_context(|| format!("source {}", path.display()))?;
+        let list_fields: BTreeSet<&str> = self
+            .types
+            .iter()
+            .filter(|decl| decl.kind == TypeKind::Entity)
+            .filter_map(|decl| decl.source.as_ref())
+            .flat_map(|source| source.metadata.iter().map(String::as_str))
+            .collect();
         let mut docs = Vec::new();
         let mut seen = BTreeMap::new();
         for (index, line) in raw.lines().enumerate() {
@@ -159,7 +268,36 @@ impl Recipe {
                     serde_json::Value::Null => {
                         return Err(bad(format!("field {key} has no scalar value")));
                     }
-                    serde_json::Value::Array(_) | serde_json::Value::Object(_) => {
+                    serde_json::Value::Array(items) => {
+                        if !list_fields.contains(key.as_str()) {
+                            return Err(bad(format!("nested field {key}")));
+                        }
+                        let mut values = Vec::with_capacity(items.len());
+                        for item in items {
+                            let value = match item {
+                                serde_json::Value::String(s) => s.clone(),
+                                serde_json::Value::Number(n) if n.is_i64() || n.is_u64() => {
+                                    n.to_string()
+                                }
+                                serde_json::Value::Bool(b) => b.to_string(),
+                                serde_json::Value::Number(_) => {
+                                    return Err(bad(format!(
+                                        "number field {key} is not an exact integer; quote it as a string"
+                                    )));
+                                }
+                                serde_json::Value::Null => {
+                                    return Err(bad(format!("field {key} has no scalar value")));
+                                }
+                                serde_json::Value::Array(_) | serde_json::Value::Object(_) => {
+                                    return Err(bad(format!("nested field {key}")));
+                                }
+                            };
+                            values.push(value);
+                        }
+                        serde_json::to_string(&values)
+                            .map_err(|e| bad(format!("invalid list field {key}: {e}")))?
+                    }
+                    serde_json::Value::Object(_) => {
                         return Err(bad(format!("nested field {key}")));
                     }
                 };
@@ -206,6 +344,7 @@ impl Recipe {
             }
             rules.push((rule, re));
         }
+        crate::claims::compile(self)?;
         Ok(Patterns {
             ontology: &self.ontology,
             rules,
