@@ -175,6 +175,17 @@ and to "preserve 17 queries, 60 candidates". This runner cannot show that.
   edge, answered with `select` and `join`. That would set
   `computed_by: "candidate"`, and the caller's argv check would then
   apply. Changing `llama.py` is outside this row.
+- **Director decision (2026-12-22): both.** The director applied the
+  Appendix B label in `llama.py`, with its docstring, so the substitution is
+  no longer silent. Until a repair lands, the llama shapes and candidates
+  count as "could not judge" for the product. That label is not case
+  credit: `case.llama` requires the product to exercise the five shapes and
+  preserve the 17 queries' candidates. So the director also ordered row
+  `llama-candidate` (shapes and candidates through candidate commands, plus
+  defects 4 and 5) and its audit `REVIEW-audit-llama`. `route.py` allows at
+  most four implementation rows per audited batch, and every open batch was
+  full, so the pair sits right after this row. `sep`, `mail`, `clients` and
+  `research` now depend on `REVIEW-audit-llama`.
 
 ### Non-blocking
 

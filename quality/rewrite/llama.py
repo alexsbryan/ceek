@@ -15,13 +15,18 @@ network call, model or old engine:
   read those documents, an empty result is ``NotSearched`` with no reader, not
   ``SearchedNotFound``.  The rewrite binary is also asked a rule-free field
   through its public ``ask`` command to record the same absent coverage, and
-  ``select``/``groups`` locate change 6127 and count documents.
+  ``select``/``groups`` locate change 6127 and count documents.  The five
+  shapes themselves are answered in this module, not by the candidate, so
+  each shape result says ``computed_by: "evaluator"``; it credits the
+  evaluator, not the product.
 * The 17 queries in ``tutorial/llama/queries`` are evaluated over the typed
   records read from the manual.  The number of queries, the number of
   candidate rows and any audited mismatch count are reported separately
   (``queries``, ``candidates`` and ``audited_mismatches``); an audit list is
   supplied explicitly and checked against the candidate rows, so no candidate
-  count is ever presented as the audit's mismatches.
+  count is ever presented as the audit's mismatches.  This module, not the
+  candidate, reads those records and evaluates the queries, so
+  ``candidates`` also says ``computed_by: "evaluator"``.
 * A full-history claim requires an explicit sealed audit manifest whose
   question, key and source files exist and match their SHA-256 pins.  Without
   that manifest the result says ``absent``; nothing infers a 1000/1000 claim
@@ -535,6 +540,8 @@ def _relation_result(
         "rows": rows,
         "count": len(rows),
         "status": "Stated" if rows else "NotSearched",
+        # query_shape answers in Python; no candidate command computes it.
+        "computed_by": "evaluator",
         "coverage": {
             "reader": None,
             "scope": "GitHub's own issue, change, author and file fields",
@@ -1762,6 +1769,8 @@ def measure(
                 "names": sorted(loaded_queries),
             },
             "candidates": {
+                # extract_records/evaluate_query run here, not in the candidate.
+                "computed_by": "evaluator",
                 "count": candidate_total,
                 "per_query": per_query,
                 "rows": query_rows,
@@ -1835,6 +1844,7 @@ def _compact_shape(result: dict) -> dict:
         "rows": [dict(row) for row in result["rows"]],
         "count": result["count"],
         "status": result["status"],
+        "computed_by": result["computed_by"],
         "coverage": {
             "reader": coverage["reader"],
             "scope": coverage["scope"],
@@ -1894,6 +1904,7 @@ def _summary_from_result(result: dict) -> dict:
                 "names": list(manual["queries"]["names"]),
             },
             "candidates": {
+                "computed_by": manual["candidates"]["computed_by"],
                 "count": manual["candidates"]["count"],
                 "per_query": dict(manual["candidates"]["per_query"]),
             },
