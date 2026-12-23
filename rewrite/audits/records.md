@@ -9,7 +9,11 @@ reaches the product. **This audit gives no case credit.** No model, judge,
 network, private corpus or registered input was used. Only this file was
 changed.
 
-**Verdict: failed, with one blocker (B1) routed to the director.**
+**Verdict: passed at `1a03cdb`. Blocker B1 is closed as a silent
+substitution. The product gap it exposed is routed to `llama-candidate` and
+`REVIEW-audit-llama`.**
+
+The first run at `cd918fa` failed with B1:
 
 - **B1.** The llama runner computes the five field-only query shapes, the
   17 queries' candidate rows and their count in Python (`llama.py`). The
@@ -20,9 +24,38 @@ changed.
   Appendix A is the failing caller. Appendix B is the smallest correction,
   tested in a disposable copy.
 
-Non-blocking defects 2–10 stay open with named owners. Each one either
-narrows what a later receipt can claim or is a check that was never watched
-failing.
+At `1a03cdb` the director's label is in `llama.py`. Each shape result and
+`candidates` carry `computed_by: "evaluator"`, in the full result and in
+the redacted summary. The Appendix A caller now passes (see "Re-verification
+at `1a03cdb`"). So the substitution is named, not silent, and B1 is closed
+as a rule-4 defect. **The label is not case credit.** The product still
+computes neither the shapes nor the candidates. Until `llama-candidate`
+lands and `REVIEW-audit-llama` passes, those llama results are "could not
+judge" for the product.
+
+Non-blocking defects 2–10 stay open with named owners. Defects 4 and 5 are
+now ordered into `llama-candidate`. Each one either narrows what a later
+receipt can claim or is a check that was never watched failing.
+
+## Re-verification at `1a03cdb`
+
+The rerun started from the repository root at
+`1a03cdbb32563f602740c0c38c9e795d0092e2f2` (tree
+`2657653d810e86ec202b00b3afe17a25f9682c0e`) with a clean working tree.
+`quality/rewrite/llama.py` is now
+`00ade37db5b545c62c6166ed4c49a72321fb880f52b9d06bc2148f71cded5209`.
+`quality/rewrite/test_llama.py` is unchanged (`78da3b4c…`). The binary is
+still `885bc1e0…`.
+
+| Command | Result |
+| --- | --- |
+| `python3 -I /tmp/records-audit/scripts/b1_caller.py -v` | `Ran 1 test … OK`. All five shapes and `candidates` report `computed_by` `evaluator`. No shape claims `candidate`, so the argv-subject check does not apply. The first invocation ended `FAILED (errors=1)` after 0.011 s. It overlapped a relink of `rewrite/target/debug/ceek` by another process (mtime 22:23:43, digest unchanged afterwards), and its traceback was not kept. Four later runs, one verbose and three plain, each showed `OK`. |
+| `python3 -m unittest discover -s quality/rewrite -p test_llama.py` | `Ran 9 tests … OK` (row test unchanged) |
+| `cargo xtask rewrite` | exit 0, last line `passed`. 203 Rust tests passed, 0 failed, 2 ignored. |
+
+The other three row tests, the reproducer and the plants were not rerun at
+`1a03cdb`. The director's commit touched none of their modules or tests, and
+it changed only labels in `llama.py`.
 
 ## Revision and inputs
 
@@ -147,7 +180,7 @@ against the same binary (Appendix D).
 
 ## Defects
 
-### Blocking — routed to the director
+### Blocking — routed to the director, closed at `1a03cdb`
 
 **1 (B1). The llama shapes and query candidates are the evaluator's, not the
 candidate's.** `measure` gets the five shapes from `query_shape`
@@ -186,6 +219,14 @@ and to "preserve 17 queries, 60 candidates". This runner cannot show that.
   most four implementation rows per audited batch, and every open batch was
   full, so the pair sits right after this row. `sep`, `mail`, `clients` and
   `research` now depend on `REVIEW-audit-llama`.
+- **Closed at `1a03cdb` as a silent substitution.** The Appendix A caller
+  passes and the unchanged row test passes. The open part is the product
+  gap: the candidate computes neither the five shapes nor the 17 queries'
+  candidate rows. It moves to `llama-candidate`, together with defects 4
+  and 5, and `REVIEW-audit-llama` audits that repair. Neither this row nor a
+  receipt may count an `evaluator` result as the candidate's. The Appendix D
+  `/bin/false` plant stays the check for the repair. While the shapes are
+  computed in Python, the shape test passes without a candidate.
 
 ### Non-blocking
 
@@ -206,8 +247,10 @@ and to "preserve 17 queries, 60 candidates". This runner cannot show that.
    the questions or key files, and it does not compare `documents` with the
    registered 72,134. Appendix C reports `claimed: true` with 1000/1000 over
    2 questions and 3 documents. Until this is fixed, `REVIEW-cert-records`
-   must check the population and recount the result itself.
-5. **llama: refusals lose their reason under `trials.py`.** Owner: llama.
+   must check the population and recount the result itself. Repair ordered
+   in `llama-candidate`.
+5. **llama: refusals lose their reason under `trials.py`.** Owner:
+   `llama-candidate`.
    `LlamaError` derives from `Exception` (`llama.py:71`), so `trials.py:687`
    reports only `scenario failed: LlamaError` (Appendix E). Correction:
    derive it from `TrialError`, as the other three runners do.
@@ -263,8 +306,9 @@ and to "preserve 17 queries, 60 candidates". This runner cannot show that.
 - No real or private corpus, sealed row-42 audit, City Hall consumer or
   registered prepared file was used. None is available to a worker.
 - `node --test rewrite/ui/test.mjs` was not run. No UI file is in scope.
-- Defect 1 was not repaired, and neither were 2–10. This row may change only
-  this file.
+- This row repaired none of defects 1–10, and it may change only this file.
+  The director applied the defect-1 label at `1a03cdb`. The defect-1
+  product gap and defects 4–5 belong to `llama-candidate`.
 
 ## Line delta
 
