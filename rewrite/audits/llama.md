@@ -10,7 +10,23 @@ drives the scenario CLI on complete and incomplete fixtures. **This audit
 gives no case credit.** No model, judge, network, private corpus or
 registered input was used. Only this file was changed.
 
-**Verdict: failed at `6346237`. Blocker B2 is routed to the director.**
+**Verdict: passed at `41c775a` (re-audit). B2 is labelled and routed.** The
+first pass failed at `6346237` and routed B2 to the director. The director's
+decision (`41c775a`) labelled the 17 queries' candidates
+`computed_by: "evaluator"` and routed the missing capability to rows
+`claims-read`, `claims-query`, `llama-queries` and
+`REVIEW-audit-llama-queries`. See "Re-audit at `41c775a`". This closes the
+row, not the 17 queries: until `llama-queries` lands, their candidates count
+as "could not judge" for the product.
+
+| Records defect | Status at `41c775a` |
+| --- | --- |
+| B1, the five shapes | **Closed.** Unchanged since `6346237`. All four shape controls fail as before. |
+| B1, the 17 queries' candidate rows | **Labelled and routed (B2).** The rows are still the evaluator's reading, and now say so: `computed_by: "evaluator"` in `measure`, the scenario CLI and the trials summary. They count as could not judge. Repair: `claims-read`, `claims-query`, `llama-queries`; audit: `REVIEW-audit-llama-queries`. |
+| 4, self-declared sealed claim | **Closed for population and total.** Unchanged. `exact` is still self-declared (defect 3). |
+| 5, lost refusal reason | **Closed.** Unchanged. |
+
+The first pass's table follows, kept as it was recorded.
 
 | Records defect | Status at `6346237` |
 | --- | --- |
@@ -18,6 +34,74 @@ registered input was used. Only this file was changed.
 | B1, the 17 queries' candidate rows | **Not closed (B2).** The candidate stores the evaluator's reading and filters it. `extract_records` (Python) still reads the findings recipe. The candidate's recipe for those records has no rules. Every row's attributes and citations are `extract_records` output. Ordered comparisons and negation run in Python. The result is still labelled `computed_by: "candidate"`. |
 | 4, self-declared sealed claim | **Closed for population and total.** Appendix C's 1000/1000 over 2 questions and 3 documents is now refused. `exact` is still copied from the manifest, and nothing relates key IDs to question IDs (defect 3). |
 | 5, lost refusal reason | **Closed.** `trials.run` now reports `change 6127 is absent from discussions`. Reverting the repair makes the row test fail. |
+
+## Re-audit at `41c775a`
+
+The re-audit ran from the repository root at
+`41c775a1fe2b261f9361c1a3f57e0c228c599d02` (tree
+`332b30dbe54e3b695da0a14b0aa76bb90e16e7b8`) with a clean working tree. Since
+`6346237` only the director's commit changed the audited files:
+`quality/rewrite/llama.py` (+8/−4: the label at `llama.py:1793`, a comment
+above it and the docstring at `llama.py:25-33`) and
+`quality/rewrite/test_llama.py` (+2/−2: `:320` and `:393` now expect
+`evaluator`). `git diff --stat 6346237 HEAD -- rewrite/crates
+quality/rewrite/trials.py` is empty. The scripts under
+`/tmp/llama-audit/scripts/` were checked byte for byte against Appendices
+A–E. Appendices A–D were rerun. Appendix E was not, because `41c775a`
+applied its correction. Line numbers in the sections below "Re-audit" are
+at `6346237`. At `41c775a`, `extract_records(docs, recipe)` is
+`llama.py:1749` and the empty recipe is `llama.py:1450`.
+
+| File | SHA-256 at `41c775a` |
+| --- | --- |
+| `quality/rewrite/llama.py` | `116ed58daaf93f3c1fe9719df1864f746faa8beab63230ad76927a98d7b59667` |
+| `quality/rewrite/test_llama.py` | `bbb41c85dbfe4cc105e793ec2a82b24662c094a14eac634f42ae8f5409c4d91d` |
+| `quality/rewrite/trials.py` | `765b4b41f0d8da90bb38d3a2c11df6da11054480ea82df8384431b36f42f73bf` (unchanged) |
+| `rewrite/target/debug/ceek` (rebuilt by `cargo xtask rewrite`) | `885bc1e08c9add597c5cec985b01508231f198bc52df3800e398f985097aeaae` (unchanged) |
+| `/tmp/llama-audit/scripts/b1_caller.py` | `331935ad7edc3a296cb667f13fbbdbbbac6f376f37f9e34336124458407991c1` (unchanged) |
+| `/tmp/llama-audit/scripts/b2_caller.py` (Appendix D) | `54d6e5b4e7083d633e7679410fda31310eef1173b5271315d0b025ebbb189a88` |
+| `/tmp/llama-reaudit/scripts/label_plant.py` (Appendix F) | written for this re-audit |
+
+| Command | Result at `41c775a` |
+| --- | --- |
+| `cargo xtask rewrite` | exit 0, last line `passed`. 203 Rust tests passed, 0 failed, 2 ignored. |
+| `python3 -m unittest discover -s quality/rewrite -p test_llama.py` (row test) | `Ran 10 tests … OK` |
+| `python3 -m unittest discover -s quality/rewrite` | `Ran 160 tests … OK` |
+| `python3 -I /tmp/llama-audit/scripts/b1_caller.py -v` (records Appendix A) | `Ran 1 test … OK` |
+| `python3 -I /tmp/llama-audit/scripts/b2_caller.py -v` (Appendix D) | `Ran 1 test … OK`. At `6346237` it failed. It passes now under the label, not because the count stopped moving (Appendix F, step 1). |
+| `python3 -I /tmp/llama-audit/scripts/boundary.py` (Appendix A) | Unchanged except the label: 86 candidate calls (`align` 19, `ask` 4, `build` 4, `groups` 4, `map` 2, `open-document` 23, `read` 4, `select` 26). Shapes all `candidate`, each with one `select --field KEY=SUBJECT` on `discussions-graph-root`. `candidates` is `{"computed_by": "evaluator", "count": 2}`. The query root's recipe still has 0 rules. `extract_records` read 17 records, with 13 `lt` and 3 `eq` comparisons in Python. The rows still equal `evaluate_query`'s. `known_keys` short-circuits: 0. |
+| `python3 -I /tmp/llama-audit/scripts/plant.py /tmp/llama-reaudit/plants` (Appendix B) | All 12 lines match the first pass. Control: 10 OK. `/bin/false` on the shape test: errors=1. `kind=fixes` empty: failures=4. `align` empty: `0 != 1`. Both relabel plants: 10 OK (defect 2). Reading drops `code_default`: `0 != 1`. `_compare` inverted: `0 != 1`. `LIMIT = 1`: failures=3, errors=2 (defect 4). Defect 5 reverted: caught. Both defect 4 checks removed: caught. |
+| `python3 -I /tmp/llama-audit/scripts/repro.py /tmp/llama-reaudit/run1` (Appendix C) | Same exits, stderr and candidate call counts as the first pass (86, 86, 8, 7, 77, 74). The only change is `candidates`: `["evaluator", 2]` in the complete, fix-edges-removed and unknown-subjects runs. Defect 4 and 5 results are the same. |
+| `python3 -I /tmp/llama-reaudit/scripts/label_plant.py /tmp/llama-reaudit/label` (Appendix F) | At `HEAD`: before `{"computed_by": "evaluator", "count": 2}` and after a Python-only reading change `{"computed_by": "evaluator", "count": 0}`. With the label reverted to `candidate` in a copy: B2 caller `FAILED (failures=1)` (`default-via-member` 1 ≠ 0), and row test `FAILED (failures=2)` (`'candidate' != 'evaluator'` in the shape test and the count test). |
+
+What the re-audit shows:
+
+- **The 17 queries say `computed_by: "evaluator"`** at all three places a
+  reader sees them: `measure()["manual"]["candidates"]` (`llama.py:1793`,
+  copied at `:2600`), the scenario CLI output (Appendix C) and the trials
+  summary (`_summary_from_result`, `llama.py:2734`). The docstring says why
+  (`llama.py:25-33`).
+- **They count as could not judge for the product.** Python's reading still
+  decides the count: dropping `code_default` from `extract_records` moves it
+  from 2 to 0 with the same binary. So no candidate credit is possible, and
+  the label is accurate. Neither `llama.py` nor `trials.py` turns a label
+  into a verdict. `grep -n -i "could not judge\|verdict"` finds nothing in
+  either file. Could not judge is therefore the reading this audit and the
+  director's decision record. A receipt reader must apply it to `evaluator`
+  (defect 8).
+- **The B2 check is still live.** The Appendix D caller passes only because
+  the label is `evaluator`. Reverting the label in a disposable copy makes
+  both the B2 caller and the row test fail (Appendix F), so a relabel back to
+  `candidate` without the repair is caught twice.
+- **B1 (shapes), defect 4 and defect 5 still hold.** Every control from the
+  first pass gives the same result.
+- **B2 is labelled and routed.** The capability (typed claim records by
+  recipe rule, and a public typed query command) is ordered as `claims-read`
+  then `claims-query`. The 17 queries through it, together with defects 2
+  and 4, go to `llama-queries`. `REVIEW-audit-llama-queries` will rerun
+  Appendix D and both relabel plants against the repair. `sep`, `mail`,
+  `clients` and `research` wait on that audit
+  (`ralph/next/ceek-breadth/STATE.md:99-109`).
 
 ## B2 in one paragraph
 
@@ -52,7 +136,7 @@ exact `KEY=VALUE` conjunctions and a literal `--contains`
 2. **Typed queries:** ordered quantity comparison (`lt`), negated filters and
    relations, target-valued filters and nested relations.
 
-## Revision and inputs
+## Revision and inputs (first pass, `6346237`)
 
 The audit ran from the repository root at
 `6346237823d30a20fa041052fd075671d4ce5f1e` (tree
@@ -74,7 +158,7 @@ and run from the repository root with `python3 -I`. Every input comes from
 `test_llama.py`'s own writers (`LlamaFixture`, `_discussions`,
 `_manual_records`) and the tracked `tutorial/llama` recipe and queries.
 
-## Commands run and what they showed
+## Commands run and what they showed (first pass, `6346237`)
 
 | Command | Result |
 | --- | --- |
@@ -169,12 +253,19 @@ that answers one kind of command wrongly (Appendix B).
 
 ## Defects
 
-### Blocking: routed to the director
+### Blocking at `6346237`: labelled and routed at `41c775a`
 
 **1 (B2). The 17 queries' candidate rows are the evaluator's reading,
 labelled `computed_by: "candidate"`.** See "B2 in one paragraph".
 
-- **Failing caller:** Appendix D. It fails at `6346237`.
+- **Status at `41c775a`: labelled and routed.** The rows now say
+  `computed_by: "evaluator"` and count as could not judge for the product.
+  The repair belongs to `claims-read`, `claims-query` and `llama-queries`,
+  and the audit of that repair to `REVIEW-audit-llama-queries`. No longer
+  blocking for this row. See "Re-audit at `41c775a`".
+- **Failing caller:** Appendix D. It fails at `6346237`. At `41c775a` it
+  passes under the label, and it fails again if the label is reverted
+  (Appendix F).
 - **Smallest correction (Appendix E):** change `_candidate_queries`'s label
   to `"computed_by": "evaluator"` (`llama.py:1789`) and correct the docstring
   (`llama.py:29-30`). That is 4 lines added and 3 removed. Two existing row
@@ -219,7 +310,9 @@ labelled `computed_by: "candidate"`.** See "B2 in one paragraph".
    occurs somewhere in the argv log (`test_llama.py:380-392`). Both relabel
    plants pass all 10 tests. Correction: add a control with a candidate that
    answers wrongly, like the `fixes-select-empty` and `align-empty` wrappers
-   in Appendix B, and require the labelled results to change.
+   in Appendix B, and require the labelled results to change. Routed to
+   `llama-queries` at `41c775a`. Still open: both relabel plants pass at
+   `41c775a`.
 3. **A sealed claim's `exact` is still self-declared.** Owner:
    `REVIEW-cert-records` (recount), llama (ID relation). The repair relates
    `total` to the question and key record counts and `documents` to 72,134
@@ -235,7 +328,8 @@ labelled `computed_by: "candidate"`.** See "B2 in one paragraph".
    silently change, and only downstream test assertions notice. This is
    harmless at the declared 72,134 documents, but rule 4 asks that a limited
    page be named. Correction: refuse when `len(ids) != total` or
-   `len(counts) != total_groups`.
+   `len(counts) != total_groups`. Routed to `llama-queries` at `41c775a`.
+   Still open: `LIMIT = 1` gives the same failures at `41c775a`.
 5. **The `known_keys` short-circuit answers without the candidate.** Owner:
    llama. If a key appears in no prepared document, `select` and `groups`
    return empty in Python (`llama.py:1310`, `:1329`). Python wrote the
@@ -247,6 +341,13 @@ labelled `computed_by: "candidate"`.** See "B2 in one paragraph".
 7. **The sealed manifest is checked after all candidate work.** Owner:
    llama. The Appendix C manifest is refused only after 86 candidate calls
    (`llama.py:2577`). Nit.
+8. **No code turns `evaluator` into "could not judge".** Owner: llama
+   (`llama-queries`). The could-not-judge reading of the 17 queries is
+   recorded here and in the director's decision. `measure`, the scenario
+   CLI and the trials summary carry only the label, and neither `llama.py`
+   nor `trials.py` has a verdict. A receipt reader must map `evaluator` to
+   could not judge until `llama-queries` replaces the label. Nit. Found at
+   `41c775a`.
 
 Records defects 2, 3 and 6–10 belong to other owners and were not rerun.
 
@@ -260,6 +361,13 @@ Records defects 2, 3 and 6–10 belong to other owners and were not rerun.
   counts as the candidate's here if a candidate command naming its subject
   ran, a wrongly answering candidate changes it, and a Python-only change
   does not. The shapes meet all three. The query candidates fail the third.
+  At `41c775a` they no longer claim to be the candidate's, which is what
+  closes this row.
+- **The re-audit reran, it did not re-derive.** At `41c775a` the Appendix
+  A–D scripts were rerun unchanged, as recorded, along with records
+  Appendix A. The only new script is
+  Appendix F. It is the planted violation for the label: reverted to
+  `candidate`, the label is caught by the B2 caller and the row test.
 - **Preparation is the evaluator's in both halves.** The director's
   suggestion allowed prepared edge documents built from GitHub's own fields.
   For the shapes that is a restructuring with no reading. For the queries it
@@ -276,14 +384,19 @@ Records defects 2, 3 and 6–10 belong to other owners and were not rerun.
 - The records Appendix A caller was not rerun with
   `CEEK_LLAMA_BINARY=/bin/false`, because the session refused the command.
   The `/bin/false` plant on the shape test (Appendix B) covers that check.
+  At `41c775a` the session refused it again, and the Appendix B plant again
+  failed with `candidate command exited with code 1`.
 - `node --test rewrite/ui/test.mjs` was not run. No UI file is in scope.
-- This row repaired nothing. It may change only this file.
+- This row repaired nothing. It may change only this file. The label at
+  `41c775a` is the director's change, not this row's.
+- The 17 queries' candidates were not judged for the product. Under the
+  director's decision they are could not judge until `llama-queries`.
 
 ## Line delta
 
-Source: 0 lines. Tests: 0 lines. Only this file changed. The commit body
-records its line count. The appendices are the scripts that were run,
-reproduced verbatim.
+Source: 0 lines. Tests: 0 lines. Only this file changed, in both passes.
+Each commit body records its line count. The appendices are the scripts
+that were run, reproduced verbatim. Appendix F was added by the re-audit.
 
 ## Appendix A: who computes what (`/tmp/llama-audit/scripts/boundary.py`)
 
@@ -889,4 +1002,111 @@ Output at `6346237`:
 -m unittest discover -s quality/rewrite -p test_llama.py -> Ran 10 tests in 5.926s | OK exit 0
 -I /tmp/llama-audit/scripts/b2_caller.py -> Ran 1 test in 1.184s | OK exit 0
 -I /tmp/llama-audit/scripts/b1_caller.py -> Ran 1 test in 0.741s | OK exit 0
+```
+
+## Appendix F: label control, re-audit at `41c775a` (`/tmp/llama-reaudit/scripts/label_plant.py`)
+
+Output:
+
+```text
+head: {"before": {"computed_by": "evaluator", "count": 2, "nonzero": {"default-via-member": 1, "option-default-via-member": 1}}, "after_python_reading_only": {"computed_by": "evaluator", "count": 0, "nonzero": {}}}
+label-reverted-to-candidate b2_caller: exit 1 FAIL: test_candidate_count_does_not_follow_the_evaluator (__main__.B2.test_candidate_count_does_not_follow_the_evaluator) | AssertionError: {... 'default-via-member': 1 ...} != {... 'default-via-member': 0 ...} | Ran 1 test | FAILED (failures=1)
+label-reverted-to-candidate row test: exit 1 FAIL: test_author_and_file_queries_all_five_shapes | AssertionError: 'candidate' != 'evaluator' | FAIL: test_conflicting_defaults_repeat_penalty_traced_through_readme_server_source_and_pr_6127 | Ran 10 tests | FAILED (failures=2)
+```
+
+The assertion text is shortened where unittest shortened it, and timings are omitted.
+
+```python
+"""B2 label control for the REVIEW-audit-llama re-audit.
+
+Run from the repository root:
+    python3 -I /tmp/llama-reaudit/scripts/label_plant.py OUT
+
+1. At HEAD, print the 17 queries' label and per_query counts before and after
+   the Appendix D change (extract_records drops code_default records), so the
+   OK from Appendix D is shown to come from the label, not from the count.
+2. Extract quality/rewrite and tutorial/llama at HEAD into OUT/<plant>, link
+   the lane binary at OUT/<plant>/rewrite/target/debug/ceek, apply one exact
+   replacement (it must match once) and run the Appendix D caller and the row
+   test there.  The plant reverts the director's label to "candidate".
+"""
+
+import io
+import json
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+ROOT = Path.cwd()
+BIN = ROOT / "rewrite/target/debug/ceek"
+OUT = Path(sys.argv[1])
+OUT.mkdir()
+B2_CALLER = "/tmp/llama-audit/scripts/b2_caller.py"
+
+sys.path.insert(0, str(ROOT / "quality/rewrite"))
+import llama  # noqa: E402
+import test_llama  # noqa: E402
+
+
+def candidates(tmp: Path, name: str) -> dict:
+    f = test_llama.LlamaFixture(tmp / name / "in")
+    result = llama.measure(
+        BIN, manual=f.manual, discussions=f.discussions,
+        recipe=test_llama.RECIPE, queries=test_llama.QUERIES,
+        workdir=tmp / name / "work", shape_subjects=test_llama.SUBJECTS,
+    )
+    c = result["manual"]["candidates"]
+    return {"computed_by": c["computed_by"], "count": c["count"],
+            "nonzero": {k: v for k, v in c["per_query"].items() if v}}
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    before = candidates(tmp, "a")
+    original = llama.extract_records
+    llama.extract_records = lambda docs, recipe: [
+        r for r in original(docs, recipe) if r["type"] != "code_default"]
+    try:
+        after = candidates(tmp, "b")
+    finally:
+        llama.extract_records = original
+print("head:", json.dumps({"before": before, "after_python_reading_only": after}))
+
+PLANTS = [
+    ("label-reverted-to-candidate", (
+        "llama.py",
+        '    return {\n        "computed_by": "evaluator",\n        "count": sum(per_query.values()),\n',
+        '    return {\n        "computed_by": "candidate",\n        "count": sum(per_query.values()),\n',
+    )),
+]
+
+archive = subprocess.run(["git", "archive", "HEAD", "quality/rewrite", "tutorial/llama"],
+                         cwd=ROOT, capture_output=True, check=True).stdout
+for name, (file, old, new) in PLANTS:
+    copy = OUT / name
+    copy.mkdir()
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        tar.extractall(copy, filter="data")
+    (copy / "rewrite/target/debug").mkdir(parents=True)
+    (copy / "rewrite/target/debug/ceek").symlink_to(BIN)
+    path = copy / "quality/rewrite" / file
+    text = path.read_text(encoding="utf-8")
+    if text.count(old) != 1:
+        print(f"{name}: PLANT NOT APPLIED (matches={text.count(old)})")
+        continue
+    path.write_text(text.replace(old, new), encoding="utf-8")
+    for label, argv in (
+        ("b2_caller", [sys.executable, "-I", B2_CALLER]),
+        ("row test", [sys.executable, "-m", "unittest", "discover", "-s",
+                      "quality/rewrite", "-p", "test_llama.py"]),
+    ):
+        proc = subprocess.run(argv, cwd=copy, capture_output=True, text=True)
+        last = []
+        for line in proc.stderr.splitlines():
+            if line.startswith(("OK", "FAILED", "Ran ", "FAIL:", "ERROR:")) or "Error:" in line:
+                if line[:200] not in last:
+                    last.append(line[:200])
+        print(f"{name} {label}: exit {proc.returncode} {' | '.join(last)}")
 ```
