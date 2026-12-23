@@ -92,6 +92,7 @@ class Grant:
     binary_sha256: str
     case_sha256: str
     assets_sha256: str
+    scenario_sha256: str
     ceilings: Mapping[str, object]
     private_sentinels: tuple[str, ...]
 
@@ -301,6 +302,7 @@ def _load_grant(path) -> Grant:
     binary_sha256 = _digest(value.get("binary_sha256"), "grant binary_sha256")
     case_sha256 = _digest(value.get("case_sha256"), "grant case_sha256")
     assets_sha256 = _digest(value.get("assets_sha256"), "grant assets_sha256")
+    scenario_sha256 = _digest(value.get("scenario_sha256"), "grant scenario_sha256")
     ceilings = _validate_ceilings(value.get("ceilings"), "grant ceilings")
     raw_sentinels = value.get("private_sentinels", [])
     if not isinstance(raw_sentinels, list):
@@ -317,6 +319,7 @@ def _load_grant(path) -> Grant:
         binary_sha256=binary_sha256,
         case_sha256=case_sha256,
         assets_sha256=assets_sha256,
+        scenario_sha256=scenario_sha256,
         ceilings=ceilings,
         private_sentinels=tuple(sentinels),
     )
@@ -345,6 +348,10 @@ def _validate(candidate, case, assets, grant, ceilings) -> _Bundle:
         raise TrialError("grant binary_sha256 does not match the candidate binary")
     if grant_obj.case_sha256 != case_obj.sha256:
         raise TrialError("grant case_sha256 mismatch")
+    # The case file names the scenario only by path, so its bytes are bound
+    # separately (runners.md B3).
+    if grant_obj.scenario_sha256 != case_obj.scenario_sha256:
+        raise TrialError("grant scenario_sha256 mismatch")
     assets_sha256 = _sha256_bytes(assets_data)
     if grant_obj.assets_sha256 != assets_sha256:
         raise TrialError("grant assets_sha256 mismatch")

@@ -1233,6 +1233,84 @@ Path("usage.json").write_text(
         )
         self.assertFalse(plan["rehearsal"])
 
+    def test_rehearsal_regrade_of_authorized_flight_is_not_certifiable(self):
+        # runners.md B1: a kind=rehearsal regrade grant must label the result
+        # a rehearsal, so a Qwen4 judge cannot become the certified result.
+        tasks, work = DRB1_TASKS, self.tmp / "w"
+        race_c, race_u = {t: 0.6 for t in tasks}, {t: 0.5 for t in tasks}
+        fact = {t: {"supported": 3, "unsupported": 1, "unknown": 0} for t in tasks}
+        kwargs = self.prepare_kwargs(
+            self.drb1_fixture(),
+            work,
+            self.snapshot(),
+            self.grant("drb1", tasks, work, kind="authorized"),
+            probe=lambda settings: {"ready": True, "model_id": "fake-qwen4"},
+        )
+        run_flight(
+            work,
+            "drb1",
+            **kwargs,
+            judge=self.drb1_grader(race_c, race_u, fact, fact),
+            grading={"id": "g1"},
+        )
+        result = regrade_flight(
+            work,
+            grading={"id": "g-qwen4"},
+            judge=self.drb1_grader(race_u, race_c, fact, fact),
+            grant=self.grant("drb1", tasks, work, kind="rehearsal", regrade=True),
+            judge_settings="qwen4-35b-a3b-rehearsal",
+        )
+        self.assertTrue(result["rehearsal"])
+        self.assertFalse(result["certifiable"])
+        with self.assertRaisesRegex(FlightError, "rehearsal result cannot be certified"):
+            certify_flight(work)
+
+    def test_unregistered_manifest_is_not_certifiable(self):
+        # runners.md B2: certification rechecks the registered acceptance pin,
+        # so a caller-supplied one-task manifest cannot be certified.
+        fx, work, one = self.drb1_fixture(), self.tmp / "w", [DRB1_TASKS[0]]
+        query = self.write(
+            self.assets / "q.jsonl",
+            jsonl([{"id": one[0], "topic": "t", "language": "en", "prompt": "p"}]),
+        )
+        scorer = self.write(self.assets / "score_race.py", f"SUBSET_IDS = {one!r}\n")
+        sha = digest(query.read_bytes())
+        instruments = dict(fx["instruments"], query=str(query), race_scorer=str(scorer))
+        instruments["digests"] = dict(
+            instruments["digests"], query=sha, race_scorer=digest(scorer.read_bytes())
+        )
+        kwargs = self.prepare_kwargs(
+            fx,
+            work,
+            self.snapshot(),
+            self.grant("drb1", one, work, kind="authorized"),
+            probe=lambda settings: {"ready": True, "model_id": "fake-qwen4"},
+            input_path=query,
+            input_sha256=sha,
+            instruments=instruments,
+            manifest={"case": {"drb1": {"tasks": one, "query_sha256": sha}}},
+        )
+        counts = {"supported": 3, "unsupported": 1, "unknown": 0}
+
+        def judge(suite, reports):
+            out = {"race": {}, "fact": {}}
+            for r in reports:
+                row = {
+                    "id": r["task"],
+                    "arm": r["arm"],
+                    "run_id": r["run_id"],
+                    "report_sha256": r["report_sha256"],
+                }
+                score = 0.6 if r["arm"] == "candidate" else 0.5
+                out["race"].setdefault(r["arm"], []).append({**row, "overall_score": score})
+                out["fact"].setdefault(r["arm"], []).append({**row, "counts": counts})
+            return out
+
+        result = run_flight(work, "drb1", **kwargs, judge=judge, grading={"id": "g1"})
+        self.assertTrue(result["certifiable"])
+        with self.assertRaisesRegex(FlightError, "registered acceptance pin"):
+            certify_flight(work)
+
 
 def by_arms(reports):
     result = []

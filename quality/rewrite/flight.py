@@ -45,12 +45,15 @@ Lifecycle
     rechecks pairing, bindings, snapshot digest and DRB-II rubric provenance.
     A new grading identity with a new judge and calibration may be authorized
     to regrade unchanged reports without regenerating them; score files and
-    provenance for each grading identity stay separate.  A rehearsal result
-    remains ``certifiable = False``.
+    provenance for each grading identity stay separate.  A rehearsal result,
+    including a regrade under a rehearsal grant, remains
+    ``certifiable = False``.
 
     ``verify_flight`` repeats the artifact, checkpoint, ledger, grading,
     score-file, calibration and result checks on resume or certification.
-    ``certify_flight`` refuses rehearsal, incomplete or unverifiable results.
+    ``certify_flight`` refuses rehearsal, incomplete or unverifiable results
+    and any flight whose tasks or DRB-I query digest differ from the
+    registered ``acceptance.toml`` pin.
 
     Close comparisons are flagged when a primary score ties or omitting any
     one matched task pair changes the full-set pass/fail decision.  The
@@ -1891,6 +1894,11 @@ def grade_flight(
         )
         if not regrade_grant["regrade"]:
             raise FlightError("regrading requires a grant with regrade enabled")
+    # A rehearsal regrade grant (the Qwen4 judge path) keeps its grading a
+    # rehearsal even on an authorized flight (runners.md B1).
+    rehearsal = plan["rehearsal"] or (
+        regrade_grant is not None and regrade_grant["kind"] != "authorized"
+    )
     if judge_settings is not None:
         requested_judge = judge_settings
     elif "judge" in grading_map:
@@ -1968,7 +1976,7 @@ def grade_flight(
             "grading_id": grading_id,
             "pairing": partial,
             "reason": message,
-            "rehearsal": plan["rehearsal"],
+            "rehearsal": rehearsal,
             "certifiable": False,
         }
         _atomic_write(supervisor / "result.json", _json_file_bytes(result))
@@ -2026,7 +2034,7 @@ def grade_flight(
             "path": str(ledger_snapshot_path),
             "sha256": snapshot_sha,
         },
-        "rehearsal": plan["rehearsal"],
+        "rehearsal": rehearsal,
     }
     instruments = _instruments_for_scoring(plan, grading_entry)
     scored, message = _safe_score(
@@ -2064,8 +2072,8 @@ def grade_flight(
         "tie": bool(scored["tie"] if plan["suite"] == "drb2" else scored["comparison"]["tie"]),
         "sensitivity": sensitivity,
         "close": bool(sensitivity["close"]),
-        "rehearsal": plan["rehearsal"],
-        "certifiable": not plan["rehearsal"],
+        "rehearsal": rehearsal,
+        "certifiable": not rehearsal,
     }
     result_bytes = _json_file_bytes(result)
     result_sha = _sha256(result_bytes)
@@ -2135,6 +2143,12 @@ def certify_flight(work_root, *, sentinels=()) -> dict:
         raise FlightError("rehearsal result cannot be certified")
     if not result.get("complete"):
         raise FlightError("incomplete flight cannot be certified")
+    # prepare_flight accepts any manifest so synthetic flights can rehearse;
+    # only the registered pin can be certified (runners.md B2).
+    _root, plan, _sha = _load_plan(work_root)
+    tasks, query = _pinned(_load_manifest(ACCEPTANCE), plan["suite"])
+    if plan["tasks"] != tasks or (plan["suite"] == "drb1" and plan["input_sha256"] != query):
+        raise FlightError("flight does not use the registered acceptance pin")
     return result
 
 
