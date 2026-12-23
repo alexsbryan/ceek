@@ -221,6 +221,7 @@ impl ChatToolResult {
 pub struct Session {
     host: Host,
     cancelled: BTreeSet<String>,
+    completed: BTreeSet<String>,
 }
 
 impl Session {
@@ -229,6 +230,7 @@ impl Session {
         Self {
             host,
             cancelled: BTreeSet::new(),
+            completed: BTreeSet::new(),
         }
     }
 
@@ -385,7 +387,12 @@ impl Session {
 
         if method == "notifications/cancelled" {
             if let Some(request_id) = params.get("requestId") {
-                self.cancel(canonical_id(request_id));
+                let canonical = canonical_id(request_id);
+                // A late cancellation for an already answered id is inert: it
+                // must not linger and refuse a later request that reuses the id.
+                if !self.completed.contains(&canonical) {
+                    self.cancel(canonical);
+                }
             }
             return id.map(|id| rpc_result(id, json!({})));
         }
@@ -395,6 +402,7 @@ impl Session {
         };
 
         let canonical = canonical_id(&id);
+        self.completed.remove(&canonical);
         if self.cancelled.remove(&canonical) {
             return Some(rpc_error_data(
                 id,
@@ -404,7 +412,7 @@ impl Session {
             ));
         }
 
-        match method {
+        let response = match method {
             "initialize" => Some(rpc_result(
                 id,
                 json!({
@@ -439,7 +447,9 @@ impl Session {
                 }
             }
             other => Some(rpc_error(id, -32601, format!("method not found: {other}"))),
-        }
+        };
+        self.completed.insert(canonical);
+        response
     }
 
     /// Parse one MCP stdio line and handle it. Blank lines produce no reply;
@@ -1241,9 +1251,10 @@ fn tool_specs() -> Vec<ToolSpec> {
                     FieldKind::StringList,
                     "Corpus root directories, aligned with pins.",
                 ),
-                required(
+                defaulted(
                     "pins",
                     FieldKind::PinList,
+                    json!([]),
                     "CorpusRef pins aligned with roots, with null for an unpinned entry.",
                 ),
                 required("query", FieldKind::Object, "Typed query to run per corpus."),
@@ -1255,9 +1266,10 @@ fn tool_specs() -> Vec<ToolSpec> {
             "Start a local investigation with recorded model and judge inputs.",
             vec![
                 required("roots", FieldKind::StringList, "Corpus root directories."),
-                required(
+                defaulted(
                     "pins",
                     FieldKind::PinList,
+                    json!([]),
                     "CorpusRef pins aligned with roots, with null for an unpinned entry.",
                 ),
                 required("run", FieldKind::String, "New run directory."),
@@ -1276,9 +1288,10 @@ fn tool_specs() -> Vec<ToolSpec> {
             "Resume a saved local investigation from its checkpoint.",
             vec![
                 required("roots", FieldKind::StringList, "Corpus root directories."),
-                required(
+                defaulted(
                     "pins",
                     FieldKind::PinList,
+                    json!([]),
                     "CorpusRef pins aligned with roots, with null for an unpinned entry.",
                 ),
                 required("run", FieldKind::String, "Run directory."),
@@ -1335,9 +1348,10 @@ fn tool_specs() -> Vec<ToolSpec> {
             "Render a finished investigation report after verification.",
             vec![
                 required("roots", FieldKind::StringList, "Corpus root directories."),
-                required(
+                defaulted(
                     "pins",
                     FieldKind::PinList,
+                    json!([]),
                     "CorpusRef pins aligned with roots, with null for an unpinned entry.",
                 ),
                 required("run", FieldKind::String, "Run directory."),
@@ -1409,6 +1423,31 @@ fn tool_specs() -> Vec<ToolSpec> {
                     "since",
                     FieldKind::Object,
                     "Optional earlier CorpusRef for a revision delta.",
+                ),
+            ],
+        ),
+        spec(
+            "describe",
+            Operation::Describe,
+            "Describe a root's corpus, scope, current pin, held revisions and named absent media.",
+            vec![required(
+                "root",
+                FieldKind::String,
+                "Corpus root directory.",
+            )],
+        ),
+        spec(
+            "open-document",
+            Operation::OpenDocument,
+            "Open one exact pinned document by at, document and record_hash, refusing a mismatched hash.",
+            vec![
+                required("root", FieldKind::String, "Corpus root directory."),
+                required("at", FieldKind::Object, "Exact pinned CorpusRef."),
+                required("document", FieldKind::String, "Exact document id."),
+                required(
+                    "record_hash",
+                    FieldKind::String,
+                    "Exact held record hash; a mismatch is refused.",
                 ),
             ],
         ),

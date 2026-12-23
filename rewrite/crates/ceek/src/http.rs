@@ -83,18 +83,37 @@ pub const API_ROUTES: &[(&str, &str)] = &[
     ("GET", "/v1/capabilities"),
     ("GET", "/v1/corpus/progress"),
     ("GET", "/v1/corpus/corrections"),
+    ("GET", "/v1/corpus/describe"),
     ("POST", "/v1/recipe/test"),
+    ("POST", "/v1/corpus/build"),
+    ("POST", "/v1/corpus/refresh"),
+    ("POST", "/v1/corpus/rebuild"),
     ("POST", "/v1/corpus/install"),
-    ("POST", "/v1/corpus/search"),
-    ("POST", "/v1/corpus/select"),
-    ("POST", "/v1/corpus/groups"),
+    ("POST", "/v1/corpus/pack"),
+    ("POST", "/v1/corpus/publish"),
+    ("POST", "/v1/corpus/compare"),
+    ("POST", "/v1/corpus/check"),
     ("POST", "/v1/corpus/ask"),
     ("POST", "/v1/corpus/read"),
+    ("POST", "/v1/corpus/select"),
+    ("POST", "/v1/corpus/groups"),
+    ("POST", "/v1/corpus/search"),
+    ("POST", "/v1/corpus/rulings"),
+    ("POST", "/v1/corpus/join"),
     ("POST", "/v1/corpus/align"),
     ("POST", "/v1/corpus/verify"),
     ("POST", "/v1/corpus/prove"),
     ("POST", "/v1/corpus/falsify"),
     ("POST", "/v1/corpus/correction"),
+    ("POST", "/v1/corpus/keep-query"),
+    ("POST", "/v1/corpus/update-journal"),
+    ("POST", "/v1/corpus/inspect-archive"),
+    ("POST", "/v1/corpus/verify-package"),
+    ("POST", "/v1/corpus/verify-run"),
+    ("POST", "/v1/corpus/render-verified"),
+    ("POST", "/v1/corpus/research"),
+    ("POST", "/v1/corpus/resume"),
+    ("POST", "/v1/corpus/reuse"),
     ("POST", "/v1/corpus/questions"),
     ("POST", "/v1/corpus/survey"),
     ("POST", "/v1/corpus/investigate"),
@@ -106,6 +125,7 @@ pub const API_ROUTES: &[(&str, &str)] = &[
     ("POST", "/v1/corpus/map"),
     ("POST", "/v1/corpus/explore"),
     ("POST", "/v1/corpus/claims"),
+    ("POST", "/v1/corpus/open-document"),
 ];
 
 /// Bounds for one HTTP exchange. Mutable state is per server instance.
@@ -249,6 +269,14 @@ pub struct ErrorDetail {
     pub selector: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub side: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expected: Option<CorpusRef>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub current: Option<CorpusRef>,
 }
 
 impl ErrorDetail {
@@ -260,6 +288,10 @@ impl ErrorDetail {
             operation: None,
             selector: None,
             side: None,
+            detail: None,
+            path: None,
+            expected: None,
+            current: None,
         }
     }
 }
@@ -288,21 +320,43 @@ fn host_error_response(error: HostError) -> HttpResponse {
             detail.operation = Some(operation);
             error_response(403, detail)
         }
-        HostError::PathDenied { .. } => {
-            error_response(403, ErrorDetail::new("path_denied", message))
+        HostError::PathDenied { path } => {
+            let mut detail = ErrorDetail::new("path_denied", message);
+            detail.path = Some(path.to_string_lossy().into_owned());
+            error_response(403, detail)
         }
         HostError::MissingSelector(field) => {
             let mut detail = ErrorDetail::new("missing_selector", message);
             detail.selector = Some(field);
             error_response(400, detail)
         }
-        HostError::StalePin { side, .. } => {
+        HostError::StalePin {
+            side,
+            expected,
+            current,
+        } => {
             let mut detail = ErrorDetail::new("stale_pin", message);
             detail.side = Some(side);
+            detail.expected = Some(*expected);
+            detail.current = Some(*current);
             error_response(409, detail)
         }
         HostError::Cancelled => error_response(503, ErrorDetail::new("cancelled", message)),
-        HostError::Operation(_) => error_response(422, ErrorDetail::new("operation", message)),
+        HostError::Operation(error) => {
+            let mut detail = ErrorDetail::new("operation", message);
+            detail.detail = error
+                .downcast_ref::<corpus_protocol::Refusal>()
+                .map(|refusal| {
+                    let kind = match refusal {
+                        corpus_protocol::Refusal::Unknown(_) => "unknown_field",
+                        corpus_protocol::Refusal::Citation(_) => "citation",
+                        corpus_protocol::Refusal::Snapshot => "snapshot",
+                        corpus_protocol::Refusal::Invalid(_) => "invalid",
+                    };
+                    serde_json::json!({ "kind": kind })
+                });
+            error_response(422, detail)
+        }
     }
 }
 
@@ -481,6 +535,12 @@ fn route_api(request: &HttpRequest) -> Result<Request, HttpResponse> {
             Ok(Request::Corrections {
                 root: PathBuf::from(&query["root"]),
                 journal: PathBuf::from(&query["journal"]),
+            })
+        }
+        ("GET", "/v1/corpus/describe") => {
+            let query = query_values(request, &["root"])?;
+            Ok(Request::Describe {
+                root: PathBuf::from(&query["root"]),
             })
         }
         ("POST", "/v1/recipe/test") => {
@@ -682,6 +742,167 @@ fn route_api(request: &HttpRequest) -> Result<Request, HttpResponse> {
                 since: body.since,
             })
         }
+        ("POST", "/v1/corpus/build") => {
+            let body: BuildBody = parse_json(request)?;
+            Ok(Request::Build {
+                root: body.root,
+                recipe: body.recipe,
+                source: body.source,
+                metadata: body.metadata,
+                refresh: body.refresh,
+                reader_model: body.reader_model,
+                local_reader_port: body.local_reader_port,
+            })
+        }
+        ("POST", "/v1/corpus/refresh") => {
+            let body: RefreshBody = parse_json(request)?;
+            Ok(Request::Build {
+                root: body.root,
+                recipe: body.recipe,
+                source: body.source,
+                metadata: body.metadata,
+                refresh: true,
+                reader_model: body.reader_model,
+                local_reader_port: body.local_reader_port,
+            })
+        }
+        ("POST", "/v1/corpus/rebuild") => {
+            let body: RootBody = parse_json(request)?;
+            Ok(Request::Rebuild { root: body.root })
+        }
+        ("POST", "/v1/corpus/pack") => {
+            let body: PackBody = parse_json(request)?;
+            Ok(Request::Pack {
+                root: body.root,
+                directory: body.directory,
+            })
+        }
+        ("POST", "/v1/corpus/publish") => {
+            let body: PublishBody = parse_json(request)?;
+            Ok(Request::Publish {
+                root: body.root,
+                at: body.at,
+                directory: body.directory,
+                license: body.license,
+                grant: body.grant,
+                embeddings: body.embeddings,
+            })
+        }
+        ("POST", "/v1/corpus/compare") => {
+            let body: CompareBody = parse_json(request)?;
+            Ok(Request::Compare {
+                root: body.root,
+                receipt: body.receipt,
+            })
+        }
+        ("POST", "/v1/corpus/check") => {
+            let body: CheckBody = parse_json(request)?;
+            Ok(Request::Check {
+                root: body.root,
+                row: body.row,
+                citation_only: body.citation_only,
+            })
+        }
+        ("POST", "/v1/corpus/rulings") => {
+            let body: RulingsBody = parse_json(request)?;
+            Ok(Request::Rulings {
+                root: body.root,
+                at: body.at,
+            })
+        }
+        ("POST", "/v1/corpus/join") => {
+            let body: JoinBody = parse_json(request)?;
+            Ok(Request::Join {
+                left_root: body.left_root,
+                right_root: body.right_root,
+                left_at: body.left_at,
+                right_at: body.right_at,
+                left_field: body.left_field,
+                right_field: body.right_field,
+                offset: body.offset,
+                limit: body.limit,
+            })
+        }
+        ("POST", "/v1/corpus/keep-query") => {
+            let body: KeepQueryBody = parse_json(request)?;
+            Ok(Request::KeepQuery {
+                root: body.root,
+                journal: body.journal,
+                name: body.name,
+                query: body.query,
+            })
+        }
+        ("POST", "/v1/corpus/update-journal") => {
+            let body: JournalBody = parse_json(request)?;
+            Ok(Request::UpdateJournal {
+                root: body.root,
+                journal: body.journal,
+            })
+        }
+        ("POST", "/v1/corpus/inspect-archive") => {
+            let body: JournalBody = parse_json(request)?;
+            Ok(Request::InspectArchive {
+                root: body.root,
+                journal: body.journal,
+            })
+        }
+        ("POST", "/v1/corpus/verify-package") => {
+            let body: VerifyPackageBody = parse_json(request)?;
+            Ok(Request::VerifyPackage {
+                package: body.package,
+                reference: body.reference,
+            })
+        }
+        ("POST", "/v1/corpus/verify-run") => {
+            let body: ReportPlanBody = parse_json(request)?;
+            Ok(Request::VerifyRun {
+                root: body.root,
+                report: body.report,
+                plan: body.plan,
+            })
+        }
+        ("POST", "/v1/corpus/render-verified") => {
+            let body: ReportPlanBody = parse_json(request)?;
+            Ok(Request::RenderVerified {
+                root: body.root,
+                report: body.report,
+                plan: body.plan,
+            })
+        }
+        ("POST", "/v1/corpus/research") => {
+            let body: ResearchBody = parse_json(request)?;
+            Ok(Request::Research {
+                root: body.root,
+                plan: body.plan,
+                run: body.run,
+                step: body.step,
+            })
+        }
+        ("POST", "/v1/corpus/resume") => {
+            let body: ResumeBody = parse_json(request)?;
+            Ok(Request::Resume {
+                root: body.root,
+                run: body.run,
+                plan: body.plan,
+            })
+        }
+        ("POST", "/v1/corpus/reuse") => {
+            let body: ReuseBody = parse_json(request)?;
+            Ok(Request::Reuse {
+                root: body.root,
+                run: body.run,
+                destination: body.destination,
+            })
+        }
+        ("POST", "/v1/corpus/open-document") => {
+            let body: OpenDocumentBody = parse_json(request)?;
+            Ok(Request::OpenDocument {
+                root: body.root,
+                at: body.at,
+                document: body.document,
+                record_hash: body.record_hash,
+            })
+        }
         _ if is_api_path(path) => Err(method_not_allowed(method, path)),
         _ => Err(not_found(path)),
     }
@@ -854,6 +1075,172 @@ struct ClaimsBody {
     since: Option<CorpusRef>,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BuildBody {
+    root: PathBuf,
+    recipe: PathBuf,
+    source: PathBuf,
+    #[serde(default)]
+    metadata: Option<PathBuf>,
+    #[serde(default)]
+    refresh: bool,
+    #[serde(default)]
+    reader_model: Option<String>,
+    #[serde(default)]
+    local_reader_port: Option<u16>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RefreshBody {
+    root: PathBuf,
+    recipe: PathBuf,
+    source: PathBuf,
+    #[serde(default)]
+    metadata: Option<PathBuf>,
+    #[serde(default)]
+    reader_model: Option<String>,
+    #[serde(default)]
+    local_reader_port: Option<u16>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RootBody {
+    root: PathBuf,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PackBody {
+    root: PathBuf,
+    directory: PathBuf,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PublishBody {
+    root: PathBuf,
+    #[serde(default)]
+    at: Option<CorpusRef>,
+    directory: PathBuf,
+    license: String,
+    grant: ceek::api::ExportGrant,
+    #[serde(default)]
+    embeddings: Option<PathBuf>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CompareBody {
+    root: PathBuf,
+    receipt: PathBuf,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CheckBody {
+    root: PathBuf,
+    row: PathBuf,
+    #[serde(default)]
+    citation_only: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RulingsBody {
+    root: PathBuf,
+    #[serde(default)]
+    at: Option<CorpusRef>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct JoinBody {
+    left_root: PathBuf,
+    right_root: PathBuf,
+    #[serde(default)]
+    left_at: Option<CorpusRef>,
+    #[serde(default)]
+    right_at: Option<CorpusRef>,
+    left_field: String,
+    right_field: String,
+    #[serde(default)]
+    offset: usize,
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KeepQueryBody {
+    root: PathBuf,
+    journal: PathBuf,
+    name: String,
+    query: Query,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct JournalBody {
+    root: PathBuf,
+    journal: PathBuf,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VerifyPackageBody {
+    package: PathBuf,
+    reference: PathBuf,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReportPlanBody {
+    root: PathBuf,
+    report: PathBuf,
+    plan: PathBuf,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ResearchBody {
+    root: PathBuf,
+    plan: PathBuf,
+    run: PathBuf,
+    #[serde(default)]
+    step: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ResumeBody {
+    root: PathBuf,
+    run: PathBuf,
+    #[serde(default)]
+    plan: Option<PathBuf>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReuseBody {
+    root: PathBuf,
+    run: PathBuf,
+    destination: PathBuf,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OpenDocumentBody {
+    root: PathBuf,
+    #[serde(default)]
+    at: Option<CorpusRef>,
+    #[serde(default)]
+    document: Option<String>,
+    #[serde(default)]
+    record_hash: Option<String>,
+}
+
 fn parse_json<T: DeserializeOwned>(request: &HttpRequest) -> Result<T, HttpResponse> {
     let content_type = request.header("content-type").unwrap_or("");
     if !content_type
@@ -1009,9 +1396,13 @@ impl LoopbackServer {
         self.listener.local_addr()
     }
 
-    /// Serve until the cancellation flag is set or accepting fails.
+    /// Serve until the cancellation flag is set or accepting fails. Each
+    /// connection runs on its own thread so a stalled client cannot block
+    /// another reader or hide a stopped service from the next request.
     pub fn serve(self, cancel: &Cancellation) -> io::Result<()> {
         let cancel = cancel.clone();
+        let host = self.host;
+        let options = self.options;
         self.listener.set_nonblocking(true)?;
         loop {
             if cancel.is_cancelled() {
@@ -1019,7 +1410,12 @@ impl LoopbackServer {
             }
             match self.listener.accept() {
                 Ok((stream, _peer)) => {
-                    let _ = serve_connection(stream, &self.host, &self.options, &cancel);
+                    let host = host.clone();
+                    let options = options.clone();
+                    let cancel = cancel.clone();
+                    thread::spawn(move || {
+                        let _ = serve_connection(stream, &host, &options, &cancel);
+                    });
                 }
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                     thread::sleep(Duration::from_millis(2));

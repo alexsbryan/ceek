@@ -19,8 +19,10 @@
 </noscript>
 <script type="module">
 import { start, syntheticReadPort } from './app.js';
+import { httpReadPort } from './port.js';
 const params = new URLSearchParams(location.search);
-const read = globalThis.ceekRead ?? (params.get('synthetic') === '1' ? syntheticReadPort() : null);
+const root = globalThis.ceekRoot ?? params.get('root');
+const read = globalThis.ceekRead ?? (params.get('synthetic') === '1' ? syntheticReadPort() : root ? httpReadPort({ root }) : null);
 start({ read, root: document.getElementById('app') });
 </script>
 </body>
