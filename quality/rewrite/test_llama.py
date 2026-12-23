@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from llama import (
+    FULL_HISTORY_POPULATION,
     LlamaError,
     PINNED_REVISION,
     SHAPES,
@@ -316,6 +317,7 @@ class LlamaTests(unittest.TestCase):
 
         queries = result["manual"]["queries"]
         candidates = result["manual"]["candidates"]
+        self.assertEqual(candidates["computed_by"], "candidate")
         self.assertEqual(queries["count"], 17)
         self.assertEqual(candidates["per_query"]["default-via-member"], 1)
         self.assertEqual(candidates["per_query"]["option-default-via-member"], 1)
@@ -356,6 +358,48 @@ class LlamaTests(unittest.TestCase):
 
         with self.assertRaises(LlamaError):
             query_shape(d, "unknown_shape", {"issue": 101})
+
+        log = self.tmp / "argv.log"
+        log.write_text("", encoding="utf-8")
+        wrapper = self.tmp / "ceek-logged"
+        wrapper.write_text(
+            f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{log}"\nexec "{self.binary}" "$@"\n',
+            encoding="utf-8",
+        )
+        wrapper.chmod(0o755)
+        measured = measure(
+            wrapper,
+            manual=f.manual,
+            discussions=f.discussions,
+            recipe=RECIPE,
+            queries=QUERIES,
+            workdir=self.tmp / "work",
+            shape_subjects=SUBJECTS,
+        )
+        calls = log.read_text(encoding="utf-8").splitlines()
+        direct = {shape: query_shape(d, shape, SUBJECTS[shape]) for shape in SHAPES}
+        for shape in SHAPES:
+            entry = measured["discussions"]["shapes"][shape]
+            with self.subTest(shape=shape):
+                self.assertEqual(entry["computed_by"], "candidate")
+                self.assertEqual(entry["rows"], direct[shape]["rows"])
+                self.assertEqual(entry["subject"], direct[shape]["subject"])
+                self.assertEqual(entry["status"], direct[shape]["status"])
+                subject = str(next(iter(SUBJECTS[shape].values())))
+                self.assertTrue(
+                    any(subject in call for call in calls),
+                    f"{shape} subject {subject!r} not in {calls}",
+                )
+        self.assertEqual(measured["manual"]["candidates"]["computed_by"], "candidate")
+        self.assertEqual(measured["manual"]["candidates"]["count"], 2)
+        self.assertEqual(
+            measured["manual"]["candidates"]["per_query"]["default-via-member"], 1
+        )
+        self.assertEqual(
+            measured["manual"]["candidates"]["per_query"]["option-default-via-member"],
+            1,
+        )
+        self.assertTrue(any(" select " in f" {call} " for call in calls))
 
     def test_field_only_relations_invent_no_quotes(self):
         f = LlamaFixture(self.tmp / "inputs")
@@ -446,30 +490,27 @@ class LlamaTests(unittest.TestCase):
             sealed / "key.jsonl",
             [{"id": "q1", "answer": "synthetic answer one"}, {"id": "q2", "answer": "synthetic answer two"}],
         )
-        source = _write_jsonl(
-            sealed / "source.jsonl",
-            [
-                {"id": "d1", "text": "synthetic source one"},
-                {"id": "d2", "text": "synthetic source two"},
-                {"id": "d3", "text": "synthetic source three"},
-            ],
+        source = sealed / "source.jsonl"
+        source.write_text(
+            '{"id":"d1","text":"synthetic source"}\n' * FULL_HISTORY_POPULATION,
+            encoding="utf-8",
         )
         manifest = {
             "sealed": True,
-            "documents": 3,
+            "documents": FULL_HISTORY_POPULATION,
             "questions": {"path": questions.name, "sha256": _sha256(questions)},
             "key": {"path": key.name, "sha256": _sha256(key)},
             "source": {
                 "path": source.name,
                 "sha256": _sha256(source),
-                "documents": 3,
+                "documents": FULL_HISTORY_POPULATION,
             },
             "result": {"exact": 2, "total": 2},
         }
         manifest_path = _write_json(sealed / "audit.json", manifest)
         claim = full_history_claim(manifest_path)
         self.assertEqual(claim["status"], "sealed")
-        self.assertEqual(claim["documents"], 3)
+        self.assertEqual(claim["documents"], FULL_HISTORY_POPULATION)
         self.assertEqual(claim["exact"], 2)
         self.assertEqual(claim["total"], 2)
 
@@ -485,6 +526,32 @@ class LlamaTests(unittest.TestCase):
         short = dict(manifest, source=dict(manifest["source"], documents=4))
         with self.assertRaises(LlamaError):
             full_history_claim(_write_json(sealed / "short.json", short))
+
+        small_source = sealed / "small-source.jsonl"
+        small_source.write_text('{"id":"d1"}\n' * 3, encoding="utf-8")
+        wrong_population = dict(
+            manifest,
+            documents=3,
+            source={
+                "path": small_source.name,
+                "sha256": _sha256(small_source),
+                "documents": 3,
+            },
+        )
+        with self.assertRaisesRegex(LlamaError, "population"):
+            full_history_claim(
+                _write_json(sealed / "wrong-population.json", wrong_population)
+            )
+        wrong_total = dict(manifest, result={"exact": 3, "total": 3})
+        with self.assertRaisesRegex(LlamaError, "questions"):
+            full_history_claim(_write_json(sealed / "wrong-total.json", wrong_total))
+        one_key = _write_jsonl(sealed / "one-key.jsonl", [{"id": "q1", "answer": "one"}])
+        wrong_key = dict(
+            manifest,
+            key={"path": one_key.name, "sha256": _sha256(one_key)},
+        )
+        with self.assertRaisesRegex(LlamaError, "key count"):
+            full_history_claim(_write_json(sealed / "wrong-key.json", wrong_key))
 
     def test_runnable_case_through_trials_positive_and_rejection(self):
         f = LlamaFixture(self.tmp / "inputs", sentinel=SENTINEL)
@@ -580,6 +647,34 @@ class LlamaTests(unittest.TestCase):
                 ceilings=CEILINGS,
             )
         self.assertFalse(rejected_out.exists())
+
+    def test_trials_keeps_llama_refusal_reason(self):
+        f = LlamaFixture(self.tmp / "inputs")
+        data = _discussions()
+        data["changes"] = [c for c in data["changes"] if c["number"] != 6127]
+        discussions = _write_json(self.tmp / "no-6127.json", data)
+        files = write_case(
+            self.tmp / "case",
+            candidate_binary=self.binary,
+            candidate_revision="2" * 40,
+            manual=f.manual,
+            discussions=discussions,
+            recipe=RECIPE,
+            queries=QUERIES,
+            subjects=f.subjects,
+            ceilings=CEILINGS,
+        )
+        out = self.tmp / "trial-out"
+        with self.assertRaisesRegex(TrialError, "6127"):
+            run(
+                files["candidate"],
+                files["case"],
+                files["assets"],
+                files["grant"],
+                out,
+                ceilings=CEILINGS,
+            )
+        self.assertFalse((out / "summary.json").exists())
 
     def test_missing_change_6127_and_missing_inputs_refused(self):
         f = LlamaFixture(self.tmp / "inputs")
